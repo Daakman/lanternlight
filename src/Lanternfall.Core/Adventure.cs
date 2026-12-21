@@ -78,6 +78,10 @@ public sealed class AdventureEngine
     public string SavePath { get; }
     public string? LastAssistant { get; private set; }
     public string? LastFailedChoice { get; private set; }
+    // Clock around the last failed attempt, so a fate reroll can refund
+    // its time cost (a reroll is a do-over, not a fresh attempt).
+    private double? _lastFailedHoursBefore;
+    private double? _lastFailedHoursAfter;
     public int LastRounds { get; private set; }
 
     /// <summary>The active acolyte — the one who attempts skill tests.</summary>
@@ -401,7 +405,9 @@ public sealed class AdventureEngine
             return new ChoiceResult { Ok = false, Error = $"locked: {lockReason}" };
 
         var result = new ChoiceResult { Choice = choiceId };
+        var hoursBefore = State.Hours;
         AdvanceTime(choice);
+        var hoursAfter = State.Hours;
         if (choice.TryGetProperty("skill", out _))
         {
             var test = DoTest(choice, assist: assist);
@@ -411,6 +417,8 @@ public sealed class AdventureEngine
             {
                 State.FailedAttempts[choiceId] = State.FailedAttempts.GetValueOrDefault(choiceId) + 1;
                 LastFailedChoice = choiceId;
+                _lastFailedHoursBefore = hoursBefore;
+                _lastFailedHoursAfter = hoursAfter;
                 foreach (var flag in choice.StringList("on_fail_flags"))
                     if (!State.Flags.Contains(flag)) State.Flags.Add(flag);
                 if (choice.TryGetProperty("fail_text", out var ft)) result.FailText = ft.GetString();
@@ -437,6 +445,13 @@ public sealed class AdventureEngine
         if (found is null || !found.Value.TryGetProperty("skill", out _)) return null;
         var choice = found.Value;
         Character.FatePoints--;
+        // A fate reroll does not consume time: refund the failed attempt's
+        // cost, but only if nothing time-consuming has happened since.
+        if (_lastFailedHoursBefore is { } before && _lastFailedHoursAfter is { } after)
+        {
+            _lastFailedHoursBefore = null; _lastFailedHoursAfter = null;
+            if (State.Hours == after && !State.Timeout) State.Hours = before;
+        }
         var test = DoTest(choice, reroll: true);
         var result = new ChoiceResult { Choice = choiceId, Rerolled = true, Test = test, Success = test.Success, Roll = test.Roll, Target = test.Target };
         if (!test.Success)

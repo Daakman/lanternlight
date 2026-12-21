@@ -60,6 +60,25 @@ class TestRerollPenalty(unittest.TestCase):
         self.assertTrue(rerolled["success"], "reroll must not take the -10 escalation penalty")
         self.assertEqual(rerolled["target"], target)
 
+    def test_reroll_refunds_attempt_time(self):
+        data = load_all()
+        adv = load_adventure(data, "first_case")
+        probe = make_single(data, SequenceRng([5]))
+        probe.state["scene"] = "docks"
+        choice = next(c for c in adv["scenes"]["docks"]["choices"] if c.get("skill"))
+        target = probe._test_target(choice)
+        tens, units = divmod(target - 1, 10)
+        # First attempt rolls 100 (fail); reroll rolls exactly `target`.
+        engine = make_single(data, SequenceRng([9, 10, tens, units + 1]))
+        engine.state["scene"] = "docks"
+        hours_before = engine.state["hours"]
+        self.assertFalse(engine.process_choice(choice["id"])["success"])
+        self.assertGreater(engine.state["hours"], hours_before)  # the attempt cost time
+        rerolled = engine.reroll_failed()
+        self.assertTrue(rerolled["success"])
+        self.assertEqual(engine.state["hours"], hours_before,
+                         "a fate reroll must not consume time")
+
     def test_failed_attempt_still_penalises_next_plain_attempt(self):
         data = load_all()
         engine = make_single(data, SequenceRng([9, 10]))

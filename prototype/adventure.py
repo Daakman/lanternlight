@@ -359,7 +359,9 @@ class AdventureEngine:
         if (lock := self.choice_locked(choice)) is not None:
             return {"ok": False, "error": f"locked: {lock}"}
         result = {"ok": True, "choice": choice_id}
+        hours_before = self.state.get("hours", 0.0)
         self._advance_time(choice)
+        hours_after = self.state.get("hours", 0.0)
         if choice.get("skill"):
             test = self._do_test(choice, assist=assist)
             if assist and getattr(self, "last_assistant", None):
@@ -369,6 +371,10 @@ class AdventureEngine:
             if not test.success:
                 self.state["failed_attempts"][choice_id] = self.state["failed_attempts"].get(choice_id, 0) + 1
                 self.last_failed_choice = choice_id
+                # Remember the clock around this attempt so a fate reroll
+                # can refund its time cost (a reroll is a do-over, not a
+                # fresh attempt).
+                self._last_failed_hours = (hours_before, hours_after)
                 for flag in choice.get("on_fail_flags", []):
                     if flag not in self.state["flags"]:
                         self.state["flags"].append(flag)
@@ -397,6 +403,14 @@ class AdventureEngine:
         if not choice or not choice.get("skill"):
             return None
         self.character.fate_points -= 1
+        # A fate reroll does not consume time: refund the failed attempt's
+        # cost, but only if nothing time-consuming has happened since.
+        hours = getattr(self, "_last_failed_hours", None)
+        self._last_failed_hours = None
+        if hours is not None:
+            before, after = hours
+            if self.state.get("hours", 0.0) == after and not self.state.get("timeout"):
+                self.state["hours"] = before
         test = self._do_test(choice, reroll=True)
         result = {"ok": True, "choice": choice_id, "rerolled": True,
                   "test": test, "success": test.success, "roll": test.roll, "target": test.target}

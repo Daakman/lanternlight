@@ -655,6 +655,21 @@ Test("fate reroll uses the original target (no extra -10)", () =>
     True(rerolled is not null && rerolled.Success == true, "reroll at the original target must succeed");
     Eq(target, rerolled!.Target);
 });
+Test("fate reroll refunds the attempt's time cost", () =>
+{
+    var probe = MakeEngine(new RandomRng(7)); probe.State.Scene = "docks";
+    var choice = Choice(probe, "docks", "demand_answers");
+    var target = probe.TestTarget(choice);
+    var tens = (target - 1) / 10;
+    var e = MakeEngine(new StubRng(new[] { 9, 10, tens, target - tens * 10 }));
+    e.State.Scene = "docks";
+    var hoursBefore = e.State.Hours;
+    True(e.ProcessChoice("demand_answers").Success == false);
+    True(e.State.Hours > hoursBefore); // the attempt cost time
+    var rerolled = e.RerollFailed();
+    True(rerolled is not null && rerolled.Success == true);
+    Eq(hoursBefore, e.State.Hours); // a fate reroll must not consume time
+});
 Test("plain attempt clears stale assistant credit", () =>
 {
     var e = MakeEngine(new RandomRng(7)); e.State.Scene = "docks";
