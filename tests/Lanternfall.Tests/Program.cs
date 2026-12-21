@@ -341,7 +341,7 @@ Test("no alternative hint leaks locations", () =>
 {
     foreach (var scene in Adv().Scenes.EnumerateObject().Select(p => p.Value))
         foreach (var c in scene.GetProperty("choices").EnumerateArray())
-            True(!c.TryGetProperty("alternative_hint", out _), c.GetProperty("id").GetString());
+            True(!c.TryGetProperty("alternative_hint", out _), c.GetProperty("id").GetString() ?? "");
 });
 Test("best assistant found in a party", () =>
 {

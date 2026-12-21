@@ -378,6 +378,18 @@ public sealed class AdventureEngine
         return null;
     }
 
+    // Reroll fallback: a failed attempt may have advanced State.Scene to
+    // the choice's on_fail_next (e.g. demand_answers -> crew_confrontation),
+    // so the failed choice may no longer be in the current scene. ProcessChoice
+    // deliberately does NOT use this -- it must stay scene-strict.
+    private JsonElement? FindChoiceAnywhere(string choiceId)
+    {
+        foreach (var scene in Adventure.Scenes.EnumerateObject())
+            foreach (var c in scene.Value.GetProperty("choices").EnumerateArray())
+                if (c.GetProperty("id").GetString() == choiceId) return c;
+        return null;
+    }
+
     public ChoiceResult ProcessChoice(string choiceId, int? actorIndex = null, bool assist = false)
     {
         if (actorIndex is { } idx) SetActive(idx);
@@ -421,7 +433,7 @@ public sealed class AdventureEngine
     {
         choiceId ??= LastFailedChoice;
         if (choiceId is null || Character.FatePoints <= 0) return null;
-        var found = FindChoice(choiceId);
+        var found = FindChoice(choiceId) ?? FindChoiceAnywhere(choiceId);
         if (found is null || !found.Value.TryGetProperty("skill", out _)) return null;
         var choice = found.Value;
         Character.FatePoints--;
