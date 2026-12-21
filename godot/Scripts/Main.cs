@@ -166,10 +166,18 @@ public partial class Main : Node3D
 
     private void Log(string line)
     {
+        // Trim to the last 8 entries. RemoveChild first: QueueFree only
+        // deletes at end of frame, so a while loop on GetChildCount()
+        // would spin forever once the log passed the cap.
+        var excess = _logBox.GetChildCount() - 7;
+        for (var i = 0; i < excess; i++)
+        {
+            var child = _logBox.GetChild(0);
+            _logBox.RemoveChild(child);
+            child.QueueFree();
+        }
         var label = new Label { Text = line, AutowrapMode = TextServer.AutowrapMode.WordSmart };
         _logBox.AddChild(label);
-        while (_logBox.GetChildCount() > 8)
-            _logBox.GetChild(0).QueueFree();
     }
 
     // -- interaction ------------------------------------------------------
