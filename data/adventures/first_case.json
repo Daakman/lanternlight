@@ -47,7 +47,7 @@
           "id": "ask_chosen",
           "label": "Ask Ostrane why you were chosen",
           "next": "intro",
-          "time_cost": 0.25,
+          "time_cost": 0,
           "once": true,
           "detail": "She will not flatter you. But she will explain what she sees in your file.",
           "result_text": "'Because you asked the wrong question in the archive,' Ostrane says, 'and then asked it again, louder.' She taps your file. 'The Lanternate does not need the obedient. It needs people who notice when a bell should have rung — and does not stop noticing.'"
@@ -56,7 +56,7 @@
           "id": "ask_retinue",
           "label": "Ask about the rest of your retinue",
           "next": "intro",
-          "time_cost": 0.25,
+          "time_cost": 0,
           "once": true,
           "detail": "Anael and Cassian are already in the safehouse. Learn what each of them is actually good at.",
           "result_text": "Anael reads ledgers the way other people read faces,' Ostrane says. 'Cassian has never lost an arrest he actually wanted. Neither of them needs you to be brave. They need you to be useful — and, if it comes to it, to be the one who walks in first.' You can ask either of them to take a test, or to help you with one, when it matters."
@@ -65,7 +65,7 @@
           "id": "ask_bell",
           "label": "Ask about the silent bell",
           "next": "intro",
-          "time_cost": 0.25,
+          "time_cost": 0,
           "once": true,
           "detail": "Thirty years of silence is not an accident. Ask what she knows.",
           "result_text": "'The bell was tolled for the port's dead, every morning, for a hundred years,' Ostrane says. 'Thirty years ago it stopped — the night the chapel keeper changed. The Lanternate has watched this port since. Tonight, you stop watching.'"
@@ -74,7 +74,7 @@
           "id": "ask_last_chance",
           "label": "Ask Ostrane what happens if you fail tonight",
           "next": "intro",
-          "time_cost": 0.25,
+          "time_cost": 0,
           "once": true,
           "detail": "She promised to be at the door at midnight. Ask why she is coming herself — and what a second failure costs.",
           "result_text": "'Harrowgate,' she says. 'You were on that retinue. The transfer went through at midnight and you were still asking questions on the wrong side of the docks. The ship sailed. The chapel was scrubbed by dawn. Two of your people went under the Questioning and did not come back.' She looks at the dataslate. 'I dissolved that retinue and kept you — one more night, under my own eye. Bring me the name, the proof, and the route, or do not bring me anything. I do not do thirds.'"
@@ -96,7 +96,7 @@
           "id": "open_wardrobe",
           "label": "Open the wardrobe",
           "next": "wardrobe",
-          "time_cost": 0.25,
+          "time_cost": 0,
           "detail": "It holds more than coats. What you wear decides what doors open — and which ones close. (Operational dress, dockhand garb, combat armour, or pilgrim's robes.)"
         },
         {
@@ -134,7 +134,7 @@
           "label": "Change active acolyte",
           "next": "__party__",
           "detail": "Skill tests use the active acolyte. Send the right person for each job.",
-          "time_cost": 0.5
+          "time_cost": 0
         },
         {
           "id": "confront",
@@ -165,14 +165,14 @@
           "label": "Read your notebook",
           "next": "__notebook__",
           "detail": "Read what you still do not know — and every clue you have found so far.",
-          "time_cost": 0.5
+          "time_cost": 0
         },
         {
           "id": "save_quit",
           "label": "Save and quit",
           "next": "__save_quit__",
           "detail": "Save the retinue's progress and stop here.",
-          "time_cost": 0.5
+          "time_cost": 0
         },
         {
           "id": "to_chapel",
@@ -204,7 +204,7 @@
           ],
           "result_text": "You display the Lanternate seal. The shouting stops mid-word. The foreman's face goes pale and he steps aside — you can search and interrogate in peace. The crew, though, will not deal with you again.",
           "stance": true,
-          "time_cost": 0.5
+          "time_cost": 0
         },
         {
           "id": "go_undercover",
@@ -219,7 +219,7 @@
           "stance": true,
           "locked_hint": "You need to be wearing the dockhand outfit — open the wardrobe first.",
           "requires_outfit": "dockhand",
-          "time_cost": 0.5
+          "time_cost": 0
         },
         {
           "id": "demand_answers",
@@ -892,7 +892,7 @@
           "result_text": "You come back dressed as a stevedore down to the calluses you paint on your hands, with a borrowed dockhand pass tucked in your boot. No one at Dock 9 will look twice at you. Going in undercover now will be a choice, not a costume.",
           "fail_text": "The borrowed clothes don't fit, the pass is from the wrong gang, and the foreman's nephew spots you instantly. You are back in the safehouse, conspicuous.",
           "escalation_text": "The dockhands you asked are starting to wonder why a stranger wants their clothes and their pass.",
-          "time_cost": 1.0,
+          "time_cost": 0,
           "no_escalation": true
         },
         {
@@ -902,7 +902,7 @@
           "sets_outfit": "uniform",
           "detail": "Private seal at the throat, operational cut. Not a public uniform — worn only when acting openly. Authority, worn openly — and a mark that undercover work is no longer possible.",
           "result_text": "The operational dress settles on your shoulders like a verdict. People will defer to it — and no one will mistake you for a dockhand again.",
-          "time_cost": 0.5
+          "time_cost": 0
         },
         {
           "id": "wear_armour",
@@ -911,7 +911,7 @@
           "sets_outfit": "armour",
           "detail": "Heavy, scuffed, protective. +2 armour rating while worn, at the cost of looking like anything but a Lanternate.",
           "result_text": "The armour is heavier than it looks and louder than you would like. It will stop a lot. It will also stop anyone believing you are a dockhand.",
-          "time_cost": 0.5
+          "time_cost": 0
         },
         {
           "id": "wear_pilgrim",
@@ -920,13 +920,13 @@
           "sets_outfit": "pilgrim",
           "detail": "Plain robes for chapel visitors. Plausible at the chapel, and it steadies your reading of signs and your talking.",
           "result_text": "The robes are plain and warm. At the chapel you will pass for a pilgrim; at the informant's crate, you will sound like someone who listens.",
-          "time_cost": 0.5
+          "time_cost": 0
         },
         {
           "id": "close_wardrobe",
           "label": "Close the wardrobe and leave",
           "next": "safehouse",
-          "time_cost": 0.25,
+          "time_cost": 0,
           "detail": "Back to the safehouse, in whatever you are wearing."
         }
       ]
@@ -981,7 +981,7 @@
           "next": "__debrief__",
           "detail": "The fight is over. Let Ostrane take custody and close the file herself.",
           "result_text": "Ostrane takes Corva by the elbow without a word and leads her out. 'Name and ledger,' she says to you, as if grading homework. 'Adequate. Not excellent.'",
-          "time_cost": 0.5
+          "time_cost": 0
         }
       ]
     },
@@ -995,7 +995,7 @@
           "label": "Present your notebook to Ostrane",
           "next": "__debrief__",
           "requires_clue_count": 2,
-          "time_cost": 0.5,
+          "time_cost": 0,
           "gives_flags": [
             "survived_timeout"
           ],
@@ -1009,7 +1009,7 @@
           "id": "say_nothing",
           "label": "Say nothing",
           "next": "__debrief__",
-          "time_cost": 0.5,
+          "time_cost": 0,
           "detail": "Submit to the Questioning with an empty notebook. This is the fate of acolytes who return with nothing.",
           "result_text": "You say nothing. The device hums. This is your second empty-handed night, and in the Lanternate a retinue that returns empty-handed twice is presumed compromised — questioned until it breaks, then discarded. The three of you are taken for the Questioning, and when it is done, Dock 9 gets a new retinue and you do not. That is what failure costs. Harrowgate cost it once. Tonight, it costs it again."
         }

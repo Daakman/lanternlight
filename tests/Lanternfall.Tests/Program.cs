@@ -281,6 +281,28 @@ Test("choices consume time and clock shows", () =>
     True(e.State.Hours > 0);
     True(e.ClockText().Contains("Time:"));
 });
+Test("only travel and major actions consume time", () =>
+{
+    // Asking friendly questions and changing clothes are free; only
+    // travel and major actions (searching, interrogating) advance the
+    // clock. Fate rerolls are covered by their own test below.
+    var e = MakeEngine(new GoodRng());
+    True(e.ProcessChoice("ask_last_chance").Ok);
+    True(e.ProcessChoice("ask_bell").Ok);
+    Eq(0.0, e.State.Hours);
+    True(e.ProcessChoice("accept_assignment").Ok); // travel: costs time
+    Eq(0.5, e.State.Hours);
+    True(e.ProcessChoice("open_wardrobe").Ok);
+    True(e.ProcessChoice("wear_dockhand").Ok);
+    True(e.ProcessChoice("wear_armour").Ok);
+    True(e.ProcessChoice("close_wardrobe").Ok);
+    Eq(0.5, e.State.Hours); // wardrobe changes are free
+    e.State.Scene = "docks";
+    True(e.ProcessChoice("assert_authority").Ok);
+    Eq(0.5, e.State.Hours);
+    True(e.ProcessChoice("search_crates").Ok); // major action: costs time
+    True(e.State.Hours > 0.5);
+});
 Test("timeout forces midnight ending", () =>
 {
     var e = MakeEngine(new GoodRng()); e.State.Hours = 9.6; e.State.Scene = "safehouse";

@@ -249,11 +249,11 @@ class AdventureEngine:
 
     # -- time ---------------------------------------------------------
     def _time_cost(self, choice) -> float:
-        if "time_cost" in choice:
-            return float(choice["time_cost"])
-        if choice.get("skill"):
-            return 1.0
-        return 0.5
+        # Time only advances for major things: moving between locations
+        # and major actions (searching, interrogating, ...). Questions,
+        # changing clothes, fate rerolls and other minor actions are free:
+        # a choice costs time only when it says so explicitly.
+        return float(choice.get("time_cost", 0))
 
     def _advance_time(self, choice):
         self.state["hours"] = round(self.state.get("hours", 0.0) + self._time_cost(choice), 2)

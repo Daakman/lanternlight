@@ -27,6 +27,30 @@ class TestClock(unittest.TestCase):
         e = make_engine(GoodRng()); e.process_choice("accept_assignment")
         self.assertGreater(e.state["hours"], 0)
         self.assertIn("Time:", e.clock_text())
+    def test_minor_actions_do_not_consume_time(self):
+        # Asking friendly questions and changing clothes are free; only
+        # travel and major actions (searching, interrogating) advance the
+        # clock. Fate rerolls are covered in test_p2_fixes.
+        e = make_engine(GoodRng())
+        e.process_choice("ask_last_chance")
+        e.process_choice("ask_bell")
+        self.assertEqual(e.state["hours"], 0)
+        e.process_choice("accept_assignment")  # travel: costs time
+        self.assertGreater(e.state["hours"], 0)
+        e.state["scene"] = "safehouse"
+        e.process_choice("open_wardrobe")
+        e.state["scene"] = "wardrobe"
+        e.process_choice("wear_dockhand")
+        e.process_choice("wear_uniform")
+        e.process_choice("wear_armour")
+        e.process_choice("close_wardrobe")
+        self.assertEqual(e.state["hours"], 0.5)  # wardrobe changes are free
+        e.state["scene"] = "docks"
+        e.process_choice("assert_authority")
+        self.assertEqual(e.state["hours"], 0.5)
+        e.process_choice("search_crates")  # major action: costs time
+        self.assertGreater(e.state["hours"], 0.5)
+
     def test_timeout_forces_debrief(self):
         e = make_engine(GoodRng()); e.state["hours"] = 9.6; e.state["scene"] = "safehouse"
         r = e.process_choice("to_docks")  # +0.5h -> past midnight

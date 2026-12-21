@@ -278,8 +278,11 @@ public sealed class AdventureEngine
 
     private double TimeCost(JsonElement choice)
     {
-        if (choice.TryGetProperty("time_cost", out var tc)) return tc.GetDouble();
-        return choice.TryGetProperty("skill", out _) ? 1.0 : 0.5;
+        // Time only advances for major things: moving between locations
+        // and major actions (searching, interrogating, ...). Questions,
+        // changing clothes, fate rerolls and other minor actions are free:
+        // a choice costs time only when it says so explicitly.
+        return choice.TryGetProperty("time_cost", out var tc) ? tc.GetDouble() : 0.0;
     }
 
     private double AdvanceTime(JsonElement choice)
