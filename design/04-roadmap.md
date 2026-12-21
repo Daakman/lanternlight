@@ -68,7 +68,13 @@
 - [x] C# playthrough harness (3 strategies x 20 seeds) mirroring
       `playtest/playtest.py`; 66 console tests total (incl. parity fixtures
       and P2 fixes, see below)
-- Third-person exploration, tile-tactical combat in 3D
+- [x] Phase 3a: 3D world (5 procedural zones: safehouse, Dock 9,
+      archive, viaduct, chapel) + third-person controller + hotspot
+      interaction (gates fire travel choices; NPCs/props open the scene
+      panel); fate-reroll button in the panel; builds clean (0 warnings)
+      and runs headless. Launchers fixed (FOR /R discovery).
+- [ ] Phase 3b: tile-tactical combat in 3D (grid, movement, range
+      bands, cover, initiative UI, enemy AI) replacing the auto-fight
 
 ## Post-review hardening (P1/P2 fixes from external review)
 - [x] CLI shows failed tests and offers fate rerolls (was dead code behind

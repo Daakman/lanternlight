@@ -1,61 +1,122 @@
 using Godot;
 using Lanternfall.Core;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text.Json;
 
 /// <summary>
-/// Playable front-end for "The Silent Bell" over the ported adventure
-/// engine. Builds its UI in code: status bar (active acolyte + clock),
-/// scene text, and choice buttons. Locked choices are hidden, matching
-/// the Python CLI/GUI behaviour. Combat runs as a scripted auto-fight
-/// (the Core decider hook is ready for a real combat UI later).
+/// Phase 3a front-end: a 3D world over the ported adventure engine.
+/// The engine stays authoritative -- hotspots either fire a choice or
+/// open the current scene's panel, and travel choices teleport the
+/// player to the matching zone. Combat is still the scripted auto-fight
+/// (Phase 3b replaces it with the tactical grid). UI is built in code:
+/// status bar, log, bottom prompt, and a centred scene panel.
 /// </summary>
-public partial class Main : Control
+public partial class Main : Node3D
 {
     private GameData _data = null!;
     private AdventureEngine _engine = null!;
+    private Player _player = null!;
+    private List<Hotspot> _hotspots = [];
+    private bool _eWasDown;
+    private bool _tabWasDown;
+
     private Label _status = null!;
-    private RichTextLabel _sceneText = null!;
-    private VBoxContainer _choiceBox = null!;
+    private Label _prompt = null!;
     private VBoxContainer _logBox = null!;
+    private PanelContainer _panel = null!;
+    private RichTextLabel _panelText = null!;
+    private VBoxContainer _panelChoices = null!;
+    private Button _rerollButton = null!;
+    private bool _panelOpen;
+
+    private static readonly Dictionary<string, Vector3> ZoneSpawn = new()
+    {
+        ["intro"] = new Vector3(0, 0.1f, 3),
+        ["safehouse"] = new Vector3(0, 0.1f, 3),
+        ["wardrobe"] = new Vector3(0, 0.1f, 3),
+        ["docks"] = new Vector3(-20, 0.1f, 3),
+        ["archive"] = new Vector3(20, 0.1f, 3),
+        ["informant"] = new Vector3(40, 0.1f, 3),
+        ["chapel"] = new Vector3(-40, 0.1f, 3),
+        ["chapel_approach"] = new Vector3(-40, 0.1f, 3),
+        ["aftermath"] = new Vector3(-40, 0.1f, 3),
+        ["crew_confrontation"] = new Vector3(-20, 0.1f, 3),
+        ["midnight"] = new Vector3(0, 0.1f, 3),
+    };
 
     public override void _Ready()
     {
+        _hotspots = WorldBuilder.Build(this);
+        _player = new Player();
+        AddChild(_player);
         BuildUi();
         NewGame();
     }
 
     private void BuildUi()
     {
-        var root = new VBoxContainer { AnchorsPreset = (int)LayoutPreset.FullRect };
-        root.AddThemeConstantOverride("separation", 8);
-        _status = new Label { Text = "Lanternfall", HorizontalAlignment = HorizontalAlignment.Center };
-        root.AddChild(_status);
-        _sceneText = new RichTextLabel
+        var layer = new CanvasLayer();
+        AddChild(layer);
+        var root = new VBoxContainer { AnchorsPreset = (int)Control.LayoutPreset.FullRect, MouseFilter = Control.MouseFilterEnum.Ignore };
+        root.AddThemeConstantOverride("separation", 6);
+        layer.AddChild(root);
+
+        var topBar = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        _status = new Label { HorizontalAlignment = HorizontalAlignment.Left, Text = "Lanternfall", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        topBar.AddChild(_status);
+        var saveButton = new Button { Text = "Save" };
+        saveButton.Pressed += () => { _engine.Save(); Log("Game saved."); };
+        topBar.AddChild(saveButton);
+        var newButton = new Button { Text = "New game" };
+        newButton.Pressed += NewGame;
+        topBar.AddChild(newButton);
+        root.AddChild(topBar);
+
+        _logBox = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        _logBox.CustomMinimumSize = new Vector2(0, 90);
+        root.AddChild(_logBox);
+
+        var spacer = new Control { SizeFlagsVertical = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore };
+        root.AddChild(spacer);
+
+        _prompt = new Label { HorizontalAlignment = HorizontalAlignment.Center, Text = "WASD move  -  click to capture mouse  -  E interact  -  Tab journal" };
+        root.AddChild(_prompt);
+
+        var center = new CenterContainer { AnchorsPreset = (int)Control.LayoutPreset.FullRect };
+        layer.AddChild(center);
+        _panel = new PanelContainer { Visible = false, CustomMinimumSize = new Vector2(640, 0) };
+        center.AddChild(_panel);
+        var panelBox = new VBoxContainer();
+        panelBox.AddThemeConstantOverride("separation", 6);
+        _panel.AddChild(panelBox);
+        _panelText = new RichTextLabel
         {
             BbcodeEnabled = false,
-            FitContent = true,
-            ScrollActive = false,
-            CustomMinimumSize = new Vector2(0, 320),
+            ScrollActive = true,
+            CustomMinimumSize = new Vector2(0, 240),
         };
-        root.AddChild(_sceneText);
-        _choiceBox = new VBoxContainer();
-        _choiceBox.AddThemeConstantOverride("separation", 4);
-        root.AddChild(_choiceBox);
-        _logBox = new VBoxContainer();
-        _logBox.AddThemeConstantOverride("separation", 2);
-        root.AddChild(_logBox);
-        AddChild(root);
+        panelBox.AddChild(_panelText);
+        _panelChoices = new VBoxContainer();
+        _panelChoices.AddThemeConstantOverride("separation", 4);
+        panelBox.AddChild(_panelChoices);
+        var footer = new HBoxContainer();
+        footer.AddThemeConstantOverride("separation", 6);
+        _rerollButton = new Button { Text = "Spend a fate point to reroll", Visible = false };
+        _rerollButton.Pressed += OnRerollPressed;
+        footer.AddChild(_rerollButton);
+        var closeButton = new Button { Text = "Close — return to the world" };
+        closeButton.Pressed += ClosePanel;
+        footer.AddChild(closeButton);
+        panelBox.AddChild(footer);
     }
 
+    // -- game setup ------------------------------------------------------
     private string FindDataDir()
     {
         foreach (var candidate in new[] { "../data", "data", "res://../data" })
-        {
             if (Directory.Exists(candidate)) return candidate;
-        }
         throw new InvalidOperationException("could not locate the data/ folder from " + Directory.GetCurrentDirectory());
     }
 
@@ -72,14 +133,29 @@ public partial class Main : Control
             .ToList();
         _engine = new AdventureEngine(_data, rng, adv, characters: party);
         _logBox.GetChildren().ToList().ForEach(c => c.QueueFree());
-        ShowScene(_engine.State.Scene);
+        _panel.Visible = false;
+        _panelOpen = false;
+        _player.InputEnabled = true;
+        TeleportToScene(_engine.State.Scene);
+        RefreshStatus();
+        Log($"Welcome, {_engine.Character.Name}. Find Ostrane in the safehouse.");
     }
 
-    private void Log(string line)
+    private void TeleportToScene(string sceneId)
     {
-        var label = new Label { Text = line, AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        _logBox.AddChild(label);
+        if (ZoneSpawn.TryGetValue(sceneId, out var spawn))
+            _player.TeleportTo(spawn, yaw: 0f);
+        _player.SetOutfitColor(OutfitColor(_engine.State.Outfit));
     }
+
+    private static Color OutfitColor(string? outfit) => outfit switch
+    {
+        "dockhand" => new Color(0.54f, 0.42f, 0.29f),
+        "uniform" => new Color(0.18f, 0.44f, 0.42f),
+        "armour" => new Color(0.6f, 0.63f, 0.66f),
+        "pilgrim" => new Color(0.91f, 0.89f, 0.82f),
+        _ => new Color(0.69f, 0.23f, 0.19f),
+    };
 
     private void RefreshStatus()
     {
@@ -88,101 +164,163 @@ public partial class Main : Control
             $"  Wounds {Math.Max(0, c.Wounds)}/{c.MaxWounds}  Fate {c.FatePoints}  XP {c.Xp}  |  {_engine.ClockText()}";
     }
 
-    private void ShowScene(string sceneId)
+    private void Log(string line)
     {
-        if (sceneId == "__notebook__")
-        {
-            RefreshStatus();
-            _sceneText.Text = "--- Notebook ---\n" + _engine.NotebookText();
-            ReplaceChoices(new[] { ("Back to the safehouse", (Action)(() => ShowScene("safehouse"))) });
-            _engine.State.Scene = "safehouse";
-            return;
-        }
-        if (sceneId == "__party__")
-        {
-            RefreshStatus();
-            _sceneText.Text = "--- Retinue Roster ---  (skill tests use the active acolyte)";
-            var entries = _engine.Party.Select((c, i) => (Label: $"{i + 1}. {c}" + (i == _engine.ActiveIndex ? "  <-- active" : ""), Index: i)).ToList();
-            ReplaceChoices(entries.Select(e => (e.Label, (Action)(() =>
-            {
-                _engine.SetActive(e.Index);
-                Log($"Active acolyte: {_engine.Character.Name}");
-                ShowScene("safehouse");
-            }))).ToList());
-            _engine.State.Scene = "safehouse";
-            return;
-        }
-        if (sceneId == "__confrontation__")
-        {
-            RefreshStatus();
-            _sceneText.Text = "The confrontation begins...";
-            var report = new System.Collections.Generic.List<string>();
-            var survived = _engine.RunConfrontation(report: report.Add);
-            report.ForEach(Log);
-            if (survived)
-            {
-                _engine.State.Scene = "aftermath";
-                ShowScene("aftermath");
-            }
-            else
-            {
-                var ending = _engine.EvaluatePartyEnding(_engine.State, _engine.Party);
-                _sceneText.Text = $"=== {ending.Title} ===\n{ending.Text}";
-                ReplaceChoices(new[] { ("Start a new retinue", (Action)NewGame) });
-            }
-            return;
-        }
-        if (sceneId == "__workers_fight__")
-        {
-            RefreshStatus();
-            var report = new System.Collections.Generic.List<string>();
-            _engine.RunWorkersFight(report: report.Add);
-            report.ForEach(Log);
-            ShowScene(_engine.State.Scene);
-            return;
-        }
-        if (sceneId == "__debrief__")
-        {
-            RefreshStatus();
-            var lines = new System.Collections.Generic.List<string>();
-            var ending = _engine.Debrief(lines.Add);
-            _sceneText.Text = ending is { } e
-                ? "=== Debrief: " + e.Title + " ===\n" + e.Text + "\n" + string.Join("\n", lines)
-                : "The night is already recorded.";
-            ReplaceChoices(new[] { ("Start a new retinue", (Action)NewGame) });
-            return;
-        }
-        if (sceneId == "__save_quit__" || sceneId == "__quit__")
-        {
-            if (sceneId == "__save_quit__") _engine.Save();
-            _sceneText.Text = "Good hunting.";
-            ReplaceChoices(new[] { ("Start a new retinue", (Action)NewGame) });
-            return;
-        }
-
-        var (title, text, hint) = _engine.RenderScene(sceneId);
-        RefreshStatus();
-        _sceneText.Text = $"--- {title} ---\n{text}" + (string.IsNullOrEmpty(hint) ? "" : $"\n  >> {hint}");
-        var buttons = _engine.AvailableChoices(sceneId)
-            .Where(ac => ac.Lock is null)
-            .Select(ac =>
-            {
-                var (label, detail) = _engine.ChoiceDisplay(ac.Choice);
-                var skillTag = ac.Choice.TryGetProperty("skill", out _) ? "  (skill test)" : "";
-                var display = label + skillTag + (string.IsNullOrEmpty(detail) ? "" : "\n" + detail);
-                return (display, (Action)(() => OnChoice(ac.Choice.GetProperty("id").GetString()!)));
-            }).ToList();
-        ReplaceChoices(buttons);
+        var label = new Label { Text = line, AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        _logBox.AddChild(label);
+        while (_logBox.GetChildCount() > 8)
+            _logBox.GetChild(0).QueueFree();
     }
 
-    private void OnChoice(string choiceId)
+    // -- interaction ------------------------------------------------------
+    private bool IsChoiceInScene(string sceneId, string choiceId)
     {
-        var result = _engine.ProcessChoice(choiceId);
-        if (!result.Ok)
+        if (!_engine.Adventure.Scenes.TryGetProperty(sceneId, out var scene)) return false;
+        return scene.GetProperty("choices").EnumerateArray()
+            .Any(c => c.GetProperty("id").GetString() == choiceId);
+    }
+
+    private bool HotspotActive(Hotspot h)
+    {
+        if (h.ChoiceId is not null) return IsChoiceInScene(_engine.State.Scene, h.ChoiceId);
+        return h.SceneId is null || h.SceneId == _engine.State.Scene;
+    }
+
+    public override void _Process(double delta)
+    {
+        var eDown = Input.IsPhysicalKeyPressed(Key.E);
+        var tabDown = Input.IsPhysicalKeyPressed(Key.Tab);
+        if (_panelOpen)
         {
-            Log($"  {result.Error}");
+            if (tabDown && !_tabWasDown) ClosePanel();
+            _eWasDown = eDown; _tabWasDown = tabDown;
             return;
         }
+        var nearest = _hotspots
+            .Where(HotspotActive)
+            .OrderBy(h => _player.GlobalPosition.DistanceSquaredTo(h.GlobalPosition))
+            .FirstOrDefault();
+        if (nearest is not null && _player.GlobalPosition.DistanceTo(nearest.GlobalPosition) <= nearest.Radius)
+        {
+            _prompt.Text = nearest.Prompt;
+            if (eDown && !_eWasDown) ActivateHotspot(nearest);
+        }
+        else
+        {
+            _prompt.Text = "WASD move  -  click to capture mouse  -  E interact  -  Tab journal";
+        }
+        if (tabDown && !_tabWasDown) ShowPanel(_engine.State.Scene);
+        _eWasDown = eDown; _tabWasDown = tabDown;
+    }
+
+    private void ActivateHotspot(Hotspot h)
+    {
+        if (h.ChoiceId is not null) OnChoice(h.ChoiceId);
+        else ShowPanel(_engine.State.Scene);
+    }
+
+    private void ShowPanel(string sceneId)
+    {
+        if (sceneId == "__notebook__") { ShowNotebook(); return; }
+        if (sceneId == "__party__") { ShowRoster(); return; }
+        if (!IsRealScene(sceneId)) return;
+        var (title, text, hint) = _engine.RenderScene(sceneId);
+        _panelText.Text = $"--- {title} ---\n{text}" + (string.IsNullOrEmpty(hint) ? "" : $"\n  >> {hint}");
+        RefreshStatus();
+        _panelChoices.GetChildren().ToList().ForEach(c => c.QueueFree());
+        foreach (var ac in _engine.AvailableChoices(sceneId).Where(a => a.Lock is null))
+        {
+            var (label, detail) = _engine.ChoiceDisplay(ac.Choice);
+            var skillTag = ac.Choice.TryGetProperty("skill", out _) ? "  (skill test)" : "";
+            var display = label + skillTag + (string.IsNullOrEmpty(detail) ? "" : "\n" + detail);
+            var id = ac.Choice.GetProperty("id").GetString()!;
+            var button = new Button { Text = display, AutowrapMode = TextServer.AutowrapMode.WordSmart };
+            button.Pressed += () => OnChoice(id);
+            _panelChoices.AddChild(button);
+        }
+        RefreshRerollButton();
+        OpenPanel();
+    }
+
+    private void ShowNotebook()
+    {
+        _panelText.Text = "--- Notebook ---\n" + _engine.NotebookText();
+        RefreshStatus();
+        _panelChoices.GetChildren().ToList().ForEach(c => c.QueueFree());
+        var back = new Button { Text = "Back to the safehouse" };
+        back.Pressed += ClosePanel;
+        _panelChoices.AddChild(back);
+        _engine.State.Scene = "safehouse";
+        RefreshRerollButton();
+        OpenPanel();
+    }
+
+    private void ShowRoster()
+    {
+        _panelText.Text = "--- Retinue Roster ---  (skill tests use the active acolyte)";
+        RefreshStatus();
+        _panelChoices.GetChildren().ToList().ForEach(c => c.QueueFree());
+        foreach (var (c, i) in _engine.Party.Select((c, i) => (c, i)))
+        {
+            var index = i;
+            var button = new Button { Text = $"{i + 1}. {c}" + (i == _engine.ActiveIndex ? "  <-- active" : "") };
+            button.Pressed += () =>
+            {
+                _engine.SetActive(index);
+                Log($"Active acolyte: {_engine.Character.Name}");
+                ClosePanel();
+                RefreshStatus();
+            };
+            _panelChoices.AddChild(button);
+        }
+        _engine.State.Scene = "safehouse";
+        RefreshRerollButton();
+        OpenPanel();
+    }
+
+    private bool IsRealScene(string sceneId) =>
+        _engine.Adventure.Scenes.TryGetProperty(sceneId, out _) && !sceneId.StartsWith("__");
+
+    private void OpenPanel()
+    {
+        _panel.Visible = true;
+        _panelOpen = true;
+        _player.InputEnabled = false;
+        _player.ReleaseMouse();
+    }
+
+    private void ClosePanel()
+    {
+        _panel.Visible = false;
+        _panelOpen = false;
+        _player.InputEnabled = true;
+    }
+
+    private void RefreshRerollButton()
+    {
+        _rerollButton.Visible = _engine.LastFailedChoice is not null && _engine.Character.FatePoints > 0;
+        _rerollButton.Text = $"Spend a fate point to reroll ({_engine.Character.FatePoints} left)";
+    }
+
+    private void OnRerollPressed()
+    {
+        var previousScene = _engine.State.Scene;
+        var result = _engine.RerollFailed();
+        if (result is null) { RefreshRerollButton(); return; }
+        HandleResult(result, previousScene, keepPanelOpenOnFailure: true);
+    }
+
+    // -- choice handling ---------------------------------------------------
+    private void OnChoice(string choiceId)
+    {
+        var previousScene = _engine.State.Scene;
+        var result = _engine.ProcessChoice(choiceId);
+        if (!result.Ok) { Log($"  {result.Error}"); return; }
+        HandleResult(result, previousScene, keepPanelOpenOnFailure: true);
+    }
+
+    private void HandleResult(ChoiceResult result, string previousScene, bool keepPanelOpenOnFailure)
+    {
         if (result.Success is false)
         {
             Log($"  Test failed (roll {result.Roll} vs {result.Target}).");
@@ -197,17 +335,100 @@ public partial class Main : Control
         foreach (var clueId in result.NewClues)
             Log($"  Clue found: {_engine.Adventure.Clues.GetProperty(clueId).GetProperty("name").GetString()}");
         if (result.TimeoutText is not null) Log($"  {result.TimeoutText}");
-        ShowScene(result.Next ?? _engine.State.Scene);
+        var routeOpenedPanel = RouteTo(result.Next ?? _engine.State.Scene, previousScene);
+        if (result.Success is false && keepPanelOpenOnFailure && !routeOpenedPanel)
+        {
+            // Stay on (or open) the panel so the player can spend fate to reroll.
+            if (_panelOpen) { RefreshStatus(); RefreshRerollButton(); }
+            else ShowPanel(_engine.State.Scene);
+        }
+        else if (_panelOpen && !routeOpenedPanel)
+        {
+            ClosePanel();
+        }
+        RefreshStatus();
     }
 
-    private void ReplaceChoices(System.Collections.Generic.IEnumerable<(string Label, Action OnPressed)> buttons)
+    private bool RouteTo(string next, string previousScene)
     {
-        _choiceBox.GetChildren().ToList().ForEach(c => c.QueueFree());
-        foreach (var (label, onPressed) in buttons)
+        switch (next)
         {
-            var button = new Button { Text = label, AutowrapMode = TextServer.AutowrapMode.WordSmart };
-            button.Pressed += onPressed;
-            _choiceBox.AddChild(button);
+            case "__notebook__":
+                _engine.State.Scene = "safehouse";
+                ShowNotebook();
+                return true;
+            case "__party__":
+                _engine.State.Scene = "safehouse";
+                ShowRoster();
+                return true;
+            case "__confrontation__":
+                RunCombat(r => _engine.RunConfrontation(report: r), "aftermath");
+                if (_panelOpen) return true;
+                TeleportToScene(_engine.State.Scene);
+                return false;
+            case "__workers_fight__":
+                RunCombat(r => _engine.RunWorkersFight(report: r), null);
+                if (_panelOpen) return true;
+                if (IsRealScene(_engine.State.Scene) && _engine.State.Scene != previousScene)
+                    TeleportToScene(_engine.State.Scene);
+                return false;
+            case "__debrief__":
+                RunDebrief();
+                return true;
+            case "__save_quit__":
+                _engine.Save();
+                Log("Saved. Good hunting.");
+                return false;
+            case "__quit__":
+                Log("Good hunting.");
+                return false;
         }
+        if (IsRealScene(next) && next != previousScene)
+            TeleportToScene(next);
+        return false;
+    }
+
+    private void RunCombat(Func<Action<string>, bool> run, string? sceneAfterWin)
+    {
+        var report = new List<string>();
+        var survived = run(report.Add);
+        report.ForEach(Log);
+        if (survived)
+        {
+            if (sceneAfterWin is not null)
+            {
+                _engine.State.Scene = sceneAfterWin;
+                TeleportToScene(sceneAfterWin);
+            }
+        }
+        else
+        {
+            var ending = _engine.EvaluatePartyEnding(_engine.State, _engine.Party);
+            Log($"=== {ending.Title} ===");
+            Log(ending.Text);
+            _panelText.Text = $"=== {ending.Title} ===\n{ending.Text}";
+            _panelChoices.GetChildren().ToList().ForEach(c => c.QueueFree());
+            var again = new Button { Text = "Start a new retinue" };
+            again.Pressed += NewGame;
+            _panelChoices.AddChild(again);
+            OpenPanel();
+        }
+        RefreshStatus();
+    }
+
+    private void RunDebrief()
+    {
+        var lines = new List<string>();
+        var ending = _engine.Debrief(lines.Add);
+        lines.ForEach(Log);
+        _panelText.Text = ending is { } e
+            ? "=== Debrief: " + e.Title + " ===\n" + e.Text + "\n" + string.Join("\n", lines)
+            : "The night is already recorded.";
+        _panelChoices.GetChildren().ToList().ForEach(c => c.QueueFree());
+        var again = new Button { Text = "Start a new retinue" };
+        again.Pressed += NewGame;
+        _panelChoices.AddChild(again);
+        OpenPanel();
+        RefreshStatus();
     }
 }
