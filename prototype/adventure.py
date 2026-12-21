@@ -406,15 +406,17 @@ class AdventureEngine:
         (report or print)("\nThe crew fall on you with crate poles. Fight or be driven off.")
         enemies = [make_enemy(self.data, self.rng, f"Dock Worker {i + 1}", "dock_worker")
                    for i in range(2)]
-        self.last_rounds = run_party_encounter(self.data, self.rng, self._party, enemies, decider=decider, report=report)
-        if self.any_alive():
+        encounter = {}
+        self.last_rounds = run_party_encounter(self.data, self.rng, self._party, enemies, decider=decider, report=report, result=encounter)
+        if encounter.get("outcome") == "won":
             for flag in ("workers_scattered", "foreman_gone"):
                 if flag not in self.state["flags"]:
                     self.state["flags"].append(flag)
             self.state["scene"] = "docks"
         else:
+            # Lost or retreated: the site stays hostile, back to the Safehouse.
             self.state["scene"] = "safehouse"
-        return self.any_alive()
+        return encounter.get("outcome") == "won"
 
     def run_confrontation(self, decider=None, report=None) -> bool:
         """Returns True if any acolyte survived. `decider` chooses every
@@ -426,9 +428,11 @@ class AdventureEngine:
         enemies = [make_enemy(self.data, self.rng, tpl["name"], tpl["id"])
                    for tpl in self.data["enemies"]["enemies"]
                    if tpl["id"] in self.adv["confrontation"]["enemy_templates"]]
+        encounter = {}
         self.last_rounds = run_party_encounter(self.data, self.rng, self._party, enemies,
-                                               decider=decider, surprise_first_round=surprise, report=report)
-        return self.any_alive()
+                                               decider=decider, surprise_first_round=surprise, report=report, result=encounter)
+        # Only a won fight reaches the aftermath; a retreat is a defeat.
+        return encounter.get("outcome") == "won"
 
     def debrief(self, report=None):
         if self.state["xp_awarded"]:
@@ -576,16 +580,16 @@ def run_interactive(engine: AdventureEngine, scripted=None):
         if not result["ok"]:
             print(f"  {result.get('error', 'That failed.')}")
             continue
-            if result.get("success") is False:
-                print(f"  Test failed (roll {result['roll']}).")
-                if result.get("fail_text"):
-                    print(f"  {result['fail_text']}")
-                if result.get("escalation_text"):
-                    print(f"  {result['escalation_text']}")
-                if result.get("exhausted"):
-                    print("  This approach has run its course and is no longer available.")
-                if result.get("alternative_hint"):
-                    print(f"  Alternative: {result['alternative_hint']}")
+        if result.get("success") is False:
+            print(f"  Test failed (roll {result['roll']}).")
+            if result.get("fail_text"):
+                print(f"  {result['fail_text']}")
+            if result.get("escalation_text"):
+                print(f"  {result['escalation_text']}")
+            if result.get("exhausted"):
+                print("  This approach has run its course and is no longer available.")
+            if result.get("alternative_hint"):
+                print(f"  Alternative: {result['alternative_hint']}")
             if engine.character.fate_points > 0 and not scripted:
                 if input(f"  Spend 1 fate point to reroll? (have {engine.character.fate_points}) [y/N]: ").strip().lower() == "y":
                     rerolled = engine.reroll_failed()

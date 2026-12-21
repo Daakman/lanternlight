@@ -439,15 +439,16 @@ public sealed class AdventureEngine
         (report ?? Console.WriteLine)("\nThe crew fall on you with crate poles. Fight or be driven off.");
         var enemies = Enumerable.Range(1, 2)
             .Select(i => Combat.MakeEnemy(Data, Rng, $"Dock Worker {i}", "dock_worker")).ToList();
-        LastRounds = EncounterRunner.RunPartyEncounter(Data, Rng, Party, enemies, decider: decider, report: report);
-        if (AnyAlive())
+        var outcome = EncounterRunner.RunPartyEncounter(Data, Rng, Party, enemies, decider: decider, report: report);
+        LastRounds = outcome.Rounds;
+        if (outcome.Outcome == "won")
         {
             foreach (var flag in new[] { "workers_scattered", "foreman_gone" })
                 if (!State.Flags.Contains(flag)) State.Flags.Add(flag);
             State.Scene = "docks";
         }
-        else State.Scene = "safehouse";
-        return AnyAlive();
+        else State.Scene = "safehouse"; // lost or retreated: site stays hostile
+        return outcome.Outcome == "won";
     }
 
     public bool RunConfrontation(Func<EncounterState, CombatDecision?>? decider = null, Action<string>? report = null)
@@ -461,9 +462,11 @@ public sealed class AdventureEngine
             .Where(t => templates.Contains(t.GetProperty("id").GetString()!))
             .Select(t => Combat.MakeEnemy(Data, Rng, t.GetProperty("name").GetString()!, t.GetProperty("id").GetString()!))
             .ToList();
-        LastRounds = EncounterRunner.RunPartyEncounter(Data, Rng, Party, enemies,
+        var outcome = EncounterRunner.RunPartyEncounter(Data, Rng, Party, enemies,
             decider: decider, surpriseFirstRound: surprise, report: report);
-        return AnyAlive();
+        LastRounds = outcome.Rounds;
+        // Only a won fight reaches the aftermath; a retreat is a defeat.
+        return outcome.Outcome == "won";
     }
 
     public (string Title, string Text)? Debrief(Action<string>? report = null)

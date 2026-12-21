@@ -53,7 +53,7 @@ def run_encounter(data, rng, player, enemies, interactive=False, player_hit_modi
                 res = attack(data, rng, actor, player, weapon_id, defender_dodges=False)
                 print(f"  {actor.name} attacks {player.name}: roll {res.test_roll} vs {res.test_target} "
                       f"-> {'HIT' if res.hit else 'miss'}"
-                      + (f" damage {res.damage_dealt} (wounds {res.wounds_lost}, crit +{res.critical_gained}, {target.name} now {max(target.wounds, 0)}/{target.max_wounds} wounds)" if res.hit else ""))
+                      + (f" damage {res.damage_dealt} (wounds {res.wounds_lost}, crit +{res.critical_gained}, {player.name} now {max(player.wounds, 0)}/{player.max_wounds} wounds)" if res.hit else ""))
     print("\nOutcome:", ("Player dead." if player.dead else "Player down." if player.incapacitated else "All hostiles down."))
     return round_no
 
@@ -126,7 +126,7 @@ def _default_decision(data, actor, living_enemies):
 
 
 def run_party_encounter(data, rng, players, enemies, interactive=False, player_hit_modifier=20,
-                         decider=None, surprise_first_round=False, report=None):
+                         decider=None, surprise_first_round=False, report=None, result=None):
     """Turn-based tactical combat. When `decider` is given, EVERY player
     action is chosen by the caller (GUI dialog / CLI prompts): attack
     (weapon, target, aim), brace, dodge, feint (Intimidation), medicae
@@ -231,5 +231,16 @@ def run_party_encounter(data, rng, players, enemies, interactive=False, player_h
                 report(f"  {actor.name} attacks {target.name} (weakest ally): roll {res.test_roll} vs {res.test_target} "
                       f"-> {'DODGED' if res.dodged else ('HIT' if res.hit else 'miss')}"
                       + (f" damage {res.damage_dealt} (wounds {res.wounds_lost}, crit +{res.critical_gained}, {target.name} now {max(target.wounds, 0)}/{target.max_wounds} wounds)" if res.hit else ""))
-    report("\nOutcome: " + ("All allies down or withdrawn." if not any(not pl.incapacitated and pl.name not in withdrawn for pl in players) else "All hostiles down."))
+    if all(e.incapacitated for e in enemies):
+        outcome = "won"
+    elif all(pl.incapacitated for pl in players):
+        outcome = "lost"
+    else:
+        outcome = "retreated"  # every standing ally withdrew; enemies still up
+    report("\nOutcome: " + ("All hostiles down." if outcome == "won"
+                            else "All allies down." if outcome == "lost"
+                            else "The retinue falls back."))
+    if result is not None:
+        result["rounds"] = round_no
+        result["outcome"] = outcome
     return round_no

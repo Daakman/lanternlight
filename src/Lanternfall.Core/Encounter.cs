@@ -28,6 +28,12 @@ public sealed class CombatDecision
     public Character? Ally { get; init; }
 }
 
+/// <summary>Result of a party encounter. Outcome is "won" (all hostiles
+/// down), "lost" (all allies incapacitated), or "retreated" (every
+/// standing ally withdrew while hostiles remained) — a retreat is not a
+/// win, even though survivors walk away.</summary>
+public sealed record EncounterOutcome(int Rounds, string Outcome);
+
 /// <summary>Turn-based tactical combat. With a decider, every player action
 /// is chosen by the caller (attack/weapon/target/aim, brace, dodge, feint,
 /// medicae, fall back). Without one the fight is a scripted auto-fight
@@ -59,7 +65,7 @@ public static class EncounterRunner
         return actor.Gear.FirstOrDefault(w => ids.Contains(w)) ?? "combat_stick";
     }
 
-    public static int RunPartyEncounter(GameData data, IRng rng,
+    public static EncounterOutcome RunPartyEncounter(GameData data, IRng rng,
         IReadOnlyList<Character> players, IReadOnlyList<Character> enemies,
         Func<EncounterState, CombatDecision?>? decider = null,
         bool surpriseFirstRound = false, Action<string>? report = null)
@@ -190,7 +196,11 @@ public static class EncounterRunner
                 }
             }
         }
-        report("\nOutcome: " + (players.Any(pl => !pl.Incapacitated && !withdrawn.Contains(pl.Name)) ? "All hostiles down." : "All allies down or withdrawn."));
-        return roundNo;
+        var outcome = enemies.All(e => e.Incapacitated) ? "won"
+            : players.All(pl => pl.Incapacitated) ? "lost"
+            : "retreated"; // every standing ally withdrew; hostiles remain
+        report("\nOutcome: " + (outcome == "won" ? "All hostiles down."
+            : outcome == "lost" ? "All allies down." : "The retinue falls back."));
+        return new EncounterOutcome(roundNo, outcome);
     }
 }
