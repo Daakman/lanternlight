@@ -1,37 +1,71 @@
-# Project: Working Title — "Lanternfall" (placeholder)
+# Lanternfall
 
 A PC, turn-based tactical RPG: a grimdark, investigation-driven game of
 d100 roll-under tests, careers, and lethal tactical combat, with an entirely
-original setting.
-See `design/03-ip-and-naming.md` — all names, factions, and text are
-original; no third-party IP is used.
+original setting. All names, factions, and text are original — no
+third-party IP is used (see `design/03-ip-and-naming.md`).
 
 ## Status
 
-**Phase 0 — Design & data (in progress).** No playable game yet.
-Next: Phase 1 — Python rules-engine prototype (see `design/04-roadmap.md`).
+**Phases 0–2 complete; Phase 3 (Godot 4 / C#) engine port done.**
+"The Silent Bell" — a full investigation adventure with party combat,
+fate rerolls, a notebook, and multiple endings — is playable end-to-end
+in three front-ends: a text CLI, a Tkinter GUI, and the Godot build.
+See `design/04-roadmap.md` for what's next.
 
 ## Decisions locked
 
 | Decision | Choice |
 |---|---|
-| Players | 1–4 (solo first; hot-seat / local co-op later, online out of scope) |
+| Players | 1–4 (hot-seat party, solo first) |
 | Combat | Turn-based tactical, tabletop-style |
-| Fidelity | Faithful mechanics, renamed setting |
+| Mechanics | d100 roll-under, tabletop-inspired, original setting |
 | Platform | PC only |
-| Engine | TBD — Godot 4 recommended; decide at end of Phase 1 (see `design/01-design-doc.md`) |
+| Engine | Godot 4 (.NET) with a BCL-only C# core; Python prototype is the reference implementation |
 
 ## Layout
 
 ```
-design/   Design docs, mechanics spec, IP/naming guide, roadmap, decisions log
-data/     Data-driven game definitions (JSON) — the source of truth for Phase 1+
-prototype/ Phase 1 Python rules engine (not yet created)
-game/     Engine project (Godot 4, Phase 3) (not yet created)
+data/                 Game definitions (JSON) — the single source of truth
+                      for both engines; adventures in data/adventures/
+prototype/            Python reference implementation (rules engine, CLI)
+gui/                  Tkinter front-end over the Python engine
+src/Lanternfall.Core/ C# core (dice, characters, combat, adventure), no Godot deps
+tests/                C# console test harness + shared parity fixtures
+playtest/             Balance harness (20-seed strategy runs)
+godot/                Godot 4.8 Mono project (UI shell over Lanternfall.Core)
+design/               Design docs, mechanics spec, IP/naming guide, roadmap
 ```
+
+## Running it
+
+```
+# Adventure CLI (interactive)
+python -m prototype.adventure --seed 42
+
+# Phase 1 combat demo (scripted)
+python -m prototype.main --demo --seed 42
+
+# Tkinter GUI
+python -m gui.app
+
+# Godot build — use the launchers in godot/ ("Launch Lanternfall Game.bat"
+# runs the game, "Launch Godot Editor.bat" opens the editor)
+```
+
+## Tests
+
+```
+python -m pytest prototype/tests -q          # 139 tests
+# C# (requires .NET 10 SDK):
+dotnet run --project tests/Lanternfall.Tests  # 66 tests, incl. parity fixtures
+```
+Both suites run in CI on every push (`.github/workflows/ci.yml`).
 
 ## How to work in this project
 
 1. Read `design/01-design-doc.md` and `design/02-mechanics-spec.md` first.
-2. Change rules in `data/*.json` first; code reads data, never hard-codes stats.
-3. Every mechanics change gets a line in `design/00-decisions.md`.
+2. Change rules in `data/*.json` first; both engines read data, never hard-code stats.
+3. Keep the Python and C# engines in lock-step: shared behaviour gets a
+   parity fixture in `tests/parity_fixtures.json` or a mirrored test.
+4. Every mechanics change gets a line in `design/00-decisions.md`.

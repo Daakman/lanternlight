@@ -1,5 +1,8 @@
 """Player-driven combat + alternative clue sources + non-combat approaches."""
-import contextlib, io, random, unittest
+import contextlib
+import io
+import random
+import unittest
 from prototype.data_loader import load_all
 from prototype.character import generate_character
 from prototype.combat import make_enemy

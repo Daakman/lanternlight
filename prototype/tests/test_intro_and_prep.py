@@ -1,5 +1,6 @@
 """Intro scene, undercover preparation, and suspicion-style failure feedback."""
-import random, unittest
+import random
+import unittest
 from prototype.data_loader import load_all
 from prototype.character import generate_character
 from prototype.adventure import AdventureEngine, load_adventure

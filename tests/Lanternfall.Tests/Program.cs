@@ -286,9 +286,9 @@ Test("timeout forces midnight ending", () =>
     var e = MakeEngine(new GoodRng()); e.State.Hours = 9.6; e.State.Scene = "safehouse";
     var r = e.ProcessChoice("to_docks"); // +0.5h -> past midnight
     True(e.State.Timeout); Eq("midnight", r.Next);
-    Eq("The Lanternate's Judgment", AdventureEngine.EvaluateEnding(e.State, e.Character).Title);
+    Eq("The Lanternate's Judgment", e.EvaluateEnding(e.State, e.Character).Title);
     e.State.Flags.Add("survived_timeout");
-    Eq("Spared, Barely", AdventureEngine.EvaluateEnding(e.State, e.Character).Title);
+    Eq("Spared, Barely", e.EvaluateEnding(e.State, e.Character).Title);
 });
 Test("midnight present notebook needs two clues", () =>
 {
@@ -353,7 +353,7 @@ Test("interrogate corva gives future chapter ending", () =>
     var e = MakeEngine(new GoodRng()); e.State.Scene = "aftermath";
     e.State.Clues.AddRange(new[] { "culprit_name", "ledger_entry" });
     True(e.ProcessChoice("interrogate_corva").Success == true);
-    Eq("A Name, and More", AdventureEngine.EvaluateEnding(e.State, e.Character).Title);
+    Eq("A Name, and More", e.EvaluateEnding(e.State, e.Character).Title);
 });
 Test("active actor does the test", () =>
 {
@@ -373,9 +373,9 @@ Test("party ending only when all down", () =>
 {
     var e = MakeEngine(party: true);
     e.Party[0].Wounds = 0;
-    True(AdventureEngine.EvaluatePartyEnding(e.State, e.Party).Title != "The Retinue Is Broken");
+    True(e.EvaluatePartyEnding(e.State, e.Party).Title != "The Retinue Is Broken");
     foreach (var member in e.Party) member.Wounds = 0;
-    Eq("The Retinue Is Broken", AdventureEngine.EvaluatePartyEnding(e.State, e.Party).Title);
+    Eq("The Retinue Is Broken", e.EvaluatePartyEnding(e.State, e.Party).Title);
 });
 Test("party save/load round trip", () =>
 {
@@ -468,17 +468,17 @@ Dictionary<string, List<string>> Strategies() => new()
                 continue;
             case "__debrief__":
                 engine.Debrief(_ => { });
-                return (AdventureEngine.EvaluateEnding(engine.State, engine.Character).Title,
+                return (engine.EvaluateEnding(engine.State, engine.Character).Title,
                         engine.State.Clues.Count, engine.Character.Xp, engine.Character.Dead, engine.Character.Incapacitated);
             case "__save_quit__":
             case "__quit__":
             case "__notebook__":
-                return (AdventureEngine.EvaluateEnding(engine.State, engine.Character).Title,
+                return (engine.EvaluateEnding(engine.State, engine.Character).Title,
                         engine.State.Clues.Count, engine.Character.Xp, engine.Character.Dead, engine.Character.Incapacitated);
         }
         engine.State.Scene = result.Next ?? engine.State.Scene;
     }
-    return (AdventureEngine.EvaluateEnding(engine.State, engine.Character).Title,
+    return (engine.EvaluateEnding(engine.State, engine.Character).Title,
             engine.State.Clues.Count, engine.Character.Xp, engine.Character.Dead, engine.Character.Incapacitated);
 }
 
@@ -541,14 +541,14 @@ Test("playthrough: chapel_first can find the rite mark", () =>
                 continue;
             case "__debrief__":
                 engine.Debrief(_ => { });
-                return (AdventureEngine.EvaluatePartyEnding(engine.State, engine.Party).Title, engine.State.Clues.Count, engine.LastRounds);
+                return (engine.EvaluatePartyEnding(engine.State, engine.Party).Title, engine.State.Clues.Count, engine.LastRounds);
             case "__save_quit__":
             case "__quit__":
             case "__notebook__":
-                return (AdventureEngine.EvaluatePartyEnding(engine.State, engine.Party).Title, engine.State.Clues.Count, engine.LastRounds);
+                return (engine.EvaluatePartyEnding(engine.State, engine.Party).Title, engine.State.Clues.Count, engine.LastRounds);
         }
     }
-    return (AdventureEngine.EvaluatePartyEnding(engine.State, engine.Party).Title, engine.State.Clues.Count, engine.LastRounds);
+    return (engine.EvaluatePartyEnding(engine.State, engine.Party).Title, engine.State.Clues.Count, engine.LastRounds);
 }
 
 Test("playthrough: full retinue of three completes every strategy", () =>
@@ -610,6 +610,66 @@ Test("process_choice advances the current scene (UI regression)", () =>
     Eq("safehouse", e.State.Scene);
     True(e.ProcessChoice("to_docks").Ok);
     Eq("docks", e.State.Scene);
+});
+
+// -- parity fixtures (shared with prototype/tests/test_parity.py) ---------
+Test("parity fixtures agree with the Python engine", () =>
+{
+    var root = Path.GetDirectoryName(FindDataDir())!;
+    using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "tests", "parity_fixtures.json")));
+    foreach (var c in doc.RootElement.GetProperty("characteristic_bonus").EnumerateArray())
+        Eq(c.GetProperty("expected").GetInt32(), Dice.CharacteristicBonus(c.GetProperty("value").GetInt32()), "bonus");
+    foreach (var c in doc.RootElement.GetProperty("roll_d100").EnumerateArray())
+        Eq(c.GetProperty("expected").GetInt32(),
+           Dice.RollD100(new StubRng(c.GetProperty("values").EnumerateArray().Select(v => v.GetInt32()))), "d100");
+    foreach (var c in doc.RootElement.GetProperty("resolve_test").EnumerateArray())
+    {
+        var r = Dice.ResolveTest(c.GetProperty("roll").GetInt32(), c.GetProperty("target").GetInt32());
+        Eq(c.GetProperty("success").GetBoolean(), r.Success, "success");
+        Eq(c.GetProperty("critical_success").GetBoolean(), r.CriticalSuccess, "crit success");
+        Eq(c.GetProperty("critical_failure").GetBoolean(), r.CriticalFailure, "crit failure");
+        Eq(c.GetProperty("dramatic_success").GetBoolean(), r.DramaticSuccess, "dramatic success");
+        Eq(c.GetProperty("dramatic_failure").GetBoolean(), r.DramaticFailure, "dramatic failure");
+    }
+    foreach (var c in doc.RootElement.GetProperty("roll_damage").EnumerateArray())
+        Eq(c.GetProperty("expected").GetInt32(),
+           Combat.RollDamage(new StubRng(c.GetProperty("values").EnumerateArray().Select(v => v.GetInt32())),
+                             c.GetProperty("expression").GetString()!), "damage");
+    foreach (var c in doc.RootElement.GetProperty("roll_die").EnumerateArray())
+        Eq(c.GetProperty("expected").GetInt32(),
+           Dice.RollDie(new StubRng(c.GetProperty("values").EnumerateArray().Select(v => v.GetInt32())),
+                        c.GetProperty("sides").GetInt32()), "die");
+});
+
+// -- P2 fixes (mirrors prototype/tests/test_p2_fixes.py) ------------------
+Test("fate reroll uses the original target (no extra -10)", () =>
+{
+    var probe = MakeEngine(new RandomRng(7)); probe.State.Scene = "docks";
+    var choice = Choice(probe, "docks", "demand_answers");
+    var target = probe.TestTarget(choice);
+    var tens = (target - 1) / 10;
+    var e = MakeEngine(new StubRng(new[] { 9, 10, tens, target - tens * 10 }));
+    e.State.Scene = "docks";
+    True(e.ProcessChoice("demand_answers").Success == false);
+    var rerolled = e.RerollFailed();
+    True(rerolled is not null && rerolled.Success == true, "reroll at the original target must succeed");
+    Eq(target, rerolled!.Target);
+});
+Test("plain attempt clears stale assistant credit", () =>
+{
+    var e = MakeEngine(new RandomRng(7)); e.State.Scene = "docks";
+    e.ProcessChoice("demand_answers", assist: false);
+    True(e.LastAssistant is null);
+});
+Test("each party member keeps their own base armour", () =>
+{
+    var e = MakeEngine(new RandomRng(7), party: true);
+    for (var i = 0; i < e.Party.Count; i++) e.Party[i].ArmourRating = new[] { 0, 3, 1 }[i];
+    e.State.Scene = "wardrobe";
+    e.ProcessChoice("wear_armour");
+    True(e.Party.Select(m => m.ArmourRating).SequenceEqual(new[] { 2, 5, 3 }));
+    e.ProcessChoice("wear_pilgrim");
+    True(e.Party.Select(m => m.ArmourRating).SequenceEqual(new[] { 0, 3, 1 }));
 });
 
 var failures = 0;

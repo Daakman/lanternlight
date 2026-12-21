@@ -1,6 +1,6 @@
 
 """Tests for outcome narration, one-time actions, and exhaustion locks."""
-import random, unittest
+import unittest
 from prototype.adventure import AdventureEngine, load_adventure
 from prototype.character import generate_character
 from prototype.data_loader import load_all

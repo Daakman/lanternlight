@@ -16,7 +16,8 @@ public sealed class AdventureState
     public List<string> Completed { get; set; } = [];
     public double Hours { get; set; }
     public string? Outfit { get; set; }
-    public int? BaseArmour { get; set; }
+    public int? BaseArmour { get; set; } // legacy single-base (pre per-member saves)
+    public Dictionary<string, int> BaseArmourByName { get; set; } = [];
     public bool Timeout { get; set; }
     public bool ConfrontationSurprise { get; set; }
 }
@@ -48,12 +49,15 @@ public sealed class ChoiceResult
 /// prototype/adventure.py.</summary>
 public sealed class AdventureEngine
 {
-    private static readonly Dictionary<string, string> SiteVisits = new()
+    /// <summary>choice id -> visited flag, from the adventure's `site_visits`.</summary>
+    private Dictionary<string, string> SiteVisits()
     {
-        ["to_docks"] = "visited_docks",
-        ["to_archive"] = "visited_archive",
-        ["to_informant"] = "visited_informant",
-    };
+        var result = new Dictionary<string, string>();
+        if (Adventure.Root.TryGetProperty("site_visits", out var el) && el.ValueKind == JsonValueKind.Object)
+            foreach (var prop in el.EnumerateObject())
+                result[prop.Name] = prop.Value.GetString()!;
+        return result;
+    }
 
     public AdventureEngine(GameData data, IRng rng, AdventureData adventure,
         IReadOnlyList<Character>? characters = null, Character? character = null,
@@ -105,11 +109,11 @@ public sealed class AdventureEngine
         }
         if (sceneId == "safehouse")
         {
-            var visited = new[] { "visited_docks", "visited_archive", "visited_informant" }
-                .Count(f => State.Flags.Contains(f));
+            var visits = SiteVisits();
+            var visited = visits.Values.Count(f => State.Flags.Contains(f));
             var n = State.Clues.Count;
             text += visited > 0 || n > 0
-                ? $"\n\nProgress: {visited}/3 sites visited, {n} clue{(n == 1 ? "" : "s")} in your notebook."
+                ? $"\n\nProgress: {visited}/{visits.Count} sites visited, {n} clue{(n == 1 ? "" : "s")} in your notebook."
                 : "\n\nProgress: no sites visited yet, notebook empty except your orders.";
         }
         if (sceneId != "intro")
@@ -121,40 +125,33 @@ public sealed class AdventureEngine
 
     public string NotebookText()
     {
+        // All wording lives in the adventure's `notebook` block.
         var clues = new HashSet<string>(State.Clues);
-        var known = new Dictionary<string, string>
-        {
-            ["bell_token"] = "Dock workers are paid in bell-shaped tokens for silence.",
-            ["smuggling_route"] = "Crates move through the chapel store-room at midnight.",
-            ["ledger_entry"] = "One name hides under false cargo headings in the ledger.",
-            ["fall_mark"] = "A renegade rite mark — this is the Fall, not smuggling.",
-            ["culprit_name"] = "Sister Corva, keeper of the chapel, pays for the silence.",
-        };
+        if (!Adventure.Root.TryGetProperty("notebook", out var nb) || nb.ValueKind != JsonValueKind.Object)
+            return "You open your notebook. (No notebook data for this adventure.)";
+        var lines = new List<string> { nb.StringOr("intro", "You open your notebook.") };
+        lines.AddRange(nb.StringList("orders").Select(o => $"  * {o}"));
+        lines.Add("");
+        lines.Add("What I know:");
+        if (nb.TryGetProperty("knowledge", out var knowledge) && knowledge.ValueKind == JsonValueKind.Object)
+            foreach (var kv in knowledge.EnumerateObject())
+                if (clues.Contains(kv.Name)) lines.Add($"  * {kv.Value.GetString()}");
         var deductions = new List<string>();
-        if (clues.Contains("bell_token") && clues.Contains("ledger_entry"))
-            deductions.Add("Deduction: the token trade and the ledger are the same operation.");
-        if (clues.Contains("smuggling_route") && clues.Contains("fall_mark"))
-            deductions.Add("Deduction: the chapel store-room is both warehouse and shrine.");
-        if (clues.Contains("culprit_name") && clues.Contains("ledger_entry"))
-            deductions.Add("Deduction: the ledger name and the chapel keeper are one person.");
-        var lines = new List<string>
-        {
-            "You open your notebook. The first page is Ostrane's orders:",
-            "  * The NAME behind the manifest-less shipments.",
-            "  * PROOF a renegade rite is behind them.",
-            "  * The ROUTE the crates take.",
-            "",
-            "What I know:",
-        };
-        lines.AddRange(known.Where(kv => clues.Contains(kv.Key)).Select(kv => $"  * {kv.Value}"));
-        lines.AddRange(deductions.Count > 0 ? deductions : new[] { "  * (Nothing yet — the sites are waiting.)" });
+        if (nb.TryGetProperty("deductions", out var deds) && deds.ValueKind == JsonValueKind.Array)
+            foreach (var d in deds.EnumerateArray())
+                if (d.StringList("requires").All(c => clues.Contains(c)))
+                    deductions.Add(d.StringOr("text"));
+        lines.AddRange(deductions.Count > 0 ? deductions : new[] { $"  * {nb.StringOr("no_deductions", "(Nothing yet.)")}" });
         lines.Add("");
         lines.Add("Still unknown:");
         var unknowns = new List<string>();
-        if (!clues.Contains("culprit_name")) unknowns.Add("  * Who is paying for the silence?");
-        if (!clues.Contains("fall_mark")) unknowns.Add("  * Is a renegade rite involved?");
-        if (!clues.Contains("smuggling_route")) unknowns.Add("  * How do the crates move?");
-        lines.AddRange(unknowns.Count > 0 ? unknowns : new[] { "  * (Nothing outstanding — you know name, rite, and route.)" });
+        if (nb.TryGetProperty("unknowns", out var unk) && unk.ValueKind == JsonValueKind.Array)
+            foreach (var u in unk.EnumerateArray())
+            {
+                var req = u.GetString("requires_not");
+                if (req is null || !clues.Contains(req)) unknowns.Add($"  * {u.StringOr("text")}");
+            }
+        lines.AddRange(unknowns.Count > 0 ? unknowns : new[] { $"  * {nb.StringOr("no_unknowns", "(Nothing outstanding.)")}" });
         lines.Add("");
         lines.Add("Clues found:");
         lines.AddRange(State.Clues.Select(cid =>
@@ -169,7 +166,7 @@ public sealed class AdventureEngine
         var detail = choice.StringOr("detail", "");
         if (State.Completed.Contains(choice.GetProperty("id").GetString()!))
             label += " (done)";
-        var flag = SiteVisits.GetValueOrDefault(choice.GetProperty("id").GetString()!);
+        var flag = SiteVisits().GetValueOrDefault(choice.GetProperty("id").GetString()!);
         if (flag is not null && State.Flags.Contains(flag))
         {
             label += " (visited)";
@@ -251,14 +248,21 @@ public sealed class AdventureEngine
             ApplyEffects(effects);
         if (choice.GetString("sets_outfit") is { } outfit)
         {
+            var previousOutfit = State.Outfit;
             State.Outfit = outfit;
             foreach (var f in new[] { "outfit_dockhand", "outfit_uniform", "outfit_armour", "outfit_pilgrim" })
                 State.Flags.Remove(f);
             State.Flags.Add($"outfit_{outfit}");
             // Armour is a property of the outfit, not a permanent bonus.
-            State.BaseArmour ??= Character.ArmourRating;
+            // Remember each member's own base: party members start with
+            // different armour, so one shared base overwrote them.
+            var currentBonus = previousOutfit == "armour" ? 2 : 0;
             foreach (var member in Party)
-                member.ArmourRating = State.BaseArmour.Value + (outfit == "armour" ? 2 : 0);
+            {
+                if (!State.BaseArmourByName.TryGetValue(member.Name, out var baseArmour))
+                    State.BaseArmourByName[member.Name] = member.ArmourRating - currentBonus;
+                member.ArmourRating = State.BaseArmourByName[member.Name] + (outfit == "armour" ? 2 : 0);
+            }
         }
         if (choice.BoolOr("surprise"))
             State.ConfrontationSurprise = true;
@@ -328,10 +332,13 @@ public sealed class AdventureEngine
             .OrderByDescending(m => m.Skills.GetValueOrDefault(skillId)).FirstOrDefault();
     }
 
-    private TestResult DoTest(JsonElement choice, bool assist = false)
+    private TestResult DoTest(JsonElement choice, bool assist = false, bool reroll = false)
     {
+        LastAssistant = null; // only an assist on *this* test may set it
         var id = choice.GetProperty("id").GetString()!;
-        var failed = choice.BoolOr("no_escalation") ? 0 : State.FailedAttempts.GetValueOrDefault(id);
+        // A fate reroll re-rolls at the original target: no extra -10 for
+        // the attempt that just failed.
+        var failed = (reroll || choice.BoolOr("no_escalation")) ? 0 : State.FailedAttempts.GetValueOrDefault(id);
         var modifier = -10 * failed + Penalty(choice);
         if (assist && BestAssistant(choice) is { } assistant)
         {
@@ -347,7 +354,7 @@ public sealed class AdventureEngine
         if (State.Hours >= TimeBudget() && result.Next is not ("__confrontation__" or "__debrief__" or "__save_quit__" or "__quit__" or "__notebook__" or "__workers_fight__" or "chapel_approach"))
         {
             State.Timeout = true;
-            result.TimeoutText = "Midnight. The transfer has gone through the chapel store-room — crates out on the tide, store-room empty — and Ostrane is already at the safehouse door, as promised.";
+            result.TimeoutText = Adventure.Root.StringOr("timeout_text", "Midnight. The transfer has gone through.");
             result.Next = "midnight";
             return true;
         }
@@ -418,7 +425,7 @@ public sealed class AdventureEngine
         if (found is null || !found.Value.TryGetProperty("skill", out _)) return null;
         var choice = found.Value;
         Character.FatePoints--;
-        var test = DoTest(choice);
+        var test = DoTest(choice, reroll: true);
         var result = new ChoiceResult { Choice = choiceId, Rerolled = true, Test = test, Success = test.Success, Roll = test.Roll, Target = test.Target };
         if (!test.Success)
         {
@@ -434,22 +441,43 @@ public sealed class AdventureEngine
         return result;
     }
 
-    public bool RunWorkersFight(Func<EncounterState, CombatDecision?>? decider = null, Action<string>? report = null)
+    public bool RunSpecialScene(string key, Func<EncounterState, CombatDecision?>? decider = null, Action<string>? report = null)
     {
-        (report ?? Console.WriteLine)("\nThe crew fall on you with crate poles. Fight or be driven off.");
-        var enemies = Enumerable.Range(1, 2)
-            .Select(i => Combat.MakeEnemy(Data, Rng, $"Dock Worker {i}", "dock_worker")).ToList();
+        // Data-driven special scene (adv['special_scenes'][key]): spawn
+        // enemies from templates, apply on_win/on_lose scenes and flags.
+        if (!Adventure.Root.TryGetProperty("special_scenes", out var specials)
+            || !specials.TryGetProperty(key, out var spec))
+            throw new KeyNotFoundException($"special scene '{key}' is not defined");
+        if (spec.StringOr("type", "combat") != "combat")
+            throw new InvalidOperationException($"unsupported special scene type: {spec.StringOr("type")}");
+        (report ?? Console.WriteLine)(f"\n{spec.StringOr("intro")}");
+        var enemies = new List<Character>();
+        if (spec.TryGetProperty("enemies", out var groups) && groups.ValueKind == JsonValueKind.Array)
+            foreach (var group in groups.EnumerateArray())
+            {
+                var template = GameData.ById(Data["enemies"].GetProperty("enemies"), group.StringOr("template"), "enemy template");
+                var prefix = group.StringOr("name_prefix");
+                if (prefix.Length == 0) prefix = template.StringOr("name");
+                for (var i = 1; i <= group.IntOr("count", 1); i++)
+                    enemies.Add(Combat.MakeEnemy(Data, Rng, $"{prefix} {i}", group.StringOr("template")));
+            }
         var outcome = EncounterRunner.RunPartyEncounter(Data, Rng, Party, enemies, decider: decider, report: report);
         LastRounds = outcome.Rounds;
-        if (outcome.Outcome == "won")
+        var branch = outcome.Outcome == "won"
+            ? (spec.TryGetProperty("on_win", out var w) ? w : default)
+            : (spec.TryGetProperty("on_lose", out var l) ? l : default);
+        if (branch.ValueKind == JsonValueKind.Object)
         {
-            foreach (var flag in new[] { "workers_scattered", "foreman_gone" })
+            foreach (var flag in branch.StringList("flags"))
                 if (!State.Flags.Contains(flag)) State.Flags.Add(flag);
-            State.Scene = "docks";
+            if (branch.GetString("scene") is { } scene) State.Scene = scene;
         }
-        else State.Scene = "safehouse"; // lost or retreated: site stays hostile
         return outcome.Outcome == "won";
     }
+
+    public bool RunWorkersFight(Func<EncounterState, CombatDecision?>? decider = null, Action<string>? report = null)
+        // Phase 2.3: defined in data (special_scenes.workers_fight).
+        => RunSpecialScene("workers_fight", decider, report);
 
     public bool RunConfrontation(Func<EncounterState, CombatDecision?>? decider = null, Action<string>? report = null)
     {
@@ -474,43 +502,52 @@ public sealed class AdventureEngine
         if (State.XpAwarded) return null;
         State.XpAwarded = true;
         report ??= Console.WriteLine;
-        var bonus = 20 * State.Clues.Count;
-        foreach (var member in Party) Progression.AwardXp(member, 100 + bonus);
+        var payout = Adventure.Root.TryGetProperty("debrief", out var d) ? d : default;
+        var baseXp = payout.ValueKind == JsonValueKind.Object ? payout.IntOr("base_xp", 100) : 100;
+        var perClue = payout.ValueKind == JsonValueKind.Object ? payout.IntOr("per_clue_xp", 20) : 20;
+        var bonus = perClue * State.Clues.Count;
+        foreach (var member in Party) Progression.AwardXp(member, baseXp + bonus);
         var (title, text) = EvaluatePartyEnding(State, Party);
         report($"\n=== Debrief: {title} ===");
         report(text);
-        report($"Clues found: {State.Clues.Count}/{Adventure.Clues.GetArrayLength()}  XP +{100 + bonus} each");
+        report($"Clues found: {State.Clues.Count}/{Adventure.Clues.GetArrayLength()}  XP +{baseXp + bonus} each");
         foreach (var member in Party) report($"  {member}");
         return (title, text);
     }
 
-    public static (string Title, string Text) EvaluateEnding(AdventureState state, Character character)
+    /// <summary>All conditions present in `condition` must hold; the first
+    /// matching ending in the adventure's ordered `endings` list wins.</summary>
+    private static bool EndingMatches(JsonElement cond, AdventureState state, Character character, bool allDown)
     {
-        var clues = new HashSet<string>(state.Clues);
-        var flags = new HashSet<string>(state.Flags);
-        if (character.Dead || character.Incapacitated)
-            return ("The Retinue Is Broken", "You fall in the store-room. The bell tolls once, and the port forgets your name.");
-        if (state.Timeout && flags.Contains("survived_timeout"))
-            return ("Spared, Barely", "You survive the Questioning — just. Ostrane disbands the retinue, replaces all three of you on Dock 9, and keeps you under watch for what you saw. The investigation continues, but not with you. That is the Lanternate's mercy, and it is thin.");
-        if (state.Timeout)
-            return ("The Lanternate's Judgment", "The three of you are taken for the Questioning and break, one by one, under the humming device. A retinue that returns empty-handed is presumed compromised — and a compromised retinue is discarded. Dock 9 gets a new retinue. You do not get a second night. That is what failure costs in the Lanternate.");
-        if (flags.Contains("corva_interrogated"))
-            return ("A Name, and More", "Sister Corva talks, slowly, under Ostrane's eye. She names the route, the ledger hand, and one person above her — and then stops, as if the next name would cost her life. The retinue is ordered to hold position: this case is now chapter one of a longer hunt.");
-        if (flags.Contains("negotiated_surrender"))
-            return ("A Quiet Arrest", "Sister Corva yields without a drop of blood. The store-room is sealed, the bell is rung once for the record, and no one has to explain a brawl to Ostrane.");
-        if (clues.Contains("culprit_name") && clues.Contains("ledger_entry"))
-            return ("The Clean Purge", "Name and ledger in hand, Magister Ostrane takes Sister Corva into custody where she stands. The crates are sealed, the silence ends, and no one has to guess what was inside.");
-        if (clues.Contains("culprit_name"))
-            return ("A Costly Arrest", "You know the name, but without proof the arrest is ugly and public. The rest of the network watches and learns.");
-        if (clues.Contains("fall_mark"))
-            return ("The Mark Found", "You know the rite was real, but you cannot name its keeper. Ostrane burns the chapel store-room and calls it thorough.");
+        if (cond.ValueKind != JsonValueKind.Object) return true;
+        if (cond.BoolOr("all_down") && !allDown) return false;
+        if (cond.BoolOr("character_down") && !(character.Dead || character.Incapacitated)) return false;
+        if (cond.BoolOr("timeout") && !state.Timeout) return false;
+        if (!cond.StringList("flags_all").All(f => state.Flags.Contains(f))) return false;
+        if (!cond.StringList("clues_all").All(c => state.Clues.Contains(c))) return false;
+        if (cond.StringListOrNull("clues_any") is { } any && !any.Any(c => state.Clues.Contains(c))) return false;
+        return true;
+    }
+
+    public (string Title, string Text) EvaluateEnding(AdventureState state, Character character)
+    {
+        if (Adventure.Root.TryGetProperty("endings", out var endings))
+            foreach (var ending in endings.EnumerateArray())
+            {
+                var cond = ending.TryGetProperty("condition", out var c) ? c : default;
+                if (EndingMatches(cond, state, character, allDown: false))
+                    return (ending.StringOr("title"), ending.StringOr("text"));
+            }
         return ("A Messy Purge", "You emptied the store-room and left. Whatever moved through Dock 9 will find another route, and another name.");
     }
 
-    public static (string Title, string Text) EvaluatePartyEnding(AdventureState state, IReadOnlyList<Character> party)
+    public (string Title, string Text) EvaluatePartyEnding(AdventureState state, IReadOnlyList<Character> party)
     {
-        if (party.All(c => c.Incapacitated))
-            return ("The Retinue Is Broken", "The whole retinue falls in the store-room. The bell tolls once, and the port forgets all of your names.");
+        if (party.Count > 0 && party.All(c => c.Incapacitated)
+            && Adventure.Root.TryGetProperty("endings", out var endings))
+            foreach (var ending in endings.EnumerateArray())
+                if (ending.TryGetProperty("condition", out var c) && c.BoolOr("all_down"))
+                    return (ending.StringOr("title"), ending.StringOr("text"));
         return EvaluateEnding(state, party.First(c => !c.Incapacitated));
     }
 
@@ -528,7 +565,8 @@ public sealed class AdventureEngine
         ["timeout"] = State.Timeout,
         ["confrontation_surprise"] = State.ConfrontationSurprise,
         ["outfit"] = State.Outfit,
-        ["base_armour"] = State.BaseArmour,
+        ["base_armour"] = State.BaseArmour, // legacy, kept for older readers
+        ["base_armour_by_name"] = new Dictionary<string, int>(State.BaseArmourByName),
     })!;
 
     private static AdventureState StateFromElement(JsonElement el) => new()
@@ -546,6 +584,8 @@ public sealed class AdventureEngine
         ConfrontationSurprise = el.BoolOr("confrontation_surprise"),
         Outfit = el.GetString("outfit"),
         BaseArmour = el.TryGetProperty("base_armour", out var ba) && ba.ValueKind == JsonValueKind.Number ? ba.GetInt32() : null,
+        BaseArmourByName = el.TryGetProperty("base_armour_by_name", out var ban) && ban.ValueKind == JsonValueKind.Object
+            ? ban.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetInt32()) : new Dictionary<string, int>(),
     };
 
     public void Save(string? path = null)

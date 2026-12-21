@@ -1,4 +1,5 @@
-import random, unittest
+import random
+import unittest
 from prototype.data_loader import load_all
 from prototype.character import generate_character
 from prototype.combat import attack, initiative, make_enemy, roll_damage
@@ -50,7 +51,7 @@ class TestCombat(unittest.TestCase):
         self.assertEqual(initiative(QueueRng([10]), player), 30)
 
     def test_incapacitation(self):
-        player, enemy = self._player(), make_enemy(self.data, random.Random(1), "E", "cultist_thug")
+        _, enemy = self._player(), make_enemy(self.data, random.Random(1), "E", "cultist_thug")
         enemy.take_damage(enemy.max_wounds)
         self.assertTrue(enemy.incapacitated)
 

@@ -1,6 +1,7 @@
 
 """Tests for the clue chain, direct travel, and notebook deductions."""
-import random, unittest
+import random
+import unittest
 from prototype.adventure import AdventureEngine, load_adventure
 from prototype.character import generate_character
 from prototype.data_loader import load_all

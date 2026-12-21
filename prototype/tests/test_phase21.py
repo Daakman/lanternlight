@@ -1,6 +1,6 @@
 
 """Phase 2.1 tests: fate rerolls, diminishing retries, unlock, pacing data."""
-import random, unittest
+import unittest
 from prototype.adventure import AdventureEngine, load_adventure
 from prototype.character import generate_character
 from prototype.data_loader import load_all

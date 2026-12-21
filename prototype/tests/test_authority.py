@@ -1,6 +1,9 @@
 
 """Phase 2.3 tests: the docks authority stance fork and its consequences."""
-import contextlib, io, random, unittest
+import contextlib
+import io
+import random
+import unittest
 from prototype.adventure import AdventureEngine, load_adventure
 from prototype.character import generate_character
 from prototype.data_loader import load_all

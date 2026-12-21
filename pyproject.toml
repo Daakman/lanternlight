@@ -1,0 +1,10 @@
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+# Bug-catching rules only (syntax + pyflakes). Style churn (E501, import
+# order, TRY/SIM/...) is intentionally not gated here.
+select = ["E4", "E9", "F"]
+
+[tool.pytest.ini_options]
+testpaths = ["prototype/tests"]

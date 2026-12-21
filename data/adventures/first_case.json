@@ -1039,5 +1039,175 @@
     }
   ],
   "time_budget_hours": 10.0,
-  "start_hour": 14
+  "start_hour": 14,
+  "site_visits": {
+    "to_docks": "visited_docks",
+    "to_archive": "visited_archive",
+    "to_informant": "visited_informant"
+  },
+  "timeout_text": "Midnight. The transfer has gone through the chapel store-room — crates out on the tide, store-room empty — and Ostrane is already at the safehouse door, as promised.",
+  "debrief": {
+    "base_xp": 100,
+    "per_clue_xp": 20
+  },
+  "special_scenes": {
+    "workers_fight": {
+      "type": "combat",
+      "intro": "The crew fall on you with crate poles. Fight or be driven off.",
+      "enemies": [
+        {
+          "template": "dock_worker",
+          "count": 2,
+          "name_prefix": "Dock Worker"
+        }
+      ],
+      "on_win": {
+        "scene": "docks",
+        "flags": [
+          "workers_scattered",
+          "foreman_gone"
+        ]
+      },
+      "on_lose": {
+        "scene": "safehouse"
+      }
+    }
+  },
+  "endings": [
+    {
+      "title": "The Retinue Is Broken",
+      "text": "The whole retinue falls in the store-room. The bell tolls once, and the port forgets all of your names.",
+      "condition": {
+        "all_down": true
+      }
+    },
+    {
+      "title": "The Retinue Is Broken",
+      "text": "You fall in the store-room. The bell tolls once, and the port forgets your name.",
+      "condition": {
+        "character_down": true
+      }
+    },
+    {
+      "title": "Spared, Barely",
+      "text": "You survive the Questioning — just. Ostrane disbands the retinue, replaces all three of you on Dock 9, and keeps you under watch for what you saw. The investigation continues, but not with you. That is the Lanternate's mercy, and it is thin.",
+      "condition": {
+        "timeout": true,
+        "flags_all": [
+          "survived_timeout"
+        ]
+      }
+    },
+    {
+      "title": "The Lanternate's Judgment",
+      "text": "The three of you are taken for the Questioning and break, one by one, under the humming device. A retinue that returns empty-handed is presumed compromised — and a compromised retinue is discarded. Dock 9 gets a new retinue. You do not get a second night. That is what failure costs in the Lanternate.",
+      "condition": {
+        "timeout": true
+      }
+    },
+    {
+      "title": "A Name, and More",
+      "text": "Sister Corva talks, slowly, under Ostrane's eye. She names the route, the ledger hand, and one person above her — and then stops, as if the next name would cost her life. The retinue is ordered to hold position: this case is now chapter one of a longer hunt.",
+      "condition": {
+        "flags_all": [
+          "corva_interrogated"
+        ]
+      }
+    },
+    {
+      "title": "A Quiet Arrest",
+      "text": "Sister Corva yields without a drop of blood. The store-room is sealed, the bell is rung once for the record, and no one has to explain a brawl to Ostrane.",
+      "condition": {
+        "flags_all": [
+          "negotiated_surrender"
+        ]
+      }
+    },
+    {
+      "title": "The Clean Purge",
+      "text": "Name and ledger in hand, Magister Ostrane takes Sister Corva into custody where she stands. The crates are sealed, the silence ends, and no one has to guess what was inside.",
+      "condition": {
+        "clues_all": [
+          "culprit_name",
+          "ledger_entry"
+        ]
+      }
+    },
+    {
+      "title": "A Costly Arrest",
+      "text": "You know the name, but without proof the arrest is ugly and public. The rest of the network watches and learns.",
+      "condition": {
+        "clues_all": [
+          "culprit_name"
+        ]
+      }
+    },
+    {
+      "title": "The Mark Found",
+      "text": "You know the rite was real, but you cannot name its keeper. Ostrane burns the chapel store-room and calls it thorough.",
+      "condition": {
+        "clues_all": [
+          "fall_mark"
+        ]
+      }
+    },
+    {
+      "title": "A Messy Purge",
+      "text": "You emptied the store-room and left. Whatever moved through Dock 9 will find another route, and another name."
+    }
+  ],
+  "notebook": {
+    "intro": "You open your notebook. The first page is Ostrane's orders:",
+    "orders": [
+      "The NAME behind the manifest-less shipments.",
+      "PROOF a renegade rite is behind them.",
+      "The ROUTE the crates take."
+    ],
+    "knowledge": {
+      "bell_token": "Dock workers are paid in bell-shaped tokens for silence.",
+      "smuggling_route": "Crates move through the chapel store-room at midnight.",
+      "ledger_entry": "One name hides under false cargo headings in the ledger.",
+      "fall_mark": "A renegade rite mark — this is the Fall, not smuggling.",
+      "culprit_name": "Sister Corva, keeper of the chapel, pays for the silence."
+    },
+    "deductions": [
+      {
+        "requires": [
+          "bell_token",
+          "ledger_entry"
+        ],
+        "text": "Deduction: the token trade and the ledger are the same operation."
+      },
+      {
+        "requires": [
+          "smuggling_route",
+          "fall_mark"
+        ],
+        "text": "Deduction: the chapel store-room is both warehouse and shrine."
+      },
+      {
+        "requires": [
+          "culprit_name",
+          "ledger_entry"
+        ],
+        "text": "Deduction: the ledger name and the chapel keeper are one person."
+      }
+    ],
+    "no_deductions": "(Nothing yet — the sites are waiting.)",
+    "unknowns": [
+      {
+        "requires_not": "culprit_name",
+        "text": "Who is paying for the silence?"
+      },
+      {
+        "requires_not": "fall_mark",
+        "text": "Is a renegade rite involved?"
+      },
+      {
+        "requires_not": "smuggling_route",
+        "text": "How do the crates move?"
+      }
+    ],
+    "no_unknowns": "(Nothing outstanding — you know name, rite, and route.)"
+  }
 }

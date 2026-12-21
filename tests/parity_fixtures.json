@@ -1,0 +1,40 @@
+{
+  "$comment": "Shared fixtures for the Python and C# engines. Both test suites read this file and assert identical results for identical stubbed dice, so the two ports cannot drift apart on pure rules math (RNG streams differ by design: Mersenne Twister vs System.Random).",
+  "characteristic_bonus": [
+    {"value": 1, "expected": 0},
+    {"value": 10, "expected": 0},
+    {"value": 11, "expected": 1},
+    {"value": 30, "expected": 2},
+    {"value": 45, "expected": 4},
+    {"value": 60, "expected": 5},
+    {"value": 100, "expected": 9}
+  ],
+  "roll_d100": [
+    {"values": [0, 1], "expected": 1},
+    {"values": [9, 10], "expected": 100},
+    {"values": [4, 7], "expected": 47},
+    {"values": [0, 10], "expected": 10},
+    {"values": [3, 3], "expected": 33}
+  ],
+  "resolve_test": [
+    {"roll": 1, "target": 50, "success": true, "critical_success": true, "critical_failure": false, "dramatic_success": true, "dramatic_failure": false},
+    {"roll": 50, "target": 50, "success": true, "critical_success": false, "critical_failure": false, "dramatic_success": false, "dramatic_failure": false},
+    {"roll": 51, "target": 50, "success": false, "critical_success": false, "critical_failure": false, "dramatic_success": false, "dramatic_failure": false},
+    {"roll": 100, "target": 100, "success": false, "critical_success": false, "critical_failure": true, "dramatic_success": false, "dramatic_failure": false},
+    {"roll": 40, "target": 50, "success": true, "critical_success": false, "critical_failure": false, "dramatic_success": true, "dramatic_failure": false},
+    {"roll": 41, "target": 50, "success": true, "critical_success": false, "critical_failure": false, "dramatic_success": false, "dramatic_failure": false},
+    {"roll": 60, "target": 50, "success": false, "critical_success": false, "critical_failure": false, "dramatic_success": false, "dramatic_failure": true},
+    {"roll": 59, "target": 50, "success": false, "critical_success": false, "critical_failure": false, "dramatic_success": false, "dramatic_failure": false},
+    {"roll": 1, "target": 1, "success": true, "critical_success": true, "critical_failure": false, "dramatic_success": false, "dramatic_failure": false}
+  ],
+  "roll_damage": [
+    {"values": [3, 4], "expression": "2d5", "expected": 7},
+    {"values": [10], "expression": "1d10+3", "expected": 13},
+    {"values": [1], "expression": "1d10-2", "expected": -1},
+    {"values": [2, 3, 4], "expression": "3d6", "expected": 9}
+  ],
+  "roll_die": [
+    {"values": [6], "sides": 6, "expected": 6},
+    {"values": [1], "sides": 10, "expected": 1}
+  ]
+}

@@ -1,7 +1,20 @@
 @echo off
-REM Lanternfall: launch the Godot editor with the .NET 10 runtime on the path.
-REM The SDK lives in %USERPROFILE%\.dotnet (not the system install), so set
-REM DOTNET_ROOT first or Godot Mono cannot find a compatible runtime.
-set "DOTNET_ROOT=C:\Users\Player\.dotnet"
-set "PATH=C:\Users\Player\.dotnet;%PATH%"
-start "" "C:\Users\Player\Godot\Godot_v4.8-stable_mono_win64\Godot_v4.8-stable_mono_win64.exe" --path "%~dp0"
+REM Lanternfall launcher. Finds the .NET runtime under %USERPROFILE%\.dotnet
+REM and the Godot Mono executable under %USERPROFILE%\Godot or %ProgramFiles%\Godot.
+REM Override either with the GODOT_EXE environment variable.
+set "DOTNET_ROOT=%USERPROFILE%\.dotnet"
+if exist "%DOTNET_ROOT%\dotnet.exe" set "PATH=%DOTNET_ROOT%;%PATH%"
+if not defined GODOT_EXE (
+    for %%F in ("%USERPROFILE%\Godot\Godot_*_mono_win64\Godot*_mono_win64.exe") do set "GODOT_EXE=%%~fF"
+)
+if not defined GODOT_EXE (
+    for %%F in ("%ProgramFiles%\Godot\Godot_*_mono_win64\Godot*_mono_win64.exe") do set "GODOT_EXE=%%~fF"
+)
+if not defined GODOT_EXE where godot >nul 2>&1 && set "GODOT_EXE=godot"
+if not defined GODOT_EXE (
+    echo Could not find a Godot Mono executable.
+    echo Install Godot 4.x Mono under %%USERPROFILE%%\Godot, or set GODOT_EXE.
+    pause
+    exit /b 1
+)
+start "" "%GODOT_EXE%" --editor --path "%~dp0"

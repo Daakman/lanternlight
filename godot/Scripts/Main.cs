@@ -126,7 +126,7 @@ public partial class Main : Control
             }
             else
             {
-                var ending = AdventureEngine.EvaluatePartyEnding(_engine.State, _engine.Party);
+                var ending = _engine.EvaluatePartyEnding(_engine.State, _engine.Party);
                 _sceneText.Text = $"=== {ending.Title} ===\n{ending.Text}";
                 ReplaceChoices(new[] { ("Start a new retinue", (Action)NewGame) });
             }

@@ -1,5 +1,8 @@
 """Locked options are hidden, and combat reports every result live."""
-import contextlib, io, random, unittest
+import contextlib
+import io
+import random
+import unittest
 from prototype.data_loader import load_all
 from prototype.character import generate_character
 from prototype.combat import make_enemy
@@ -41,7 +44,6 @@ class TestCombatReporting(unittest.TestCase):
         def decider(state):
             return {"action": "attack", "weapon_id": state["weapons"][0]["id"], "target": state["living_enemies"][0]} if not getattr(decider, "used", False) else {"action": "fallback"}
         decider.used = False
-        orig = decider
         def once(state):
             if not getattr(once, "used", False):
                 once.used = True

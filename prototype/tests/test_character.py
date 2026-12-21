@@ -1,4 +1,5 @@
-import random, unittest
+import random
+import unittest
 from prototype.data_loader import load_all
 from prototype.character import generate_character, default_allocation
 

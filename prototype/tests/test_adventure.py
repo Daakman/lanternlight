@@ -1,5 +1,7 @@
 
-import json, random, tempfile, unittest
+import random
+import tempfile
+import unittest
 from pathlib import Path
 from prototype.data_loader import load_all
 from prototype.adventure import AdventureEngine, evaluate_ending, load_adventure
@@ -80,7 +82,7 @@ class TestAdventure(unittest.TestCase):
         self.assertEqual(loaded.character.characteristics, engine.character.characteristics)
 
     def test_ending_needs_name_and_ledger(self):
-        data = load_all(); adv = load_adventure(data, "first_case")
+        data = load_all(); _adv = load_adventure(data, "first_case")
         char = generate_character(data, random.Random(1), "V", "blight_world", "line_trooper")
         self.assertEqual(evaluate_ending({"clues": ["culprit_name"]}, char)[0], "A Costly Arrest")
         self.assertEqual(evaluate_ending({"clues": ["culprit_name", "ledger_entry"]}, char)[0], "The Clean Purge")

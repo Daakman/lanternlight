@@ -6,7 +6,11 @@ clue rates, survival, fight length, and investigation test success rates.
 
 Usage:  python -m playtest.playtest [--seeds 20]
 """
-import argparse, contextlib, io, random, sys
+import argparse
+import contextlib
+import io
+import random
+import sys
 from collections import Counter, defaultdict
 from prototype.adventure import AdventureEngine, evaluate_ending, load_adventure
 from prototype.character import generate_character

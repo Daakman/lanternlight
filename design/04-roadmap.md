@@ -66,8 +66,28 @@
       `src/Lanternfall.Core`). "The Silent Bell"
       is playable end-to-end in the Godot build.
 - [x] C# playthrough harness (3 strategies x 20 seeds) mirroring
-      `playtest/playtest.py`; 58 console tests total
+      `playtest/playtest.py`; 66 console tests total (incl. parity fixtures
+      and P2 fixes, see below)
 - Third-person exploration, tile-tactical combat in 3D
+
+## Post-review hardening (P1/P2 fixes from external review)
+- [x] CLI shows failed tests and offers fate rerolls (was dead code behind
+      an `ok` check); retreat no longer counts as a win in either engine;
+      Phase 1 demo crash on enemy hits fixed.
+- [x] Fate reroll re-rolls at the original target (no extra −10);
+      `assisted_by` credit cleared per test; outfit armour tracked per
+      party member instead of one shared base.
+- [x] Adventure content moved out of the engines: endings, special
+      scenes, notebook, site visits, debrief payout, timeout text all live
+      in `data/adventures/first_case.json` (Python + C#).
+- [x] Data and save validation in `load_all` / `AdventureEngine.load`;
+      shared `tests/parity_fixtures.json` checked by both test suites.
+- [x] GUI: reroll crash when no reroll is possible, `alternative_hint`
+      key, mojibake and blank-line cleanup.
+- [x] Hygiene: LICENSE, CI (pytest + dotnet), launchers use
+      `%USERPROFILE%`, `nuget.config` falls back to nuget.org.
+- Current counts: **139 Python tests, 66 C# tests** (all passing locally;
+  C# suite runs in CI).
 
 ## Phase 4 — Depth
 - Seer powers + Hollow backlash, party of 4, more careers/homeworlds,

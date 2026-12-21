@@ -1,6 +1,7 @@
 
 """Phase 1.1 tests: wounds-buffer starting wounds + critical-damage pool."""
-import random, unittest
+import random
+import unittest
 from prototype.data_loader import load_all
 from prototype.character import generate_character, starting_wounds
 from prototype.combat import make_enemy

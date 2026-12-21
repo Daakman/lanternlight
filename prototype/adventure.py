@@ -5,45 +5,59 @@ A choice may require a skill test, a clue, or a flag; on success it grants
 clues, flags, and effects (XP / corruption / insanity). Special `next`
 values: __notebook__, __confrontation__, __save_quit__, __quit__.
 """
-import argparse, json, pathlib, random, sys
+import argparse
+import json
+import pathlib
+import random
+import sys
 
 from .character import (character_from_dict, character_to_dict,
                         generate_character)
 from .combat import make_enemy
-from .data_loader import load_all
-from .main import run_encounter, run_party_encounter
+from .data_loader import by_id, load_all
+from .main import run_party_encounter
 from .progression import award_xp, gain_corruption, gain_insanity
 
 
-def evaluate_ending(state: dict, character) -> tuple[str, str]:
-    """Ending depends on evidence gathered and how the retinue was handled."""
-    clues = set(state.get("clues", []))
-    flags = set(state.get("flags", []))
-    if character.dead or character.incapacitated:
-        return "The Retinue Is Broken", "You fall in the store-room. The bell tolls once, and the port forgets your name."
-    if state.get("timeout") and "survived_timeout" in flags:
-        return "Spared, Barely", "You survive the Questioning — just. Ostrane disbands the retinue, replaces all three of you on Dock 9, and keeps you under watch for what you saw. The investigation continues, but not with you. That is the Lanternate's mercy, and it is thin."
-    if state.get("timeout"):
-        return "The Lanternate's Judgment", "The three of you are taken for the Questioning and break, one by one, under the humming device. A retinue that returns empty-handed is presumed compromised — and a compromised retinue is discarded. Dock 9 gets a new retinue. You do not get a second night. That is what failure costs in the Lanternate."
-    if "corva_interrogated" in flags:
-        return "A Name, and More", "Sister Corva talks, slowly, under Ostrane's eye. She names the route, the ledger hand, and one person above her — and then stops, as if the next name would cost her life. The retinue is ordered to hold position: this case is now chapter one of a longer hunt."
-    if "negotiated_surrender" in flags:
-        return "A Quiet Arrest", "Sister Corva yields without a drop of blood. The store-room is sealed, the bell is rung once for the record, and no one has to explain a brawl to Ostrane."
-    if "culprit_name" in clues and "ledger_entry" in clues:
-        return "The Clean Purge", "Name and ledger in hand, Magister Ostrane takes Sister Corva into custody where she stands. The crates are sealed, the silence ends, and no one has to guess what was inside."
-    if "culprit_name" in clues:
-        return "A Costly Arrest", "You know the name, but without proof the arrest is ugly and public. The rest of the network watches and learns."
-    if "fall_mark" in clues:
-        return "The Mark Found", "You know the rite was real, but you cannot name its keeper. Ostrane burns the chapel store-room and calls it thorough."
+def _ending_matches(condition: dict, state: dict, character, all_down: bool) -> bool:
+    """All conditions present in `condition` must hold (first matching
+    ending in the adventure's `endings` list wins)."""
+    if condition.get("all_down") and not all_down:
+        return False
+    if condition.get("character_down") and not (character.dead or character.incapacitated):
+        return False
+    if condition.get("timeout") and not state.get("timeout"):
+        return False
+    flags, clues = set(state.get("flags", [])), set(state.get("clues", []))
+    if not set(condition.get("flags_all", [])) <= flags:
+        return False
+    if not set(condition.get("clues_all", [])) <= clues:
+        return False
+    if condition.get("clues_any") and not set(condition["clues_any"]) & clues:
+        return False
+    return True
+
+
+def evaluate_ending(state: dict, character, adv: dict | None = None) -> tuple[str, str]:
+    """Ending depends on evidence gathered and how the retinue was handled.
+    Read from the adventure's ordered `endings` list in data; `adv` defaults
+    to the shipped first adventure."""
+    adv = adv or load_adventure(None)
+    for ending in adv.get("endings", []):
+        if _ending_matches(ending.get("condition", {}), state, character, all_down=False):
+            return ending["title"], ending["text"]
     return "A Messy Purge", "You emptied the store-room and left. Whatever moved through Dock 9 will find another route, and another name."
 
 
-def evaluate_party_ending(state: dict, party) -> tuple[str, str]:
+def evaluate_party_ending(state: dict, party, adv: dict | None = None) -> tuple[str, str]:
     """Phase 2.2: the retinue falls only when every acolyte is down."""
-    if all(c.incapacitated for c in party):
-        return "The Retinue Is Broken", "The whole retinue falls in the store-room. The bell tolls once, and the port forgets all of your names."
+    adv = adv or load_adventure(None)
+    if party and all(c.incapacitated for c in party):
+        for ending in adv.get("endings", []):
+            if ending.get("condition", {}).get("all_down"):
+                return ending["title"], ending["text"]
     alive = next(c for c in party if not c.incapacitated)
-    return evaluate_ending(state, alive)
+    return evaluate_ending(state, alive, adv)
 
 
 class AdventureEngine:
@@ -93,10 +107,10 @@ class AdventureEngine:
         else:
             text, hint = scene["text"], scene.get("hint", "")
         if scene_id == "safehouse":
-            visited = [f for f in ("visited_docks", "visited_archive", "visited_informant")
-                       if f in self.state.get("flags", [])]
+            visits = self.site_visits()
+            visited = [f for f in visits.values() if f in self.state.get("flags", [])]
             n = len(self.state.get("clues", []))
-            progress = (f"\n\nProgress: {len(visited)}/3 sites visited, {n} clue"
+            progress = (f"\n\nProgress: {len(visited)}/{len(visits)} sites visited, {n} clue"
                         f"{'s' if n != 1 else ''} in your notebook."
                         if (visited or n) else
                         "\n\nProgress: no sites visited yet, notebook empty except your orders.")
@@ -108,46 +122,33 @@ class AdventureEngine:
         return scene["title"], text, hint
 
     def notebook_text(self) -> str:
-        """What the notebook says: orders, what I know, deductions, unknowns."""
+        """What the notebook says: orders, what I know, deductions, unknowns.
+        All wording lives in the adventure's `notebook` block."""
         clues = set(self.state.get("clues", []))
-        known = {
-            "bell_token": "Dock workers are paid in bell-shaped tokens for silence.",
-            "smuggling_route": "Crates move through the chapel store-room at midnight.",
-            "ledger_entry": "One name hides under false cargo headings in the ledger.",
-            "fall_mark": "A renegade rite mark — this is the Fall, not smuggling.",
-            "culprit_name": "Sister Corva, keeper of the chapel, pays for the silence.",
-        }
-        deductions = []
-        if "bell_token" in clues and "ledger_entry" in clues:
-            deductions.append("Deduction: the token trade and the ledger are the same operation.")
-        if "smuggling_route" in clues and "fall_mark" in clues:
-            deductions.append("Deduction: the chapel store-room is both warehouse and shrine.")
-        if "culprit_name" in clues and "ledger_entry" in clues:
-            deductions.append("Deduction: the ledger name and the chapel keeper are one person.")
-        lines = ["You open your notebook. The first page is Ostrane's orders:",
-                 "  * The NAME behind the manifest-less shipments.",
-                 "  * PROOF a renegade rite is behind them.",
-                 "  * The ROUTE the crates take.",
+        nb = self.adv.get("notebook", {})
+        known = nb.get("knowledge", {})
+        deductions = [d["text"] for d in nb.get("deductions", [])
+                      if set(d.get("requires", [])) <= clues]
+        lines = [nb.get("intro", "You open your notebook."),
+                 *[f"  * {o}" for o in nb.get("orders", [])],
                  "",
                  "What I know:"]
-        lines += [f"  * {known[c]}" for c in ("bell_token", "smuggling_route", "ledger_entry",
-                                               "fall_mark", "culprit_name") if c in clues]
-        lines += deductions or ["  * (Nothing yet — the sites are waiting.)"]
+        lines += [f"  * {known[c]}" for c in known if c in clues]
+        lines += deductions or [f"  * {nb.get('no_deductions', '(Nothing yet.)')}"]
         lines.append("")
         lines.append("Still unknown:")
-        unknowns = []
-        if "culprit_name" not in clues: unknowns.append("  * Who is paying for the silence?")
-        if "fall_mark" not in clues: unknowns.append("  * Is a renegade rite involved?")
-        if "smuggling_route" not in clues: unknowns.append("  * How do the crates move?")
-        lines += unknowns or ["  * (Nothing outstanding — you know name, rite, and route.)"]
+        unknowns = [f"  * {u['text']}" for u in nb.get("unknowns", [])
+                    if u.get("requires_not") not in clues]
+        lines += unknowns or [f"  * {nb.get('no_unknowns', '(Nothing outstanding.)')}"]
         lines.append("")
         lines.append("Clues found:")
         lines += [f"  * {self.adv['clues'][cid]['name']}: {self.adv['clues'][cid]['description']}"
                   for cid in self.state.get("clues", [])] or ["  * (Nothing yet.)"]
         return "\n".join(lines)
 
-    SITE_VISITS = {"to_docks": "visited_docks", "to_archive": "visited_archive",
-                   "to_informant": "visited_informant"}
+    def site_visits(self) -> dict:
+        """choice id -> visited flag, from the adventure's `site_visits`."""
+        return self.adv.get("site_visits", {})
 
     def choice_display(self, choice):
         """(label, detail) for display, marking already-visited sites so
@@ -156,7 +157,7 @@ class AdventureEngine:
         detail = choice.get("detail", "")
         if choice["id"] in self.state.get("completed", []):
             label += " (done)"
-        flag = self.SITE_VISITS.get(choice["id"])
+        flag = self.site_visits().get(choice["id"])
         if flag and flag in self.state.get("flags", []):
             label += " (visited)"
             detail = (detail + " Revisit to try a different approach." if detail
@@ -225,15 +226,20 @@ class AdventureEngine:
                 self.state["flags"].append(flag)
         self.apply_effects(choice.get("effects", {}))
         if choice.get("sets_outfit"):
+            previous_outfit = self.state.get("outfit")
             self.state["outfit"] = choice["sets_outfit"]
             for flag in ("outfit_dockhand", "outfit_uniform", "outfit_armour", "outfit_pilgrim"):
                 if flag in self.state["flags"]:
                     self.state["flags"].remove(flag)
             self.state["flags"].append(f"outfit_{choice['sets_outfit']}")
-            # armour is a property of the outfit, not a permanent bonus
-            base = self.state.setdefault("base_armour", self.character.armour_rating)
+            # Armour is a property of the outfit, not a permanent bonus.
+            # Remember each member's own base separately: party members
+            # start with different armour, so one shared base overwrote them.
+            bases = self.state.setdefault("base_armour_by_name", {})
+            current_bonus = 2 if previous_outfit == "armour" else 0
             for member in self._party:
-                member.armour_rating = base + (2 if choice["sets_outfit"] == "armour" else 0)
+                bases.setdefault(member.name, member.armour_rating - current_bonus)
+                member.armour_rating = bases[member.name] + (2 if choice["sets_outfit"] == "armour" else 0)
         if choice.get("surprise"):
             self.state["confrontation_surprise"] = True
         if choice.get("once") and choice["id"] not in self.state.setdefault("completed", []):
@@ -298,8 +304,12 @@ class AdventureEngine:
                       and m.skills.get(choice.get("skill", ""), 0) > 0]
         return max(candidates, key=lambda m: m.skills.get(choice["skill"], 0), default=None)
 
-    def _do_test(self, choice, assist=False):
-        failed = 0 if choice.get("no_escalation") else self.state["failed_attempts"].get(choice["id"], 0)
+    def _do_test(self, choice, assist=False, reroll=False):
+        # Clear stale credit first: only an assist on *this* test may set it.
+        self.last_assistant = None
+        # A fate reroll re-rolls at the original target: no extra -10 for
+        # the attempt that just failed.
+        failed = 0 if (reroll or choice.get("no_escalation")) else self.state["failed_attempts"].get(choice["id"], 0)
         modifier = -10 * failed + self._penalty(choice)
         if assist:
             assistant = self.best_assistant(choice)
@@ -317,7 +327,8 @@ class AdventureEngine:
                 "__confrontation__", "__debrief__", "__save_quit__", "__quit__",
                 "__notebook__", "__workers_fight__", "chapel_approach"):
             self.state["timeout"] = True
-            result["timeout_text"] = "Midnight. The transfer has gone through the chapel store-room — crates out on the tide, store-room empty — and Ostrane is already at the safehouse door, as promised."
+            result["timeout_text"] = self.adv.get(
+                "timeout_text", "Midnight. The transfer has gone through.")
             result["next"] = "midnight"
             return True
         return False
@@ -386,7 +397,7 @@ class AdventureEngine:
         if not choice or not choice.get("skill"):
             return None
         self.character.fate_points -= 1
-        test = self._do_test(choice)
+        test = self._do_test(choice, reroll=True)
         result = {"ok": True, "choice": choice_id, "rerolled": True,
                   "test": test, "success": test.success, "roll": test.roll, "target": test.target}
         if not test.success:
@@ -399,24 +410,34 @@ class AdventureEngine:
             result["result_text"] = choice["result_text"]
         return result
 
-    def run_workers_fight(self, decider=None, report=None) -> bool:
-        """Phase 2.3: demand answers failed — the dock crew attacks. Winning
-        scatters them and drives the foreman off (the site is burned); losing
-        sends the retinue back to the Safehouse. Returns True if the retinue stood."""
-        (report or print)("\nThe crew fall on you with crate poles. Fight or be driven off.")
-        enemies = [make_enemy(self.data, self.rng, f"Dock Worker {i + 1}", "dock_worker")
-                   for i in range(2)]
+    def run_special_scene(self, key: str, decider=None, report=None) -> bool:
+        """Run a data-driven special scene (`adv['special_scenes'][key]`).
+        Combat scenes spawn enemies from templates and apply on_win/on_lose
+        scenes and flags. Returns True on a win."""
+        spec = self.adv["special_scenes"][key]
+        if spec.get("type", "combat") != "combat":
+            raise ValueError(f"unsupported special scene type: {spec.get('type')!r}")
+        (report or print)(f"\n{spec.get('intro', '')}")
+        enemies = []
+        for group in spec.get("enemies", []):
+            template = by_id(self.data["enemies"]["enemies"], group["template"], "enemy template")
+            prefix = group.get("name_prefix") or template["name"]
+            for i in range(group.get("count", 1)):
+                enemies.append(make_enemy(self.data, self.rng, f"{prefix} {i + 1}", group["template"]))
         encounter = {}
         self.last_rounds = run_party_encounter(self.data, self.rng, self._party, enemies, decider=decider, report=report, result=encounter)
-        if encounter.get("outcome") == "won":
-            for flag in ("workers_scattered", "foreman_gone"):
-                if flag not in self.state["flags"]:
-                    self.state["flags"].append(flag)
-            self.state["scene"] = "docks"
-        else:
-            # Lost or retreated: the site stays hostile, back to the Safehouse.
-            self.state["scene"] = "safehouse"
+        branch = spec.get("on_win" if encounter.get("outcome") == "won" else "on_lose", {})
+        for flag in branch.get("flags", []):
+            if flag not in self.state["flags"]:
+                self.state["flags"].append(flag)
+        if branch.get("scene"):
+            self.state["scene"] = branch["scene"]
         return encounter.get("outcome") == "won"
+
+    def run_workers_fight(self, decider=None, report=None) -> bool:
+        """Phase 2.3: demand answers failed — the dock crew attacks.
+        Defined in data (special_scenes.workers_fight)."""
+        return self.run_special_scene("workers_fight", decider=decider, report=report)
 
     def run_confrontation(self, decider=None, report=None) -> bool:
         """Returns True if any acolyte survived. `decider` chooses every
@@ -439,14 +460,15 @@ class AdventureEngine:
             return
         report = report or print
         self.state["xp_awarded"] = True
-        bonus = 20 * len(self.state["clues"])
+        payout = self.adv.get("debrief", {})
+        bonus = payout.get("per_clue_xp", 20) * len(self.state["clues"])
         for member in self._party:
-            award_xp(member, 100 + bonus)
-        title, text = evaluate_party_ending(self.state, self._party)
+            award_xp(member, payout.get("base_xp", 100) + bonus)
+        title, text = evaluate_party_ending(self.state, self._party, self.adv)
         report(f"\n=== Debrief: {title} ===")
         report(text)
         report(f"Clues found: {len(self.state['clues'])}/{len(self.adv['clues'])}  "
-              f"XP +{100 + bonus} each")
+               f"XP +{payout.get('base_xp', 100) + bonus} each")
         for member in self._party:
             report(f"  {member}")
 
@@ -462,18 +484,46 @@ class AdventureEngine:
 
     @classmethod
     def load(cls, data, path, rng=None):
-        payload = json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
+        try:
+            payload = json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"save file {path} is not valid JSON: {exc}") from exc
+        if not isinstance(payload, dict) or not isinstance(payload.get("state"), dict):
+            raise ValueError(f"save file {path} has no state object")
         if "party" in payload:
+            if not isinstance(payload["party"], list) or not payload["party"]:
+                raise ValueError(f"save file {path} has an empty or invalid party")
             party = [character_from_dict(data, c) for c in payload["party"]]
             return cls(data, rng or random.Random(), adventure_data=load_adventure(data, "first_case"),
                        state=payload["state"], save_path=path, characters=party,
                        active_index=payload.get("active_index", 0))
+        if "character" not in payload:
+            raise ValueError(f"save file {path} has neither 'party' nor 'character'")
         return cls(data, rng or random.Random(), character_from_dict(data, payload["character"]),
                    load_adventure(data, "first_case"), state=payload["state"], save_path=path)
 
 
 def load_adventure(data, adventure_id="first_case"):
-    return json.loads(pathlib.Path("data/adventures", f"{adventure_id}.json").read_text(encoding="utf-8"))
+    path = pathlib.Path("data/adventures", f"{adventure_id}.json")
+    try:
+        adv = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"adventure {adventure_id} is not valid JSON: {exc}") from exc
+    validate_adventure(adv, adventure_id)
+    return adv
+
+
+def validate_adventure(adv, adventure_id="first_case"):
+    """Raise ValueError unless `adv` has the keys the engine dereferences."""
+    if not isinstance(adv, dict):
+        raise ValueError(f"adventure {adventure_id} is not a JSON object")
+    missing = [k for k in ("id", "title", "scenes", "clues", "confrontation") if k not in adv]
+    if missing:
+        raise ValueError(f"adventure {adventure_id} is missing required keys: {missing}")
+    for scene_id, scene in adv["scenes"].items():
+        if not isinstance(scene.get("choices"), list):
+            raise ValueError(f"adventure {adventure_id}: scene {scene_id!r} has no choices list")
+    return adv
 
 
 def cli_combat_decider(state):
@@ -539,7 +589,7 @@ def run_interactive(engine: AdventureEngine, scripted=None):
                 engine.state["scene"] = "aftermath"
                 continue
             else:
-                title, text = evaluate_party_ending(engine.state, engine.party)
+                title, text = evaluate_party_ending(engine.state, engine.party, engine.adv)
                 print(f"\n=== {title} ===\n{text}")
                 print("\n".join(f"  {c}" for c in engine.party))
             return

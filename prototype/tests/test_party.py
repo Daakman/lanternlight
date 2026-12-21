@@ -1,6 +1,8 @@
 
 """Phase 2.2 tests: party roster, active-actor tests, party combat, saves."""
-import random, tempfile, unittest
+import random
+import tempfile
+import unittest
 from pathlib import Path
 from prototype.adventure import (AdventureEngine, evaluate_party_ending,
                                  load_adventure, new_engine)
@@ -22,7 +24,8 @@ class TestParty(unittest.TestCase):
     def setUpClass(cls): cls.data = load_all()
 
     def test_new_engine_builds_diverse_party(self):
-        import io, contextlib
+        import io
+        import contextlib
         with contextlib.redirect_stdout(io.StringIO()):
             engine = new_engine(self.data, random.Random(3), "unused.json", party_size=4)
         self.assertEqual(len(engine.party), 4)
@@ -46,7 +49,8 @@ class TestParty(unittest.TestCase):
         self.assertEqual(engine.character.name, "Acolyte Cassian")
 
     def test_party_combat_runs_and_returns_rounds(self):
-        import contextlib, io
+        import contextlib
+        import io
         rng = random.Random(9)
         players = [generate_character(self.data, rng, "A", "blight_world", "line_trooper"),
                    generate_character(self.data, rng, "B", "foundry_world", "scholar")]
@@ -69,7 +73,8 @@ class TestParty(unittest.TestCase):
         engine.state["clues"] = ["bell_token"]
         with tempfile.TemporaryDirectory() as tmp:
             path = str(Path(tmp) / "party.json")
-            import contextlib, io
+            import contextlib
+            import io
             with contextlib.redirect_stdout(io.StringIO()):
                 engine.save(path)
                 loaded = AdventureEngine.load(self.data, path, rng=random.Random(2))
@@ -78,7 +83,9 @@ class TestParty(unittest.TestCase):
         self.assertEqual(loaded.state["clues"], ["bell_token"])
 
     def test_legacy_single_character_save_still_loads(self):
-        import json, contextlib, io
+        import json
+        import contextlib
+        import io
         data = self.data
         char = generate_character(data, random.Random(1), "Solo", "spire_city", "lawkeeper")
         from prototype.character import character_to_dict

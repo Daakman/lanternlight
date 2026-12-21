@@ -4,11 +4,13 @@ Usage:
     python -m prototype.main --demo --seed 42     # scripted, reproducible
     python -m prototype.main                      # interactive prompts
 """
-import argparse, random, sys
+import argparse
+import random
+import sys
 from .data_loader import load_all
 from .character import generate_character
 from .combat import attack, make_enemy, resolve_initiative
-from .progression import award_xp, gain_corruption, gain_insanity
+from .progression import award_xp, gain_corruption
 
 
 def pick_weapon(character, data):
