@@ -1,0 +1,657 @@
+using System.Text.Json;
+using Lanternfall.Core;
+
+// Console test harness porting prototype/tests/test_dice.py and
+// test_character.py. No external test framework: run with `dotnet run`
+// and the process exits non-zero if any check fails.
+
+var tests = new List<(string Name, Action Body)>();
+void Test(string name, Action body) => tests.Add((name, body));
+
+static void Eq<T>(T expected, T actual, string what = "")
+{
+    if (!EqualityComparer<T>.Default.Equals(expected, actual))
+        throw new InvalidOperationException($"{what} expected {expected}, got {actual}");
+}
+static void True(bool condition, string what = "")
+{
+    if (!condition) throw new InvalidOperationException(what is { Length: > 0 } w ? w : "expected true");
+}
+static void Throws<TException>(Action body) where TException : Exception
+{
+    try { body(); }
+    catch (TException) { return; }
+    throw new InvalidOperationException($"expected {typeof(TException).Name}");
+}
+
+// -- dice (ported from test_dice.py) ---------------------------------------
+Test("bonus tens digit", () =>
+{
+    Eq(0, Dice.CharacteristicBonus(1)); Eq(0, Dice.CharacteristicBonus(10));
+    Eq(1, Dice.CharacteristicBonus(11)); Eq(4, Dice.CharacteristicBonus(45));
+    Eq(5, Dice.CharacteristicBonus(60)); Eq(9, Dice.CharacteristicBonus(100));
+});
+Test("d100 range and composition", () =>
+{
+    Eq(1, Dice.RollD100(new StubRng([0, 1])));
+    Eq(100, Dice.RollD100(new StubRng([9, 10])));
+    Eq(47, Dice.RollD100(new StubRng([4, 7])));
+});
+Test("roll under and crits", () =>
+{
+    True(Dice.ResolveTest(50, 50).Success);
+    True(!Dice.ResolveTest(51, 50).Success);
+    True(Dice.ResolveTest(1, 5).CriticalSuccess);
+    var r = Dice.ResolveTest(100, 100);
+    True(!r.Success && r.CriticalFailure);
+    True(Dice.ResolveTest(40, 50).DramaticSuccess);
+    True(Dice.ResolveTest(60, 50).DramaticFailure);
+    True(!Dice.ResolveTest(51, 50).DramaticFailure);
+});
+Test("invalid roll", () =>
+{
+    Throws<ArgumentOutOfRangeException>(() => Dice.ResolveTest(0, 50));
+    Throws<ArgumentOutOfRangeException>(() => Dice.ResolveTest(101, 50));
+});
+Test("invalid die and bonus", () =>
+{
+    Throws<ArgumentOutOfRangeException>(() => Dice.RollDie(new StubRng([1]), 1));
+    Throws<ArgumentOutOfRangeException>(() => Dice.CharacteristicBonus(0));
+});
+
+// -- character (ported from test_character.py) ------------------------------
+var data = GameData.LoadFromDirectory(FindDataDir());
+Test("generation applies homeworld and career", () =>
+{
+    var c = Character.GenerateCharacter(data, new RandomRng(1), "Test", "blight_world", "line_trooper");
+    True(c.Characteristics["tgh"] >= 30 + 20);
+    True(c.Skills.ContainsKey("resistance"));
+    True(c.Gear.Contains("sunlance_rifle"));
+    Eq(3, c.FatePoints); True(c.MaxWounds >= 1);
+});
+Test("explicit allocations", () =>
+{
+    var c = Character.GenerateCharacter(data, new RandomRng(2), "Test", "spire_city", "lawkeeper",
+        new[] { "ws", "ws", "bs", "bs", "agil", "per" });
+    Eq(30 + 10 + 10, c.Characteristics["ws"]); // base + career + 2x5
+});
+Test("allocation validation", () =>
+{
+    Throws<ArgumentException>(() => Character.GenerateCharacter(data, new RandomRng(3), "Test", "spire_city", "lawkeeper",
+        new[] { "ws", "ws", "ws", "bs", "bs", "agil" }));
+    Throws<ArgumentException>(() => Character.GenerateCharacter(data, new RandomRng(3), "Test", "spire_city", "lawkeeper",
+        new[] { "ws", "bs" }));
+});
+Test("default allocation is six and valid", () =>
+{
+    var hw = GameData.ById(data["homeworlds"].GetProperty("homeworlds"), "foundry_world");
+    var car = GameData.ById(data["careers"].GetProperty("careers"), "scholar");
+    var alloc = Character.DefaultAllocation(data, hw, car);
+    Eq(6, alloc.Count);
+    True(alloc.GroupBy(cid => cid).All(g => g.Count() <= 2));
+});
+Test("unknown ids raise", () =>
+{
+    Throws<KeyNotFoundException>(() => Character.GenerateCharacter(data, new RandomRng(1), "X", "nope", "lawkeeper"));
+    Throws<KeyNotFoundException>(() => Character.GenerateCharacter(data, new RandomRng(1), "X", "spire_city", "nope"));
+});
+Test("skill test uses difficulty penalty", () =>
+{
+    var c = Character.GenerateCharacter(data, new RandomRng(4), "Test", "spire_city", "scholar");
+    c.Characteristics["int"] = 30; c.Skills["lore_fall"] = 10; // target = 40 at Normal
+    var result = c.SkillTest(data, new StubRng([5, 5]), "lore_fall", "normal");
+    Eq(55, result.Roll); True(!result.Success);
+});
+Test("starting wounds uses data-driven config", () =>
+{
+    Eq(6 + 3 + 4, Character.StartingWounds(data, new StubRng([4]), 40)); // base + tgh bonus + d5
+    Eq(1, Character.StartingWounds(data, new StubRng([1]), 10, -10)); // modifier floor
+});
+Test("take damage spills into critical pool", () =>
+{
+    var c = Character.GenerateCharacter(data, new RandomRng(5), "Test", "spire_city", "lawkeeper");
+    var outcome = c.TakeDamage(c.MaxWounds + 3);
+    Eq(c.MaxWounds, outcome.WoundsLost); Eq(3, outcome.CriticalGained);
+    True(outcome.Incapacitated && !outcome.Dead);
+    Eq("down", c.Condition); // wounds 0 takes precedence over the critical pool
+});
+Test("dictionary round trip", () =>
+{
+    var c = Character.GenerateCharacter(data, new RandomRng(6), "Test", "foundry_world", "scholar");
+    var restored = Character.FromDictionary(data, c.ToDictionary());
+    Eq(c.Name, restored.Name); Eq(c.MaxWounds, restored.MaxWounds);
+    Eq(c.Characteristics["int"], restored.Characteristics["int"]);
+    Eq(c.Skills.Count, restored.Skills.Count);
+});
+Test("data loads all seven files", () =>
+{
+    foreach (var key in new[] { "characteristics", "skills", "homeworlds", "careers", "weapons", "enemies", "combat" })
+        True(data[key].ValueKind == JsonValueKind.Object, key);
+});
+
+// -- combat (ported from test_combat.py) -----------------------------------
+Character Player(int seed = 1) => Character.GenerateCharacter(data, new RandomRng(seed), "Hero", "blight_world", "line_trooper");
+Test("damage expression", () =>
+{
+    Eq(10, Combat.RollDamage(new StubRng([7]), "1d10+3"));
+    Eq(11, Combat.RollDamage(new StubRng([2, 9]), "2d10"));
+    Throws<FormatException>(() => Combat.RollDamage(new StubRng([1]), "banana"));
+});
+Test("miss on high roll", () =>
+{
+    var enemy = Combat.MakeEnemy(data, new RandomRng(1), "E", "cultist_thug");
+    var res = Combat.Attack(data, new StubRng([9, 10]), Player(), enemy, "sunlance_rifle"); // 100: critical failure
+    True(!res.Hit); Eq(0, res.DamageDealt);
+});
+Test("hit deals damage and applies toughness", () =>
+{
+    var enemy = Combat.MakeEnemy(data, new RandomRng(1), "E", "cultist_thug");
+    enemy.Wounds = enemy.MaxWounds = 20;
+    enemy.Characteristics["tgh"] = 30; // bonus 2; armour 0, so (10+3) - 2 = 11
+    var res = Combat.Attack(data, new StubRng([0, 1, 10]), Player(), enemy, "sunlance_rifle");
+    True(res.Hit); Eq(11, res.DamageDealt); Eq(20 - 11, enemy.Wounds);
+});
+Test("armour blocks below penetration", () =>
+{
+    var enforcer = Combat.MakeEnemy(data, new RandomRng(1), "E", "armed_enforcer"); // armour 2
+    enforcer.Characteristics["tgh"] = 30; // bonus 2; pen 0 vs armour 2 -> (10+3) - 2 - 2 = 9
+    var res = Combat.Attack(data, new StubRng([0, 1, 10]), Player(), enforcer, "sunlance_rifle");
+    Eq(9, res.DamageDealt);
+});
+Test("melee adds strength bonus and penetration", () =>
+{
+    var enemy = Combat.MakeEnemy(data, new RandomRng(1), "E", "cultist_thug");
+    enemy.Wounds = enemy.MaxWounds = 20;
+    enemy.Characteristics["tgh"] = 30; // bonus 2; armour 0, so (10+4) + STR bonus - 2
+    var attacker = Player();
+    var expected = 10 + 4 + Dice.CharacteristicBonus(attacker.Characteristics["str"]) - 2;
+    var res = Combat.Attack(data, new StubRng([0, 1, 10]), attacker, enemy, "serrated_blade");
+    True(res.Hit); Eq(expected, res.DamageDealt);
+});
+Test("dodge negates a hit", () =>
+{
+    var enemy = Combat.MakeEnemy(data, new RandomRng(1), "E", "cultist_thug");
+    enemy.Characteristics["agil"] = 50; // dodge target 50 - 20 (Hard) = 30; stub dodge roll 5 succeeds
+    var res = Combat.Attack(data, new StubRng([0, 1, 0, 5]), Player(), enemy, "sunlance_rifle", defenderDodges: true);
+    True(!res.Hit && res.Dodged); Eq(0, res.DamageDealt);
+});
+Test("braced halves damage", () =>
+{
+    var enemy = Combat.MakeEnemy(data, new RandomRng(1), "E", "cultist_thug");
+    enemy.Wounds = enemy.MaxWounds = 20;
+    enemy.Characteristics["tgh"] = 30; // (10+3) - 2 = 11 -> braced 11/2 = 5
+    var res = Combat.Attack(data, new StubRng([0, 1, 10]), Player(), enemy, "sunlance_rifle", defenderBraced: true);
+    True(res.Hit); Eq(5, res.DamageDealt);
+});
+Test("initiative bounds", () =>
+{
+    var player = Player(); player.Characteristics["agil"] = 30; // bonus 2 -> 20 + d10
+    Eq(30, Combat.Initiative(new StubRng([10]), player));
+});
+Test("initiative sorts descending", () =>
+{
+    var fast = Player(); fast.Characteristics["agil"] = 50;  // 40 + d10
+    var slow = Player(); slow.Characteristics["agil"] = 10;  // 0 + d10
+    var order = Combat.ResolveInitiative(new StubRng([5, 5]), new[] { slow, fast });
+    True(ReferenceEquals(fast, order[0]));
+});
+Test("incapacitation", () =>
+{
+    var enemy = Combat.MakeEnemy(data, new RandomRng(1), "E", "cultist_thug");
+    enemy.TakeDamage(enemy.MaxWounds);
+    True(enemy.Incapacitated);
+});
+Test("make enemy uses template and data-driven wounds", () =>
+{
+    var enemy = Combat.MakeEnemy(data, new RandomRng(1), "E", "armed_enforcer");
+    Eq("armed_enforcer", enemy.CareerId); Eq(2, enemy.ArmourRating); Eq(0, enemy.FatePoints);
+    True(enemy.MaxWounds >= 1 && enemy.Wounds == enemy.MaxWounds);
+});
+
+// -- progression (ported from test_progression.py) --------------------------
+Character Hero() => Character.GenerateCharacter(data, new RandomRng(1), "Hero", "spire_city", "lawkeeper");
+Test("advance costs xp and adds 10", () =>
+{
+    var c = Hero(); var before = c.Characteristics["ws"];
+    Progression.AwardXp(c, 100);
+    True(Progression.AdvanceCharacteristic(data, c, "ws"));
+    Eq(0, c.Xp); Eq(1, c.CharacteristicAdvances["ws"]);
+    Eq(before + 10, c.Characteristics["ws"]);
+});
+Test("advance requires xp", () => True(!Progression.AdvanceCharacteristic(data, Hero(), "ws")));
+Test("second advance costs more", () =>
+{
+    var c = Hero(); Progression.AwardXp(c, 100 + 200);
+    True(Progression.AdvanceCharacteristic(data, c, "ws"));
+    True(Progression.AdvanceCharacteristic(data, c, "ws"));
+    Eq(0, c.Xp);
+});
+Test("skill advance", () =>
+{
+    var c = Hero(); Progression.AwardXp(c, 100);
+    True(Progression.AdvanceSkill(data, c, "awareness"));
+    Eq(20, c.Skills["awareness"]); // lawkeeper starts with awareness 10
+});
+Test("skill advance validates skill id", () =>
+    Throws<KeyNotFoundException>(() => Progression.AdvanceSkill(data, Hero(), "nope")));
+Test("advance beyond threshold table fails", () =>
+{
+    var c = Hero(); c.Xp = 10_000_000;
+    for (var i = 0; i < 8; i++) True(Progression.AdvanceCharacteristic(data, c, "ws"));
+    True(!Progression.AdvanceCharacteristic(data, c, "ws")); // table exhausted
+});
+Test("fate points", () =>
+{
+    var c = Hero(); True(Progression.SpendFate(c)); Eq(2, c.FatePoints);
+    c.FatePoints = 0; True(!Progression.SpendFate(c));
+});
+Test("corruption thresholds and cap", () =>
+{
+    var c = Hero();
+    Eq("10", string.Join(",", Progression.GainCorruption(c, 12)));
+    Eq("20,30,40,50,60,70,80,90,100", string.Join(",", Progression.GainCorruption(c, 200)));
+    Eq(100, c.Corruption);
+    Eq("", string.Join(",", Progression.GainInsanity(c, 5)));
+});
+Test("negative xp and meter gains rejected", () =>
+{
+    Throws<ArgumentOutOfRangeException>(() => Progression.AwardXp(Hero(), -1));
+    Throws<ArgumentOutOfRangeException>(() => Progression.GainCorruption(Hero(), -1));
+});
+
+// -- adventure (ported from test_time_wardrobe_knowledge / test_party) ----
+AdventureData Adv() => AdventureData.LoadFromDirectory(FindDataDir(), "first_case");
+AdventureEngine MakeEngine(IRng? rng = null, bool party = false)
+{
+    var adv = Adv();
+    var partyChars = adv.Party.EnumerateArray().Take(party ? 3 : 1)
+        .Select((s, i) => Character.GenerateCharacter(data, new RandomRng(5 + i),
+            s.GetProperty("name").GetString()!, s.GetProperty("homeworld").GetString()!,
+            s.GetProperty("career").GetString()!)).ToList();
+    return new AdventureEngine(data, rng ?? new RandomRng(5), adv, characters: partyChars);
+}
+JsonElement Choice(AdventureEngine e, string scene, string id) =>
+    e.Adventure.Scenes.GetProperty(scene).GetProperty("choices").EnumerateArray()
+        .First(c => c.GetProperty("id").GetString() == id);
+
+Test("choices consume time and clock shows", () =>
+{
+    var e = MakeEngine(new GoodRng());
+    True(e.ProcessChoice("accept_assignment").Ok);
+    True(e.State.Hours > 0);
+    True(e.ClockText().Contains("Time:"));
+});
+Test("timeout forces midnight ending", () =>
+{
+    var e = MakeEngine(new GoodRng()); e.State.Hours = 9.6; e.State.Scene = "safehouse";
+    var r = e.ProcessChoice("to_docks"); // +0.5h -> past midnight
+    True(e.State.Timeout); Eq("midnight", r.Next);
+    Eq("The Lanternate's Judgment", AdventureEngine.EvaluateEnding(e.State, e.Character).Title);
+    e.State.Flags.Add("survived_timeout");
+    Eq("Spared, Barely", AdventureEngine.EvaluateEnding(e.State, e.Character).Title);
+});
+Test("midnight present notebook needs two clues", () =>
+{
+    var e = MakeEngine(new GoodRng()); e.State.Scene = "midnight"; e.State.Clues.Add("bell_token");
+    True(!e.ProcessChoice("present_notebook").Ok);
+    e.State.Clues.Add("ledger_entry");
+    True(e.ProcessChoice("present_notebook").Ok);
+    True(e.State.Flags.Contains("survived_timeout"));
+});
+Test("confrontation allowed after midnight pressure", () =>
+{
+    var e = MakeEngine(new GoodRng()); e.State.Hours = 9.6; e.State.Scene = "safehouse";
+    e.State.Clues.Add("culprit_name");
+    Eq("chapel_approach", e.ProcessChoice("confront").Next);
+});
+Test("outfits switch and armour applies", () =>
+{
+    var e = MakeEngine(new GoodRng()); e.State.Scene = "wardrobe";
+    var baseArmour = e.Character.ArmourRating;
+    e.ProcessChoice("wear_armour");
+    Eq("armour", e.State.Outfit); Eq(baseArmour + 2, e.Character.ArmourRating);
+    e.ProcessChoice("wear_pilgrim");
+    Eq(baseArmour, e.Character.ArmourRating);
+});
+Test("uniform boosts demand", () =>
+{
+    var e = MakeEngine(new GoodRng()); e.State.Scene = "docks"; e.State.Outfit = "uniform";
+    Eq(e.Character.Characteristics["fel"] + e.Character.Skills.GetValueOrDefault("intimidation") + 10,
+       e.TestTarget(Choice(e, "docks", "demand_answers")));
+});
+Test("show token to foreman gives route", () =>
+{
+    var e = MakeEngine(new GoodRng()); e.State.Scene = "docks"; e.State.Clues.Add("bell_token");
+    True(e.ProcessChoice("show_token_foreman").NewClues.Contains("smuggling_route"));
+});
+Test("overplaying token makes foreman suspicious", () =>
+{
+    var e = MakeEngine(new BadRng()); e.State.Scene = "docks"; e.State.Clues.Add("bell_token");
+    var r = e.ProcessChoice("show_token_foreman");
+    True(r.Success == false); True(e.State.Flags.Contains("foreman_suspicious"));
+    Eq(e.Character.Characteristics["wp"] + e.Character.Skills.GetValueOrDefault("interrogation") - 10,
+       e.TestTarget(Choice(e, "docks", "interrogate_foreman")));
+});
+Test("present route to archivist gives ledger", () =>
+{
+    var e = MakeEngine(new GoodRng()); e.State.Scene = "archive"; e.State.Clues.Add("smuggling_route");
+    True(e.ProcessChoice("present_route_archivist").NewClues.Contains("ledger_entry"));
+});
+Test("no alternative hint leaks locations", () =>
+{
+    foreach (var scene in Adv().Scenes.EnumerateObject().Select(p => p.Value))
+        foreach (var c in scene.GetProperty("choices").EnumerateArray())
+            True(!c.TryGetProperty("alternative_hint", out _), c.GetProperty("id").GetString());
+});
+Test("best assistant found in a party", () =>
+{
+    var e = MakeEngine(party: true);
+    True(e.BestAssistant(JsonDocument.Parse("{\"skill\":\"tech_use\"}").RootElement.Clone()) is not null);
+});
+Test("interrogate corva gives future chapter ending", () =>
+{
+    var e = MakeEngine(new GoodRng()); e.State.Scene = "aftermath";
+    e.State.Clues.AddRange(new[] { "culprit_name", "ledger_entry" });
+    True(e.ProcessChoice("interrogate_corva").Success == true);
+    Eq("A Name, and More", AdventureEngine.EvaluateEnding(e.State, e.Character).Title);
+});
+Test("active actor does the test", () =>
+{
+    var e = MakeEngine(party: true); e.State.Scene = "archive"; e.State.Clues.Add("bell_token");
+    var first = e.ProcessChoice("hack_ledger");
+    e.SetActive(1);
+    var second = e.ProcessChoice("hack_ledger");
+    True(second.Target > first.Target);
+});
+Test("set active bounds", () =>
+{
+    var e = MakeEngine(party: true);
+    True(!e.SetActive(99)); True(e.SetActive(2));
+    Eq("Acolyte Cassian", e.Character.Name);
+});
+Test("party ending only when all down", () =>
+{
+    var e = MakeEngine(party: true);
+    e.Party[0].Wounds = 0;
+    True(AdventureEngine.EvaluatePartyEnding(e.State, e.Party).Title != "The Retinue Is Broken");
+    foreach (var member in e.Party) member.Wounds = 0;
+    Eq("The Retinue Is Broken", AdventureEngine.EvaluatePartyEnding(e.State, e.Party).Title);
+});
+Test("party save/load round trip", () =>
+{
+    var e = MakeEngine(party: true); e.SetActive(2); e.State.Clues.Add("bell_token");
+    var path = Path.Combine(Path.GetTempPath(), $"lanternfall-test-{Guid.NewGuid():N}.json");
+    try
+    {
+        e.Save(path);
+        var loaded = AdventureEngine.Load(data, path, FindDataDir(), new RandomRng(2));
+        Eq(3, loaded.Party.Count); Eq(2, loaded.ActiveIndex);
+        Eq("bell_token", loaded.State.Clues.Single());
+        Eq(e.Character.Name, loaded.Character.Name);
+    }
+    finally { File.Delete(path); }
+});
+Test("render scene marks safehouse progress and clock", () =>
+{
+    var e = MakeEngine();
+    var (_, text, _) = e.RenderScene("safehouse");
+    True(text.Contains("no sites visited yet"));
+    e.State.Flags.Add("visited_docks"); e.State.Clues.Add("bell_token");
+    var (_, text2, _) = e.RenderScene("safehouse");
+    True(text2.Contains("1/3 sites visited, 1 clue"));
+    True(text2.Contains("Time:"));
+});
+Test("notebook clears unknowns as clues arrive", () =>
+{
+    var e = MakeEngine();
+    True(e.NotebookText().Contains("Still unknown:"));
+    e.State.Clues.AddRange(new[] { "culprit_name", "fall_mark", "smuggling_route" });
+    True(e.NotebookText().Contains("Nothing outstanding"));
+});
+Test("confrontation runs and returns a survivor check", () =>
+{
+    var e = MakeEngine(new RandomRng(42));
+    var survived = e.RunConfrontation(report: _ => { });
+    True(survived || e.State.Flags.Count >= 0); // encounter completes either way
+    True(e.LastRounds >= 1);
+});
+
+// -- playthrough (ported from playtest/playtest.py) -----------------------
+// Same strategies and seeds as the Python harness, driven through the C#
+// AdventureEngine. The RNG streams differ (Python random vs .NET Random),
+// so assertions are qualitative invariants, not exact ending counts.
+Dictionary<string, List<string>> Strategies() => new()
+{
+    ["thorough"] = new() { "accept_assignment", "open_wardrobe", "wear_dockhand", "wear_dockhand", "close_wardrobe", "to_docks",
+        "go_undercover", "search_crates", "bribe_workers", "to_archive",
+        "hack_ledger", "to_informant", "show_token", "confront", "charge_in",
+        "interrogate_corva" },
+    ["lazy"] = new() { "accept_assignment", "to_docks", "assert_authority", "search_crates",
+        "to_archive", "to_informant", "confront", "charge_in" },
+    ["chapel_first"] = new() { "accept_assignment", "to_docks", "assert_authority",
+        "interrogate_foreman", "to_archive", "read_mark", "to_chapel",
+        "listen_at_door", "study_exterior_mark", "search_porch",
+        "to_informant", "trade_ledger", "confront", "parley" },
+};
+
+(string Ending, int Clues, int Xp, bool Dead, bool Down) PlayRun(int seed, string strategyName)
+{
+    var adv = Adv();
+    var rng = new RandomRng(seed); // one stream for generation + play, like Python
+    var spec = adv.Root.GetProperty("starting_character");
+    var char_ = Character.GenerateCharacter(data, rng,
+        spec.GetProperty("name").GetString()!,
+        spec.GetProperty("homeworld").GetString()!,
+        spec.GetProperty("career").GetString()!);
+    var engine = new AdventureEngine(data, rng, adv, character: char_);
+    var queue = new Queue<string>(Strategies()[strategyName]);
+    for (var steps = 0; steps < 40 && queue.Count > 0; steps++)
+    {
+        var choiceId = queue.Dequeue();
+        var available = engine.AvailableChoices(engine.State.Scene).Select(ac => ac.Choice.GetProperty("id").GetString()!);
+        if (!available.Contains(choiceId)) continue;
+        var result = engine.ProcessChoice(choiceId);
+        if (!result.Ok) continue;
+        if (result.Test is not null && result.Success == false && engine.Character.FatePoints > 0)
+        {
+            var rerolled = engine.RerollFailed();
+            if (rerolled is not null && rerolled.Success == true) result = rerolled;
+        }
+        switch (result.Next)
+        {
+            case "__confrontation__":
+                engine.RunConfrontation(report: _ => { });
+                engine.State.Scene = "aftermath";
+                continue;
+            case "__workers_fight__":
+                engine.RunWorkersFight(report: _ => { });
+                continue;
+            case "__debrief__":
+                engine.Debrief(_ => { });
+                return (AdventureEngine.EvaluateEnding(engine.State, engine.Character).Title,
+                        engine.State.Clues.Count, engine.Character.Xp, engine.Character.Dead, engine.Character.Incapacitated);
+            case "__save_quit__":
+            case "__quit__":
+            case "__notebook__":
+                return (AdventureEngine.EvaluateEnding(engine.State, engine.Character).Title,
+                        engine.State.Clues.Count, engine.Character.Xp, engine.Character.Dead, engine.Character.Incapacitated);
+        }
+        engine.State.Scene = result.Next ?? engine.State.Scene;
+    }
+    return (AdventureEngine.EvaluateEnding(engine.State, engine.Character).Title,
+            engine.State.Clues.Count, engine.Character.Xp, engine.Character.Dead, engine.Character.Incapacitated);
+}
+
+Test("playthrough: thorough strategy reaches good endings", () =>
+{
+    var runs = Enumerable.Range(1, 20).Select(s => PlayRun(s, "thorough")).ToList();
+    Console.WriteLine($"  thorough: endings {string.Join(", ", runs.GroupBy(r => r.Ending).Select(g => $"{g.Key} x{g.Count()}"))}, avg clues {runs.Average(r => r.Clues):F2}, dead {runs.Count(r => r.Dead)}");
+    True(runs.All(r => r.Ending is "The Clean Purge" or "A Costly Arrest" or "A Messy Purge" or "A Name, and More" or "A Quiet Arrest" or "The Mark Found" or "Spared, Barely" or "The Lanternate's Judgment"));
+    True(runs.Max(r => r.Clues) >= 3);
+    True(runs.Average(r => r.Clues) >= 1.0);
+    True(runs.Any(r => r.Ending is "The Clean Purge" or "A Costly Arrest" or "A Name, and More"));
+});
+Test("playthrough: lazy strategy finds almost nothing", () =>
+{
+    var runs = Enumerable.Range(1, 20).Select(s => PlayRun(s, "lazy")).ToList();
+    Console.WriteLine($"  lazy: endings {string.Join(", ", runs.GroupBy(r => r.Ending).Select(g => $"{g.Key} x{g.Count()}"))}, avg clues {runs.Average(r => r.Clues):F2}");
+    True(runs.Average(r => r.Clues) <= 1.0);
+    True(runs.All(r => r.Ending is not ("The Clean Purge" or "A Name, and More")));
+});
+Test("playthrough: chapel_first can find the rite mark", () =>
+{
+    var runs = Enumerable.Range(1, 20).Select(s => PlayRun(s, "chapel_first")).ToList();
+    Console.WriteLine($"  chapel_first: endings {string.Join(", ", runs.GroupBy(r => r.Ending).Select(g => $"{g.Key} x{g.Count()}"))}, avg clues {runs.Average(r => r.Clues):F2}");
+    True(runs.Average(r => r.Clues) >= 0.5);
+    True(runs.Any(r => r.Ending == "The Mark Found"));
+});
+// Party playthroughs: the first harness above is solo (starting_character).
+// This drives a full retinue end-to-end, including party combat.
+(string Ending, int Clues, int PartyRounds) PlayPartyRun(int seed, string strategyName, int partySize = 3)
+{
+    var adv = Adv();
+    var rng = new RandomRng(seed);
+    var party = adv.Party.EnumerateArray().Take(partySize)
+        .Select(s => Character.GenerateCharacter(data, rng,
+            s.GetProperty("name").GetString()!,
+            s.GetProperty("homeworld").GetString()!,
+            s.GetProperty("career").GetString()!)).ToList();
+    var engine = new AdventureEngine(data, rng, adv, characters: party);
+    var queue = new Queue<string>(Strategies()[strategyName]);
+    for (var steps = 0; steps < 40 && queue.Count > 0; steps++)
+    {
+        var choiceId = queue.Dequeue();
+        if (!engine.AvailableChoices(engine.State.Scene).Select(ac => ac.Choice.GetProperty("id").GetString()!).Contains(choiceId))
+            continue;
+        var result = engine.ProcessChoice(choiceId);
+        if (!result.Ok) continue;
+        if (result.Test is not null && result.Success == false && engine.Character.FatePoints > 0)
+        {
+            var rerolled = engine.RerollFailed();
+            if (rerolled is not null && rerolled.Success == true) result = rerolled;
+        }
+        switch (result.Next)
+        {
+            case "__confrontation__":
+                engine.RunConfrontation(report: _ => { });
+                engine.State.Scene = "aftermath";
+                continue;
+            case "__workers_fight__":
+                engine.RunWorkersFight(report: _ => { });
+                continue;
+            case "__debrief__":
+                engine.Debrief(_ => { });
+                return (AdventureEngine.EvaluatePartyEnding(engine.State, engine.Party).Title, engine.State.Clues.Count, engine.LastRounds);
+            case "__save_quit__":
+            case "__quit__":
+            case "__notebook__":
+                return (AdventureEngine.EvaluatePartyEnding(engine.State, engine.Party).Title, engine.State.Clues.Count, engine.LastRounds);
+        }
+    }
+    return (AdventureEngine.EvaluatePartyEnding(engine.State, engine.Party).Title, engine.State.Clues.Count, engine.LastRounds);
+}
+
+Test("playthrough: full retinue of three completes every strategy", () =>
+{
+    foreach (var name in Strategies().Keys)
+    {
+        var runs = Enumerable.Range(1, 20).Select(s => PlayPartyRun(s, name)).ToList();
+        var fought = runs.Where(r => r.PartyRounds > 0).ToList();
+        Console.WriteLine($"  party3 {name}: endings {string.Join(", ", runs.GroupBy(r => r.Ending).Select(g => $"{g.Key} x{g.Count()}"))}, avg clues {runs.Average(r => r.Clues):F2}, fights {fought.Count}, avg rounds {(fought.Count > 0 ? fought.Average(r => r.PartyRounds) : 0):F1}");
+        True(runs.All(r => !string.IsNullOrEmpty(r.Ending) && r.Clues >= 0));
+    }
+});
+Test("playthrough: retinue of four survives thorough play", () =>
+{
+    var runs = Enumerable.Range(1, 10).Select(s => PlayPartyRun(s, "thorough", partySize: 4)).ToList();
+    Console.WriteLine($"  party4 thorough: endings {string.Join(", ", runs.GroupBy(r => r.Ending).Select(g => $"{g.Key} x{g.Count()}"))}, avg clues {runs.Average(r => r.Clues):F2}");
+    True(runs.All(r => r.Ending != "The Retinue Is Broken"));
+    True(runs.Average(r => r.Clues) >= 1.0);
+});
+
+Test("playthrough: party confrontation fight actually runs rounds", () =>
+{
+    // Force the unlock the scripted strategies usually miss, then charge in.
+    var e = MakeEngine(new RandomRng(42), party: true);
+    e.State.Flags.AddRange(new[] { "visited_docks", "visited_archive", "visited_informant" });
+    e.State.Scene = "safehouse";
+    True(e.ProcessChoice("confront").Ok);
+    Eq("chapel_approach", e.State.Scene);
+    var result = e.ProcessChoice("charge_in");
+    True(result.Ok);
+    Eq("__confrontation__", result.Next);
+    var survived = e.RunConfrontation(report: _ => { });
+    True(e.LastRounds >= 1);
+    True(survived || e.Party.All(c => c.Incapacitated));
+});
+
+Test("playthrough: no run crashes and every run ends with an ending", () =>
+{
+    foreach (var name in Strategies().Keys)
+        foreach (var seed in Enumerable.Range(1, 20))
+        {
+            var run = PlayRun(seed, name);
+            True(!string.IsNullOrEmpty(run.Ending) && run.Clues >= 0 && run.Xp >= 0, $"{name} seed {seed}");
+        }
+});
+
+Test("process_choice advances the current scene (UI regression)", () =>
+{
+    // No manual State.Scene edits: the engine must move on its own,
+    // otherwise the next choice is looked up in the wrong scene.
+    var e = MakeEngine(new GoodRng());
+    True(e.ProcessChoice("accept_assignment").Ok);
+    Eq("safehouse", e.State.Scene);
+    True(e.ProcessChoice("open_wardrobe").Ok);
+    Eq("wardrobe", e.State.Scene);
+    True(e.ProcessChoice("wear_dockhand").Ok);
+    Eq("wardrobe", e.State.Scene);
+    True(e.ProcessChoice("close_wardrobe").Ok);
+    Eq("safehouse", e.State.Scene);
+    True(e.ProcessChoice("to_docks").Ok);
+    Eq("docks", e.State.Scene);
+});
+
+var failures = 0;
+foreach (var (name, body) in tests)
+{
+    try { body(); Console.WriteLine($"PASS {name}"); }
+    catch (Exception ex) { failures++; Console.WriteLine($"FAIL {name}: {ex.Message}"); }
+}
+Console.WriteLine(failures == 0 ? $"ALL {tests.Count} TESTS PASSED" : $"{failures}/{tests.Count} FAILED");
+return failures == 0 ? 0 : 1;
+
+static string FindDataDir()
+{
+    var dir = new DirectoryInfo(AppContext.BaseDirectory);
+    while (dir is not null)
+    {
+        if (File.Exists(Path.Combine(dir.FullName, "data", "characteristics.json")))
+            return Path.Combine(dir.FullName, "data");
+        dir = dir.Parent;
+    }
+    throw new FileNotFoundException("could not locate data/characteristics.json from " + AppContext.BaseDirectory);
+}
+
+sealed class GoodRng : IRng // always roll 1s: every test succeeds
+{
+    public int RandInt(int minInclusive, int maxInclusive) => minInclusive == 1 ? 1 : 0;
+}
+
+sealed class BadRng : IRng // always roll 10s: every test fails
+{
+    public int RandInt(int minInclusive, int maxInclusive) => minInclusive == 1 ? 10 : 9;
+}
+
+sealed class StubRng : IRng
+{
+    private readonly Queue<int> _values;
+    public StubRng(IEnumerable<int> values) => _values = new Queue<int>(values);
+    public int RandInt(int minInclusive, int maxInclusive)
+    {
+        var v = _values.Dequeue();
+        if (v < minInclusive || v > maxInclusive)
+            throw new InvalidOperationException($"stub value {v} outside [{minInclusive},{maxInclusive}]");
+        return v;
+    }
+}

@@ -1,0 +1,125 @@
+{
+  "$comment": "Skill bonus is a multiple of 10 (10/20/30...). Test target = characteristic + skill_bonus - difficulty_penalty + modifiers.",
+  "skills": [
+    {
+      "id": "athletics",
+      "name": "Athletics",
+      "characteristic": "str",
+      "description": "Jumping, climbing, and applying force."
+    },
+    {
+      "id": "tenacity",
+      "name": "Tenacity",
+      "characteristic": "str",
+      "description": "Overcoming restraints and debilitating conditions."
+    },
+    {
+      "id": "resistance",
+      "name": "Resistance",
+      "characteristic": "tgh",
+      "description": "Resisting poison, disease, and harmful effects."
+    },
+    {
+      "id": "demolition",
+      "name": "Demolition",
+      "characteristic": "agil",
+      "description": "Using explosives safely and effectively."
+    },
+    {
+      "id": "mobility",
+      "name": "Mobility",
+      "characteristic": "agil",
+      "description": "Dexterity, contortion, and balance."
+    },
+    {
+      "id": "reflexes",
+      "name": "Reflexes",
+      "characteristic": "agil",
+      "description": "Evading threats and dangerous areas."
+    },
+    {
+      "id": "sleight_of_hand",
+      "name": "Sleight of Hand",
+      "characteristic": "agil",
+      "description": "Pickpocketing, lockpicking, concealment."
+    },
+    {
+      "id": "lore_fall",
+      "name": "Lore: The Fall",
+      "characteristic": "int",
+      "description": "Knowledge of the Fall, cults, and betrayal."
+    },
+    {
+      "id": "lore_otherkin",
+      "name": "Lore: The Other-Kin",
+      "characteristic": "int",
+      "description": "Knowledge of non-human peoples."
+    },
+    {
+      "id": "lore_hollow",
+      "name": "Lore: The Hollow",
+      "characteristic": "int",
+      "description": "Knowledge of the Hollow and psychic power."
+    },
+    {
+      "id": "tech_use",
+      "name": "Tech-Use",
+      "characteristic": "int",
+      "description": "Interfacing with and repairing technology."
+    },
+    {
+      "id": "awareness",
+      "name": "Awareness",
+      "characteristic": "per",
+      "description": "Noticing hidden details, ambushes, and stashes."
+    },
+    {
+      "id": "wits",
+      "name": "Wits",
+      "characteristic": "per",
+      "description": "Common sense and quick thinking."
+    },
+    {
+      "id": "interrogation",
+      "name": "Interrogation",
+      "characteristic": "wp",
+      "description": "Extracting information by any means."
+    },
+    {
+      "id": "mettle",
+      "name": "Mettle",
+      "characteristic": "wp",
+      "description": "Resisting hostile mental influence."
+    },
+    {
+      "id": "intimidation",
+      "name": "Intimidation",
+      "characteristic": "fel",
+      "description": "Coercion and threats."
+    },
+    {
+      "id": "diplomacy",
+      "name": "Diplomacy",
+      "characteristic": "fel",
+      "description": "Subtle persuasion and negotiation."
+    },
+    {
+      "id": "medicae",
+      "name": "Medicae",
+      "characteristic": "fel",
+      "description": "Field first aid and surgery basics."
+    },
+    {
+      "id": "piloting",
+      "name": "Piloting",
+      "characteristic": "agil",
+      "description": "Flying ground vehicles and skiffs."
+    },
+    {
+      "id": "survey",
+      "name": "Survey",
+      "characteristic": "int",
+      "description": "Navigation, charting, and terrain reading."
+    }
+  ]
+}

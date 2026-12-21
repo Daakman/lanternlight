@@ -1,0 +1,23 @@
+# Godot / build artifacts
+.godot/
+godot/Godot/
+%SystemDrive%/
+*.user
+.vs/
+bin/
+obj/
+
+# Python
+__pycache__/
+*.pyc
+
+# Local saves and scratch files
+savegame.json
+*.json.bak
+
+# Session/tooling leftovers
+git-installer.exe
+studio_exec_*.py
+winget_git.txt
+pt.txt
+test_out.txt

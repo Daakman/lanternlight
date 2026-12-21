@@ -1,0 +1,79 @@
+{
+  "$comment": "Nine characteristics, percentages. bonus = floor((value-1)/10). Starting base 30 each; homeworld/career modifiers, then six +5 allocations (max +10 each).",
+  "base_value": 30,
+  "allocation_points": 6,
+  "allocation_step": 5,
+  "max_allocation_per_characteristic": 10,
+  "characteristics": [
+    {
+      "id": "ws",
+      "name": "Weapon Skill",
+      "abbr": "WS",
+      "combat": "melee",
+      "description": "Melee attack accuracy and blade-work."
+    },
+    {
+      "id": "bs",
+      "name": "Ballistic Skill",
+      "abbr": "BS",
+      "combat": "ranged",
+      "description": "Ranged attack accuracy."
+    },
+    {
+      "id": "str",
+      "name": "Strength",
+      "abbr": "STR",
+      "description": "Physical power; melee damage and force."
+    },
+    {
+      "id": "tgh",
+      "name": "Toughness",
+      "abbr": "TGH",
+      "description": "Physical resilience; wounds and damage reduction."
+    },
+    {
+      "id": "agil",
+      "name": "Agility",
+      "abbr": "AGIL",
+      "description": "Dodge, evade, movement, balance."
+    },
+    {
+      "id": "int",
+      "name": "Intelligence",
+      "abbr": "INT",
+      "description": "Reasoning, knowledge, technology."
+    },
+    {
+      "id": "per",
+      "name": "Perception",
+      "abbr": "PER",
+      "description": "Situational awareness and noticing detail."
+    },
+    {
+      "id": "wp",
+      "name": "Willpower",
+      "abbr": "WP",
+      "description": "Mental fortitude; scales psychic powers."
+    },
+    {
+      "id": "fel",
+      "name": "Fellowship",
+      "abbr": "FEL",
+      "description": "Social influence, leadership, field medicine."
+    }
+  ],
+  "difficulty": {
+    "easy": {
+      "penalty": 30
+    },
+    "normal": {
+      "penalty": 0
+    },
+    "hard": {
+      "penalty": 20
+    },
+    "extreme": {
+      "penalty": 40
+    }
+  }
+}

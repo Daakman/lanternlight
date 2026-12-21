@@ -1,0 +1,329 @@
+{
+  "$comment": "Starting XP: 300. Placeholder advance thresholds (XP) per characteristic/skill level; refine in Phase 1.",
+  "starting_xp": 300,
+  "starting_fate_points": 3,
+  "advance_thresholds_xp": [
+    100,
+    200,
+    300,
+    500,
+    700,
+    1000,
+    1500,
+    2000
+  ],
+  "careers": [
+    {
+      "id": "lawkeeper",
+      "name": "Lawkeeper",
+      "description": "Enforcer of the Reach's courts and docks. Arrest first, ask questions second.",
+      "psychic": false,
+      "characteristic_modifiers": {
+        "ws": 10,
+        "fel": 10,
+        "tgh": 10
+      },
+      "starting_skills": {
+        "intimidation": 10,
+        "awareness": 10,
+        "athletics": 10,
+        "interrogation": 10
+      },
+      "starting_talents": [
+        "Close-Quarters Combat",
+        "Intimidating"
+      ],
+      "starting_gear": [
+        "stormgun",
+        "serrated_blade",
+        "light_armour"
+      ],
+      "career_path_ranks": [
+        "Constable",
+        "Enforcer",
+        "Marshal",
+        "Warden"
+      ]
+    },
+    {
+      "id": "silent_blade",
+      "name": "Silent Blade",
+      "description": "A contract killer whose employers are never the ones who pay.",
+      "psychic": false,
+      "characteristic_modifiers": {
+        "ws": 10,
+        "agil": 10,
+        "per": 10
+      },
+      "starting_skills": {
+        "reflexes": 10,
+        "sleight_of_hand": 10,
+        "awareness": 10
+      },
+      "starting_talents": [
+        "Silent Move",
+        "Ambidextrous"
+      ],
+      "starting_gear": [
+        "venom_pistol",
+        "serrated_blade",
+        "light_armour"
+      ],
+      "career_path_ranks": [
+        "Hired Blade",
+        "Guild Assassin",
+        "Master of Silence",
+        "Dread Reaper"
+      ]
+    },
+    {
+      "id": "scholar",
+      "name": "Scholar of the Archive",
+      "description": "A researcher of forbidden texts, employed by people who want them burned unread.",
+      "psychic": false,
+      "characteristic_modifiers": {
+        "int": 10,
+        "wp": 10,
+        "per": 10
+      },
+      "starting_skills": {
+        "lore_fall": 10,
+        "lore_hollow": 10,
+        "lore_otherkin": 10,
+        "tech_use": 10
+      },
+      "starting_talents": [
+        "Read/Write",
+        "Photographic Memory"
+      ],
+      "starting_gear": [
+        "autogun",
+        "combat_stick"
+      ],
+      "career_path_ranks": [
+        "Researcher",
+        "Archivist",
+        "Librarian",
+        "Grand Archivist"
+      ]
+    },
+    {
+      "id": "zealot",
+      "name": "Zealot",
+      "description": "A true believer who has seen the corruption and is here to end it, permanently.",
+      "psychic": false,
+      "characteristic_modifiers": {
+        "wp": 10,
+        "fel": 10,
+        "tgh": 10
+      },
+      "starting_skills": {
+        "diplomacy": 10,
+        "lore_fall": 10,
+        "intimidation": 10
+      },
+      "starting_talents": [
+        "Faith",
+        "Preacher"
+      ],
+      "starting_gear": [
+        "stormgun",
+        "serrated_blade",
+        "light_armour"
+      ],
+      "career_path_ranks": [
+        "Devout",
+        "Firebrand",
+        "Voice of the Lanternate",
+        "Martyr"
+      ]
+    },
+    {
+      "id": "line_trooper",
+      "name": "Line Trooper",
+      "description": "Line infantry of the Reach, hardened by campaigns the history books skip.",
+      "psychic": false,
+      "characteristic_modifiers": {
+        "bs": 10,
+        "tgh": 10,
+        "str": 10
+      },
+      "starting_skills": {
+        "awareness": 10,
+        "athletics": 10,
+        "reflexes": 10,
+        "tech_use": 10,
+        "lore_fall": 10
+      },
+      "starting_talents": [
+        "Rapid Reload",
+        "Steady Aim"
+      ],
+      "starting_gear": [
+        "sunlance_rifle",
+        "combat_stick",
+        "light_armour"
+      ],
+      "career_path_ranks": [
+        "Private",
+        "Corporal",
+        "Sergeant",
+        "Officer"
+      ]
+    },
+    {
+      "id": "herald",
+      "name": "Herald",
+      "description": "A travelling preacher of the Lanternlight who knows every port, shrine, and secret.",
+      "psychic": false,
+      "characteristic_modifiers": {
+        "fel": 10,
+        "wp": 10,
+        "per": 10
+      },
+      "starting_skills": {
+        "diplomacy": 10,
+        "lore_fall": 10,
+        "awareness": 10
+      },
+      "starting_talents": [
+        "Orator",
+        "Silver Tongue"
+      ],
+      "starting_gear": [
+        "autogun",
+        "combat_stick"
+      ],
+      "career_path_ranks": [
+        "Itinerant Preacher",
+        "Missionary",
+        "High Herald",
+        "Voice of the Lanternlight"
+      ]
+    },
+    {
+      "id": "aristocrat",
+      "name": "Aristocrat of the Reach",
+      "description": "Born to privilege, trained in intrigue, and useful precisely because doors open for you.",
+      "psychic": false,
+      "characteristic_modifiers": {
+        "fel": 10,
+        "int": 10,
+        "bs": 10
+      },
+      "starting_skills": {
+        "diplomacy": 10,
+        "interrogation": 10,
+        "tech_use": 10
+      },
+      "starting_talents": [
+        "Noble Bearing",
+        "Contacts"
+      ],
+      "starting_gear": [
+        "venom_pistol",
+        "combat_stick",
+        "light_armour"
+      ],
+      "career_path_ranks": [
+        "Heir",
+        "Scion",
+        "Magnate",
+        "Regent"
+      ]
+    },
+    {
+      "id": "seer",
+      "name": "Seer",
+      "description": "A licensed Seer \u2014 a weapon the Lanternate keeps on a very short leash.",
+      "psychic": true,
+      "characteristic_modifiers": {
+        "wp": 10,
+        "per": 10,
+        "int": 10
+      },
+      "starting_skills": {
+        "lore_hollow": 10,
+        "awareness": 10,
+        "mettle": 10
+      },
+      "starting_talents": [
+        "Seer",
+        "Minor Seer Powers"
+      ],
+      "starting_gear": [
+        "autogun",
+        "combat_stick"
+      ],
+      "career_path_ranks": [
+        "Licensed Seer",
+        "Adept",
+        "Seer",
+        "Voice of the Hollow"
+      ],
+      "note": "Powers and Hollow backlash arrive in Phase 4."
+    },
+    {
+      "id": "undercity_runner",
+      "name": "Undercity Runner",
+      "description": "Smuggler, thief, and fence who knows every tunnel under the spires.",
+      "psychic": false,
+      "characteristic_modifiers": {
+        "agil": 10,
+        "per": 10,
+        "fel": 10
+      },
+      "starting_skills": {
+        "sleight_of_hand": 10,
+        "awareness": 10,
+        "mobility": 10,
+        "demolition": 10
+      },
+      "starting_talents": [
+        "Light of Foot",
+        "Dodgy"
+      ],
+      "starting_gear": [
+        "venom_pistol",
+        "combat_stick"
+      ],
+      "career_path_ranks": [
+        "Runner",
+        "Smuggler",
+        "Fixer",
+        "Kingpin"
+      ]
+    },
+    {
+      "id": "artificer",
+      "name": "Artificer",
+      "description": "A machine-cult technician who keeps ancient war-tech running by faith and prayer.",
+      "psychic": false,
+      "characteristic_modifiers": {
+        "int": 10,
+        "agil": 10,
+        "tgh": 10
+      },
+      "starting_skills": {
+        "tech_use": 10,
+        "demolition": 10,
+        "resistance": 10
+      },
+      "starting_talents": [
+        "Tools of the Trade",
+        "Battlefield Surgeon"
+      ],
+      "starting_gear": [
+        "autogun",
+        "combat_stick",
+        "light_armour"
+      ],
+      "career_path_ranks": [
+        "Apprentice",
+        "Technician",
+        "Master Technician",
+        "High Artificer"
+      ]
+    }
+  ]
+}

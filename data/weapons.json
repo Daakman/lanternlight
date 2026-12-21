@@ -1,0 +1,95 @@
+{
+  "$comment": "Damage = roll + attacker's STR bonus (melee) or as listed (ranged, Phase 0 simplification). Penetration vs armour rating is defined in Phase 1.",
+  "armour_ratings": {
+    "light_armour": {
+      "rating": 2
+    },
+    "no_armour": {
+      "rating": 0
+    }
+  },
+  "weapons": [
+    {
+      "id": "sunlance_rifle",
+      "name": "Sunlance rifle",
+      "type": "ranged",
+      "damage": "1d10+3",
+      "penetration": 0,
+      "range_band": "long",
+      "traits": [
+        "automatic"
+      ],
+      "description": "Standard issue long rifle. Loud, reliable, and everywhere."
+    },
+    {
+      "id": "stormgun",
+      "name": "Stormgun",
+      "type": "ranged",
+      "damage": "1d10",
+      "penetration": 0,
+      "range_band": "normal",
+      "traits": [
+        "automatic"
+      ],
+      "description": "Short-barrelled assault gun for close work."
+    },
+    {
+      "id": "autogun",
+      "name": "Autogun",
+      "type": "ranged",
+      "damage": "1d10",
+      "penetration": 0,
+      "range_band": "normal",
+      "traits": [
+        "automatic"
+      ],
+      "description": "Cheap, ubiquitous, and always available."
+    },
+    {
+      "id": "venom_pistol",
+      "name": "Venom pistol",
+      "type": "ranged",
+      "damage": "1d10",
+      "penetration": 0,
+      "range_band": "short",
+      "traits": [
+        "semi-automatic"
+      ],
+      "description": "A heavy sidearm; slow to draw, hard to stop."
+    },
+    {
+      "id": "serrated_blade",
+      "name": "Serrated blade",
+      "type": "melee",
+      "damage": "1d10+4",
+      "penetration": 2,
+      "range_band": "melee",
+      "traits": [
+        "rending"
+      ],
+      "description": "A brutal close-combat blade with vicious teeth."
+    },
+    {
+      "id": "combat_stick",
+      "name": "Combat stick",
+      "type": "melee",
+      "damage": "1d10+2",
+      "penetration": 0,
+      "range_band": "melee",
+      "traits": [],
+      "description": "A simple polearm-stick. It has ended more arguments than any law."
+    },
+    {
+      "id": "enforcer_rifle",
+      "name": "Enforcer rifle",
+      "type": "ranged",
+      "damage": "1d10+1",
+      "penetration": 1,
+      "range_band": "normal",
+      "traits": [
+        "semi-automatic"
+      ],
+      "description": "Dockside issue rifle with a reinforced barrel. It goes through light armour."
+    }
+  ]
+}

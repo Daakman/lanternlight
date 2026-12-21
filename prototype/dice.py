@@ -1,0 +1,60 @@
+"""Dice core: d100 roll-under tests.
+
+Rules (design/02-mechanics-spec.md):
+  * Roll under the target. 01 = critical success, 100 (00) = critical failure.
+  * Dramatic success: success by 10+ (target - roll >= 10).
+  * Dramatic failure: failure by 10+ (roll - target >= 10).
+All functions take an rng with a randint(a, b) method (random.Random works),
+so tests can inject a deterministic stub.
+"""
+from dataclasses import dataclass
+
+
+def roll_die(rng, sides: int) -> int:
+    if sides < 2:
+        raise ValueError("die must have at least 2 sides")
+    return rng.randint(1, sides)
+
+
+def roll_d100(rng) -> int:
+    """Percentile roll: tens die 0-9, units die 1-10 -> 1..100."""
+    return rng.randint(0, 9) * 10 + rng.randint(1, 10)
+
+
+def characteristic_bonus(value: int) -> int:
+    """Tens digit of a percentage characteristic: floor((value - 1) / 10)."""
+    if value < 1:
+        raise ValueError("characteristic must be >= 1")
+    return (value - 1) // 10
+
+
+@dataclass(frozen=True)
+class TestResult:
+    roll: int
+    target: int
+    success: bool
+    critical_success: bool = False
+    critical_failure: bool = False
+    dramatic_success: bool = False
+    dramatic_failure: bool = False
+    @property
+    def margin(self) -> int:
+        return self.target - self.roll
+
+
+def resolve_test(roll: int, target: int) -> TestResult:
+    if not 1 <= roll <= 100:
+        raise ValueError("roll must be 1..100")
+    critical_success = roll == 1
+    critical_failure = roll == 100
+    success = (not critical_failure) and roll <= target
+    return TestResult(
+        roll=roll, target=target, success=success,
+        critical_success=critical_success, critical_failure=critical_failure,
+        dramatic_success=success and target - roll >= 10,
+        dramatic_failure=(not success) and roll - target >= 10,
+    )
+
+
+def roll_test(rng, target: int) -> TestResult:
+    return resolve_test(roll_d100(rng), target)
