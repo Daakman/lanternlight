@@ -1,0 +1,13 @@
+{
+  "$comment": "Phase 1.1 wounds-buffer combat tuning. Data-driven: code reads these values.",
+  "starting_wounds": {
+    "base": 6,
+    "per_toughness_bonus": 1,
+    "die_sides": 5,
+    "die_count": 1
+  },
+  "critical_damage": {
+    "max": 10,
+    "severe_threshold": 5
+  }
+}

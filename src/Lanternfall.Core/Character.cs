@@ -1,0 +1,241 @@
+using System.Text.Json;
+
+namespace Lanternfall.Core;
+
+/// <summary>Result of one hit (Phase 1.1): damage past remaining wounds spills
+/// into the separate critical-damage pool instead of killing outright.</summary>
+public sealed record DamageOutcome(
+    int WoundsLost,
+    int CriticalGained,
+    int CriticalDamage, // new total in the critical pool
+    bool Incapacitated,
+    bool Dead);
+
+/// <summary>Character generation and state. Data-driven: everything comes from
+/// data/*.json. Ported from prototype/character.py.</summary>
+public sealed class Character
+{
+    public required string Name { get; init; }
+    public required string HomeworldId { get; init; }
+    public required string CareerId { get; init; }
+    public required Dictionary<string, int> Characteristics { get; init; } // id -> percentage
+    public required Dictionary<string, int> Skills { get; init; }          // id -> bonus (multiple of 10)
+    public List<string> Talents { get; init; } = [];
+    public List<string> Traits { get; init; } = [];
+    public List<string> Gear { get; init; } = [];
+    public int MaxWounds { get; set; } = 1;
+    public int Wounds { get; set; } = 1;
+    public int CriticalDamage { get; set; } // Phase 1.1 pool; >= MaxCriticalDamage = dead
+    public int MaxCriticalDamage { get; set; } = 10;
+    public int Corruption { get; set; }
+    public int Insanity { get; set; }
+    public int FatePoints { get; set; } = 3;
+    public int Xp { get; set; }
+    public int ArmourRating { get; set; }
+    public bool Psychic { get; set; }
+    public Dictionary<string, int> CharacteristicAdvances { get; init; } = [];
+    public Dictionary<string, int> SkillAdvances { get; init; } = [];
+    public Dictionary<string, string> CharacteristicIdByName { get; init; } = [];
+
+    public bool Dead => CriticalDamage >= MaxCriticalDamage;
+    public bool Incapacitated => Wounds <= 0 || Dead;
+
+    /// <summary>Phase 1.1 simple effects (full crit tables are Phase 4).</summary>
+    public string Condition => Dead ? "dead"
+        : Wounds <= 0 ? "down"
+        : CriticalDamage >= 5 ? "severely wounded"
+        : CriticalDamage > 0 || Wounds < MaxWounds ? "wounded"
+        : "unhurt";
+
+    public int Bonus(string characteristicId) => Dice.CharacteristicBonus(Characteristics[characteristicId]);
+
+    public TestResult SkillTest(GameData data, IRng rng, string skillId, string difficulty = "normal", int modifiers = 0, bool assisted = false)
+    {
+        var skill = GameData.ById(data["skills"].GetProperty("skills"), skillId, "skill");
+        var target = Characteristics[skill.GetProperty("characteristic").GetString()!]
+                   + Skills.GetValueOrDefault(skillId)
+                   - data.DifficultyPenalty(difficulty)
+                   + modifiers
+                   + (assisted ? 10 : 0);
+        return Dice.RollTest(rng, target);
+    }
+
+    /// <summary>Applies post-armour damage. Damage up to remaining wounds reduces
+    /// wounds; any excess fills the critical-damage pool (capped).</summary>
+    public DamageOutcome TakeDamage(int amount)
+    {
+        if (amount <= 0)
+            return new DamageOutcome(0, 0, CriticalDamage, Incapacitated, Dead);
+        var woundsLost = Math.Min(amount, Math.Max(Wounds, 0));
+        var excess = amount - woundsLost;
+        Wounds = Math.Max(0, Wounds - woundsLost);
+        var gained = Math.Min(excess, Math.Max(MaxCriticalDamage - CriticalDamage, 0));
+        CriticalDamage += gained;
+        return new DamageOutcome(woundsLost, gained, CriticalDamage, Incapacitated, Dead);
+    }
+
+    public override string ToString()
+    {
+        var stats = string.Join(" ", Characteristics.Select(kv => $"{kv.Key.ToUpperInvariant()} {kv.Value}"));
+        return $"{Name} \u2014 {CareerId} ({HomeworldId}) | {stats} | " +
+               $"Wounds {Math.Max(Wounds, 0)}/{MaxWounds} | Crit {CriticalDamage}/{MaxCriticalDamage} ({Condition}) | " +
+               $"Fate {FatePoints} | Corruption {Corruption} | Insanity {Insanity}";
+    }
+
+    /// <summary>Phase 1.1 wounds-buffer: base + toughness bonus + dice + modifier.
+    /// Roughly 8-16 at creation instead of a d5-only 1-7 model.</summary>
+    public static int StartingWounds(GameData data, IRng rng, int toughnessValue, int modifier = 0)
+    {
+        var cfg = data["combat"].GetProperty("starting_wounds");
+        var total = cfg.GetProperty("base").GetInt32()
+                  + cfg.GetProperty("per_toughness_bonus").GetInt32() * Dice.CharacteristicBonus(toughnessValue);
+        for (var i = 0; i < JsonHelpers.IntOr(cfg, "die_count", 1); i++)
+            total += Dice.RollDie(rng, cfg.GetProperty("die_sides").GetInt32());
+        return Math.Max(JsonHelpers.IntOr(cfg, "modifier_floor", 1), total + modifier);
+    }
+
+    /// <summary>Six +5s: two each to the two most-modified characteristics, one
+    /// each to the next two. Deterministic and sensible for demos/tests.</summary>
+    public static List<string> DefaultAllocation(GameData data, JsonElement homeworld, JsonElement career)
+    {
+        var totals = new Dictionary<string, int>();
+        foreach (var src in new[] { homeworld, career })
+            foreach (var (cid, mod) in JsonHelpers.IntMap(src, "characteristic_modifiers"))
+                totals[cid] = totals.GetValueOrDefault(cid) + mod;
+
+        var valid = new HashSet<string>(data["characteristics"].GetProperty("characteristics").EnumerateArray()
+            .Select(c => c.GetProperty("id").GetString()!));
+        // OrderByDescending is stable, preserving JSON order for ties.
+        var ranked = totals.Where(kv => valid.Contains(kv.Key))
+                           .OrderByDescending(kv => kv.Value)
+                           .Select(kv => kv.Key).ToList();
+        foreach (var cid in new[] { "ws", "bs", "agil", "per", "wp", "fel", "str", "tgh", "int" })
+            if (!ranked.Contains(cid))
+                ranked.Add(cid);
+
+        var allocation = new List<string>();
+        foreach (var cid in ranked.Take(2)) { allocation.Add(cid); allocation.Add(cid); }
+        allocation.AddRange(ranked.Skip(2).Take(2));
+        return allocation.Take(6).ToList();
+    }
+
+    public static Character GenerateCharacter(GameData data, IRng rng, string name, string homeworldId, string careerId,
+        IReadOnlyList<string>? allocations = null)
+    {
+        var homeworld = GameData.ById(data["homeworlds"].GetProperty("homeworlds"), homeworldId, "homeworld");
+        var career = GameData.ById(data["careers"].GetProperty("careers"), careerId, "career");
+        var charsData = data["characteristics"];
+        allocations ??= DefaultAllocation(data, homeworld, career);
+        if (allocations.Count != charsData.GetProperty("allocation_points").GetInt32())
+            throw new ArgumentException($"need exactly {charsData.GetProperty("allocation_points").GetInt32()} allocations");
+        foreach (var group in allocations.GroupBy(cid => cid))
+            if (group.Count() * charsData.GetProperty("allocation_step").GetInt32()
+                > charsData.GetProperty("max_allocation_per_characteristic").GetInt32())
+                throw new ArgumentException($"too many allocations to {group.Key} (max +{charsData.GetProperty("max_allocation_per_characteristic").GetInt32()})");
+
+        var chars = charsData.GetProperty("characteristics").EnumerateArray()
+            .ToDictionary(c => c.GetProperty("id").GetString()!, _ => charsData.GetProperty("base_value").GetInt32());
+        foreach (var src in new[] { homeworld, career })
+            foreach (var (cid, mod) in JsonHelpers.IntMap(src, "characteristic_modifiers"))
+                chars[cid] += mod;
+        foreach (var cid in allocations)
+            chars[cid] += charsData.GetProperty("allocation_step").GetInt32();
+
+        var skills = JsonHelpers.IntMap(homeworld, "starting_skills");
+        foreach (var (skillId, bonus) in JsonHelpers.IntMap(career, "starting_skills"))
+            skills[skillId] = Math.Max(skills.GetValueOrDefault(skillId), bonus);
+
+        var maxWounds = StartingWounds(data, rng, chars["tgh"], JsonHelpers.IntOr(homeworld, "wounds_modifier", 0));
+        var armourRatings = data["weapons"].GetProperty("armour_ratings");
+        var armour = JsonHelpers.StringList(career, "starting_gear")
+            .Select(item => armourRatings.TryGetProperty(item, out var r) ? r.GetProperty("rating").GetInt32() : 0)
+            .DefaultIfEmpty(0).Max();
+
+        return new Character
+        {
+            Name = name, HomeworldId = homeworldId, CareerId = careerId,
+            Characteristics = chars, Skills = skills,
+            Talents = JsonHelpers.StringList(career, "starting_talents").Distinct().ToList(),
+            Traits = JsonHelpers.StringList(homeworld, "traits"),
+            Gear = JsonHelpers.StringList(career, "starting_gear"),
+            MaxWounds = maxWounds, Wounds = maxWounds,
+            MaxCriticalDamage = data["combat"].GetProperty("critical_damage").GetProperty("max").GetInt32(),
+            FatePoints = JsonHelpers.IntOr(data["careers"], "starting_fate_points", 3),
+            ArmourRating = armour, Psychic = JsonHelpers.BoolOr(career, "psychic", false),
+            CharacteristicIdByName = charsData.GetProperty("characteristics").EnumerateArray()
+                .ToDictionary(c => c.GetProperty("abbr").GetString()!, c => c.GetProperty("id").GetString()!),
+        };
+    }
+
+    /// <summary>JSON-serialisable snapshot for save/load (Phase 2 port).</summary>
+    public Dictionary<string, object> ToDictionary() => new()
+    {
+        ["name"] = Name, ["homeworld_id"] = HomeworldId, ["career_id"] = CareerId,
+        ["characteristics"] = new Dictionary<string, int>(Characteristics),
+        ["skills"] = new Dictionary<string, int>(Skills),
+        ["talents"] = Talents.ToList(), ["traits"] = Traits.ToList(), ["gear"] = Gear.ToList(),
+        ["max_wounds"] = MaxWounds, ["wounds"] = Wounds,
+        ["critical_damage"] = CriticalDamage, ["max_critical_damage"] = MaxCriticalDamage,
+        ["corruption"] = Corruption, ["insanity"] = Insanity,
+        ["fate_points"] = FatePoints, ["xp"] = Xp,
+        ["armour_rating"] = ArmourRating, ["psychic"] = Psychic,
+        ["characteristic_advances"] = new Dictionary<string, int>(CharacteristicAdvances),
+        ["skill_advances"] = new Dictionary<string, int>(SkillAdvances),
+    };
+
+    /// <summary>Save-file counterpart of <see cref="ToDictionary"/>, reading
+    /// the JSON shape written by <c>AdventureEngine.Save</c>.</summary>
+    public static Character FromJsonElement(GameData data, JsonElement payload) => new()
+    {
+        Name = payload.GetProperty("name").GetString()!,
+        HomeworldId = payload.GetProperty("homeworld_id").GetString()!,
+        CareerId = payload.GetProperty("career_id").GetString()!,
+        Characteristics = IntMap(payload.GetProperty("characteristics")),
+        Skills = IntMap(payload.GetProperty("skills")),
+        Talents = StringList(payload.GetProperty("talents")),
+        Traits = StringList(payload.GetProperty("traits")),
+        Gear = StringList(payload.GetProperty("gear")),
+        MaxWounds = payload.GetProperty("max_wounds").GetInt32(),
+        Wounds = payload.GetProperty("wounds").GetInt32(),
+        CriticalDamage = payload.GetProperty("critical_damage").GetInt32(),
+        MaxCriticalDamage = payload.GetProperty("max_critical_damage").GetInt32(),
+        Corruption = payload.GetProperty("corruption").GetInt32(),
+        Insanity = payload.GetProperty("insanity").GetInt32(),
+        FatePoints = payload.GetProperty("fate_points").GetInt32(),
+        Xp = payload.GetProperty("xp").GetInt32(),
+        ArmourRating = payload.GetProperty("armour_rating").GetInt32(),
+        Psychic = payload.GetProperty("psychic").GetBoolean(),
+        CharacteristicAdvances = IntMap(payload.GetProperty("characteristic_advances")),
+        SkillAdvances = IntMap(payload.GetProperty("skill_advances")),
+        CharacteristicIdByName = data["characteristics"].GetProperty("characteristics").EnumerateArray()
+            .ToDictionary(c => c.GetProperty("abbr").GetString()!, c => c.GetProperty("id").GetString()!),
+    };
+
+    private static Dictionary<string, int> IntMap(JsonElement map) =>
+        map.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetInt32());
+
+    private static List<string> StringList(JsonElement array) =>
+        array.EnumerateArray().Select(v => v.GetString()!).ToList();
+
+    public static Character FromDictionary(GameData data, Dictionary<string, object> payload)
+    {
+        static Dictionary<string, int> IntMap(object value) =>
+            ((IEnumerable<KeyValuePair<string, int>>)value).ToDictionary(kv => kv.Key, kv => kv.Value);
+        static List<string> StrList(object value) => ((IEnumerable<string>)value).ToList();
+        return new Character
+        {
+            Name = (string)payload["name"], HomeworldId = (string)payload["homeworld_id"], CareerId = (string)payload["career_id"],
+            Characteristics = IntMap(payload["characteristics"]), Skills = IntMap(payload["skills"]),
+            Talents = StrList(payload["talents"]), Traits = StrList(payload["traits"]), Gear = StrList(payload["gear"]),
+            MaxWounds = (int)payload["max_wounds"], Wounds = (int)payload["wounds"],
+            CriticalDamage = (int)payload["critical_damage"], MaxCriticalDamage = (int)payload["max_critical_damage"],
+            Corruption = (int)payload["corruption"], Insanity = (int)payload["insanity"],
+            FatePoints = (int)payload["fate_points"], Xp = (int)payload["xp"],
+            ArmourRating = (int)payload["armour_rating"], Psychic = (bool)payload["psychic"],
+            CharacteristicAdvances = IntMap(payload["characteristic_advances"]),
+            SkillAdvances = IntMap(payload["skill_advances"]),
+            CharacteristicIdByName = data["characteristics"].GetProperty("characteristics").EnumerateArray()
+                .ToDictionary(c => c.GetProperty("abbr").GetString()!, c => c.GetProperty("id").GetString()!),
+        };
+    }
+}

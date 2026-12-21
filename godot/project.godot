@@ -1,0 +1,26 @@
+; Engine configuration file.
+; Lanternfall - Godot 4.8 (Mono/C#) port. Phase 3: engine first, 3D later.
+; Data stays in the repo-root data/ folder (single source of truth);
+; Main.cs resolves it relative to the project folder.
+
+config_version=5
+
+[application]
+
+config/name="Lanternfall"
+run/main_scene="res://Main.tscn"
+config/features=PackedStringArray("4.8", "GL Compatibility")
+config/icon="res://icon.svg"
+
+[dotnet]
+
+project/assembly_name="Lanternfall"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"

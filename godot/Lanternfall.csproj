@@ -1,0 +1,13 @@
+<Project Sdk="Godot.NET.Sdk/4.8.0">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Lanternfall</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Core lives outside godot/ so the Godot SDK does not compile it
+         into the game assembly; it is referenced as its own assembly. -->
+    <ProjectReference Include="..\src\Lanternfall.Core\Lanternfall.Core.csproj" />
+  </ItemGroup>
+</Project>

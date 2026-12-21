@@ -1,0 +1,118 @@
+{
+  "$comment": "Wounds at creation = d5 + wounds_modifier, minimum 1.",
+  "homeworlds": [
+    {
+      "id": "spire_city",
+      "name": "Spire City",
+      "description": "A vertical city of towers; life is dense, lawless at the edges, and watched from above.",
+      "characteristic_modifiers": {
+        "per": 10,
+        "fel": 10,
+        "tgh": -10
+      },
+      "starting_skills": {
+        "awareness": 10,
+        "diplomacy": 10,
+        "sleight_of_hand": 10
+      },
+      "wounds_modifier": 0,
+      "traits": [
+        "Urban Survival"
+      ]
+    },
+    {
+      "id": "foundry_world",
+      "name": "Foundry World",
+      "description": "Endless forges and machine-cities; the machine cults are worshipped alongside the Lanternlight.",
+      "characteristic_modifiers": {
+        "int": 10,
+        "agil": -10
+      },
+      "starting_skills": {
+        "tech_use": 10,
+        "lore_hollow": 10,
+        "resistance": 10
+      },
+      "wounds_modifier": 0,
+      "traits": [
+        "Machine-Touched"
+      ]
+    },
+    {
+      "id": "blight_world",
+      "name": "Blight World",
+      "description": "A toxic, predatory death world. Those who survive childhood are hard to kill.",
+      "characteristic_modifiers": {
+        "tgh": 10,
+        "agil": 10,
+        "int": -10
+      },
+      "starting_skills": {
+        "athletics": 10,
+        "resistance": 10,
+        "awareness": 10
+      },
+      "wounds_modifier": 2,
+      "traits": [
+        "Hardy"
+      ]
+    },
+    {
+      "id": "stead_world",
+      "name": "Stead World",
+      "description": "A rural agrarian world of parishes, harvests, and long memories.",
+      "characteristic_modifiers": {
+        "per": 10,
+        "wp": 10,
+        "agil": -10
+      },
+      "starting_skills": {
+        "awareness": 10,
+        "lore_fall": 10,
+        "wits": 10
+      },
+      "wounds_modifier": 1,
+      "traits": [
+        "Simple Faith"
+      ]
+    },
+    {
+      "id": "voidborn",
+      "name": "Voidborn",
+      "description": "Born and raised in starships and space stations; the void is home, the surface is strange.",
+      "characteristic_modifiers": {
+        "per": 10,
+        "agil": 10,
+        "fel": -10
+      },
+      "starting_skills": {
+        "piloting": 10,
+        "tech_use": 10,
+        "awareness": 10
+      },
+      "wounds_modifier": -1,
+      "traits": [
+        "Void-Bred"
+      ]
+    },
+    {
+      "id": "feral_world",
+      "name": "Feral World",
+      "description": "No cities, no machines \u2014 tribal life under a wild sky.",
+      "characteristic_modifiers": {
+        "str": 10,
+        "tgh": 10,
+        "int": -10
+      },
+      "starting_skills": {
+        "athletics": 10,
+        "tenacity": 10,
+        "mobility": 10
+      },
+      "wounds_modifier": 1,
+      "traits": [
+        "Untamed"
+      ]
+    }
+  ]
+}
