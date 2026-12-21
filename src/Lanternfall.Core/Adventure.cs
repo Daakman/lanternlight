@@ -450,7 +450,8 @@ public sealed class AdventureEngine
             throw new KeyNotFoundException($"special scene '{key}' is not defined");
         if (spec.StringOr("type", "combat") != "combat")
             throw new InvalidOperationException($"unsupported special scene type: {spec.StringOr("type")}");
-        (report ?? Console.WriteLine)(f"\n{spec.StringOr("intro")}");
+        var emit = report ?? Console.WriteLine;
+        emit($"\n{spec.StringOr("intro")}");
         var enemies = new List<Character>();
         if (spec.TryGetProperty("enemies", out var groups) && groups.ValueKind == JsonValueKind.Array)
             foreach (var group in groups.EnumerateArray())
@@ -482,7 +483,8 @@ public sealed class AdventureEngine
     public bool RunConfrontation(Func<EncounterState, CombatDecision?>? decider = null, Action<string>? report = null)
     {
         var conf = Adventure.Confrontation;
-        (report ?? Console.WriteLine)("\n" + conf.GetProperty("intro").GetString()!);
+        var emit = report ?? Console.WriteLine;
+        emit("\n" + conf.GetProperty("intro").GetString()!);
         var surprise = State.ConfrontationSurprise;
         State.ConfrontationSurprise = false;
         var templates = new HashSet<string>(conf.StringList("enemy_templates"));

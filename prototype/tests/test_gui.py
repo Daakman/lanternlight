@@ -9,7 +9,17 @@ try:
     import tkinter  # noqa: F401
     import gui.app as gui_module
     from gui.app import AdventureGUI
-    _TKINTER = True
+    # Importing tkinter is not enough: on a headless Linux runner (CI) a
+    # Tk window cannot be created at all. Probe once and skip cleanly
+    # instead of erroring every GUI test with TclError.
+    try:
+        _probe = tkinter.Tk()
+        _probe.withdraw()
+        _probe.destroy()
+    except (tkinter.TclError, RuntimeError, OSError):
+        _TKINTER = False
+    else:
+        _TKINTER = True
 except ImportError:
     _TKINTER = False
 from prototype.data_loader import load_all
