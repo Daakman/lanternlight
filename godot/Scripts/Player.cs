@@ -1,125 +1,111 @@
 using Godot;
 using System;
+using System.Collections.Generic;
 
 /// <summary>
-/// Third-person character controller: WASD relative to the camera,
-/// mouse-look when the pointer is captured (click to capture, Esc to
-/// release), arrow keys as a fallback, wheel zoom. Flat ground only in
-/// Phase 3a; the capsule is a placeholder body tinted by outfit.
+/// Top-down character controller: WASD in screen space, wheel zoom on
+/// the following Camera2D. Flat ground only in Phase 3a; the figure is
+/// drawn in _Draw and tinted by outfit. No physics bodies in 2D: the
+/// player is clamped to the ground plane and hotspots are proximity-
+/// based, so collisions were never load-bearing.
 /// </summary>
-public partial class Player : CharacterBody3D
+public partial class Player : Node2D
 {
-    public float Speed = 4.5f;
+    public float Speed = 72f; // px/s (4.5 world units/s at 16 px/unit)
     public bool InputEnabled { get; set; } = true;
 
-    private SpringArm3D _arm = null!;
-    private float _yaw;
-    private float _pitch = -0.4f;
-    private float _distance = 6f;
-    private Node3D _visual = null!;
-    private StandardMaterial3D _bodyMat = null!;
+    private static readonly Color Skin = new(0.85f, 0.7f, 0.55f);
+    private Color _outfit = new(0.69f, 0.23f, 0.19f);
+    private Vector2 _facing = Vector2.Down;
+    private float _bobTime;
+    private bool _moving;
+    private Camera2D _camera = null!;
+
+    // Ground plane: 115 x 34 world units at 16 px/unit, centred on origin.
+    private const float GroundHalfX = 115f * 16f / 2f;
+    private const float GroundHalfY = 34f * 16f / 2f;
 
     public override void _Ready()
     {
-        var collision = new CollisionShape3D
+        _camera = new Camera2D
         {
-            Shape = new CapsuleShape3D { Radius = 0.35f, Height = 1.7f },
-            Position = new Vector3(0, 0.85f, 0),
+            PositionSmoothingEnabled = true,
+            PositionSmoothingSpeed = 6f,
+            Zoom = new Vector2(1.1f, 1.1f),
         };
-        AddChild(collision);
-
-        _visual = new Node3D();
-        AddChild(_visual);
-        _bodyMat = new StandardMaterial3D { AlbedoColor = new Color(0.69f, 0.23f, 0.19f) };
-        _visual.AddChild(new MeshInstance3D
-        {
-            Mesh = new CapsuleMesh { Radius = 0.35f, Height = 1.35f },
-            Position = new Vector3(0, 0.8f, 0),
-            MaterialOverride = _bodyMat,
-        });
-        _visual.AddChild(new MeshInstance3D
-        {
-            Mesh = new SphereMesh { Radius = 0.24f, Height = 0.48f },
-            Position = new Vector3(0, 1.58f, 0),
-            MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.85f, 0.7f, 0.55f) },
-        });
-
-        _arm = new SpringArm3D
-        {
-            Position = new Vector3(0, 1.6f, 0),
-            SpringLength = _distance,
-            Margin = 0.3f,
-        };
-        _arm.AddChild(new Camera3D { Fov = 65f });
-        AddChild(_arm);
-        _arm.Rotation = new Vector3(_pitch, 0, 0);
+        AddChild(_camera);
     }
 
-    public void SetOutfitColor(Color color) => _bodyMat.AlbedoColor = color;
-
-    public void TeleportTo(Vector3 position, float yaw = 0f)
+    public void SetOutfitColor(Color color)
     {
-        _yaw = yaw;
-        Rotation = new Vector3(0, _yaw, 0);
-        GlobalPosition = position;
-        Velocity = Vector3.Zero;
+        _outfit = color;
+        QueueRedraw();
     }
 
-    public void ReleaseMouse() => Input.MouseMode = Input.MouseModeEnum.Visible;
+    public void TeleportTo(Vector2 position)
+    {
+        GlobalPosition = position;
+        QueueRedraw();
+    }
 
     public override void _Input(InputEvent e)
     {
-        if (e is InputEventMouseMotion motion && Input.MouseMode == Input.MouseModeEnum.Captured && InputEnabled)
+        if (e is InputEventMouseButton button && button.Pressed && InputEnabled)
         {
-            _yaw -= (float)motion.Relative.X * 0.0025f;
-            _pitch = Math.Clamp(_pitch - (float)motion.Relative.Y * 0.0025f, -1.2f, 0.15f);
-            Rotation = new Vector3(0, _yaw, 0);
-            _arm.Rotation = new Vector3(_pitch, 0, 0);
-        }
-        else if (e is InputEventMouseButton button && button.Pressed && InputEnabled)
-        {
-            if (button.ButtonIndex == MouseButton.Left)
-                Input.MouseMode = Input.MouseModeEnum.Captured;
-            else if (button.ButtonIndex == MouseButton.WheelUp)
-                _distance = Math.Clamp(_distance - 0.7f, 3f, 9f);
+            if (button.ButtonIndex == MouseButton.WheelUp)
+                SetZoom(_camera.Zoom.X + 0.1f);
             else if (button.ButtonIndex == MouseButton.WheelDown)
-                _distance = Math.Clamp(_distance + 0.7f, 3f, 9f);
-            _arm.SpringLength = _distance;
+                SetZoom(_camera.Zoom.X - 0.1f);
         }
     }
 
-    public override void _PhysicsProcess(double delta)
+    private void SetZoom(float zoom) { var z = Math.Clamp(zoom, 0.8f, 1.8f); _camera.Zoom = new Vector2(z, z); }
+
+    public override void _Process(double delta)
     {
-        var inputDir = Vector3.Zero;
+        var inputDir = Vector2.Zero;
         if (InputEnabled)
         {
-            if (Input.IsPhysicalKeyPressed(Key.Left)) _yaw += 2.2f * (float)delta;
-            if (Input.IsPhysicalKeyPressed(Key.Right)) _yaw -= 2.2f * (float)delta;
-            if (Input.IsPhysicalKeyPressed(Key.W)) inputDir.Z -= 1f;
-            if (Input.IsPhysicalKeyPressed(Key.S)) inputDir.Z += 1f;
+            if (Input.IsPhysicalKeyPressed(Key.W)) inputDir.Y -= 1f;
+            if (Input.IsPhysicalKeyPressed(Key.S)) inputDir.Y += 1f;
             if (Input.IsPhysicalKeyPressed(Key.A)) inputDir.X -= 1f;
             if (Input.IsPhysicalKeyPressed(Key.D)) inputDir.X += 1f;
         }
-        if (Math.Abs(_yaw) > 0f) Rotation = new Vector3(0, _yaw, 0);
-
-        var velocity = Velocity;
-        if (!IsOnFloor()) velocity.Y -= 18f * (float)delta;
-        else velocity.Y = -0.5f;
-
-        if (inputDir.LengthSquared() > 0f)
+        _moving = inputDir.LengthSquared() > 0f;
+        if (_moving)
         {
-            var dir = (Transform.Basis * inputDir).Normalized();
-            velocity.X = dir.X * Speed;
-            velocity.Z = dir.Z * Speed;
-            var target = MathF.Atan2(dir.X, dir.Z) + MathF.PI;
-            _visual.Rotation = new Vector3(0, Mathf.LerpAngle(_visual.Rotation.Y, target, 12f * (float)delta), 0);
+            _facing = inputDir.Normalized();
+            _bobTime += (float)delta * 10f;
+            GlobalPosition += inputDir.Normalized() * Speed * (float)delta;
         }
-        else
+        GlobalPosition = new Vector2(
+            Math.Clamp(GlobalPosition.X, -GroundHalfX, GroundHalfX),
+            Math.Clamp(GlobalPosition.Y, -GroundHalfY, GroundHalfY));
+        QueueRedraw();
+    }
+
+    public override void _Draw()
+    {
+        // Soft shadow, then a simple standing figure: body, head, and a
+        // facing indicator. The bob offsets the body while walking.
+        var bob = _moving ? MathF.Sin(_bobTime) * 1.5f : 0f;
+        DrawEllipse(new Vector2(0, 10), new Vector2(11, 4.5f), new Color(0, 0, 0, 0.3f));
+        DrawCircle(new Vector2(0, bob - 2), 10f, _outfit);
+        DrawCircle(new Vector2(0, bob - 12), 5.5f, Skin);
+        var tip = _facing * 14f + new Vector2(0, bob - 2);
+        var perp = new Vector2(-_facing.Y, _facing.X) * 4f;
+        DrawColoredPolygon(new[] { tip, new Vector2(0, bob - 2) + perp, new Vector2(0, bob - 2) - perp },
+            _outfit.Darkened(0.35f));
+    }
+
+    private void DrawEllipse(Vector2 centre, Vector2 radii, Color color)
+    {
+        var pts = new List<Vector2>();
+        for (var i = 0; i < 20; i++)
         {
-            velocity.X = 0f;
-            velocity.Z = 0f;
+            var a = i / 20f * MathF.PI * 2f;
+            pts.Add(new Vector2(centre.X + MathF.Cos(a) * radii.X, centre.Y + MathF.Sin(a) * radii.Y));
         }
-        Velocity = velocity;
-        MoveAndSlide();
+        DrawColoredPolygon(pts.ToArray(), color);
     }
 }

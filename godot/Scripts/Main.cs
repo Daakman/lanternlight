@@ -13,7 +13,7 @@ using System.Linq;
 /// (Phase 3b replaces it with the tactical grid). UI is built in code:
 /// status bar, log, bottom prompt, and a centred scene panel.
 /// </summary>
-public partial class Main : Node3D
+public partial class Main : Node2D
 {
     private GameData _data = null!;
     private AdventureEngine _engine = null!;
@@ -33,19 +33,21 @@ public partial class Main : Node3D
     private Control _pauseMenu = null!;
     private bool _pauseMenuOpen;
 
-    private static readonly Dictionary<string, Vector3> ZoneSpawn = new()
+    // Zone spawn points in pixels (world units x 16). Matches the
+    // z=3 spawn of the 3D layout.
+    private static readonly Dictionary<string, Vector2> ZoneSpawn = new()
     {
-        ["intro"] = new Vector3(0, 0.1f, 3),
-        ["safehouse"] = new Vector3(0, 0.1f, 3),
-        ["wardrobe"] = new Vector3(0, 0.1f, 3),
-        ["docks"] = new Vector3(-20, 0.1f, 3),
-        ["archive"] = new Vector3(20, 0.1f, 3),
-        ["informant"] = new Vector3(40, 0.1f, 3),
-        ["chapel"] = new Vector3(-40, 0.1f, 3),
-        ["chapel_approach"] = new Vector3(-40, 0.1f, 3),
-        ["aftermath"] = new Vector3(-40, 0.1f, 3),
-        ["crew_confrontation"] = new Vector3(-20, 0.1f, 3),
-        ["midnight"] = new Vector3(0, 0.1f, 3),
+        ["intro"] = new Vector2(0, 48),
+        ["safehouse"] = new Vector2(0, 48),
+        ["wardrobe"] = new Vector2(0, 48),
+        ["docks"] = new Vector2(-320, 48),
+        ["archive"] = new Vector2(320, 48),
+        ["informant"] = new Vector2(640, 48),
+        ["chapel"] = new Vector2(-640, 48),
+        ["chapel_approach"] = new Vector2(-640, 48),
+        ["aftermath"] = new Vector2(-640, 48),
+        ["crew_confrontation"] = new Vector2(-320, 48),
+        ["midnight"] = new Vector2(0, 48),
     };
 
     public override void _Ready()
@@ -88,7 +90,7 @@ public partial class Main : Node3D
         var spacer = new Control { SizeFlagsVertical = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore };
         root.AddChild(spacer);
 
-        _prompt = new Label { HorizontalAlignment = HorizontalAlignment.Center, Text = "WASD move  -  click to capture mouse  -  E interact  -  Tab journal  -  Esc menu" };
+        _prompt = new Label { HorizontalAlignment = HorizontalAlignment.Center, Text = "WASD move  -  E interact  -  Tab journal  -  Esc menu" };
         root.AddChild(_prompt);
 
         var center = new CenterContainer { AnchorsPreset = (int)Control.LayoutPreset.FullRect };
@@ -193,7 +195,7 @@ public partial class Main : Node3D
     private void TeleportToScene(string sceneId)
     {
         if (ZoneSpawn.TryGetValue(sceneId, out var spawn))
-            _player.TeleportTo(spawn, yaw: 0f);
+            _player.TeleportTo(spawn);
         _player.SetOutfitColor(OutfitColor(_engine.State.Outfit));
     }
 
@@ -265,7 +267,7 @@ public partial class Main : Node3D
         }
         else
         {
-            _prompt.Text = "WASD move  -  click to capture mouse  -  E interact  -  Tab journal";
+            _prompt.Text = "WASD move  -  E interact  -  Tab journal  -  Esc menu";
         }
         if (tabDown && !_tabWasDown) ShowPanel(_engine.State.Scene);
         _eWasDown = eDown; _tabWasDown = tabDown;
@@ -344,7 +346,6 @@ public partial class Main : Node3D
         _panel.Visible = true;
         _panelOpen = true;
         _player.InputEnabled = false;
-        _player.ReleaseMouse();
     }
 
     private void ClosePanel()

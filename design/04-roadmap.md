@@ -49,7 +49,7 @@
 - [x] Combat/debrief output captured into the GUI log; save/new-game controls
 - [x] Smoke test: window builds and drives the engine headlessly
 
-## Phase 3 — 3D (Godot 4, decision confirmed) IN PROGRESS (engine port done)
+## Phase 3 — 2D top-down/isometric (Godot 4, decision confirmed) IN PROGRESS (engine port done; converted from 3D prototype)
 - [x] Godot 4.8 (Mono) + .NET 10 SDK installed; `godot/` project builds
       and runs headless. Godot.NET.Sdk/GodotSharp vendored in
       `godot/local-feed` (offline restore); `nuget.config` pins it.
@@ -68,7 +68,7 @@
 - [x] C# playthrough harness (3 strategies x 20 seeds) mirroring
       `playtest/playtest.py`; 66 console tests total (incl. parity fixtures
       and P2 fixes, see below)
-- [x] Phase 3a: 3D world (5 procedural zones: safehouse, Dock 9,
+- [x] Phase 3a: 2D top-down world (5 procedural zones: safehouse, Dock 9,
       archive, viaduct, chapel) + third-person controller + hotspot
       interaction (gates fire travel choices; NPCs/props open the scene
       panel); fate-reroll button in the panel; builds clean (0 warnings)
@@ -79,7 +79,7 @@
       approaches, failure branches, timeouts); caught and fixed the
       log-freeze and a Debrief crash (GetArrayLength on the clues
       object).
-- [ ] Phase 3b: tile-tactical combat in 3D (grid, movement, range
+- [ ] Phase 3b: tile-tactical combat on the isometric grid (grid, movement, range
       bands, cover, initiative UI, enemy AI) replacing the auto-fight
 
 ## Post-review hardening (P1/P2 fixes from external review)
