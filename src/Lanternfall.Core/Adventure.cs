@@ -436,6 +436,10 @@ public sealed class AdventureEngine
         Grant(choice, result);
         ApplyTimeout(result);
         if (choice.TryGetProperty("result_text", out var rt)) result.ResultText = rt.GetString();
+        // This choice has now succeeded, so it is no longer a
+        // rerollable failure. (A pending failure on a *different*
+        // choice stays available for a fate reroll.)
+        if (LastFailedChoice == choiceId) LastFailedChoice = null;
         State.Scene = result.Next!;
         return result;
     }
@@ -467,6 +471,7 @@ public sealed class AdventureEngine
         }
         Grant(choice, result);
         if (choice.TryGetProperty("result_text", out var rt)) result.ResultText = rt.GetString();
+        LastFailedChoice = null;
         State.Scene = result.Next!;
         return result;
     }

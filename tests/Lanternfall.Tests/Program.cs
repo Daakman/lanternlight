@@ -703,6 +703,36 @@ Test("fate reroll refunds the attempt's time cost", () =>
     True(rerolled is not null && rerolled.Success == true);
     Eq(hoursBefore, e.State.Hours); // a fate reroll must not consume time
 });
+Test("LastFailedChoice clears when the failed choice succeeds", () =>
+{
+    var e = MakeEngine(new StubRng(new[] { 9, 10, 0, 1 })); // roll 100, then 1
+    e.State.Scene = "docks";
+    e.State.Flags.Add("authority_asserted"); // search_crates needs a stance
+    True(e.ProcessChoice("search_crates").Success == false);
+    Eq("search_crates", e.LastFailedChoice);
+    True(e.ProcessChoice("search_crates").Success == true);
+    True(e.LastFailedChoice is null, "succeeding the failed choice must clear the pending reroll");
+});
+Test("LastFailedChoice survives success on a different choice", () =>
+{
+    var e = MakeEngine(new StubRng(new[] { 9, 10 }));
+    e.State.Scene = "docks";
+    e.State.Flags.Add("authority_asserted");
+    True(e.ProcessChoice("search_crates").Success == false);
+    True(e.ProcessChoice("to_archive").Ok); // plain travel, no test
+    Eq("search_crates", e.LastFailedChoice);
+});
+Test("successful fate reroll clears LastFailedChoice", () =>
+{
+    var probe = MakeEngine(new RandomRng(7)); probe.State.Scene = "docks";
+    var target = probe.TestTarget(Choice(probe, "docks", "demand_answers"));
+    var tens = (target - 1) / 10;
+    var e = MakeEngine(new StubRng(new[] { 9, 10, tens, target - tens * 10 }));
+    e.State.Scene = "docks";
+    True(e.ProcessChoice("demand_answers").Success == false);
+    True(e.RerollFailed()!.Success == true);
+    True(e.LastFailedChoice is null, "a successful reroll must clear the pending reroll");
+});
 Test("plain attempt clears stale assistant credit", () =>
 {
     var e = MakeEngine(new RandomRng(7)); e.State.Scene = "docks";
