@@ -542,7 +542,7 @@ public sealed class AdventureEngine
         var (title, text) = EvaluatePartyEnding(State, Party);
         report($"\n=== Debrief: {title} ===");
         report(text);
-        report($"Clues found: {State.Clues.Count}/{Adventure.Clues.GetArrayLength()}  XP +{baseXp + bonus} each");
+        report($"Clues found: {State.Clues.Count}/{Adventure.Clues.EnumerateObject().Count()}  XP +{baseXp + bonus} each");
         foreach (var member in Party) report($"  {member}");
         return (title, text);
     }

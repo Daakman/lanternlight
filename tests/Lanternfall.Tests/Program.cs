@@ -303,6 +303,17 @@ Test("only travel and major actions consume time", () =>
     True(e.ProcessChoice("search_crates").Ok); // major action: costs time
     True(e.State.Hours > 0.5);
 });
+Test("debrief reports clue count without throwing", () =>
+{
+    // Regression: Debrief called GetArrayLength() on the clues object
+    // (a dictionary, not an array) and crashed the game on debrief.
+    var e = MakeEngine(new GoodRng());
+    e.State.Clues.Add("bell_token");
+    var lines = new List<string>();
+    var ending = e.Debrief(lines.Add);
+    True(ending is not null);
+    True(lines.Any(l => l.Contains("Clues found: 1/")));
+});
 Test("timeout forces midnight ending", () =>
 {
     var e = MakeEngine(new GoodRng()); e.State.Hours = 9.6; e.State.Scene = "safehouse";
