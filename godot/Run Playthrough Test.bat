@@ -19,5 +19,5 @@ set "PROJ=%~dp0"
 set "PROJ=%PROJ:~0,-1%"
 C:\Users\Player\.dotnet\dotnet.exe build Lanternfall.csproj -v minimal
 if errorlevel 1 exit /b 1
-"C:\Users\Player\Godot\Godot_v4.8-stable_mono_win64\Godot_v4.8-stable_mono_win64_console.exe" --headless --path "%PROJ%" res://PlaythroughTest.tscn
+"C:\Users\Player\Godot\Godot_v4.8-stable_mono_win64\Godot_v4.8-stable_mono_win64_console.exe" --headless --path "%PROJ%" res://PlaythroughSuite.tscn
 exit /b %errorlevel%

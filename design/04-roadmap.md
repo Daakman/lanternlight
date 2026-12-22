@@ -73,10 +73,12 @@
       interaction (gates fire travel choices; NPCs/props open the scene
       panel); fate-reroll button in the panel; builds clean (0 warnings)
       and runs headless. Launchers fixed (FOR /R discovery).
-- [x] Automated UI playthrough test (`godot/PlaythroughTest.cs`,
-      `godot/Run Playthrough Test.bat`): drives the real UI headlessly
-      through the whole adventure; caught and fixed the log-freeze and
-      a Debrief crash (GetArrayLength on the clues object).
+- [x] Automated UI playthrough suite (`godot/PlaythroughSuite.cs` +
+      `godot/UiHarness.cs`, `godot/Run Playthrough Test.bat`): 10
+      strategy runs through the real UI headlessly (stances, routes,
+      approaches, failure branches, timeouts); caught and fixed the
+      log-freeze and a Debrief crash (GetArrayLength on the clues
+      object).
 - [ ] Phase 3b: tile-tactical combat in 3D (grid, movement, range
       bands, cover, initiative UI, enemy AI) replacing the auto-fight
 
