@@ -30,6 +30,8 @@ public partial class Main : Node3D
     private VBoxContainer _panelChoices = null!;
     private Button _rerollButton = null!;
     private bool _panelOpen;
+    private Control _pauseMenu = null!;
+    private bool _pauseMenuOpen;
 
     private static readonly Dictionary<string, Vector3> ZoneSpawn = new()
     {
@@ -72,7 +74,12 @@ public partial class Main : Node3D
         var newButton = new Button { Text = "New game" };
         newButton.Pressed += NewGame;
         topBar.AddChild(newButton);
+        var menuButton = new Button { Text = "Menu (Esc)" };
+        menuButton.Pressed += TogglePauseMenu;
+        topBar.AddChild(menuButton);
         root.AddChild(topBar);
+
+        BuildPauseMenu(layer);
 
         _logBox = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         _logBox.CustomMinimumSize = new Vector2(0, 90);
@@ -81,7 +88,7 @@ public partial class Main : Node3D
         var spacer = new Control { SizeFlagsVertical = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore };
         root.AddChild(spacer);
 
-        _prompt = new Label { HorizontalAlignment = HorizontalAlignment.Center, Text = "WASD move  -  click to capture mouse  -  E interact  -  Tab journal" };
+        _prompt = new Label { HorizontalAlignment = HorizontalAlignment.Center, Text = "WASD move  -  click to capture mouse  -  E interact  -  Tab journal  -  Esc menu" };
         root.AddChild(_prompt);
 
         var center = new CenterContainer { AnchorsPreset = (int)Control.LayoutPreset.FullRect };
@@ -110,6 +117,48 @@ public partial class Main : Node3D
         closeButton.Pressed += ClosePanel;
         footer.AddChild(closeButton);
         panelBox.AddChild(footer);
+    }
+
+    // Pause / exit overlay: ESC or the Menu button. Blocks world input
+    // while open; the game state is untouched until a button is chosen.
+    private void BuildPauseMenu(CanvasLayer layer)
+    {
+        _pauseMenu = new Control { Visible = false, AnchorsPreset = (int)Control.LayoutPreset.FullRect };
+        var dim = new ColorRect { Color = new Color(0, 0, 0, 0.6f), AnchorsPreset = (int)Control.LayoutPreset.FullRect };
+        _pauseMenu.AddChild(dim);
+        var center = new CenterContainer { AnchorsPreset = (int)Control.LayoutPreset.FullRect };
+        _pauseMenu.AddChild(center);
+        var box = new PanelContainer { CustomMinimumSize = new Vector2(320, 0) };
+        center.AddChild(box);
+        var vbox = new VBoxContainer();
+        vbox.AddThemeConstantOverride("separation", 8);
+        box.AddChild(vbox);
+        vbox.AddChild(new Label { Text = "Paused", HorizontalAlignment = HorizontalAlignment.Center });
+        var resume = new Button { Text = "Resume" };
+        resume.Pressed += () => SetPauseMenu(false);
+        vbox.AddChild(resume);
+        var saveQuit = new Button { Text = "Save & Quit" };
+        saveQuit.Pressed += () => { _engine.Save(); Log("Saved. Good hunting."); GetTree().Quit(); };
+        vbox.AddChild(saveQuit);
+        var quit = new Button { Text = "Quit to Desktop" };
+        quit.Pressed += () => GetTree().Quit();
+        vbox.AddChild(quit);
+        layer.AddChild(_pauseMenu);
+    }
+
+    public override void _Input(InputEvent e)
+    {
+        if (e is InputEventKey key && key.Pressed && !key.Echo && key.Keycode == Key.Escape)
+            TogglePauseMenu();
+    }
+
+    private void TogglePauseMenu() => SetPauseMenu(!_pauseMenuOpen);
+
+    private void SetPauseMenu(bool open)
+    {
+        _pauseMenuOpen = open;
+        _pauseMenu.Visible = open;
+        _player.InputEnabled = !open && !_panelOpen;
     }
 
     // -- game setup ------------------------------------------------------
@@ -196,6 +245,7 @@ public partial class Main : Node3D
 
     public override void _Process(double delta)
     {
+        if (_pauseMenuOpen) return;
         var eDown = Input.IsPhysicalKeyPressed(Key.E);
         var tabDown = Input.IsPhysicalKeyPressed(Key.Tab);
         if (_panelOpen)

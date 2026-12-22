@@ -291,10 +291,25 @@ public partial class PlaythroughSuite : Node3D
         await Endgame(h, "Press Sister Corva hard", aftermathIsSkill: true);
     }
 
+    private static async Task PauseMenu(UiHarness h)
+    {
+        await Intro(h);
+        h.Assert(!h.PauseMenuVisible, "pause menu should start hidden");
+        h.SetPauseMenu(true);
+        await h.Frames();
+        h.Assert(h.PauseMenuVisible, "pause menu did not open");
+        h.Assert(!h.PlayerInputEnabled, "player input should be blocked while paused");
+        h.SetPauseMenu(false);
+        await h.Frames();
+        h.Assert(!h.PauseMenuVisible, "pause menu did not close");
+        h.Assert(h.PlayerInputEnabled, "player input should be restored after resume");
+    }
+
     public override async void _Ready()
     {
         var strategies = new List<(string Name, Func<UiHarness, Task> Run)>
         {
+            ("pause menu", PauseMenu),
             ("undercover", Undercover),
             ("authority", Authority),
             ("fall-mark + sneak", FallMarkAndSneak),

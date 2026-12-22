@@ -35,6 +35,9 @@ public sealed class UiHarness : IDisposable
     public bool HasClue(string id) => _engine.State.Clues.Contains(id);
     public bool HasFlag(string id) => _engine.State.Flags.Contains(id);
     public string PanelText() => ((RichTextLabel)F(_main, "_panelText").GetValue(_main)!).Text;
+    public bool PauseMenuVisible => ((Control)F(_main, "_pauseMenu").GetValue(_main)!).Visible;
+    public bool PlayerInputEnabled => _player.InputEnabled;
+    public void SetPauseMenu(bool open) => M(_main, "SetPauseMenu").Invoke(_main, new object[] { open });
 
     public static async Task<UiHarness> Boot(Node parent)
     {
