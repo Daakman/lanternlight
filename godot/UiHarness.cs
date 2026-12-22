@@ -37,6 +37,7 @@ public sealed class UiHarness : IDisposable
     public string PanelText() => ((RichTextLabel)F(_main, "_panelText").GetValue(_main)!).Text;
     public bool PauseMenuVisible => ((Control)F(_main, "_pauseMenu").GetValue(_main)!).Visible;
     public bool PlayerInputEnabled => _player.InputEnabled;
+    public Vector2 PlayerPosition => _player.GlobalPosition;
     public void SetPauseMenu(bool open) => M(_main, "SetPauseMenu").Invoke(_main, new object[] { open });
 
     public static async Task<UiHarness> Boot(Node parent)
@@ -160,6 +161,37 @@ public sealed class UiHarness : IDisposable
         await Frames();
         Assert(Scene == expectedScene, $"travel {choiceId} -> {Scene}, expected {expectedScene}");
         GD.Print($"  travelled: {choiceId} -> {expectedScene}");
+    }
+
+    public async Task ClosePanel()
+    {
+        M(_main, "ClosePanel").Invoke(_main, null);
+        await Frames();
+    }
+
+    /// <summary>Inject a physical key press/release through the input
+    /// system, so Player._Process sees it exactly as a real key.</summary>
+    private static void InjectKey(Key key, bool pressed)
+    {
+        Input.ParseInputEvent(new InputEventKey { Keycode = key, PhysicalKeycode = key, Pressed = pressed });
+    }
+
+    public async Task HoldKey(Key key, double seconds)
+    {
+        InjectKey(key, true);
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        while (sw.Elapsed.TotalSeconds < seconds)
+            await new SignalAwaiter(_tree, SceneTree.SignalName.ProcessFrame, _main);
+        InjectKey(key, false);
+        await Frames();
+    }
+
+    public async Task PressKey(Key key)
+    {
+        InjectKey(key, true);
+        await Frames();
+        InjectKey(key, false);
+        await Frames(2);
     }
 
     public async Task LogStress()

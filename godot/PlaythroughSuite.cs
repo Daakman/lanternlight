@@ -305,10 +305,32 @@ public partial class PlaythroughSuite : Node3D
         h.Assert(h.PlayerInputEnabled, "player input should be restored after resume");
     }
 
+    // The only strategy that actually walks: WASD + E, no teleporting.
+    // Spawn is (0, 48); Ostrane's hotspot is (-32, -19.2) and the
+    // wardrobe's is (-57.6, -46.4), both within the 38 px radius.
+    private static async Task WalkTheSafehouse(UiHarness h)
+    {
+        // Still in the intro scene, so Ostrane's hotspot is live.
+        await h.OpenPanel("intro");
+        await h.Press("Ask about the silent bell");
+        await h.HoldKey(Key.W, 0.95);
+        await h.HoldKey(Key.A, 0.15);
+        await h.PressKey(Key.E);
+        h.Assert(h.PanelOpen, "walking to Ostrane and pressing E should open the intro panel");
+        await h.Press("Take the dataslate");
+        h.Assert(h.Scene == "safehouse", $"accepting the assignment -> {h.Scene}");
+        // Accepting teleported the player back to the spawn (0, 48).
+        await h.HoldKey(Key.W, 1.3);
+        await h.HoldKey(Key.A, 0.8);
+        await h.PressKey(Key.E);
+        h.Assert(h.Scene == "wardrobe", $"walking to the wardrobe and pressing E -> {h.Scene}");
+    }
+
     public override async void _Ready()
     {
         var strategies = new List<(string Name, Func<UiHarness, Task> Run)>
         {
+            ("walk the safehouse", WalkTheSafehouse),
             ("pause menu", PauseMenu),
             ("undercover", Undercover),
             ("authority", Authority),
