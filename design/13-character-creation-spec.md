@@ -101,7 +101,7 @@ The LCG is:
 
 ```
 state = (1664525 × state + 1013904223) mod 2^32
-d10 = (state mod 10) + 1
+d10 = 1 + ((state * 10) >> 32)
 ```
 
 ## 6. Point-buy characteristics

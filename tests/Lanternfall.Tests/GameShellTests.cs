@@ -680,8 +680,7 @@ static class GameShellTests
             True(battle.PlayerTurn || battle.Status != "active", "expected a player turn");
             if (battle.PlayerTurn)
             {
-                var foe = battle.Roster.FirstOrDefault(row => row.IsFoe && row.Alive);
-                if (foe is not null) shell.Attack(foe.UnitId);
+                True(shell.Attack(), shell.LastError);
                 if (shell.Encounter is { PendingReaction: not null })
                     shell.ResolveReaction("take_hit");
                 battle = shell.Battle();

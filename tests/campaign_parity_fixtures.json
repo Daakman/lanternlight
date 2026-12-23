@@ -736,7 +736,7 @@
         "ending_tier": "clean"
       }
     ],
-    "subtlety": 69,
+    "subtlety": 73,
     "influence": 52,
     "heat": 0,
     "cycle": 1,
@@ -770,7 +770,7 @@
       "ash_ledger_clean",
       "pier_nine_closed_quietly"
     ],
-    "case_subtlety": 69
+    "case_subtlety": 73
   },
   "campaign_playthroughs": [
     {
@@ -1019,7 +1019,7 @@
         ],
         "subtlety": 0,
         "influence": 21,
-        "heat": 9,
+        "heat": 7,
         "cycle": 2,
         "seals": 0,
         "corruption_total": 0,
@@ -1119,7 +1119,7 @@
         ],
         "subtlety": 0,
         "influence": 36,
-        "heat": 9,
+        "heat": 7,
         "cycle": 2,
         "seals": 0,
         "corruption_total": 0,
@@ -1310,7 +1310,7 @@
             "ending_tier": "compromised"
           }
         ],
-        "subtlety": 42,
+        "subtlety": 46,
         "influence": 54,
         "heat": 2,
         "cycle": 2,
@@ -1492,7 +1492,7 @@
             "ending_tier": "compromised"
           }
         ],
-        "subtlety": 52,
+        "subtlety": 55,
         "influence": 69,
         "heat": 2,
         "cycle": 2,
@@ -1676,7 +1676,7 @@
             "ending_tier": "clean"
           }
         ],
-        "subtlety": 82,
+        "subtlety": 86,
         "influence": 69,
         "heat": 0,
         "cycle": 2,

@@ -262,6 +262,9 @@ static class AuditFixTests
             var ranged = LoopFixtures().GetProperty("ranged")[0];
             var roster = ranged.GetProperty("combatants").EnumerateArray().Select(LoopCombatant.FromJson).ToList();
             var state = TacticalLoop.StartTacticalEncounter(ranged.GetProperty("map_id").GetString()!, roster, ranged.GetProperty("seed").GetInt32(), catalog, maps);
+            var target = state.Combatants[ranged.GetProperty("target_id").GetString()!];
+            target.Wounds = 20;
+            target.WoundsMax = 20;
             var actorId = TacticalLoop.CurrentCombatant(state)!.Id;
             var first = TacticalLoop.ExecuteAction(state, "standard_attack", catalog, maps, targetId: ranged.GetProperty("target_id").GetString());
             Eq("ranged", Convert.ToString(first.GetValueOrDefault("kind")));

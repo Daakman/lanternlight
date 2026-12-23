@@ -139,8 +139,10 @@ The shared LCG matches the rest of the repo:
 state = (1664525 × state + 1013904223) mod 2^32
 ```
 
-d100 uses two LCG `randint` draws: tens `0–9`, units `1–10`. Rumour
-picks sort rumour ids, then take `state % count` after one LCG step.
+d100 uses two LCG `randint` draws: tens `0–9`, units `1–10`. Each
+inclusive draw maps with `min + ((state * span) >> 32)`. Rumour picks
+sort rumour ids, then take that mapping over `0 .. count-1` after one
+LCG step.
 
 ## 7. Serialization
 

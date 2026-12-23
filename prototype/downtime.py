@@ -15,6 +15,9 @@ from dataclasses import dataclass, field
 
 from .dice import characteristic_bonus, resolve_test
 from .party import CellParty, MemberSnapshot
+from .rng import fnv1a32 as _fnv1a32
+from .rng import lcg_next as _lcg_next
+from .rng import range_inclusive
 from .save_load import default_investigation_state, deserialize_save
 
 REQUIRED_TIER_IDS = (
@@ -264,22 +267,13 @@ def _data(data):
 
 
 def fnv1a_32(text: str, data=None) -> int:
-    payload = _data(data)
-    lcg = payload["lcg"]
-    mask = lcg["modulus_mask"]
-    value = lcg["fnv_offset"] & mask
-    prime = lcg["fnv_prime"]
-    for char in str(text):
-        value ^= ord(char)
-        value = (value * prime) & mask
-    return value
+    _data(data)
+    return _fnv1a32(text)
 
 
 def lcg_next(state: int, data=None) -> int:
-    payload = _data(data)
-    lcg = payload["lcg"]
-    mask = lcg["modulus_mask"]
-    return (lcg["multiplier"] * (state & mask) + lcg["increment"]) & mask
+    _data(data)
+    return _lcg_next(state)
 
 
 class LcgRng:
@@ -294,8 +288,7 @@ class LcgRng:
         if max_inclusive < min_inclusive:
             raise DowntimeError("invalid_rng", "randint bounds are inverted")
         self.state = lcg_next(self.state, self._data)
-        span = max_inclusive - min_inclusive + 1
-        return min_inclusive + (self.state % span)
+        return range_inclusive(self.state, min_inclusive, max_inclusive)
 
 
 def _roll_d100(rng) -> int:
@@ -775,7 +768,7 @@ def _add_influence(hub: CampaignHubState, snapshot: MemberSnapshot, amount: int,
 def _pick_rumor(rng, catalog) -> dict:
     rumors = sorted(catalog["rumors"], key=lambda entry: entry["id"])
     rng.state = lcg_next(rng.state, catalog)
-    return rumors[rng.state % len(rumors)]
+    return rumors[range_inclusive(rng.state, 0, len(rumors) - 1)]
 
 
 def resolve_downtime_cycle(hub: CampaignHubState, data=None) -> dict:

@@ -27,6 +27,25 @@ def _advance_to_player(state):
     return state
 
 
+def _advance_to_ai(state):
+    guard = 0
+    while state.status == "active" and current_combatant(state).faction == "lanternate" and guard < 8:
+        execute_action(state, "end_turn")
+        guard += 1
+    return state
+
+
+def _advance_until_attacker(state, target_id):
+    guard = 0
+    while state.status == "active" and current_combatant(state).id == target_id and guard < 8:
+        if current_combatant(state).faction == "lanternate":
+            execute_action(state, "end_turn")
+        else:
+            run_ai_turn(state)
+        guard += 1
+    return state
+
+
 class TestTurnOrderData(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -144,6 +163,7 @@ class TestTacticalLoopFixtures(unittest.TestCase):
     def test_ai_fixtures(self):
         for case in FIXTURE["ai"]:
             state = start_tactical_encounter(case["map_id"], case["combatants"], case["seed"], self.catalog)
+            _advance_to_ai(state)
             result = run_ai_turn(state, self.catalog)
             expected = case["expected"]
             self.assertEqual(result["unit_id"], expected["unit_id"], case["id"])
@@ -163,6 +183,7 @@ class TestTacticalLoopFixtures(unittest.TestCase):
     def test_outcome_fixtures(self):
         for case in FIXTURE["outcome"]:
             state = start_tactical_encounter(case["map_id"], case["combatants"], case["seed"], self.catalog)
+            _advance_until_attacker(state, case["target_id"])
             result = execute_action(state, "standard_attack", self.catalog, target_id=case["target_id"])
             expected = case["expected"]
             self.assertEqual(result["hit"], expected["hit"], case["id"])

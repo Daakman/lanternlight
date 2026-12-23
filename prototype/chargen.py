@@ -14,6 +14,9 @@ import pathlib
 from dataclasses import dataclass, field
 
 from .party import MemberSnapshot
+from .rng import fnv1a32 as _fnv1a32
+from .rng import lcg_next as _lcg_next
+from .rng import range_inclusive
 
 CHARACTER_IDS = ("ws", "bs", "str", "tgh", "agil", "int", "per", "wp", "fel")
 STAT_MODES = ("rolled", "point_buy")
@@ -312,22 +315,13 @@ def load_chargen_data(path=None) -> dict:
 
 
 def fnv1a_32(text: str, data=None) -> int:
-    payload = _payload(data)
-    lcg = payload["lcg"]
-    value = lcg["fnv_offset"] & lcg["modulus_mask"]
-    prime = lcg["fnv_prime"]
-    mask = lcg["modulus_mask"]
-    for char in str(text):
-        value ^= ord(char)
-        value = (value * prime) & mask
-    return value
+    _payload(data)
+    return _fnv1a32(text)
 
 
 def lcg_next(state: int, data=None) -> int:
-    payload = _payload(data)
-    lcg = payload["lcg"]
-    mask = lcg["modulus_mask"]
-    return (lcg["multiplier"] * (state & mask) + lcg["increment"]) & mask
+    _payload(data)
+    return _lcg_next(state)
 
 
 def _seed_state(seed, name, data) -> int:
@@ -338,12 +332,12 @@ def _seed_state(seed, name, data) -> int:
 
 def _d10(state, data):
     state = lcg_next(state, data)
-    return state, (state % data["rules"]["rolled_die_sides"]) + 1
+    return state, range_inclusive(state, 1, data["rules"]["rolled_die_sides"])
 
 
 def _die(state, sides, data):
     state = lcg_next(state, data)
-    return state, (state % sides) + 1
+    return state, range_inclusive(state, 1, sides)
 
 
 def _clamp_char(value, rules) -> int:
@@ -648,11 +642,11 @@ def generate_random_acolyte(data, name, seed) -> dict:
     backgrounds = _sorted_ids(payload["backgrounds"])
     careers = _sorted_ids(payload["careers"])
     state = lcg_next(state, payload)
-    homeworld = homeworlds[state % len(homeworlds)]
+    homeworld = homeworlds[range_inclusive(state, 0, len(homeworlds) - 1)]
     state = lcg_next(state, payload)
-    background = backgrounds[state % len(backgrounds)]
+    background = backgrounds[range_inclusive(state, 0, len(backgrounds) - 1)]
     state = lcg_next(state, payload)
-    career = careers[state % len(careers)]
+    career = careers[range_inclusive(state, 0, len(careers) - 1)]
 
     dice = []
     for _ in range(rules["rolled_dice_count"] * len(payload["characteristic_ids"])):
@@ -662,9 +656,9 @@ def generate_random_acolyte(data, name, seed) -> dict:
     talent_options = list(background["talent_options"])
     skill_options = list(background["skill_options"])
     state = lcg_next(state, payload)
-    talent_choice = talent_options[state % len(talent_options)]
+    talent_choice = talent_options[range_inclusive(state, 0, len(talent_options) - 1)]
     state = lcg_next(state, payload)
-    skill_choice = skill_options[state % len(skill_options)]
+    skill_choice = skill_options[range_inclusive(state, 0, len(skill_options) - 1)]
     state, wounds_roll = _die(state, rules["wounds_die_sides"], payload)
     state, sparks_roll = _die(state, rules["sparks_die_sides"], payload)
     state, omen_roll = _die(state, rules["omen_die_sides"], payload)

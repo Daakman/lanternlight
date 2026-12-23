@@ -2,6 +2,21 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-23 — High-bit LCG range mapping and shared RNG module
+- **Range mapping** uses the high bits of the 32-bit LCG:
+  `min + ((state * span) >> 32)` with `span = max - min + 1`. Low-bit
+  `state % span` made consecutive draws alternate parity, so tactical d100
+  rolls could not produce 01 or 100 and rolled 2d10 totals were always odd.
+- **LCG constants stay** `a=1664525`, `c=1013904223`, `m=2^32`. Raw
+  `lcg_next` state sequences are unchanged; only the state-to-range map
+  changes. Breaking seeded rolls is approved pre-release.
+- **One RNG home per engine:** `src/Lanternfall.Core/Lcg.cs` and
+  `prototype/rng.py` own `LcgNext`/`next`, `Fnv1a32`/`fnv1a32`, and the
+  inclusive range helper. Tactical loop, downtime, chargen, and bestiary
+  wrappers keep their public signatures and delegate to that module.
+- **Parity fixtures** for those systems are regenerated from the Python
+  engine with `python -m prototype.tools.regen_fixtures`.
+
 ## 2026-12-23 — Fresh 2D isometric rebuild, PR 1
 - **Old Silent Bell Godot world** (`Main.tscn`, `WorldBuilder`, `PlaythroughSuite`, `UiHarness`) is removed. The Python/C# adventure engines stay because unit tests and the CLI/GUI still use them.
 - **`Game2D.tscn`** is a new isometric front-end over `GameShell`. `Shell.tscn` remains the project main scene until a later cutover.

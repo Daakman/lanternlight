@@ -286,27 +286,14 @@ public static class CharGen
 
     public static uint Fnv1a32(string text, CharGenCatalog? data = null)
     {
-        var catalog = Catalog(data);
-        var lcg = catalog.Root.GetProperty("lcg");
-        var mask = (uint)lcg.GetProperty("modulus_mask").GetInt64();
-        var value = (uint)lcg.GetProperty("fnv_offset").GetInt64() & mask;
-        var prime = (uint)lcg.GetProperty("fnv_prime").GetInt64();
-        foreach (var ch in text)
-        {
-            value ^= ch;
-            value = (value * prime) & mask;
-        }
-        return value;
+        Catalog(data);
+        return Lcg.Fnv1a32(text);
     }
 
     public static uint LcgNext(uint state, CharGenCatalog? data = null)
     {
-        var catalog = Catalog(data);
-        var lcg = catalog.Root.GetProperty("lcg");
-        var mask = (uint)lcg.GetProperty("modulus_mask").GetInt64();
-        var multiplier = (uint)lcg.GetProperty("multiplier").GetInt64();
-        var increment = (uint)lcg.GetProperty("increment").GetInt64();
-        return (multiplier * (state & mask) + increment) & mask;
+        Catalog(data);
+        return Lcg.LcgNext(state);
     }
 
     static uint SeedState(int seed, string name, CharGenCatalog data)
@@ -319,13 +306,13 @@ public static class CharGen
     {
         state = LcgNext(state, data);
         var sides = Rules(data).GetProperty("rolled_die_sides").GetInt32();
-        return (state, (int)(state % (uint)sides) + 1);
+        return (state, Lcg.RangeInclusive(state, 1, sides));
     }
 
     static (uint State, int Face) Die(uint state, int sides, CharGenCatalog data)
     {
         state = LcgNext(state, data);
-        return (state, (int)(state % (uint)sides) + 1);
+        return (state, Lcg.RangeInclusive(state, 1, sides));
     }
 
     static int ClampChar(int value, JsonElement rules) =>
@@ -690,11 +677,11 @@ public static class CharGen
         var backgrounds = SortedById(catalog.Root.GetProperty("backgrounds"));
         var careers = SortedById(catalog.Root.GetProperty("careers"));
         state = LcgNext(state, catalog);
-        var homeworld = homeworlds[(int)(state % (uint)homeworlds.Count)];
+        var homeworld = homeworlds[Lcg.RangeInclusive(state, 0, homeworlds.Count - 1)];
         state = LcgNext(state, catalog);
-        var background = backgrounds[(int)(state % (uint)backgrounds.Count)];
+        var background = backgrounds[Lcg.RangeInclusive(state, 0, backgrounds.Count - 1)];
         state = LcgNext(state, catalog);
-        var career = careers[(int)(state % (uint)careers.Count)];
+        var career = careers[Lcg.RangeInclusive(state, 0, careers.Count - 1)];
 
         var dice = new List<int>();
         var needed = rules.GetProperty("rolled_dice_count").GetInt32()
@@ -709,9 +696,9 @@ public static class CharGen
         var talentOptions = StrListOrEmpty(background, "talent_options");
         var skillOptions = StrListOrEmpty(background, "skill_options");
         state = LcgNext(state, catalog);
-        var talentChoice = talentOptions[(int)(state % (uint)talentOptions.Count)];
+        var talentChoice = talentOptions[Lcg.RangeInclusive(state, 0, talentOptions.Count - 1)];
         state = LcgNext(state, catalog);
-        var skillChoice = skillOptions[(int)(state % (uint)skillOptions.Count)];
+        var skillChoice = skillOptions[Lcg.RangeInclusive(state, 0, skillOptions.Count - 1)];
         int woundsRoll, sparksRoll, omenRoll;
         (state, woundsRoll) = Die(state, rules.GetProperty("wounds_die_sides").GetInt32(), catalog);
         (state, sparksRoll) = Die(state, rules.GetProperty("sparks_die_sides").GetInt32(), catalog);

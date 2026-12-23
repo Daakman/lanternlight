@@ -70,6 +70,19 @@ static class CharGenTests
             ThrowsCode(() => CharGen.ValidateChargenData(JsonDocument.Parse(node.ToJsonString()).RootElement.Clone()), "invalid_omen_ranges");
         });
 
+        Test("rolled characteristics include an even 2d10 total across seeds 0..999", () =>
+        {
+            var catalog = CharGen.LoadChargenData();
+            var foundEven = false;
+            for (var seed = 0; seed < 1000 && !foundEven; seed++)
+            {
+                var rolled = CharGen.RollCharacteristics(catalog, "ash_hab_stacks", seed: seed);
+                var totals = (Dictionary<string, int>)rolled["base_rolls"]!;
+                foundEven = totals.Values.Any(total => total % 2 == 0);
+            }
+            True(foundEven, "rolled 2d10 totals were all odd across seeds 0..999");
+        });
+
         Test("chargen rolled fixtures", () =>
         {
             var catalog = CharGen.LoadChargenData();

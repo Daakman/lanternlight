@@ -33,6 +33,29 @@ static class TacticalLoopTests
             }
         }
 
+        void AdvanceToAi(TacticalEncounterState state, TurnOrderCatalog catalog)
+        {
+            var guard = 0;
+            while (state.Status == "active" && TacticalLoop.CurrentCombatant(state)!.Faction == "lanternate" && guard < 8)
+            {
+                TacticalLoop.ExecuteAction(state, "end_turn", catalog);
+                guard++;
+            }
+        }
+
+        void AdvanceUntilAttacker(TacticalEncounterState state, TurnOrderCatalog catalog, string targetId)
+        {
+            var guard = 0;
+            while (state.Status == "active" && TacticalLoop.CurrentCombatant(state)!.Id == targetId && guard < 8)
+            {
+                if (TacticalLoop.CurrentCombatant(state)!.Faction == "lanternate")
+                    TacticalLoop.ExecuteAction(state, "end_turn", catalog);
+                else
+                    TacticalLoop.RunAiTurn(state, catalog);
+                guard++;
+            }
+        }
+
         Test("turn order catalog has locked economy and actions", () =>
         {
             var catalog = Catalog();
@@ -72,6 +95,20 @@ static class TacticalLoopTests
             var catalog = Catalog();
             foreach (var c in Fixtures().GetProperty("lcg_next").EnumerateArray())
                 Eq(c.GetProperty("expected").GetInt64(), (long)TacticalLoop.LcgNext(c.GetProperty("state").GetInt64(), catalog));
+        });
+
+        Test("tactical d100 covers every face across seeds 0..199", () =>
+        {
+            var catalog = Catalog();
+            var seen = new HashSet<int>();
+            for (var seed = 0; seed < 200; seed++)
+            {
+                var rng = new TurnOrderRng((uint)seed, catalog);
+                for (var i = 0; i < 500; i++)
+                    seen.Add(rng.D100());
+            }
+            True(seen.SetEquals(Enumerable.Range(1, 100)),
+                $"d100 reached {seen.Count} values; missing {string.Join(",", Enumerable.Range(1, 100).Where(v => !seen.Contains(v)))}");
         });
 
         Test("parity: initiative fixtures", () =>
@@ -175,6 +212,7 @@ static class TacticalLoopTests
             foreach (var c in Fixtures().GetProperty("ai").EnumerateArray())
             {
                 var state = Start(c, catalog);
+                AdvanceToAi(state, catalog);
                 var result = TacticalLoop.RunAiTurn(state, catalog);
                 var expected = c.GetProperty("expected");
                 Eq(expected.GetProperty("unit_id").GetString(), result["unit_id"]?.ToString());
@@ -203,6 +241,7 @@ static class TacticalLoopTests
             foreach (var c in Fixtures().GetProperty("outcome").EnumerateArray())
             {
                 var state = Start(c, catalog);
+                AdvanceUntilAttacker(state, catalog, c.GetProperty("target_id").GetString()!);
                 var result = TacticalLoop.ExecuteAction(state, "standard_attack", catalog, targetId: c.GetProperty("target_id").GetString());
                 var expected = c.GetProperty("expected");
                 Eq(expected.GetProperty("hit").GetBoolean(), Convert.ToBoolean(result["hit"]));

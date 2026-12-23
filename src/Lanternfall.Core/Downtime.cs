@@ -31,8 +31,7 @@ public sealed class LcgRng : IRng
         if (maxInclusive < minInclusive)
             throw new DowntimeException("invalid_rng", "randint bounds are inverted");
         State = Downtime.LcgNext(State, _catalog);
-        var span = (uint)(maxInclusive - minInclusive + 1);
-        return minInclusive + (int)(State % span);
+        return Lcg.RangeInclusive(State, minInclusive, maxInclusive);
     }
 
     static uint LcgMask(DowntimeCatalog catalog) =>
@@ -397,27 +396,14 @@ public static class Downtime
 
     public static uint Fnv1a32(string text, DowntimeCatalog? data = null)
     {
-        var catalog = data ?? LoadDowntime();
-        var lcg = catalog.Root.GetProperty("lcg");
-        var mask = (uint)lcg.GetProperty("modulus_mask").GetInt64();
-        var value = (uint)lcg.GetProperty("fnv_offset").GetInt64() & mask;
-        var prime = (uint)lcg.GetProperty("fnv_prime").GetInt64();
-        foreach (var ch in text)
-        {
-            value ^= ch;
-            value = (value * prime) & mask;
-        }
-        return value;
+        _ = data ?? LoadDowntime();
+        return Lcg.Fnv1a32(text);
     }
 
     public static uint LcgNext(uint state, DowntimeCatalog? data = null)
     {
-        var catalog = data ?? LoadDowntime();
-        var lcg = catalog.Root.GetProperty("lcg");
-        var mask = (uint)lcg.GetProperty("modulus_mask").GetInt64();
-        var multiplier = (uint)lcg.GetProperty("multiplier").GetInt64();
-        var increment = (uint)lcg.GetProperty("increment").GetInt64();
-        return (multiplier * (state & mask) + increment) & mask;
+        _ = data ?? LoadDowntime();
+        return Lcg.LcgNext(state);
     }
 
     public static int LcgNext(int state, DowntimeCatalog? data = null) => (int)LcgNext((uint)state, data);
@@ -795,7 +781,7 @@ public static class Downtime
         var rumors = catalog.Root.GetProperty("rumors").EnumerateArray()
             .OrderBy(r => r.GetProperty("id").GetString(), StringComparer.Ordinal).ToList();
         rng.State = LcgNext(rng.State, catalog);
-        return rumors[(int)(rng.State % (uint)rumors.Count)];
+        return rumors[Lcg.RangeInclusive(rng.State, 0, rumors.Count - 1)];
     }
 
     static int IntProp(JsonElement obj, string name, int fallback = 0) =>

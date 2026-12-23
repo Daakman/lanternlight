@@ -13,6 +13,10 @@ import pathlib
 import re
 from dataclasses import dataclass, field
 
+from prototype.rng import fnv1a32 as _fnv1a32
+from prototype.rng import lcg_next as _lcg_next
+from prototype.rng import range_inclusive
+
 _DAMAGE_RE = re.compile(r"^(\d+)d(\d+)([+-]\d+)?$")
 
 
@@ -232,22 +236,13 @@ def evaluate_encounter(bestiary, adversary_ids, party_size, average_rank) -> dic
 
 
 def fnv1a_32(text: str, bestiary=None) -> int:
-    payload = _bestiary(bestiary)
-    lcg = payload["lcg"]
-    value = lcg["fnv_offset"] & lcg["modulus_mask"]
-    prime = lcg["fnv_prime"]
-    mask = lcg["modulus_mask"]
-    for char in str(text):
-        value ^= ord(char)
-        value = (value * prime) & mask
-    return value
+    _bestiary(bestiary)
+    return _fnv1a32(text)
 
 
 def lcg_next(state: int, bestiary=None) -> int:
-    payload = _bestiary(bestiary)
-    lcg = payload["lcg"]
-    mask = lcg["modulus_mask"]
-    return (lcg["multiplier"] * (state & mask) + lcg["increment"]) & mask
+    _bestiary(bestiary)
+    return _lcg_next(state)
 
 
 def _encounter_seed(faction, budget, seed, payload) -> int:
@@ -275,7 +270,7 @@ def build_encounter(bestiary, faction, budget, seed) -> dict:
         if not eligible:
             break
         state = lcg_next(state, payload)
-        pick = eligible[state % len(eligible)]
+        pick = eligible[range_inclusive(state, 0, len(eligible) - 1)]
         roster.append(pick["id"])
         remaining -= pick["threat_rating"]
         guard += 1

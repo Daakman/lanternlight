@@ -87,28 +87,28 @@
       ],
       "expected": {
         "order": [
-          "knife_b",
           "alpha",
-          "zeta"
+          "zeta",
+          "knife_b"
         ],
         "scores": {
-          "alpha": {
-            "roll": 3,
-            "initiative": 6,
+          "zeta": {
+            "roll": 7,
+            "initiative": 10,
             "agility": 40
           },
-          "knife_b": {
+          "alpha": {
             "roll": 10,
             "initiative": 13,
             "agility": 40
           },
-          "zeta": {
+          "knife_b": {
             "roll": 3,
             "initiative": 6,
             "agility": 40
           }
         },
-        "current": "knife_b",
+        "current": "alpha",
         "round_number": 1,
         "status": "active"
       }
@@ -181,28 +181,28 @@
       ],
       "expected": {
         "order": [
-          "knife_b",
           "fast",
-          "slow"
+          "slow",
+          "knife_b"
         ],
         "scores": {
-          "fast": {
+          "slow": {
             "roll": 3,
-            "initiative": 7,
+            "initiative": 5,
+            "agility": 30
+          },
+          "fast": {
+            "roll": 10,
+            "initiative": 14,
             "agility": 50
           },
           "knife_b": {
-            "roll": 10,
-            "initiative": 11,
+            "roll": 1,
+            "initiative": 2,
             "agility": 20
-          },
-          "slow": {
-            "roll": 5,
-            "initiative": 7,
-            "agility": 30
           }
         },
-        "current": "knife_b",
+        "current": "fast",
         "round_number": 1,
         "status": "active"
       }
@@ -257,8 +257,8 @@
       ],
       "expected": {
         "half_before": 2,
-        "after_first_half": 1,
         "aim_bonus": 10,
+        "after_first_half": 1,
         "full_move_error": "insufficient_actions",
         "stance_error": "insufficient_actions",
         "after_second_half": 0,
@@ -317,19 +317,17 @@
       "dest_x": 4,
       "dest_y": 4,
       "expected": {
-        "current": "acolyte_a",
         "moved": true,
         "x": 4,
         "y": 4,
         "oa_count": 1,
-        "oa_attacker": "knife_a",
-        "oa_hit": true,
-        "oa_roll": 39,
-        "oa_target": 40,
-        "oa_damage": 0,
-        "player_wounds": 12,
         "enemy_reaction": false,
-        "wounds_before": 12
+        "player_wounds": 12,
+        "oa_attacker": "knife_a",
+        "oa_hit": false,
+        "oa_roll": 53,
+        "oa_target": 40,
+        "oa_damage": 0
       }
     },
     {
@@ -442,15 +440,15 @@
       "expected": {
         "kind": "ranged",
         "hit": true,
-        "roll": 39,
+        "roll": 53,
         "target": 55,
-        "damage_dealt": 6,
+        "damage_dealt": 8,
         "range_band": "short",
         "total_bs_modifier": 0,
         "cover_ap": 2,
         "distance": 3,
-        "defender_wounds": 2,
-        "defender_alive": true
+        "defender_wounds": 0,
+        "defender_alive": false
       }
     }
   ],
@@ -572,8 +570,8 @@
         ],
         "x": 3,
         "y": 2,
-        "player_wounds": 11,
-        "status": "active"
+        "status": "active",
+        "player_wounds": 12
       }
     }
   ],
@@ -737,13 +735,13 @@
       "expected": {
         "round_trip_equal": true,
         "order": [
-          "knife_a",
-          "acolyte_a"
+          "acolyte_a",
+          "knife_a"
         ],
         "round_number": 1,
         "status": "active",
         "rng_state": 1446121638,
-        "current": "knife_a",
+        "current": "acolyte_a",
         "map_id": "pier_nine_warehouse",
         "unit_count": 2
       }

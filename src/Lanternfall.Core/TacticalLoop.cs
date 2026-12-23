@@ -30,8 +30,7 @@ public sealed class TurnOrderRng
     {
         TacticalLoop.Require(maxInclusive >= minInclusive, "invalid_rng", "randint bounds are inverted");
         State = TacticalLoop.LcgNext(State, _catalog);
-        var span = (uint)(maxInclusive - minInclusive + 1);
-        return minInclusive + (int)(State % span);
+        return Lcg.RangeInclusive(State, minInclusive, maxInclusive);
     }
 
     public int D100() => RandInt(0, 9) * 10 + RandInt(1, 10);
@@ -351,12 +350,8 @@ public static class TacticalLoop
 
     public static uint LcgNext(uint state, TurnOrderCatalog? catalog = null)
     {
-        var data = Catalog(catalog);
-        var lcg = data.Root.GetProperty("lcg");
-        var mask = (uint)lcg.GetProperty("modulus_mask").GetInt64();
-        var multiplier = (uint)lcg.GetProperty("multiplier").GetInt64();
-        var increment = (uint)lcg.GetProperty("increment").GetInt64();
-        return (multiplier * (state & mask) + increment) & mask;
+        Catalog(catalog);
+        return Lcg.LcgNext(state);
     }
 
     public static uint LcgNext(long state, TurnOrderCatalog? catalog = null) =>
@@ -364,17 +359,8 @@ public static class TacticalLoop
 
     public static uint Fnv1a32(string text, TurnOrderCatalog? catalog = null)
     {
-        var data = Catalog(catalog);
-        var lcg = data.Root.GetProperty("lcg");
-        var mask = (uint)lcg.GetProperty("modulus_mask").GetInt64();
-        var value = (uint)lcg.GetProperty("fnv_offset").GetInt64() & mask;
-        var prime = (uint)lcg.GetProperty("fnv_prime").GetInt64();
-        foreach (var ch in text)
-        {
-            value ^= ch;
-            value = (value * prime) & mask;
-        }
-        return value;
+        Catalog(catalog);
+        return Lcg.Fnv1a32(text);
     }
 
     public static TurnOrderCatalog ValidateTurnOrder(JsonElement payload)

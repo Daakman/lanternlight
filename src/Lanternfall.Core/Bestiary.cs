@@ -367,27 +367,14 @@ public static class Bestiary
 
     public static uint Fnv1a32(string text, BestiaryCatalog? bestiary = null)
     {
-        var catalog = bestiary ?? LoadBestiary();
-        var lcg = catalog.Root.GetProperty("lcg");
-        var mask = (uint)lcg.GetProperty("modulus_mask").GetInt64();
-        var value = (uint)lcg.GetProperty("fnv_offset").GetInt64() & mask;
-        var prime = (uint)lcg.GetProperty("fnv_prime").GetInt64();
-        foreach (var ch in text)
-        {
-            value ^= ch;
-            value = (value * prime) & mask;
-        }
-        return value;
+        _ = bestiary ?? LoadBestiary();
+        return Lcg.Fnv1a32(text);
     }
 
     public static uint LcgNext(uint state, BestiaryCatalog? bestiary = null)
     {
-        var catalog = bestiary ?? LoadBestiary();
-        var lcg = catalog.Root.GetProperty("lcg");
-        var mask = (uint)lcg.GetProperty("modulus_mask").GetInt64();
-        var multiplier = (uint)lcg.GetProperty("multiplier").GetInt64();
-        var increment = (uint)lcg.GetProperty("increment").GetInt64();
-        return (multiplier * (state & mask) + increment) & mask;
+        _ = bestiary ?? LoadBestiary();
+        return Lcg.LcgNext(state);
     }
 
     public static BuiltEncounter BuildEncounter(BestiaryCatalog bestiary, string faction, int budget, int seed)
@@ -405,7 +392,7 @@ public static class Bestiary
             var eligible = pool.Where(entry => entry.ThreatRating <= remaining).ToList();
             if (eligible.Count == 0) break;
             state = LcgNext(state, catalog);
-            var pick = eligible[(int)(state % (uint)eligible.Count)];
+            var pick = eligible[Lcg.RangeInclusive(state, 0, eligible.Count - 1)];
             roster.Add(pick.Id);
             remaining -= pick.ThreatRating;
             guard++;

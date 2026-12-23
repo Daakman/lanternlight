@@ -26,8 +26,10 @@ state = (1664525 × state + 1013904223) mod 2^32
 
 The encounter seed is mixed with an FNV-1a 32-bit hash of the map id.
 Initiative is rolled in lexicographical `unit_id` order so the stream is
-stable. A d10 is `(state % 10) + 1` after one LCG step. A d100 uses two
-inclusive draws: tens `0–9`, units `1–10`.
+stable. After one LCG step, an inclusive draw uses the high bits:
+`min + ((state * span) >> 32)` with `span = max - min + 1`. A d10 is
+that mapping over `1–10`. A d100 uses two inclusive draws: tens `0–9`,
+units `1–10`.
 
 Turn order sorts by:
 

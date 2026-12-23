@@ -21,6 +21,9 @@ from prototype.bestiary import (
     spawn_adversary,
 )
 from prototype.dice import resolve_test
+from prototype.rng import fnv1a32 as _fnv1a32
+from prototype.rng import lcg_next as _lcg_next
+from prototype.rng import range_inclusive
 from prototype.tactical_grid import (
     GridUnit,
     TacticalBoard,
@@ -222,22 +225,13 @@ def _catalog(catalog: dict | None) -> dict:
 
 
 def fnv1a_32(text: str, catalog: dict | None = None) -> int:
-    payload = _catalog(catalog)
-    lcg = payload["lcg"]
-    value = lcg["fnv_offset"] & lcg["modulus_mask"]
-    prime = lcg["fnv_prime"]
-    mask = lcg["modulus_mask"]
-    for char in str(text):
-        value ^= ord(char)
-        value = (value * prime) & mask
-    return value
+    _catalog(catalog)
+    return _fnv1a32(text)
 
 
 def lcg_next(state: int, catalog: dict | None = None) -> int:
-    payload = _catalog(catalog)
-    lcg = payload["lcg"]
-    mask = lcg["modulus_mask"]
-    return (lcg["multiplier"] * (state & mask) + lcg["increment"]) & mask
+    _catalog(catalog)
+    return _lcg_next(state)
 
 
 class LcgRng:
@@ -250,8 +244,7 @@ class LcgRng:
     def randint(self, min_inclusive: int, max_inclusive: int) -> int:
         _require(max_inclusive >= min_inclusive, "invalid_rng", "randint bounds are inverted")
         self.state = lcg_next(self.state, self.catalog)
-        span = max_inclusive - min_inclusive + 1
-        return min_inclusive + (self.state % span)
+        return range_inclusive(self.state, min_inclusive, max_inclusive)
 
     def d100(self) -> int:
         return self.randint(0, 9) * 10 + self.randint(1, 10)

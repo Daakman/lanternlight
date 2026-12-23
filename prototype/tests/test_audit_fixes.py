@@ -103,6 +103,9 @@ class TestAuditFixes(unittest.TestCase):
     def test_m2_spent_ranged_weapon_cannot_fire_until_reload(self):
         case = LOOP_FIXTURE["ranged"][0]
         state = start_tactical_encounter(case["map_id"], case["combatants"], case["seed"], self.catalog)
+        target = state.combatants[case["target_id"]]
+        target.wounds = 20
+        target.wounds_max = 20
         actor_id = current_combatant(state).id
         first = execute_action(state, "standard_attack", self.catalog, target_id=case["target_id"])
         self.assertEqual(first["kind"], "ranged")

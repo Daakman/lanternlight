@@ -81,7 +81,7 @@ state = (1664525 × state + 1013904223) mod 2^32
 
 Initial state mixes the seed, an FNV-1a 32-bit hash of the faction id,
 and `budget × 2246822519` (mod 2^32). Each pick advances the LCG and
-selects `eligible[state % len(eligible)]`. Python and C# therefore
+selects `eligible[(state * len(eligible)) >> 32]`. Python and C# therefore
 produce the same roster for any `(faction, budget, seed)`.
 
 ## 4. Instantiation and swarm magnitude
