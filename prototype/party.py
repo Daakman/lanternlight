@@ -61,6 +61,7 @@ class MemberSnapshot:
     fate_points: int = 3
     xp: int = 0
     armour_rating: int = 0
+    armour_by_location: dict = field(default_factory=dict)
     psychic: bool = False
     xp_total: int = 0
     xp_spent: int = 0
@@ -84,7 +85,7 @@ class MemberSnapshot:
     influence: int = 25
 
     def to_dict(self) -> dict:
-        return {
+        payload = {
             "name": self.name,
             "homeworld_id": self.homeworld_id,
             "career_id": self.career_id,
@@ -124,6 +125,9 @@ class MemberSnapshot:
             "crowns": int(self.crowns),
             "influence": int(self.influence),
         }
+        if self.armour_by_location:
+            payload["armour_by_location"] = {str(k): int(v) for k, v in _copy_map(self.armour_by_location).items()}
+        return payload
 
     @classmethod
     def from_dict(cls, payload: dict | None) -> "MemberSnapshot":
@@ -149,6 +153,7 @@ class MemberSnapshot:
             fate_points=int(payload.get("fate_points", 3) or 0),
             xp=int(payload.get("xp", 0) or 0),
             armour_rating=int(payload.get("armour_rating", 0) or 0),
+            armour_by_location={str(k): int(v) for k, v in dict(payload.get("armour_by_location") or {}).items()},
             psychic=bool(payload.get("psychic", False)),
             xp_total=int(payload.get("xp_total", 0) or 0),
             xp_spent=int(payload.get("xp_spent", 0) or 0),
@@ -196,6 +201,7 @@ class MemberSnapshot:
             fate_points=int(getattr(character, "fate_points", 3) or 0),
             xp=int(getattr(character, "xp", 0) or 0),
             armour_rating=int(getattr(character, "armour_rating", 0) or 0),
+            armour_by_location=_copy_map(getattr(character, "armour_by_location", {})),
             psychic=bool(getattr(character, "psychic", False)),
             xp_total=int(getattr(character, "xp_total", 0) or 0),
             xp_spent=int(getattr(character, "xp_spent", 0) or 0),
@@ -229,6 +235,8 @@ class MemberSnapshot:
         character.fate_current = self.fate_current
         character.inventory = list(self.inventory)
         character.influence = self.influence
+        character.armour_rating = int(self.armour_rating)
+        character.armour_by_location = dict(self.armour_by_location)
         if hasattr(character, "conditions"):
             character.conditions = dict(self.conditions)
         return character

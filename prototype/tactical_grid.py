@@ -490,10 +490,12 @@ def find_path(board: TacticalBoard, unit_id: str, dest_x: int, dest_y: int,
     return {"ok": True, "path": path, "cost": best[goal]}
 
 
-def reachable_tiles(board: TacticalBoard, unit_id: str, catalog: dict | None = None) -> list[dict]:
+def reachable_tiles(board: TacticalBoard, unit_id: str, catalog: dict | None = None,
+                    movement_points: int | None = None) -> list[dict]:
     data = _catalog(catalog)
     unit = board.get_unit(unit_id)
     _require(unit.alive, "unit_dead", f"{unit_id} is not alive")
+    budget = unit.movement_points if movement_points is None else int(movement_points)
     start = (unit.x, unit.y)
     best: dict[tuple[int, int], int] = {start: 0}
     heap: list[tuple[int, int, int]] = [(0, start[1], start[0])]
@@ -508,7 +510,7 @@ def reachable_tiles(board: TacticalBoard, unit_id: str, catalog: dict | None = N
                 continue
             step = data["terrain"][board.tiles[ny][nx]]["move_cost"]
             new_cost = cost + step
-            if new_cost > unit.movement_points:
+            if new_cost > budget:
                 continue
             previous = best.get((nx, ny))
             if previous is None or new_cost < previous:

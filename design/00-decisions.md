@@ -2,6 +2,37 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-23 — Empty burst lists, fatal criticals, and explosive weapons
+- **Empty `burst_location_progression` lists** are treated as missing
+  data. Python and C# both fall back to the default progression for the
+  starting location.
+- **`instant_death` critical injuries kill immediately.** Combat sets
+  wounds to 0 and fills the critical-damage pool so the defender is
+  dead and incapacitated. A later burst hit then adds no further
+  critical damage because the pool is already full. Other injury
+  effect flags remain report-only.
+- **`cinder_charge`** is the original explosive weapon in
+  `data/weapons.json`, so explosive critical rows are reachable in
+  weapon combat.
+
+## 2026-12-23 — Audit fixes: pending encounters, armour sync, battle persistence
+- **Pending encounters gate the case.** `get_available_choices` /
+  `GetAvailableChoices` return no progression choices while
+  `pending_encounter` is set. Victory clears the encounter; defeat or
+  retreat leaves it unresolved so a lost fight cannot be skipped.
+- **Save/load keeps the fight.** Shell saves persist `shell_screen`,
+  battle return, and serialized encounter JSON. Reloading mid-battle
+  restores the grid; reloading a pending encounter returns to the case
+  gate. Opening the Safe House during a case is preserved.
+- **Equipped armour writes per-location AP** onto
+  `Character.armour_by_location` so hit-location combat applies it.
+  Enemy templates and party snapshots carry the same map into combat.
+- **Tactical-loop tests use `resolve_test` / `Dice.ResolveTest`**, so
+  roll 01 always succeeds and roll 100 always fails.
+- **Grid wounds write back** to the party and hub snapshots. Player
+  weapon stats come from equipped/`data/weapons.json` gear, with an
+  unarmed 1d5 fallback. Spent ranged weapons must Reload before firing.
+
 ## 2026-12-23 — Combat bugfixes: burst ammo cap, unlimited clips, crit dice, live encounters
 - **Burst hits** are capped at `min(RoF, ammo_spent)` so a partial clip
   cannot score more hits than rounds fired.

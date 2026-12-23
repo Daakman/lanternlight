@@ -239,7 +239,8 @@ public static partial class Combat
     /// <summary>Ordered locations for hits 1..hitCount of a burst starting
     /// at <paramref name="startingLocation"/>, from data/combat.json
     /// progression. Past the end of the list the burst stays on the last
-    /// listed location.</summary>
+    /// listed location. An empty progression list is treated as missing
+    /// data and uses the default progression for the starting location.</summary>
     public static List<string> BurstHitLocations(GameData data, string startingLocation, int hitCount)
     {
         if (hitCount <= 0)
@@ -249,9 +250,10 @@ public static partial class Combat
             && section.ValueKind == JsonValueKind.Object
             && section.TryGetProperty(startingLocation, out var list) && list.ValueKind == JsonValueKind.Array)
             progression = list.EnumerateArray().Select(v => v.GetString()!).ToArray();
-        progression ??= DefaultBurstProgression.GetValueOrDefault(startingLocation) ?? [startingLocation];
-        if (progression.Length == 0)
-            return Enumerable.Repeat(startingLocation, hitCount).ToList();
+        // An empty list is treated as missing data: both engines fall back
+        // to the default progression for the starting location.
+        if (progression is null || progression.Length == 0)
+            progression = DefaultBurstProgression.GetValueOrDefault(startingLocation) ?? [startingLocation];
         var resolved = progression.Select(token => ResolveBurstToken(token, startingLocation)).ToList();
         if (hitCount <= resolved.Count)
             return resolved.Take(hitCount).ToList();
@@ -319,12 +321,19 @@ public static partial class Combat
         if (defenderBraced && damage > 0)
             damage = Math.Max(0, damage / 2); // braced: absorb half, rounded down
         var outcome = defender.TakeDamage(damage);
-        // Report a critical injury only; the death rule (critical pool full)
-        // and the critical pool itself are unchanged.
         var injury = outcome.CriticalGained > 0
             ? LookupCriticalInjury(data, DamageTypeOf(weapon), location, outcome.CriticalDamage)
             : null;
+        if (injury is { Fatal: true })
+            outcome = ApplyInstantDeath(defender, outcome);
         return (raw, damage, outcome, extra, injury);
+    }
+
+    static DamageOutcome ApplyInstantDeath(Character defender, DamageOutcome outcome)
+    {
+        defender.Wounds = 0;
+        defender.CriticalDamage = defender.MaxCriticalDamage;
+        return outcome with { CriticalDamage = defender.CriticalDamage, Incapacitated = true, Dead = true };
     }
 
     public static AttackResult Attack(GameData data, IRng rng, Character attacker, Character defender,
@@ -579,6 +588,8 @@ public static partial class Combat
         var template = GameData.ById(data["enemies"].GetProperty("enemies"), templateId, "enemy template");
         var chars = JsonHelpers.IntMap(template, "characteristics");
         var maxWounds = Character.StartingWounds(data, rng, chars["tgh"], JsonHelpers.IntOr(template, "wounds_modifier", 0));
+        var rating = JsonHelpers.IntOr(template, "armour_rating", 0);
+        var byLocation = LocationArmourFromTemplate(data, template, rating);
         return new Character
         {
             Name = name, HomeworldId = "n/a", CareerId = templateId,
@@ -586,8 +597,32 @@ public static partial class Combat
             Gear = JsonHelpers.StringList(template, "gear"),
             MaxWounds = maxWounds, Wounds = maxWounds,
             MaxCriticalDamage = data["combat"].GetProperty("critical_damage").GetProperty("max").GetInt32(),
-            FatePoints = 0, ArmourRating = JsonHelpers.IntOr(template, "armour_rating", 0),
+            FatePoints = 0, ArmourRating = rating, ArmourByLocation = byLocation,
         };
+    }
+
+    static Dictionary<string, int> LocationArmourFromTemplate(GameData data, JsonElement template, int rating)
+    {
+        var locations = new List<string>();
+        if (data["combat"].TryGetProperty("hit_locations", out var bands) && bands.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var band in bands.EnumerateArray())
+            {
+                var location = band.TryGetProperty("location", out var loc) ? loc.GetString() : null;
+                if (!string.IsNullOrEmpty(location) && !locations.Contains(location))
+                    locations.Add(location);
+            }
+        }
+        if (locations.Count == 0)
+            locations.AddRange(["head", "right_arm", "left_arm", "body", "right_leg", "left_leg"]);
+        var totals = locations.ToDictionary(location => location, _ => rating);
+        if (template.TryGetProperty("armour_by_location", out var raw) && raw.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var location in locations)
+                totals[location] = raw.TryGetProperty(location, out var ap) && ap.ValueKind == JsonValueKind.Number
+                    ? ap.GetInt32() : rating;
+        }
+        return totals;
     }
 }
 
@@ -616,8 +651,8 @@ public sealed record AttackResult(
 
 /// <summary>One critical-injury table entry triggered by a hit (see
 /// data/criticals.json). <see cref="Fatal"/> reports the entry's
-/// instant_death flag only; the death rule itself (critical pool full)
-/// is unchanged. Effects values are ints or bools, as in the JSON.</summary>
+/// instant_death flag. Combat applies that flag by killing the defender
+/// immediately. Effects values are ints or bools, as in the JSON.</summary>
 public sealed record CriticalInjury(
     int Severity,
     string Location,

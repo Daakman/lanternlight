@@ -164,6 +164,26 @@
       "reload_actions": 0,
       "description": "A short-ranged projector that never needs a magazine.",
       "damage_type": "energy"
+    },
+    {
+      "id": "cinder_charge",
+      "name": "Cinder Charge",
+      "type": "ranged",
+      "damage": "1d10+2",
+      "penetration": 2,
+      "range_band": "short",
+      "traits": [
+        "blast"
+      ],
+      "rof": {
+        "single": 1,
+        "semi": 0,
+        "full": 0
+      },
+      "clip": 1,
+      "reload_actions": 2,
+      "description": "A clay-and-ash satchel packed with kiln grit. Thrown or planted, it bursts into a choking cinder bloom.",
+      "damage_type": "explosive"
     }
   ]
 }

@@ -82,7 +82,7 @@ Order: **homeworld → career → characteristics → skills → talents/traits/
   Phase 1.1 uses simple conditions only: `wounded` / `severely wounded`
   (crit >= 5) / `down` (0 wounds) / `dead` (crit = 10). The
   critical-injury tables in `data/criticals.json` (§10b) are reported on
-  each hit but do not yet change the death rule.
+  each hit. An entry with `instant_death` kills the target immediately.
 - **Damage resolution**: damage inflicted = weapon damage roll + attacker
   characteristic bonus (STR for melee, as applicable) **minus** defender's
   Toughness bonus. Then armour: if weapon penetration >= armour rating,
@@ -190,7 +190,8 @@ after the non-Seer loop is proven. WP is the scaling characteristic.
   starting location in `data/combat.json`. Tokens `arm` and `leg` resolve
   to the starting side (right side when the burst does not start on that
   limb). Past the end of the list the burst stays on the last listed
-  location.
+  location. An empty progression list is treated as missing data and
+  falls back to the default progression for that starting location.
 - **Critical injuries**: when a hit adds critical damage, the engines
   look up an entry in `data/criticals.json` by the weapon's damage type
   (`impact`, `rending`, `energy` or `explosive` — set per weapon in
@@ -198,11 +199,13 @@ after the non-Seer loop is proven. WP is the scaling characteristic.
   critical total clamped to 1–10. The entry is reported on the attack
   result (`critical_injuries`) with its severity, location, damage type,
   description and effect flags (`stunned_rounds`, `bleeding`,
-  `limb_disabled`, `fatigue`); an entry whose `instant_death` flag is set
-  is reported as `fatal`. The tables cover all four damage types, six
-  locations and severities 1–10 (240 entries). Effects are reported
-  only for now — they are not yet applied to combatants, and death
-  still occurs only when the critical-damage pool fills (§5).
+  `limb_disabled`, `fatigue`). An entry whose `instant_death` flag is
+  set is reported as `fatal` and kills the target immediately: wounds
+  drop to 0 and the critical-damage pool is filled. The tables cover
+  all four damage types, six locations and severities 1–10 (240
+  entries). Other effect flags are reported only for now and are not
+  yet applied to combatants. Death still also occurs when the
+  critical-damage pool fills (§5).
 
 ## 10. Data-first rule
 

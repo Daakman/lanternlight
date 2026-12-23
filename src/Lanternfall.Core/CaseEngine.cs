@@ -423,6 +423,7 @@ public static class CaseEngine
     public static List<JsonElement> GetAvailableChoices(JsonElement caseDef, CaseRunState state)
     {
         if (state.Completed) return [];
+        if (state.PendingEncounter is not null) return [];
         var scene = Scene(caseDef, state.CurrentSceneId);
         if (scene.TryGetProperty("ending", out var ending) && ending.ValueKind == JsonValueKind.True)
             return [];
@@ -433,6 +434,21 @@ public static class CaseEngine
             if (ChoiceAvailable(choice, state))
                 available.Add(choice);
         return available;
+    }
+
+    public static Dictionary<string, object?> ResolvePendingEncounter(CaseRunState state, string outcome = "victory")
+    {
+        Require(state.PendingEncounter is not null, "no_pending_encounter", "no encounter is pending");
+        Require(outcome is "victory" or "defeat" or "retreated", "invalid_outcome",
+            "outcome must be victory, defeat, or retreated");
+        if (outcome == "victory")
+            state.PendingEncounter = null;
+        return new Dictionary<string, object?>
+        {
+            ["ok"] = true,
+            ["outcome"] = outcome,
+            ["pending_encounter"] = EncounterDict(state.PendingEncounter),
+        };
     }
 
     static JsonElement FindChoice(JsonElement caseDef, CaseRunState state, string choiceId)

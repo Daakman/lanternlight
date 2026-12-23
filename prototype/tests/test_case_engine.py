@@ -7,7 +7,7 @@ import unittest
 from prototype.bestiary import load_bestiary
 from prototype.case_engine import (
     CaseEngineError, apply_choice, assist_bonus, export_case_progress, get_available_choices,
-    import_case_progress, load_case, resolve_case_test, start_case, validate_case,
+    import_case_progress, load_case, resolve_case_test, resolve_pending_encounter, start_case, validate_case,
     validate_case_against_bestiary,
 )
 
@@ -26,6 +26,8 @@ FORBIDDEN = re.compile(
 
 def _apply_steps(case, state, steps):
     for step in steps:
+        if state.pending_encounter is not None:
+            resolve_pending_encounter(state, "victory")
         apply_choice(
             case, state, step["choice_id"],
             roll=step.get("roll"), target=step.get("target"),

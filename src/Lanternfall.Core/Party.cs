@@ -27,6 +27,7 @@ public sealed class MemberSnapshot
     public int FatePoints { get; set; } = 3;
     public int Xp { get; set; }
     public int ArmourRating { get; set; }
+    public Dictionary<string, int> ArmourByLocation { get; set; } = [];
     public bool Psychic { get; set; }
     public int XpTotal { get; set; }
     public int XpSpent { get; set; }
@@ -53,7 +54,9 @@ public sealed class MemberSnapshot
     public bool Incapacitated => Wounds <= 0 || Dead;
     public bool LightlyWounded => !Incapacitated && Wounds < MaxWounds && CriticalDamage < 5;
 
-    public Dictionary<string, object?> ToDict() => new()
+    public Dictionary<string, object?> ToDict()
+    {
+        var payload = new Dictionary<string, object?>
     {
         ["name"] = Name,
         ["homeworld_id"] = HomeworldId,
@@ -93,7 +96,11 @@ public sealed class MemberSnapshot
         ["equipped_gear"] = EquippedGear.Cast<object?>().ToList(),
         ["crowns"] = Crowns,
         ["influence"] = Influence,
-    };
+        };
+        if (ArmourByLocation.Count > 0)
+            payload["armour_by_location"] = ArmourByLocation.ToDictionary(p => p.Key, p => (object?)p.Value);
+        return payload;
+    }
 
     public static MemberSnapshot FromDict(IDictionary<string, object?>? payload)
     {
@@ -117,6 +124,7 @@ public sealed class MemberSnapshot
             FatePoints = SaveLoad.Int(payload, "fate_points", 3),
             Xp = SaveLoad.Int(payload, "xp", 0),
             ArmourRating = SaveLoad.Int(payload, "armour_rating", 0),
+            ArmourByLocation = SaveLoad.IntMap(payload, "armour_by_location"),
             Psychic = SaveLoad.Bool(payload, "psychic", false),
             XpTotal = SaveLoad.Int(payload, "xp_total", 0),
             XpSpent = SaveLoad.Int(payload, "xp_spent", 0),
@@ -163,6 +171,7 @@ public sealed class MemberSnapshot
             FatePoints = character.FatePoints,
             Xp = character.Xp,
             ArmourRating = character.ArmourRating,
+            ArmourByLocation = new Dictionary<string, int>(character.ArmourByLocation),
             Psychic = character.Psychic,
             XpTotal = character.XpTotal,
             XpSpent = character.XpSpent,
@@ -202,6 +211,10 @@ public sealed class MemberSnapshot
         character.Inventory = [.. Inventory];
         character.Influence = Influence;
         character.Conditions = new Dictionary<string, int>(Conditions);
+        character.ArmourRating = ArmourRating;
+        character.ArmourByLocation.Clear();
+        foreach (var pair in ArmourByLocation)
+            character.ArmourByLocation[pair.Key] = pair.Value;
     }
 }
 

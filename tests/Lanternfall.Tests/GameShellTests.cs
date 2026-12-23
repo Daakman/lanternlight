@@ -42,6 +42,7 @@ static class GameShellTests
                 if (shell.Screen == ShellScreen.Battle)
                 {
                     True(shell.AutoFight(), "skirmish during case");
+                    True(shell.Encounter is { Status: "victory" }, $"case fight ended {shell.Encounter?.Status}");
                     shell.LeaveBattle();
                 }
                 shell.ForcedRoll = 1;
@@ -50,6 +51,7 @@ static class GameShellTests
             if (shell.Screen == ShellScreen.Battle)
             {
                 True(shell.AutoFight(), "closing encounter");
+                True(shell.Encounter is { Status: "victory" }, $"closing fight ended {shell.Encounter?.Status}");
                 shell.LeaveBattle();
             }
         }

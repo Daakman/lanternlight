@@ -4,13 +4,16 @@ PC turn-based tactical RPG (d100 roll-under, original grimdark investigation set
 All names, factions, and text must stay 100% original (see `design/03-ip-and-naming.md`).
 
 ## Architecture
-- `data/*.json` — Single source of truth for both engines; adventures live in `data/adventures/`. Change rules/stats here first, never hard-code them.
+- `data/*.json` — Single source of truth for both engines. Adventures live in `data/adventures/`; cases in `data/cases/`; the Emberreach arc in `data/campaigns/`. Change rules/stats here first, never hard-code them.
 - `prototype/` — Python reference rules engine + CLI.
 - `gui/` — Tkinter front-end over the Python engine.
-- `src/Lanternfall.Core/` — BCL-only C# core (no Godot deps). Keep in lock-step with `prototype/`.
-- `tests/` — C# console test harness + `tests/parity_fixtures.json`.
-- `godot/` — Godot 4.8 Mono project (top-down 2D isometric UI shell over `Lanternfall.Core`).
-- `design/` — Design docs (`00-decisions.md`, `01-design-doc.md`, `02-mechanics-spec.md`, `03-ip-and-naming.md`, `04-roadmap.md`).
+- `src/Lanternfall.Core/` — BCL-only C# core (no Godot deps). Keep in lock-step with `prototype/`. Includes `Shell/GameShell.cs`, the headless campaign controller.
+- `tests/` — C# console test harness + shared parity fixtures.
+- `godot/` — Godot 4.8 Mono project. `Shell.tscn` / `Scripts/Shell.cs` are the C# UI shell over `GameShell`; `Main.tscn` keeps the Silent Bell world.
+- `design/` — Design docs (`00-decisions.md` through `18-godot-ui-shell-spec.md`).
+
+## Systems
+Dice and character state; chargen; progression and talents; corruption, insanity, powers, fate, conditions, and gear; investigation and requisition; party roster and save/load; bestiary and encounters; case engine; downtime Safe House; Emberreach campaign arc; hit locations and critical injuries; tactical grid (LoS, cover, movement); tactical turn-order loop and AI; Godot C# UI shell.
 
 ## Working Rules
 1. Read `design/01-design-doc.md`, `design/02-mechanics-spec.md`, and `design/04-roadmap.md` before changing mechanics.
@@ -29,6 +32,7 @@ Or individually:
 - C# tests: `dotnet run --project tests/Lanternfall.Tests`
 - Godot headless playthrough: `godot\"Run Playthrough Test.bat"`
 
+Current counts: **357 Python tests passing (2 skipped), 269 C# tests**.
+
 ## Current Milestone
-Phases 0–3a are complete. Next on `design/04-roadmap.md`:
-- **Phase 3b:** Tile-tactical combat on the isometric grid (grid, movement, range bands, cover, initiative UI, enemy AI) replacing the auto-fight.
+Phases 0–3b are complete, including the tactical grid, turn-order loop, Emberreach campaign arc, and the Godot C# UI shell (`design/18-godot-ui-shell-spec.md`). Later depth work is listed under Phase 4 on `design/04-roadmap.md`.

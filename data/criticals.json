@@ -1,5 +1,5 @@
 {
-  "$comment": "Critical injury tables: one entry per damage_type x location x severity (1-10), 240 entries. Effects are flags applied by Pass 2 rules; instant_death is reported as fatal on the attack result only (the death rule stays 'critical pool full').",
+  "$comment": "Critical injury tables: one entry per damage_type x location x severity (1-10), 240 entries. Other effect flags are reported on the attack result; an instant_death entry kills the defender immediately.",
   "damage_types": [
     "impact",
     "rending",

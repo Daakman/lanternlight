@@ -84,8 +84,9 @@ public static class Equipment
         character.EquippedArmour.Add(armourId);
         if (!character.Inventory.Contains(armourId))
             character.Inventory.Add(armourId);
+        var locationArmour = SyncCharacterArmour(character, data);
         return new ArmourEquipResult(true, null, armourId, null, null,
-            character.EquippedArmour.ToList(), ComputeLocationArmour(character, data));
+            character.EquippedArmour.ToList(), locationArmour);
     }
 
     public static ArmourEquipResult UnequipArmour(Character character, string armourId, GameData data)
@@ -93,8 +94,19 @@ public static class Equipment
         EnsureEquipmentState(character);
         if (!character.EquippedArmour.Remove(armourId))
             return FailEquip("not_equipped", armourId, character, data);
+        var locationArmour = SyncCharacterArmour(character, data);
         return new ArmourEquipResult(true, null, armourId, null, null,
-            character.EquippedArmour.ToList(), ComputeLocationArmour(character, data));
+            character.EquippedArmour.ToList(), locationArmour);
+    }
+
+    public static Dictionary<string, int> SyncCharacterArmour(Character character, GameData data)
+    {
+        var totals = ComputeLocationArmour(character, data);
+        character.ArmourByLocation.Clear();
+        foreach (var pair in totals)
+            character.ArmourByLocation[pair.Key] = pair.Value;
+        character.ArmourRating = totals.GetValueOrDefault("body");
+        return totals;
     }
 
     public static EncumbranceResult ComputeEncumbrance(Character character, GameData data)

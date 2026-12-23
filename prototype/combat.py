@@ -246,13 +246,17 @@ def _resolve_burst_token(token: str, starting_location: str) -> str:
 def burst_hit_locations(data, starting_location: str, hit_count: int) -> list:
     """Ordered locations for hits 1..hit_count of a burst starting at
     `starting_location`, from data/combat.json progression. Past the end
-    of the list the burst stays on the last listed location."""
+    of the list the burst stays on the last listed location. An empty
+    progression list is treated as missing data and uses the default
+    progression for the starting location."""
     if hit_count <= 0:
         return []
     section = data.get("combat", {}).get("burst_location_progression") if isinstance(data, dict) else None
     progression = None
     if isinstance(section, dict) and isinstance(section.get(starting_location), list):
         progression = section[starting_location]
+    # An empty list is treated as missing data: both engines fall back
+    # to the default progression for the starting location.
     if not progression:
         progression = _DEFAULT_BURST_PROGRESSION.get(starting_location, [starting_location])
     resolved = [_resolve_burst_token(str(token), starting_location) for token in progression]
@@ -264,8 +268,8 @@ def burst_hit_locations(data, starting_location: str, hit_count: int) -> list:
 @dataclass(frozen=True)
 class CriticalInjury:
     """One critical-injury table entry triggered by a hit (see
-    data/criticals.json). `fatal` reports the entry's instant_death flag
-    only; the death rule itself (critical pool full) is unchanged."""
+    data/criticals.json). `fatal` reports the entry's instant_death flag;
+    combat applies that flag by killing the defender immediately."""
     severity: int
     location: str
     damage_type: str
@@ -312,7 +316,7 @@ def _apply_single_hit(rng, data, attacker, defender, weapon, target, defender_br
     Armour is per-location when the defender has one for `location`.
     When the hit adds critical damage, a critical-injury entry is looked
     up by damage_type/location and the defender's cumulative critical
-    total (clamped to 1..10); the entry is only reported, never applied."""
+    total (clamped to 1..10). An instant_death entry kills the defender."""
     enabled, cap = lanterns_wrath_config(data)
     raw, extra = roll_damage_with_wrath(rng, weapon["damage"], target, enabled, cap)
     if weapon["type"] == "melee":
@@ -329,7 +333,19 @@ def _apply_single_hit(rng, data, attacker, defender, weapon, target, defender_br
     if outcome.critical_gained > 0:
         injury = lookup_critical_injury(data, str(weapon.get("damage_type", "impact")),
                                         location, outcome.critical_damage)
+        if injury is not None and injury.fatal:
+            outcome = _apply_instant_death(defender, outcome)
     return raw, damage, outcome, extra, injury
+
+
+def _apply_instant_death(defender: Character, outcome):
+    """Fill the critical pool and drop wounds so a fatal injury kills now."""
+    defender.wounds = 0
+    defender.critical_damage = defender.max_critical_damage
+    return type(outcome)(
+        outcome.wounds_lost, outcome.critical_gained, defender.critical_damage,
+        True, True,
+    )
 
 
 @dataclass
@@ -610,14 +626,31 @@ def suppressive_fire(data, rng, attacker: Character, weapon_id: str,
                                  pinned_targets=pinned)
 
 
+def _location_armour_from_template(data, template) -> dict:
+    locations = []
+    for band in data.get("combat", {}).get("hit_locations") or []:
+        location = band.get("location") if isinstance(band, dict) else None
+        if location and location not in locations:
+            locations.append(location)
+    if not locations:
+        locations = ["head", "right_arm", "left_arm", "body", "right_leg", "left_leg"]
+    raw = template.get("armour_by_location")
+    rating = int(template.get("armour_rating", 0) or 0)
+    if isinstance(raw, dict) and raw:
+        return {location: int(raw.get(location, rating) or 0) for location in locations}
+    return {location: rating for location in locations}
+
+
 def make_enemy(data, rng, name, template_id: str) -> Character:
     template = by_id(data["enemies"]["enemies"], template_id, "enemy template")
     chars = dict(template["characteristics"])
     max_wounds = starting_wounds(data, rng, chars["tgh"], template.get("wounds_modifier", 0))
+    by_location = _location_armour_from_template(data, template)
+    rating = int(template.get("armour_rating", by_location.get("body", 0)) or 0)
     return Character(
         name=name, homeworld_id="n/a", career_id=template_id,
         characteristics=chars, skills={}, gear=list(template.get("gear", [])),
         max_wounds=max_wounds, wounds=max_wounds,
         max_critical_damage=data["combat"]["critical_damage"]["max"],
-        fate_points=0, armour_rating=template.get("armour_rating", 0),
+        fate_points=0, armour_rating=rating, armour_by_location=by_location,
     )

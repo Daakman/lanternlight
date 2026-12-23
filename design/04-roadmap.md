@@ -49,7 +49,7 @@
 - [x] Combat/debrief output captured into the GUI log; save/new-game controls
 - [x] Smoke test: window builds and drives the engine headlessly
 
-## Phase 3 — 2D top-down/isometric (Godot 4, decision confirmed) IN PROGRESS (engine port done; converted from 3D prototype)
+## Phase 3 — 2D top-down/isometric (Godot 4, decision confirmed) DONE (engine port, tactical combat, and C# UI shell)
 - [x] Godot 4.8 (Mono) + .NET 10 SDK installed; `godot/` project builds
       and runs headless. Godot.NET.Sdk/GodotSharp vendored in
       `godot/local-feed` (offline restore); `nuget.config` pins it.
@@ -79,8 +79,10 @@
       approaches, failure branches, timeouts); caught and fixed the
       log-freeze and a Debrief crash (GetArrayLength on the clues
       object).
-- [ ] Phase 3b: tile-tactical combat on the isometric grid (grid, movement, range
-      bands, cover, initiative UI, enemy AI) replacing the auto-fight
+- [x] Phase 3b: tile-tactical combat on the grid (grid, movement, range
+      bands, cover, initiative, enemy AI) in `prototype/tactical_grid.py`,
+      `prototype/tactical_loop.py`, and the matching C# engines. The Godot
+      shell presents the tile board, initiative bar, and action bar.
 
 ## Post-review hardening (P1/P2 fixes from external review)
 - [x] CLI shows failed tests and offers fate rerolls (was dead code behind
@@ -98,9 +100,28 @@
       key, mojibake and blank-line cleanup.
 - [x] Hygiene: LICENSE, CI (pytest + dotnet), launchers use
       `%USERPROFILE%`, `nuget.config` falls back to nuget.org.
-- Current counts: **139 Python tests, 66 C# tests** (all passing locally;
-  C# suite runs in CI).
+- Current counts at that hardening pass: 139 Python tests, 66 C# tests.
+
+## Later systems now in the repo
+- [x] Progression, talents, and career ranks (`design/05-progression-spec.md`)
+- [x] Corruption, insanity, fear, and shock (`design/06-corruption-and-insanity-spec.md`)
+- [x] Seer powers and Hollow backlash (`design/07-powers-and-perils-spec.md`)
+- [x] Fate, conditions, armour, and gear (`design/08-fate-conditions-and-gear-spec.md`)
+- [x] Investigation, Subtlety, and requisition (`design/09-investigation-and-requisition-spec.md`)
+- [x] Party roster and save/load (`design/10-party-and-save-load-spec.md`)
+- [x] Bestiary and encounter budgets (`design/11-bestiary-and-encounters-spec.md`)
+- [x] Narrative case engine (`design/12-narrative-case-engine-spec.md`)
+- [x] Character creation wizard (`design/13-character-creation-spec.md`)
+- [x] Downtime and Safe House hub (`design/14-downtime-and-safehouse-spec.md`)
+- [x] Cases 2–3 and the Emberreach campaign arc (`design/15-campaign-arc-spec.md`)
+- [x] Tactical grid, LoS, cover, and movement (`design/16-tactical-grid-and-cover-spec.md`)
+- [x] Tactical turn order and encounter loop (`design/17-tactical-turn-order-spec.md`)
+- [x] Godot C# UI shell over `GameShell` (`design/18-godot-ui-shell-spec.md`)
+- [x] Hit locations, burst progression, and critical-injury tables
+- Current counts: **357 Python tests passing (2 skipped), 269 C# tests**
+  (all passing locally; both suites run in CI).
 
 ## Phase 4 — Depth
-- Seer powers + Hollow backlash, party of 4, more careers/homeworlds,
-  multiple linked investigations, reputation, multiple endings
+- Remaining polish: apply non-fatal critical-injury effect flags in
+  combat, deepen hot-seat party play, and keep expanding careers,
+  homeworlds, and linked investigations.

@@ -396,8 +396,11 @@ def begin_current_case(campaign_def: dict, state: CampaignRunState):
 
 
 def start_campaign(campaign_def: dict, hub=None, subtlety: int = 50, seals: int = 0, seed: int = 1,
-                   influence=None, party=None, campaign_id: str | None = None) -> CampaignRunState:
-    campaign_def = validate_campaign(_public_campaign(campaign_def) if "_loaded_cases" in campaign_def else campaign_def)
+                   influence=None, party=None, campaign_id: str | None = None, data_dir=None) -> CampaignRunState:
+    campaign_def = validate_campaign(
+        _public_campaign(campaign_def) if "_loaded_cases" in campaign_def else campaign_def,
+        data_dir=data_dir,
+    )
     seals = max(SEALS_MIN, _as_int(seals, "invalid_seals", "seals must be an integer"))
     subtlety = _clamp(_as_int(subtlety, "invalid_subtlety", "subtlety must be an integer"),
                       SUBTLETY_MIN, SUBTLETY_MAX)

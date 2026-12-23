@@ -30,7 +30,7 @@ public sealed class UiHarness : IDisposable
 
     public string Scene => _engine.State.Scene;
     public double Hours => _engine.State.Hours;
-    public string Outfit => _engine.State.Outfit;
+    public string Outfit => _engine.State.Outfit ?? "";
     public int ActiveIndex => _engine.ActiveIndex;
     public bool HasClue(string id) => _engine.State.Clues.Contains(id);
     public bool HasFlag(string id) => _engine.State.Flags.Contains(id);

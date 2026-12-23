@@ -51,6 +51,8 @@ static class CampaignTests
         {
             foreach (var step in steps.EnumerateArray())
             {
+                if (state.PendingEncounter is not null)
+                    CaseEngine.ResolvePendingEncounter(state, "victory");
                 int? roll = step.TryGetProperty("roll", out var rollEl) ? rollEl.GetInt32() : null;
                 int? target = step.TryGetProperty("target", out var targetEl) ? targetEl.GetInt32() : null;
                 var assistants = step.TryGetProperty("qualified_assistants", out var assistEl) ? assistEl.GetInt32() : 0;
@@ -69,6 +71,8 @@ static class CampaignTests
             {
                 foreach (var step in steps.EnumerateArray())
                 {
+                    if (state.CaseState?.PendingEncounter is not null)
+                        CaseEngine.ResolvePendingEncounter(state.CaseState, "victory");
                     int? roll = step.TryGetProperty("roll", out var rollEl) ? rollEl.GetInt32() : null;
                     int? target = step.TryGetProperty("target", out var targetEl) ? targetEl.GetInt32() : null;
                     var assistants = step.TryGetProperty("qualified_assistants", out var assistEl) ? assistEl.GetInt32() : 0;
@@ -237,6 +241,8 @@ static class CampaignTests
             Eq(expected.GetProperty("scene").GetString(), state.CaseState!.CurrentSceneId);
             foreach (var step in play.GetProperty("cases")[0].EnumerateArray())
             {
+                if (state.CaseState?.PendingEncounter is not null)
+                    CaseEngine.ResolvePendingEncounter(state.CaseState, "victory");
                 int? roll = step.TryGetProperty("roll", out var rollEl) ? rollEl.GetInt32() : null;
                 int? target = step.TryGetProperty("target", out var targetEl) ? targetEl.GetInt32() : null;
                 var assistants = step.TryGetProperty("qualified_assistants", out var assistEl) ? assistEl.GetInt32() : 0;
@@ -287,6 +293,8 @@ static class CampaignTests
                 play.GetProperty("seals").GetInt32(), play.GetProperty("seed").GetInt32(), play.GetProperty("influence").GetInt32());
             foreach (var step in play.GetProperty("cases")[0].EnumerateArray())
             {
+                if (state.CaseState?.PendingEncounter is not null)
+                    CaseEngine.ResolvePendingEncounter(state.CaseState, "victory");
                 int? roll = step.TryGetProperty("roll", out var rollEl) ? rollEl.GetInt32() : null;
                 int? target = step.TryGetProperty("target", out var targetEl) ? targetEl.GetInt32() : null;
                 var assistants = step.TryGetProperty("qualified_assistants", out var assistEl) ? assistEl.GetInt32() : 0;

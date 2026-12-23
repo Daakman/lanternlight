@@ -230,11 +230,15 @@ class TestLanternsWrath(unittest.TestCase):
         res = ranged_attack(self.data, QueueRng([0, 10, 10, 3, 10, 4, 5, 5]),
                             char("A", bs=40), defender, "venom_pistol",
                             fire_mode="semi")  # roll 10 vs 50, DoS 4 -> 3 hits capped? 1+4//2=3
-        # hits: (10+4-2)=12 -> 5 wounds + 7 crit; then 5-2=3 crit; then 5-2=3 crit
+        # hits: (10+4-2)=12 -> 5 wounds + 7 crit; then 5-2=3 crit on the
+        # second head hit. Severity 10 is fatal, so the pool fills and the
+        # third hit adds no further critical damage.
         self.assertEqual(res.hits, 3)
         self.assertEqual(res.damage_dealt, 18)
         self.assertEqual(res.wounds_lost, 5)
-        self.assertEqual(res.critical_gained, 13)
+        self.assertEqual(res.critical_gained, 10)
+        self.assertEqual(defender.critical_damage, defender.max_critical_damage)
+        self.assertTrue(defender.dead)
         self.assertEqual(res.lanterns_wrath_extra_dice, 1)
 
 

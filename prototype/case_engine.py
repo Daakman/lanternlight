@@ -353,10 +353,26 @@ def get_available_choices(case_def: dict, state: CaseRunState) -> list:
     """Return choices in the current scene whose prerequisites are satisfied."""
     if state.completed:
         return []
+    if state.pending_encounter is not None:
+        return []
     scene = _scene(case_def, state.current_scene_id)
     if scene.get("ending"):
         return []
     return [choice for choice in scene.get("choices") or [] if _choice_available(choice, state)]
+
+
+def resolve_pending_encounter(state: CaseRunState, outcome: str = "victory") -> dict:
+    """Clear a pending encounter only after victory. Defeat leaves it unresolved."""
+    _require(state.pending_encounter is not None, "no_pending_encounter", "no encounter is pending")
+    _require(outcome in ("victory", "defeat", "retreated"), "invalid_outcome",
+             "outcome must be victory, defeat, or retreated")
+    if outcome == "victory":
+        state.pending_encounter = None
+    return {
+        "ok": True,
+        "outcome": outcome,
+        "pending_encounter": copy.deepcopy(state.pending_encounter),
+    }
 
 
 def _find_choice(case_def, state, choice_id):

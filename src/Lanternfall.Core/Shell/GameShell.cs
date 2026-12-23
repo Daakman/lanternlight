@@ -22,6 +22,8 @@ public sealed class GameShell
     readonly BestiaryCatalog _bestiary;
     readonly TurnOrderCatalog _turnOrder;
     readonly JsonElement _maps;
+    readonly JsonElement _weapons;
+    readonly GameData _gameData;
     readonly Random _rng;
 
     public ShellScreen Screen { get; private set; } = ShellScreen.Title;
@@ -44,6 +46,7 @@ public sealed class GameShell
     bool _skirmishOnly;
     string _battleReturn = "case";
     readonly List<string> _shellLog = [];
+    readonly Dictionary<string, string> _battleMemberIds = new(StringComparer.Ordinal);
 
     public GameShell(string? dataDir = null, int seed = 42, string? saveDirectory = null)
     {
@@ -57,6 +60,9 @@ public sealed class GameShell
         _campaign = Campaign.LoadCampaign(Path.Combine(_dataDir, "campaigns", "emberreach_arc.json"), _dataDir, _bestiary);
         _turnOrder = TacticalLoop.LoadTurnOrder(Path.Combine(_dataDir, "turn_order.json"));
         _maps = TacticalGrid.LoadTacticalMaps(Path.Combine(_dataDir, "tactical_maps.json"));
+        using (var weaponsDoc = JsonDocument.Parse(File.ReadAllText(Path.Combine(_dataDir, "weapons.json"))))
+            _weapons = weaponsDoc.RootElement.Clone();
+        _gameData = GameData.LoadFromDirectory(_dataDir);
         Directory.CreateDirectory(SaveDirectory);
     }
 
@@ -261,13 +267,9 @@ public sealed class GameShell
         HashSet<(int X, int Y)> reachable = [];
         if (current is not null && view.PlayerTurn && _pendingBattleAction is "half_move" or "full_move" or "disengage")
         {
-            var mp = current.HalfActionsLeft;
-            encounter.Board.GetUnit(current.Id).MovementPoints = _pendingBattleAction == "full_move"
-                ? Math.Max(1, Dice.CharacteristicBonus(current.Agility) * 2)
-                : Math.Max(1, Dice.CharacteristicBonus(current.Agility));
-            foreach (var tile in TacticalGrid.ReachableTiles(encounter.Board, current.Id, _maps))
+            var budget = MoveBudget(current, _pendingBattleAction);
+            foreach (var tile in TacticalGrid.ReachableTiles(encounter.Board, current.Id, _maps, budget))
                 reachable.Add((tile.X, tile.Y));
-            _ = mp;
         }
         for (var y = 0; y < encounter.Board.Height; y++)
         {
@@ -445,10 +447,9 @@ public sealed class GameShell
 
     public void AddCompanion()
     {
+        if (_recruits.Count == 0) { Fail("create the lead acolyte first"); return; }
         if (_recruits.Count >= 4) { Fail("the retinue is full"); return; }
         var name = CompanionNames[Math.Min(_recruits.Count - 1, CompanionNames.Length - 1)];
-        if (_recruits.Count == 0) name = CompanionNames[0];
-        else name = CompanionNames[Math.Min(_recruits.Count - 1, CompanionNames.Length - 1)];
         var built = CharGen.GenerateRandomAcolyte(_chargenCatalog, name, Seed + 17 * (_recruits.Count + 1));
         _recruits.Add(built);
         LastMessage = $"{built.Member.Name} joins the cell.";
@@ -466,7 +467,8 @@ public sealed class GameShell
             Party.Seals = seals;
             var hub = Downtime.CreateHub(Party, new Dictionary<string, object?> { ["subtlety"] = 50, ["heat"] = 0 },
                 "emberreach_arc", Seed, 40, _downtime);
-            CampaignState = Campaign.StartCampaign(_campaign, hub, 50, seals, Seed, 40, Party, "emberreach_arc");
+            CampaignState = Campaign.StartCampaign(_campaign, hub, 50, seals, Seed, 40, Party, "emberreach_arc", _dataDir);
+            SyncPartySeals();
             Screen = ShellScreen.Case;
             LastMessage = "The Emberreach Arc opens on Pier Nine.";
             LastError = "";
@@ -517,6 +519,7 @@ public sealed class GameShell
             ForcedRoll = null;
             ForcedTarget = null;
             var result = Campaign.ApplyCampaignChoice(_campaign, state, choiceId, roll, target, assistants);
+            SyncPartySeals();
             if (result.GetValueOrDefault("settled") is Dictionary<string, object?> settled)
             {
                 LastMessage = Convert.ToString(settled.GetValueOrDefault("summary")) ?? "Case closed.";
@@ -649,6 +652,8 @@ public sealed class GameShell
         try
         {
             if (Party is null) { Fail("nothing to save"); return false; }
+            WriteBattleWounds();
+            SyncPartySeals();
             if (CampaignState is not null)
                 Downtime.ApplyHubToParty(CampaignState.Hub, Party);
             var investigation = CampaignState is null
@@ -657,7 +662,14 @@ public sealed class GameShell
             var log = new List<object?>();
             if (CampaignState is not null)
                 log.Add(SaveLoad.ParseObject(Campaign.ExportCampaignProgressJson(CampaignState)));
-            log.Add(new Dictionary<string, object?> { ["shell_screen"] = Screen.ToString(), ["seed"] = Seed });
+            log.Add(new Dictionary<string, object?>
+            {
+                ["shell_screen"] = Screen.ToString(),
+                ["seed"] = Seed,
+                ["battle_return"] = _battleReturn,
+                ["skirmish_only"] = _skirmishOnly,
+                ["encounter_json"] = Encounter is null ? null : TacticalLoop.SerializeEncounter(Encounter),
+            });
             var envelope = SaveLoad.SerializeSave(
                 CampaignState?.CampaignId ?? "skirmish",
                 slotName,
@@ -687,18 +699,22 @@ public sealed class GameShell
             var payload = (Dictionary<string, object?>)loaded["payload"]!;
             var log = payload["encounter_log"] as List<object?> ?? [];
             var progress = log.OfType<Dictionary<string, object?>>().FirstOrDefault(entry => entry.ContainsKey("campaign_id"));
+            var shellBlob = log.OfType<Dictionary<string, object?>>().FirstOrDefault(entry => entry.ContainsKey("shell_screen"));
+            Encounter = null;
+            _battleMemberIds.Clear();
             if (progress is not null)
             {
                 var json = SaveLoad.CanonicalJson(progress);
                 CampaignState = Campaign.ImportCampaignProgressJson(json, _dataDir);
-                Screen = CampaignState.Completed || CampaignState.Phase is "epilogue" or "complete" ? ShellScreen.Epilogue
-                    : CampaignState.Phase == "downtime" ? ShellScreen.Hub
-                    : ShellScreen.Case;
+                SyncPartySeals();
+                RestoreLoadedScreen(shellBlob);
             }
             else
             {
                 CampaignState = null;
-                Screen = ShellScreen.Title;
+                RestoreLoadedScreen(shellBlob);
+                if (Screen is ShellScreen.Title or ShellScreen.Load)
+                    Screen = Encounter is null ? ShellScreen.Title : ShellScreen.Battle;
             }
             LastMessage = $"Loaded slot {slotName}.";
             LastError = "";
@@ -744,8 +760,10 @@ public sealed class GameShell
     public bool Disengage(int x, int y) => ExecuteBattle("disengage", x, y, null);
     public bool Aim() => ExecuteBattle("aim_half", null, null, null);
     public bool Attack(string? targetId = null) => ExecuteBattle("standard_attack", null, null, targetId ?? _selectedTargetId ?? NearestEnemyId());
+    public bool Reload() => ExecuteBattle("reload", null, null, null);
     public bool DefensiveStance() => ExecuteBattle("defensive_stance", null, null, null);
     public bool EndTurn() => ExecuteBattle("end_turn", null, null, null);
+    public string? SelectedTargetId => _selectedTargetId;
 
     public bool StepAi()
     {
@@ -793,7 +811,12 @@ public sealed class GameShell
                 var enemyUnit = encounter.Board.GetUnit(enemy);
                 var dist = TacticalGrid.ChebyshevDistance(actorUnit.X, actorUnit.Y, enemyUnit.X, enemyUnit.Y);
                 if (dist <= Math.Max(1, actor.WeaponRange) && actor.HalfActionsLeft >= 1)
-                    Attack(enemy);
+                {
+                    if (actor.WeaponSpent && actor.WeaponRange > 1)
+                        Reload();
+                    else
+                        Attack(enemy);
+                }
                 else
                 {
                     var step = BestStepToward(actor.Id, enemyUnit.X, enemyUnit.Y);
@@ -816,11 +839,13 @@ public sealed class GameShell
     public void LeaveBattle()
     {
         FinishBattleIfOver();
-        if (_skirmishOnly) { Screen = ShellScreen.Title; Encounter = null; return; }
+        WriteBattleWounds();
+        var status = Encounter?.Status;
+        if (_skirmishOnly) { Screen = ShellScreen.Title; Encounter = null; _battleMemberIds.Clear(); return; }
         if (_battleReturn == "case")
         {
-            if (CampaignState?.CaseState is { } caseState)
-                caseState.PendingEncounter = null;
+            if (CampaignState?.CaseState is { PendingEncounter: not null } caseState && status == "victory")
+                CaseEngine.ResolvePendingEncounter(caseState, "victory");
             Screen = CampaignState?.Phase == "downtime" ? ShellScreen.Hub
                 : CampaignState?.Completed == true ? ShellScreen.Epilogue
                 : ShellScreen.Case;
@@ -828,6 +853,21 @@ public sealed class GameShell
         else if (_battleReturn == "hub") Screen = ShellScreen.Hub;
         else Screen = ShellScreen.Title;
         Encounter = null;
+        _battleMemberIds.Clear();
+    }
+
+    public bool EnterPendingEncounter()
+    {
+        try
+        {
+            var state = RequireCampaign();
+            if (state.CaseState?.PendingEncounter is not { } encounter)
+            { Fail("no encounter is pending"); return false; }
+            StartBattle(MapForCase(state.CurrentCaseId), encounter.AdversaryIds, "case");
+            LastError = "";
+            return true;
+        }
+        catch (Exception ex) { Fail(ex.Message); return false; }
     }
 
     public void ReturnFromEpilogue() => GoTitle();
@@ -856,11 +896,15 @@ public sealed class GameShell
         var playerSpawns = map.GetProperty("spawns").GetProperty("lanternate").EnumerateArray().ToList();
         var foeSpawns = map.GetProperty("spawns").GetProperty("opposition").EnumerateArray().ToList();
         var partyMembers = Party?.Members ?? [];
+        _battleMemberIds.Clear();
         for (var i = 0; i < playerSpawns.Count; i++)
         {
             var spawn = playerSpawns[i];
             var member = i < partyMembers.Count ? partyMembers[i] : partyMembers.LastOrDefault();
-            combatants.Add(PlayerCombatant(spawn, member, i));
+            var combatant = PlayerCombatant(spawn, member, i);
+            combatants.Add(combatant);
+            if (member is not null)
+                _battleMemberIds[combatant.Id] = member.Id;
         }
         var foes = adversaryIds.Count > 0 ? adversaryIds : ["gutter_knife_pack", "unlight_initiate"];
         for (var i = 0; i < foeSpawns.Count; i++)
@@ -882,6 +926,10 @@ public sealed class GameShell
     {
         var snap = member?.Snapshot ?? new MemberSnapshot { Name = $"Acolyte {index + 1}", Characteristics = CharIds.ToDictionary(id => id, _ => 35), MaxWounds = 10, Wounds = 10 };
         var chars = snap.Characteristics;
+        var weapon = FindWeapon(snap);
+        ParseDamage(weapon is { } armed ? armed.GetProperty("damage").GetString() ?? "1d5" : "1d5", out var sides, out var bonus);
+        var rangeBand = weapon is { } ranged ? ranged.GetProperty("range_band").GetString() ?? "melee" : "melee";
+        var byLocation = LocationArmourOf(snap);
         return new LoopCombatant
         {
             Id = spawn.GetProperty("id").GetString() ?? $"acolyte_{index + 1}",
@@ -893,11 +941,12 @@ public sealed class GameShell
             Wp = chars.GetValueOrDefault("wp", 35),
             Wounds = Math.Max(1, snap.Wounds),
             WoundsMax = Math.Max(1, snap.MaxWounds),
-            Armour = snap.ArmourRating,
-            WeaponDamageSides = 10,
-            WeaponBonus = 3,
-            WeaponPen = 0,
-            WeaponRange = 18,
+            Armour = byLocation.GetValueOrDefault("body", snap.ArmourRating),
+            ArmourByLocation = byLocation,
+            WeaponDamageSides = sides,
+            WeaponBonus = bonus,
+            WeaponPen = weapon is { } armedPen ? armedPen.GetProperty("penetration").GetInt32() : 0,
+            WeaponRange = RangeForBand(rangeBand),
             Talents = [.. snap.Talents],
             X = spawn.GetProperty("x").GetInt32(),
             Y = spawn.GetProperty("y").GetInt32(),
@@ -913,8 +962,9 @@ public sealed class GameShell
         var chars = template.Characteristics;
         var weapon = template.Weapons.FirstOrDefault();
         ParseDamage(weapon?.Damage ?? "1d10", out var sides, out var bonus);
-        var range = weapon?.RangeBand == "melee" ? 1 : 12;
-        var armour = template.ArmourByLocation.GetValueOrDefault("body");
+        var range = RangeForBand(weapon?.RangeBand ?? "melee");
+        var byLocation = new Dictionary<string, int>(template.ArmourByLocation, StringComparer.Ordinal);
+        var armour = byLocation.GetValueOrDefault("body");
         return new LoopCombatant
         {
             Id = spawn.GetProperty("id").GetString() ?? $"foe_{index + 1}",
@@ -927,6 +977,7 @@ public sealed class GameShell
             Wounds = Math.Max(1, template.Wounds),
             WoundsMax = Math.Max(1, template.Wounds),
             Armour = armour,
+            ArmourByLocation = byLocation,
             WeaponDamageSides = sides,
             WeaponBonus = bonus,
             WeaponPen = weapon?.Penetration ?? 0,
@@ -944,6 +995,7 @@ public sealed class GameShell
         if (Encounter is null) return false;
         if (Encounter.Status is "victory" or "defeat" or "retreated")
         {
+            WriteBattleWounds();
             LastMessage = Encounter.Status == "victory" ? "Victory. The field is quiet." : $"The fight ends in {Encounter.Status}.";
             return true;
         }
@@ -1092,7 +1144,9 @@ public sealed class GameShell
     (int X, int Y)? BestStepToward(string unitId, int destX, int destY)
     {
         if (Encounter is null) return null;
-        var tiles = TacticalGrid.ReachableTiles(Encounter.Board, unitId, _maps)
+        var actor = Encounter.Combatants.GetValueOrDefault(unitId);
+        var budget = actor is null ? (int?)null : MoveBudget(actor, "half_move");
+        var tiles = TacticalGrid.ReachableTiles(Encounter.Board, unitId, _maps, budget)
             .Where(t => t.Cost > 0)
             .OrderBy(t => TacticalGrid.ChebyshevDistance(t.X, t.Y, destX, destY))
             .ThenBy(t => t.Y).ThenBy(t => t.X)
@@ -1162,6 +1216,134 @@ public sealed class GameShell
         if (!match.Success) return;
         sides = int.Parse(match.Groups[2].Value);
         if (match.Groups[3].Success) bonus = int.Parse(match.Groups[3].Value);
+    }
+
+    static int MoveBudget(LoopCombatant combatant, string action)
+    {
+        var half = Math.Max(1, Dice.CharacteristicBonus(combatant.Agility));
+        return action == "full_move" ? half * 2 : half;
+    }
+
+    void SyncPartySeals()
+    {
+        if (Party is null) return;
+        if (CampaignState is not null)
+            Party.Seals = CampaignState.Seals;
+        else if (CampaignState?.CaseState is { } caseState)
+            Party.Seals = caseState.Seals;
+    }
+
+    void WriteBattleWounds()
+    {
+        if (Encounter is null || Party is null) return;
+        foreach (var combatant in Encounter.Combatants.Values.Where(c => TacticalLoop.IsPlayerFaction(c.Faction, _turnOrder)))
+        {
+            if (!_battleMemberIds.TryGetValue(combatant.Id, out var memberId)) continue;
+            var member = Party.MemberById(memberId);
+            if (member is null) continue;
+            member.Snapshot.Wounds = Math.Max(0, combatant.Wounds);
+            if (CampaignState?.Hub.MemberById(memberId) is { } hubMember)
+            {
+                var snapshot = SnapshotOf(hubMember);
+                snapshot.Wounds = member.Snapshot.Wounds;
+                hubMember["snapshot"] = snapshot.ToDict();
+                hubMember["wounds"] = snapshot.Wounds;
+            }
+        }
+    }
+
+    void RestoreLoadedScreen(Dictionary<string, object?>? shellBlob)
+    {
+        _skirmishOnly = shellBlob is not null && SaveLoad.Bool(shellBlob, "skirmish_only", false);
+        _battleReturn = shellBlob is null ? "case" : SaveLoad.Str(shellBlob, "battle_return", "case");
+        var encounterJson = shellBlob is null ? "" : SaveLoad.Str(shellBlob, "encounter_json");
+        if (!string.IsNullOrEmpty(encounterJson))
+        {
+            Encounter = TacticalLoop.DeserializeEncounter(encounterJson, _turnOrder, _maps);
+            RemapBattleMembers();
+            Screen = ShellScreen.Battle;
+            return;
+        }
+        if (CampaignState?.CaseState?.PendingEncounter is not null)
+        {
+            Screen = ShellScreen.Case;
+            return;
+        }
+        var saved = shellBlob is null ? "" : SaveLoad.Str(shellBlob, "shell_screen");
+        if (Enum.TryParse<ShellScreen>(saved, out var screen) && screen is not ShellScreen.Load)
+        {
+            if (screen == ShellScreen.Battle)
+                screen = CampaignState?.CaseState?.PendingEncounter is not null ? ShellScreen.Case
+                    : CampaignState?.Phase == "downtime" ? ShellScreen.Hub
+                    : CampaignState is null ? ShellScreen.Title
+                    : ShellScreen.Case;
+            Screen = screen;
+            return;
+        }
+        if (CampaignState is null) { Screen = ShellScreen.Title; return; }
+        Screen = CampaignState.Completed || CampaignState.Phase is "epilogue" or "complete" ? ShellScreen.Epilogue
+            : CampaignState.Phase == "downtime" ? ShellScreen.Hub
+            : ShellScreen.Case;
+    }
+
+    void RemapBattleMembers()
+    {
+        _battleMemberIds.Clear();
+        if (Encounter is null || Party is null) return;
+        var players = Encounter.InitiativeOrder
+            .Select(id => Encounter.Combatants[id])
+            .Where(c => TacticalLoop.IsPlayerFaction(c.Faction, _turnOrder))
+            .ToList();
+        if (players.Count == 0)
+            players = Encounter.Combatants.Values.Where(c => TacticalLoop.IsPlayerFaction(c.Faction, _turnOrder)).ToList();
+        for (var i = 0; i < players.Count && i < Party.Members.Count; i++)
+            _battleMemberIds[players[i].Id] = Party.Members[i].Id;
+    }
+
+    JsonElement? FindWeapon(MemberSnapshot snap)
+    {
+        foreach (var itemId in snap.EquippedGear.Concat(snap.Gear).Concat(snap.Inventory))
+        {
+            foreach (var weapon in _weapons.GetProperty("weapons").EnumerateArray())
+                if (weapon.GetProperty("id").GetString() == itemId)
+                    return weapon;
+        }
+        return null;
+    }
+
+    Dictionary<string, int> LocationArmourOf(MemberSnapshot snap)
+    {
+        if (snap.ArmourByLocation.Count > 0)
+            return new Dictionary<string, int>(snap.ArmourByLocation, StringComparer.Ordinal);
+        if (snap.EquippedArmour.Count > 0)
+        {
+            var character = new Character
+            {
+                Name = snap.Name,
+                HomeworldId = snap.HomeworldId,
+                CareerId = snap.CareerId,
+                Characteristics = new Dictionary<string, int>(snap.Characteristics),
+                Skills = new Dictionary<string, int>(snap.Skills),
+                EquippedArmour = [.. snap.EquippedArmour],
+                Inventory = [.. snap.Inventory],
+                ArmourRating = snap.ArmourRating,
+            };
+            return Equipment.ComputeLocationArmour(character, _gameData);
+        }
+        var rating = snap.ArmourRating;
+        return Equipment.HitLocations.ToDictionary(location => location, _ => rating, StringComparer.Ordinal);
+    }
+
+    int RangeForBand(string band)
+    {
+        if (band == "melee") return 1;
+        foreach (var entry in _maps.GetProperty("range_bands").EnumerateArray())
+        {
+            var id = entry.GetProperty("id").GetString();
+            if (id == band || (band == "normal" && id == "standard"))
+                return entry.GetProperty("max_distance").GetInt32();
+        }
+        return band == "short" ? 6 : band == "long" ? 24 : 12;
     }
 
     sealed class CharGenDraft

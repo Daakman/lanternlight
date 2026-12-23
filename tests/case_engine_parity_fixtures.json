@@ -234,11 +234,7 @@
         "influence_delta": 0,
         "corruption_delta": 0,
         "insanity_delta": 0,
-        "pending_encounter": {
-          "encounter_id": "warehouse_floor",
-          "adversary_ids": ["gutter_knife_pack", "ash_broker_runner"],
-          "difficulty": "standard"
-        },
+        "pending_encounter": null,
         "completed": true,
         "ending_id": "cell_exposed",
         "debrief": {

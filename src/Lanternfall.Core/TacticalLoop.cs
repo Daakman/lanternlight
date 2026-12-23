@@ -73,12 +73,15 @@ public sealed class LoopCombatant
     public int InitiativeRoll { get; set; }
     public bool Delayed { get; set; }
     public bool WeaponSpent { get; set; }
+    public Dictionary<string, int> ArmourByLocation { get; set; } = new(StringComparer.Ordinal);
     public Dictionary<string, int> ConditionRounds { get; set; } = new(StringComparer.Ordinal);
     public int X { get; set; }
     public int Y { get; set; }
     public string Facing { get; set; } = "n";
 
-    public Dictionary<string, object?> ToDictionary() => new()
+    public Dictionary<string, object?> ToDictionary()
+    {
+        var payload = new Dictionary<string, object?>
     {
         ["id"] = Id,
         ["faction"] = Faction,
@@ -112,7 +115,11 @@ public sealed class LoopCombatant
         ["x"] = X,
         ["y"] = Y,
         ["facing"] = Facing,
-    };
+        };
+        if (ArmourByLocation.Count > 0)
+            payload["armour_by_location"] = ArmourByLocation.ToDictionary(kv => kv.Key, kv => (object?)kv.Value);
+        return payload;
+    }
 
     public static LoopCombatant FromJson(JsonElement payload)
     {
@@ -156,6 +163,9 @@ public sealed class LoopCombatant
             InitiativeRoll = TacticalLoop.AsIntOr(payload, "initiative_roll", 0),
             Delayed = TacticalLoop.AsBoolOr(payload, "delayed", false),
             WeaponSpent = TacticalLoop.AsBoolOr(payload, "weapon_spent", false),
+            ArmourByLocation = payload.TryGetProperty("armour_by_location", out var byLoc) && byLoc.ValueKind == JsonValueKind.Object
+                ? byLoc.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetInt32(), StringComparer.Ordinal)
+                : new Dictionary<string, int>(StringComparer.Ordinal),
             X = TacticalLoop.AsIntOr(payload, "x", 0),
             Y = TacticalLoop.AsIntOr(payload, "y", 0),
             Facing = payload.TryGetProperty("facing", out var facing) ? facing.GetString() ?? "n" : "n",
@@ -804,11 +814,10 @@ public static class TacticalLoop
         return total;
     }
 
-    private static bool ResolveTest(int roll, int target)
-    {
-        var criticalFailure = roll == 100;
-        return !criticalFailure && roll <= target;
-    }
+    private static bool ResolveTest(int roll, int target) => Dice.ResolveTest(roll, target).Success;
+
+    private static int ArmourFor(LoopCombatant defender, string location)
+        => defender.ArmourByLocation.TryGetValue(location, out var rating) ? rating : defender.Armour;
 
     private static Dictionary<string, object?>? MaybeReact(
         TacticalEncounterState state, LoopCombatant defender, string attackKind, string? requested,
@@ -865,6 +874,8 @@ public static class TacticalLoop
         var defenderUnit = state.Board.GetUnit(defenderId);
         var distance = TacticalGrid.ChebyshevDistance(attackerUnit.X, attackerUnit.Y, defenderUnit.X, defenderUnit.Y);
         var useMelee = melee ?? distance <= catalog.Root.GetProperty("combat").GetProperty("melee_range").GetInt32();
+        if (!useMelee)
+            Require(!attacker.WeaponSpent, "weapon_spent", $"{attackerId} must reload before firing again");
         var coverAp = 0;
         var gangBonus = 0;
         string? rangeBand = null;
@@ -906,7 +917,7 @@ public static class TacticalLoop
         if (hit)
         {
             damageRoll = rng.Die(attacker.WeaponDamageSides) + attacker.WeaponBonus;
-            var soak = CharacteristicBonus(defender.Tgh) + Math.Max(0, defender.Armour + coverAp - attacker.WeaponPen);
+            var soak = CharacteristicBonus(defender.Tgh) + Math.Max(0, ArmourFor(defender, "body") + coverAp - attacker.WeaponPen);
             damageDealt = Math.Max(catalog.Root.GetProperty("combat").GetProperty("minimum_damage").GetInt32(), damageRoll - soak);
             ApplyWounds(state, defender, damageDealt, catalog);
         }

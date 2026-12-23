@@ -20,6 +20,7 @@ from prototype.bestiary import (
     load_bestiary,
     spawn_adversary,
 )
+from prototype.dice import resolve_test
 from prototype.tactical_grid import (
     GridUnit,
     TacticalBoard,
@@ -316,13 +317,14 @@ class Combatant:
     initiative_roll: int = 0
     delayed: bool = False
     weapon_spent: bool = False
+    armour_by_location: dict = field(default_factory=dict)
     condition_rounds: dict = field(default_factory=dict)
     x: int = 0
     y: int = 0
     facing: str = "n"
 
     def to_dict(self) -> dict:
-        return {
+        payload = {
             "id": self.id,
             "faction": self.faction,
             "agility": self.agility,
@@ -356,6 +358,9 @@ class Combatant:
             "y": self.y,
             "facing": self.facing,
         }
+        if self.armour_by_location:
+            payload["armour_by_location"] = dict(self.armour_by_location)
+        return payload
 
     @classmethod
     def from_dict(cls, payload: dict) -> Combatant:
@@ -408,6 +413,7 @@ class Combatant:
             delayed=_as_bool(payload.get("delayed", False), "invalid_combatant", "delayed must be a boolean"),
             weapon_spent=_as_bool(payload.get("weapon_spent", False), "invalid_combatant",
                                   "weapon_spent must be a boolean"),
+            armour_by_location={str(key): int(value) for key, value in dict(payload.get("armour_by_location") or {}).items()},
             condition_rounds={str(key): int(value) for key, value in rounds.items()},
             x=_as_int(payload.get("x", 0), "invalid_combatant", "x must be an integer"),
             y=_as_int(payload.get("y", 0), "invalid_combatant", "y must be an integer"),
@@ -786,6 +792,13 @@ def _spend_actions(combatant: Combatant, action: dict) -> None:
     combatant.half_actions_left -= cost
 
 
+def _armour_for(combatant: Combatant, location: str) -> int:
+    by_location = combatant.armour_by_location or {}
+    if location in by_location:
+        return int(by_location[location])
+    return int(combatant.armour)
+
+
 def _attack_modifier_from_conditions(combatant: Combatant, catalog: dict) -> int:
     total = 0
     for condition_id in combatant.conditions:
@@ -795,14 +808,13 @@ def _attack_modifier_from_conditions(combatant: Combatant, catalog: dict) -> int
 
 
 def _resolve_test(roll: int, target: int) -> dict:
-    critical_failure = roll == 100
-    success = (not critical_failure) and roll <= target
+    result = resolve_test(roll, target)
     return {
-        "roll": roll,
-        "target": target,
-        "success": success,
-        "degrees_of_success": max(0, (target - roll) // 10) if success else 0,
-        "degrees_of_failure": max(0, (roll - target) // 10) if not success else 0,
+        "roll": result.roll,
+        "target": result.target,
+        "success": result.success,
+        "degrees_of_success": result.degrees_of_success,
+        "degrees_of_failure": result.degrees_of_failure,
     }
 
 
@@ -850,6 +862,9 @@ def resolve_attack(state: TacticalEncounterState, attacker_id: str, defender_id:
         state.board.get_unit(defender_id).x, state.board.get_unit(defender_id).y,
     )
     use_melee = melee if melee is not None else distance <= catalog["combat"]["melee_range"]
+    if not use_melee:
+        _require(not attacker.weapon_spent, "weapon_spent",
+                 f"{attacker_id} must reload before firing again")
     cover_ap = 0
     context = {}
     if use_melee:
@@ -882,7 +897,7 @@ def resolve_attack(state: TacticalEncounterState, attacker_id: str, defender_id:
     damage_dealt = 0
     if hit:
         damage_roll = rng.die(attacker.weapon_damage_sides) + attacker.weapon_bonus
-        soak = characteristic_bonus(defender.tgh) + max(0, defender.armour + cover_ap - attacker.weapon_pen)
+        soak = characteristic_bonus(defender.tgh) + max(0, _armour_for(defender, "body") + cover_ap - attacker.weapon_pen)
         damage_dealt = max(catalog["combat"]["minimum_damage"], damage_roll - soak)
         _apply_wounds(state, defender, damage_dealt, catalog)
     if catalog["actions"]["standard_attack"].get("consumes_aim"):

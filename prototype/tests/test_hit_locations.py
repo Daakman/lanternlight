@@ -1,13 +1,14 @@
 """Hit locations, burst location progression, per-location armour and
 critical-injury lookups (Pass 2). Mirrored in tests/Lanternfall.Tests/Program.cs;
 shared fixtures live in tests/parity_fixtures.json."""
+import copy
 import unittest
 
 from prototype.character import Character
 from prototype.combat import (burst_hit_locations, hit_location,
                               lookup_critical_injury, melee_attack,
                               ranged_attack)
-from prototype.data_loader import load_all
+from prototype.data_loader import by_id, load_all
 
 _DEFAULT = {"ws": 40, "bs": 40, "str": 30, "tgh": 30, "agil": 40,
             "int": 30, "per": 30, "wp": 30, "fel": 30}
@@ -102,6 +103,13 @@ class TestBurstHitLocations(unittest.TestCase):
     def test_zero_and_single_hit(self):
         self.assertEqual(burst_hit_locations(self.data, "head", 0), [])
         self.assertEqual(burst_hit_locations(self.data, "body", 1), ["body"])
+
+    def test_empty_progression_list_uses_default(self):
+        data = copy.deepcopy(self.data)
+        data["combat"]["burst_location_progression"]["head"] = []
+        self.assertEqual(
+            burst_hit_locations(data, "head", 6),
+            ["head", "head", "right_arm", "body", "right_arm", "body"])
 
 
 class TestCriticalInjuryLookup(unittest.TestCase):
@@ -206,6 +214,34 @@ class TestHitLocationAttacks(unittest.TestCase):
         self.assertEqual(len(res.critical_injuries), 1)
         self.assertTrue(res.critical_injuries[0].fatal)
         self.assertEqual(res.critical_injuries[0].severity, 10)
+        self.assertTrue(res.critical_injuries[0].instant_death)
+
+    def test_severity_ten_fatal_critical_kills_immediately(self):
+        defender = char("D", wounds=1, critical_damage=9)
+        res = ranged_attack(self.data, QueueRng([0, 10, 5]), char("A"),
+                            defender, "sunlance_rifle", fire_mode="single")
+        self.assertTrue(res.critical_injuries[0].fatal)
+        self.assertEqual(res.critical_injuries[0].severity, 10)
+        self.assertEqual(defender.wounds, 0)
+        self.assertEqual(defender.critical_damage, defender.max_critical_damage)
+        self.assertTrue(defender.dead)
+        self.assertTrue(defender.incapacitated)
+
+    def test_cinder_charge_triggers_explosive_critical_injury(self):
+        weapon = by_id(self.data["weapons"]["weapons"], "cinder_charge", "weapon")
+        self.assertEqual(weapon["damage_type"], "explosive")
+        defender = char("D", wounds=1)
+        # 1d10+2, die 5, tgh 30: 5+2-2 = 5; 1 wound + 4 critical. Roll 10 -> head.
+        res = ranged_attack(self.data, QueueRng([0, 10, 5]), char("A"),
+                            defender, "cinder_charge", fire_mode="single")
+        self.assertTrue(res.hit)
+        self.assertEqual(res.hit_location, "head")
+        self.assertEqual(len(res.critical_injuries), 1)
+        injury = res.critical_injuries[0]
+        self.assertEqual((injury.severity, injury.location, injury.damage_type),
+                         (4, "head", "explosive"))
+        self.assertEqual(injury.description,
+                         lookup_critical_injury(self.data, "explosive", "head", 4).description)
 
     def test_melee_rending_critical_injury(self):
         # Serrated blade: die 4 + 4 + STR bonus 2 - TGH bonus 2 = 8;

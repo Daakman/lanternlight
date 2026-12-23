@@ -372,9 +372,10 @@ public static class Campaign
     }
 
     public static CampaignRunState StartCampaign(CampaignCatalog campaign, CampaignHubState? hub = null, int subtlety = 50,
-        int seals = 0, int seed = 1, int? influence = null, object? party = null, string? campaignId = null)
+        int seals = 0, int seed = 1, int? influence = null, object? party = null, string? campaignId = null,
+        string? dataDir = null)
     {
-        campaign = ValidateCampaign(campaign.Root);
+        campaign = ValidateCampaign(campaign.Root, dataDir);
         seals = Math.Max(SealsMin, seals);
         subtlety = Clamp(subtlety, SubtletyMin, SubtletyMax);
         CampaignHubState resolved;

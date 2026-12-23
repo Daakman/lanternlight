@@ -107,12 +107,13 @@ def equip_armour(character, armour_id, data):
     character.equipped_armour.append(armour_id)
     if armour_id not in character.inventory:
         character.inventory.append(armour_id)
+    location_armour = _sync_character_armour(character, data)
     return {
         "ok": True,
         "reason": None,
         "armour_id": armour_id,
         "equipped_armour": list(character.equipped_armour),
-        "location_armour": compute_location_armour(character, data),
+        "location_armour": location_armour,
     }
 
 
@@ -127,13 +128,22 @@ def unequip_armour(character, armour_id, data):
             "location_armour": compute_location_armour(character, data),
         }
     character.equipped_armour.remove(armour_id)
+    location_armour = _sync_character_armour(character, data)
     return {
         "ok": True,
         "reason": None,
         "armour_id": armour_id,
         "equipped_armour": list(character.equipped_armour),
-        "location_armour": compute_location_armour(character, data),
+        "location_armour": location_armour,
     }
+
+
+def _sync_character_armour(character, data):
+    """Write computed per-location AP onto the character for hit-location combat."""
+    totals = compute_location_armour(character, data)
+    character.armour_by_location = dict(totals)
+    character.armour_rating = int(totals.get("body", 0) or 0)
+    return totals
 
 
 def _item_weight(data, item_id) -> float:

@@ -30,7 +30,8 @@ public partial class Shell : Control
     LineEdit? _nameEdit;
     string _selectedMemberId = "";
     string _selectedActionId = "recuperate";
-    string _selectedFactionId = "lanternate_curia";
+    string _selectedFactionId = "";
+    string _selectedBattleTargetId = "";
     string _loadSlot = "emberreach";
 
     public override void _Ready()
@@ -121,7 +122,7 @@ public partial class Shell : Control
         _body.AddChild(MakeLabel(view.Subtitle, 18, Gold));
         _body.AddChild(MakeWrap(view.Briefing));
         _body.AddChild(MakeButton("Start New Emberreach Campaign", () => { _shell.StartNewCampaign(); Render(); }));
-        _body.AddChild(MakeButton("Load Saved Game", () => { _shell.OpenLoad(); Render(); }, view.CanLoad || true));
+        _body.AddChild(MakeButton("Load Saved Game", () => { _shell.OpenLoad(); Render(); }, view.CanLoad));
         _body.AddChild(MakeButton("Quick Tactical Skirmish", () => { _shell.QuickSkirmish(); Render(); }));
         _body.AddChild(MakeLabel("The Silent Bell world remains at res://Main.tscn.", 12, Muted));
     }
@@ -240,10 +241,27 @@ public partial class Shell : Control
             _body.AddChild(MakeButton(action.Label, () =>
             {
                 _selectedActionId = actionId;
-                if (!string.IsNullOrEmpty(_selectedMemberId))
-                    _shell.AssignDowntime(_selectedMemberId, _selectedActionId, _selectedActionId == "cultivate_contacts" ? _selectedFactionId : null);
+                if (actionId != "cultivate_contacts")
+                    _selectedFactionId = "";
+                if (!string.IsNullOrEmpty(_selectedMemberId) && actionId != "cultivate_contacts")
+                    _shell.AssignDowntime(_selectedMemberId, _selectedActionId, null);
                 Render();
             }));
+        }
+        if (_selectedActionId == "cultivate_contacts")
+        {
+            _body.AddChild(MakeLabel("Faction", 14, Gold));
+            foreach (var faction in view.Factions)
+            {
+                var factionId = faction.Id;
+                _body.AddChild(MakeButton(faction.Name, () =>
+                {
+                    _selectedFactionId = factionId;
+                    if (!string.IsNullOrEmpty(_selectedMemberId))
+                        _shell.AssignDowntime(_selectedMemberId, "cultivate_contacts", _selectedFactionId);
+                    Render();
+                }));
+            }
         }
         if (!string.IsNullOrEmpty(view.NextTierId))
             _body.AddChild(MakeButton($"Upgrade Safe House to {view.NextTierLabel}", () => { _shell.UpgradeSafehouse(); Render(); }));
@@ -270,14 +288,17 @@ public partial class Shell : Control
         if (!string.IsNullOrEmpty(view.LastResult))
             _body.AddChild(MakeWrap(view.LastResult));
         if (view.PendingEncounter)
+        {
             _body.AddChild(MakeLabel("A confrontation is waiting on the grid.", 14, Gold));
+            _body.AddChild(MakeButton("Enter the confrontation", () => { _shell.EnterPendingEncounter(); Render(); }));
+        }
         foreach (var choice in view.Choices)
         {
             var id = choice.Id;
             var label = choice.NeedsTest ? $"{choice.Label}  [{choice.Requirement}]" : choice.Label;
             _body.AddChild(MakeButton(label, () => { _shell.ChooseCase(id); Render(); }));
         }
-        if (view.Choices.Count == 0)
+        if (view.Choices.Count == 0 && !view.PendingEncounter)
             _body.AddChild(MakeButton("Continue", () => { _shell.ContinueFromCase(); Render(); }));
         var row = new HBoxContainer();
         row.AddChild(MakeButton("Safe House", () => { _shell.OpenHub(); Render(); }));
@@ -301,7 +322,12 @@ public partial class Shell : Control
             button.AddThemeColorOverride("font_color", tile.Faction == "lanternate" ? Gold : tile.Faction is null ? Muted : Parchment);
             button.Modulate = tile.Selected ? Gold : tile.Reachable ? new Color("c9b48a") : Colors.White;
             if (tile.HasLos && tile.UnitId is not null) button.TooltipText = "Line of sight";
-            button.Pressed += () => { _shell.ClickTile(x, y); Render(); };
+            button.Pressed += () =>
+            {
+                _shell.ClickTile(x, y);
+                _selectedBattleTargetId = _shell.SelectedTargetId ?? "";
+                Render();
+            };
             grid.AddChild(button);
         }
         _body.AddChild(grid);
@@ -310,7 +336,8 @@ public partial class Shell : Control
         actions.AddChild(MakeButton("Half Move", () => { _shell.BeginPendingAction("half_move"); Render(); }, view.PlayerTurn));
         actions.AddChild(MakeButton("Full Move", () => { _shell.BeginPendingAction("full_move"); Render(); }, view.PlayerTurn));
         actions.AddChild(MakeButton("Aim", () => { _shell.Aim(); Render(); }, view.PlayerTurn));
-        actions.AddChild(MakeButton("Attack", () => { _shell.Attack(); Render(); }, view.PlayerTurn));
+        actions.AddChild(MakeButton("Attack", () => { _shell.Attack(string.IsNullOrEmpty(_selectedBattleTargetId) ? null : _selectedBattleTargetId); Render(); }, view.PlayerTurn));
+        actions.AddChild(MakeButton("Reload", () => { _shell.Reload(); Render(); }, view.PlayerTurn));
         actions.AddChild(MakeButton("Defensive Stance", () => { _shell.DefensiveStance(); Render(); }, view.PlayerTurn));
         actions.AddChild(MakeButton("Disengage", () => { _shell.BeginPendingAction("disengage"); Render(); }, view.PlayerTurn));
         actions.AddChild(MakeButton("End Turn", () => { _shell.EndTurn(); Render(); }, view.PlayerTurn));

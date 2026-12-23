@@ -11,7 +11,8 @@ from prototype.campaign import (
     resolve_campaign_downtime, start_campaign, validate_campaign,
 )
 from prototype.case_engine import (
-    apply_choice, get_available_choices, load_case, start_case, validate_case_against_bestiary,
+    apply_choice, get_available_choices, load_case, resolve_pending_encounter, start_case,
+    validate_case_against_bestiary,
 )
 from prototype.downtime import create_hub
 
@@ -30,6 +31,8 @@ FORBIDDEN = re.compile(
 
 def _apply_case_steps(case, state, steps):
     for step in steps:
+        if state.pending_encounter is not None:
+            resolve_pending_encounter(state, "victory")
         apply_choice(
             case, state, step["choice_id"],
             roll=step.get("roll"), target=step.get("target"),
@@ -61,6 +64,8 @@ def _run_campaign(play):
     downtime_cycles = []
     for steps in play["cases"]:
         for step in steps:
+            if state.case_state is not None and state.case_state.pending_encounter is not None:
+                resolve_pending_encounter(state.case_state, "victory")
             apply_campaign_choice(
                 campaign, state, step["choice_id"],
                 roll=step.get("roll"), target=step.get("target"),
@@ -215,6 +220,8 @@ class TestCampaignRunner(unittest.TestCase):
         self.assertEqual(state.case_state.current_scene_id, expected["scene"])
 
         for step in play["cases"][0]:
+            if state.case_state.pending_encounter is not None:
+                resolve_pending_encounter(state.case_state, "victory")
             apply_campaign_choice(campaign, state, step["choice_id"], roll=step.get("roll"),
                                   target=step.get("target"),
                                   qualified_assistants=step.get("qualified_assistants", 0))
@@ -259,6 +266,8 @@ class TestCampaignRunner(unittest.TestCase):
         state = start_campaign(campaign, hub=hub, subtlety=play["subtlety"], seals=play["seals"],
                                seed=play["seed"], influence=play["influence"])
         for step in play["cases"][0]:
+            if state.case_state.pending_encounter is not None:
+                resolve_pending_encounter(state.case_state, "victory")
             apply_campaign_choice(campaign, state, step["choice_id"], roll=step.get("roll"),
                                   target=step.get("target"),
                                   qualified_assistants=step.get("qualified_assistants", 0))

@@ -21,6 +21,8 @@ static class CaseEngineTests
         {
             foreach (var step in steps.EnumerateArray())
             {
+                if (state.PendingEncounter is not null)
+                    CaseEngine.ResolvePendingEncounter(state, "victory");
                 int? roll = step.TryGetProperty("roll", out var rollEl) ? rollEl.GetInt32() : null;
                 int? target = step.TryGetProperty("target", out var targetEl) ? targetEl.GetInt32() : null;
                 var assistants = step.TryGetProperty("qualified_assistants", out var assistEl) ? assistEl.GetInt32() : 0;

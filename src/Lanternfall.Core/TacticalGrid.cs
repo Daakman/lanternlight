@@ -560,11 +560,12 @@ public static class TacticalGrid
         return new PathResult(true, path, best[goal], null);
     }
 
-    public static List<ReachableTile> ReachableTiles(TacticalBoard board, string unitId, JsonElement? catalog = null)
+    public static List<ReachableTile> ReachableTiles(TacticalBoard board, string unitId, JsonElement? catalog = null, int? movementPoints = null)
     {
         var data = Catalog(catalog);
         var unit = board.GetUnit(unitId);
         Require(unit.Alive, "unit_dead", $"{unitId} is not alive");
+        var budget = movementPoints ?? unit.MovementPoints;
         var start = (unit.X, unit.Y);
         var best = new Dictionary<(int X, int Y), int> { [start] = 0 };
         var heap = new PriorityQueue<(int X, int Y), (int Cost, int Y, int X)>();
@@ -581,7 +582,7 @@ public static class TacticalGrid
                 if (!PassableStep(board, unit, next.Item1, next.Item2, data)) continue;
                 var step = TerrainDef(data, board.Tiles[next.Item2][next.Item1]).GetProperty("move_cost").GetInt32();
                 var newCost = priority.Cost + step;
-                if (newCost > unit.MovementPoints) continue;
+                if (newCost > budget) continue;
                 if (!best.TryGetValue(next, out var previous) || newCost < previous)
                 {
                     best[next] = newCost;

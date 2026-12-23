@@ -390,7 +390,8 @@ Test("lanterns wrath spillover applies per burst hit", () =>
     defender.Wounds = defender.MaxWounds = 5; defender.MaxCriticalDamage = 100;
     var res = Combat.RangedAttack(data, new StubRng([0, 10, 10, 3, 10, 4, 5, 5]),
         FixtureCharacter("A", null), defender, "venom_pistol", fireMode: "semi");
-    Eq(3, res.Hits); Eq(18, res.DamageDealt); Eq(5, res.WoundsLost); Eq(13, res.CriticalGained);
+    Eq(3, res.Hits); Eq(18, res.DamageDealt); Eq(5, res.WoundsLost); Eq(10, res.CriticalGained);
+    Eq(defender.MaxCriticalDamage, defender.CriticalDamage); True(defender.Dead);
     Eq(1, res.LanternsWrathExtraDice);
 });
 
@@ -503,6 +504,14 @@ Test("full burst reports progression and critical injuries", () =>
         FixtureCharacter("A", null), doomed, "sunlance_rifle", fireMode: "single");
     Eq(1, fatal.CriticalInjuries.Count); Eq(10, fatal.CriticalInjuries[0].Severity);
     True(fatal.CriticalInjuries[0].Fatal);
+    True(doomed.Dead); True(doomed.Incapacitated); Eq(0, doomed.Wounds);
+    Eq(doomed.MaxCriticalDamage, doomed.CriticalDamage);
+    var blastDefender = FixtureCharacter("D", null); blastDefender.Wounds = blastDefender.MaxWounds = 1;
+    var blast = Combat.RangedAttack(data, new StubRng([0, 10, 5]),
+        FixtureCharacter("A", null), blastDefender, "cinder_charge", fireMode: "single");
+    True(blast.Hit); Eq("head", blast.HitLocation); Eq(1, blast.CriticalInjuries.Count);
+    Eq(4, blast.CriticalInjuries[0].Severity); Eq("head", blast.CriticalInjuries[0].Location);
+    Eq("explosive", blast.CriticalInjuries[0].DamageType);
     var meleeDefender = FixtureCharacter("D", null); meleeDefender.Wounds = meleeDefender.MaxWounds = 3;
     var melee = Combat.MeleeAttack(data, new StubRng([0, 10, 4]),
         FixtureCharacter("A", null), meleeDefender, "serrated_blade");
@@ -1013,7 +1022,7 @@ Test("parity: ranged attack firing modes, ammo and jams", () =>
             weaponId, aState, dState, fireMode: c.GetProperty("fire_mode").GetString()!,
             defenderDodges: BoolOr(c, "defender_dodges", false));
         var exp = c.GetProperty("expected");
-        Eq(exp.GetProperty("hit").GetBoolean(), res.Hit, c.GetProperty("name").GetString());
+        Eq(exp.GetProperty("hit").GetBoolean(), res.Hit, c.GetProperty("name").GetString() ?? "");
         Eq(exp.GetProperty("dodged").GetBoolean(), res.Dodged);
         Eq(exp.GetProperty("hits").GetInt32(), res.Hits);
         Eq(exp.GetProperty("damage_roll").GetInt32(), res.DamageRoll);
@@ -1051,7 +1060,7 @@ Test("parity: melee attack, all-out and aim", () =>
             FixtureCharacter("Attacker", Prop(c, "attacker")), FixtureCharacter("Defender", Prop(c, "defender")),
             weaponId, aState, dState, allOut: BoolOr(c, "all_out", false));
         var exp = c.GetProperty("expected");
-        Eq(exp.GetProperty("hit").GetBoolean(), res.Hit, c.GetProperty("name").GetString());
+        Eq(exp.GetProperty("hit").GetBoolean(), res.Hit, c.GetProperty("name").GetString() ?? "");
         Eq(exp.GetProperty("hits").GetInt32(), res.Hits);
         Eq(exp.GetProperty("damage_roll").GetInt32(), res.DamageRoll);
         Eq(exp.GetProperty("damage_dealt").GetInt32(), res.DamageDealt);
@@ -1073,7 +1082,7 @@ Test("parity: lanterns wrath", () =>
             FixtureCharacter("Attacker", Prop(c, "attacker")), FixtureCharacter("Defender", Prop(c, "defender")),
             c.GetProperty("weapon_id").GetString()!);
         var exp = c.GetProperty("expected");
-        Eq(exp.GetProperty("hit").GetBoolean(), res.Hit, c.GetProperty("name").GetString());
+        Eq(exp.GetProperty("hit").GetBoolean(), res.Hit, c.GetProperty("name").GetString() ?? "");
         Eq(exp.GetProperty("hits").GetInt32(), res.Hits);
         Eq(exp.GetProperty("damage_roll").GetInt32(), res.DamageRoll);
         Eq(exp.GetProperty("damage_dealt").GetInt32(), res.DamageDealt);
@@ -1104,7 +1113,7 @@ Test("parity: suppressive fire", () =>
         var res = Combat.SuppressiveFire(data, new StubRng(c.GetProperty("values").EnumerateArray().Select(v => v.GetInt32())),
             FixtureCharacter("Attacker", Prop(c, "attacker")), weaponId, aState, targets, states);
         var exp = c.GetProperty("expected");
-        Eq(exp.GetProperty("success").GetBoolean(), res.Success, c.GetProperty("name").GetString());
+        Eq(exp.GetProperty("success").GetBoolean(), res.Success, c.GetProperty("name").GetString() ?? "");
         Eq(exp.GetProperty("jammed").GetBoolean(), res.Jammed);
         Eq(exp.GetProperty("empty_clip").GetBoolean(), res.EmptyClip);
         Eq(exp.GetProperty("ammo_spent").GetInt32(), res.AmmoSpent);
@@ -1152,7 +1161,28 @@ Test("parity: burst location progression", () =>
     {
         var expected = c.GetProperty("expected").EnumerateArray().Select(v => v.GetString()!).ToList();
         True(Combat.BurstHitLocations(data, c.GetProperty("starting_location").GetString()!,
-            c.GetProperty("hit_count").GetInt32()).SequenceEqual(expected), c.GetProperty("starting_location").GetString());
+            c.GetProperty("hit_count").GetInt32()).SequenceEqual(expected), c.GetProperty("starting_location").GetString() ?? "");
+    }
+});
+Test("empty burst progression list uses the default progression", () =>
+{
+    var tmp = Path.Combine(Path.GetTempPath(), "lanternfall-burst-" + Guid.NewGuid().ToString("N"));
+    Directory.CreateDirectory(tmp);
+    try
+    {
+        foreach (var file in Directory.GetFiles(FindDataDir(), "*.json"))
+            File.Copy(file, Path.Combine(tmp, Path.GetFileName(file)));
+        var combatPath = Path.Combine(tmp, "combat.json");
+        var combat = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(combatPath))!.AsObject();
+        combat["burst_location_progression"]!["head"] = new System.Text.Json.Nodes.JsonArray();
+        File.WriteAllText(combatPath, combat.ToJsonString());
+        var mutated = GameData.LoadFromDirectory(tmp);
+        True(Combat.BurstHitLocations(mutated, "head", 6).SequenceEqual(
+            new[] { "head", "head", "right_arm", "body", "right_arm", "body" }));
+    }
+    finally
+    {
+        if (Directory.Exists(tmp)) Directory.Delete(tmp, true);
     }
 });
 Test("parity: critical injury lookups", () =>
@@ -1175,9 +1205,9 @@ Test("parity: critical injury lookups", () =>
         {
             True(injury.Effects.TryGetValue(prop.Name, out var actual), prop.Name);
             if (prop.Value.ValueKind is JsonValueKind.True or JsonValueKind.False)
-            { True(actual is bool, prop.Name); Eq(prop.Value.GetBoolean(), (bool)actual, prop.Name); }
+            { True(actual is bool, prop.Name); Eq(prop.Value.GetBoolean(), actual is true, prop.Name); }
             else
-            { True(actual is int, prop.Name); Eq(prop.Value.GetInt32(), (int)actual, prop.Name); }
+            { True(actual is int, prop.Name); Eq(prop.Value.GetInt32(), actual is int n ? n : 0, prop.Name); }
         }
     }
 });
@@ -1243,9 +1273,9 @@ Test("parity: hit-location attacks, per-location armour and critical injuries", 
             {
                 True(got.Effects.TryGetValue(prop.Name, out var actual), $"{name} {prop.Name}");
                 if (prop.Value.ValueKind is JsonValueKind.True or JsonValueKind.False)
-                { True(actual is bool, $"{name} {prop.Name}"); Eq(prop.Value.GetBoolean(), (bool)actual, $"{name} {prop.Name}"); }
+                { True(actual is bool, $"{name} {prop.Name}"); Eq(prop.Value.GetBoolean(), actual is true, $"{name} {prop.Name}"); }
                 else
-                { True(actual is int, $"{name} {prop.Name}"); Eq(prop.Value.GetInt32(), (int)actual, $"{name} {prop.Name}"); }
+                { True(actual is int, $"{name} {prop.Name}"); Eq(prop.Value.GetInt32(), actual is int n ? n : 0, $"{name} {prop.Name}"); }
             }
         }
     }
@@ -1876,6 +1906,7 @@ tests.AddRange(CampaignTests.RunAll());
 tests.AddRange(TacticalGridTests.RunAll());
 tests.AddRange(TacticalLoopTests.RunAll());
 tests.AddRange(GameShellTests.RunAll());
+tests.AddRange(AuditFixTests.RunAll());
 
 var failures = 0;
 foreach (var (name, body) in tests)
