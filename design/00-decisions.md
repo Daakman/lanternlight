@@ -2,6 +2,21 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-23 — Expanded grimdark bestiary and encounter threat
+- **Bestiary** lives in `data/bestiary.json`: 20 original adversaries,
+  five per faction (`spire_underworld`, `hollow_cult`,
+  `unlight_horrors`, `rogue_mechanisms`), with threat tiers, Fear,
+  six-location armour, and inline weapon profiles.
+- **Encounter budgets** scale with party size and average rank.
+  Difficulties `routine` / `standard` / `perilous` / `deadly` use
+  integer multipliers 75 / 100 / 150 / 200.
+- **Encounter builder** uses a shared 32-bit LCG so Python and C#
+  produce the same roster for any `(faction, budget, seed)`.
+- **Swarms** track magnitude; blast/flame deals extra magnitude loss;
+  25% remaining breaks morale. **AI intent** is a deterministic role ×
+  distance table with a low-health fallback. Details:
+  `design/11-bestiary-and-encounters-spec.md`.
+
 ## 2026-12-23 — Party / squad management and versioned save/load
 - **Cell parties** hold 1–6 members (default 4) with leader, formation
   slots (`front` / `mid` / `rear`), shared seals, and a shared stash.

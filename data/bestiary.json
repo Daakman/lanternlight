@@ -1,0 +1,670 @@
+{
+  "$comment": "Original Lanternfall grimdark bestiary and encounter-threat rules. Engines read stats, budgets, swarm rules, and AI intents from here; never hard-code them.",
+  "factions": [
+    {
+      "id": "spire_underworld",
+      "name": "Spire Underworld",
+      "description": "Gutter gangs, ash-brokers, and black-market syndicates that rule the lower stacks."
+    },
+    {
+      "id": "hollow_cult",
+      "name": "Hollow Cult",
+      "description": "Unlight initiates and ash-preachers who bargain with the Hollow for borrowed power."
+    },
+    {
+      "id": "unlight_horrors",
+      "name": "Unlight Horrors",
+      "description": "Things that walk out of failed lantern-rites: wisps, husks, and umbral shapes."
+    },
+    {
+      "id": "rogue_mechanisms",
+      "name": "Rogue Mechanisms",
+      "description": "Kiln-works and lumen-drones that slipped their keepers and now hunt on old orders."
+    }
+  ],
+  "threat_tiers": ["minion", "troop", "elite", "master", "abomination"],
+  "ai_roles": ["skirmisher", "bruiser", "sniper", "channeler", "controller", "boss"],
+  "characteristic_ids": ["ws", "bs", "str", "tgh", "agil", "int", "per", "wp", "fel"],
+  "armour_locations": ["head", "body", "left_arm", "right_arm", "left_leg", "right_leg"],
+  "damage_types": ["impact", "rending", "energy", "explosive"],
+  "range_bands": ["melee", "short", "normal", "long"],
+  "distance_bands": ["engaged", "short", "medium", "long"],
+  "tactical_intents": [
+    "advance_and_strike",
+    "hold_and_suppress",
+    "flank_or_skirmish",
+    "channel_unlight",
+    "rally_or_command",
+    "fallback_and_regroup"
+  ],
+  "encounter_budget": {
+    "base_per_member": 20,
+    "rank_step": 10,
+    "min_party_size": 1,
+    "max_party_size": 6,
+    "min_rank": 1,
+    "max_rank": 8,
+    "difficulty_multipliers_hundredths": {
+      "routine": 75,
+      "standard": 100,
+      "perilous": 150,
+      "deadly": 200
+    },
+    "evaluation_difficulty": "standard",
+    "ratio_scale": 1000,
+    "difficulty_bands": [
+      { "id": "routine", "max_ratio_milli": 750 },
+      { "id": "standard", "max_ratio_milli": 1150 },
+      { "id": "perilous", "max_ratio_milli": 1600 },
+      { "id": "deadly", "max_ratio_milli": 999999 }
+    ]
+  },
+  "lcg": {
+    "multiplier": 1664525,
+    "increment": 1013904223,
+    "modulus_mask": 4294967295,
+    "budget_mix": 2246822519,
+    "fnv_offset": 2166136261,
+    "fnv_prime": 16777619
+  },
+  "swarm": {
+    "broken_percent": 25,
+    "blast_extra_half": true,
+    "size_tiers": [
+      { "id": "dispersed", "min_percent": 0, "max_percent": 0, "bonus_damage": 0 },
+      { "id": "remnants", "min_percent": 1, "max_percent": 24, "bonus_damage": 0 },
+      { "id": "thinned", "min_percent": 25, "max_percent": 49, "bonus_damage": 1 },
+      { "id": "packed", "min_percent": 50, "max_percent": 74, "bonus_damage": 2 },
+      { "id": "vast", "min_percent": 75, "max_percent": 100, "bonus_damage": 3 }
+    ]
+  },
+  "ai_intent": {
+    "low_health_percent": 25,
+    "fallback_intent": "fallback_and_regroup",
+    "controller_no_allies": "hold_and_suppress",
+    "roles": {
+      "skirmisher": {
+        "engaged": "flank_or_skirmish",
+        "short": "flank_or_skirmish",
+        "medium": "advance_and_strike",
+        "long": "advance_and_strike"
+      },
+      "bruiser": {
+        "engaged": "advance_and_strike",
+        "short": "advance_and_strike",
+        "medium": "advance_and_strike",
+        "long": "advance_and_strike"
+      },
+      "sniper": {
+        "engaged": "flank_or_skirmish",
+        "short": "hold_and_suppress",
+        "medium": "hold_and_suppress",
+        "long": "hold_and_suppress"
+      },
+      "channeler": {
+        "engaged": "channel_unlight",
+        "short": "channel_unlight",
+        "medium": "channel_unlight",
+        "long": "advance_and_strike"
+      },
+      "controller": {
+        "engaged": "rally_or_command",
+        "short": "rally_or_command",
+        "medium": "rally_or_command",
+        "long": "rally_or_command"
+      },
+      "boss": {
+        "engaged": "advance_and_strike",
+        "short": "advance_and_strike",
+        "medium": "hold_and_suppress",
+        "long": "hold_and_suppress"
+      }
+    }
+  },
+  "adversaries": [
+    {
+      "id": "gutter_knife_pack",
+      "name": "Gutter-Knife Pack",
+      "faction": "spire_underworld",
+      "threat_tier": "minion",
+      "threat_rating": 12,
+      "characteristics": { "ws": 32, "bs": 22, "str": 30, "tgh": 28, "agil": 36, "int": 22, "per": 28, "wp": 24, "fel": 20 },
+      "wounds": 8,
+      "armour_by_location": { "head": 0, "body": 1, "left_arm": 0, "right_arm": 0, "left_leg": 0, "right_leg": 0 },
+      "weapons": [
+        {
+          "name": "Notch-knife",
+          "damage": "1d10+1",
+          "penetration": 0,
+          "damage_type": "rending",
+          "range_band": "melee",
+          "traits": ["concealable"]
+        }
+      ],
+      "fear_rating": 0,
+      "swarm_magnitude": 10,
+      "traits": ["pack", "underhive"],
+      "ai_role": "skirmisher",
+      "loot_tags": ["scrap_coin", "gutter_token"],
+      "description": "Starved stack-runners who hunt in knots, knives still wet with ash-market dye."
+    },
+    {
+      "id": "ash_broker_runner",
+      "name": "Ash-Broker Runner",
+      "faction": "spire_underworld",
+      "threat_tier": "troop",
+      "threat_rating": 22,
+      "characteristics": { "ws": 34, "bs": 38, "str": 32, "tgh": 32, "agil": 40, "int": 30, "per": 36, "wp": 30, "fel": 34 },
+      "wounds": 11,
+      "armour_by_location": { "head": 1, "body": 2, "left_arm": 1, "right_arm": 1, "left_leg": 1, "right_leg": 1 },
+      "weapons": [
+        {
+          "name": "Cinder-carbine",
+          "damage": "1d10+3",
+          "penetration": 1,
+          "damage_type": "impact",
+          "range_band": "normal",
+          "traits": ["reliable"]
+        }
+      ],
+      "fear_rating": 0,
+      "swarm_magnitude": null,
+      "traits": ["courier", "lookout"],
+      "ai_role": "skirmisher",
+      "loot_tags": ["ash_ledger", "broker_seal"],
+      "description": "A paid runner who moves cinder-dust and names between the lower markets."
+    },
+    {
+      "id": "chem_needle_adept",
+      "name": "Chem-Needle Adept",
+      "faction": "spire_underworld",
+      "threat_tier": "elite",
+      "threat_rating": 42,
+      "characteristics": { "ws": 36, "bs": 48, "str": 30, "tgh": 34, "agil": 46, "int": 40, "per": 44, "wp": 38, "fel": 28 },
+      "wounds": 14,
+      "armour_by_location": { "head": 1, "body": 2, "left_arm": 1, "right_arm": 2, "left_leg": 1, "right_leg": 1 },
+      "weapons": [
+        {
+          "name": "Needle-caster",
+          "damage": "1d10+2",
+          "penetration": 2,
+          "damage_type": "rending",
+          "range_band": "long",
+          "traits": ["silent", "toxic"]
+        }
+      ],
+      "fear_rating": 1,
+      "swarm_magnitude": null,
+      "traits": ["assassin", "poisoner"],
+      "ai_role": "sniper",
+      "loot_tags": ["chem_vial", "silent_contract"],
+      "description": "A syndicate killer who sells quiet deaths from gallery shadows and steam-vents."
+    },
+    {
+      "id": "cinder_pit_boss",
+      "name": "Cinder-Pit Boss",
+      "faction": "spire_underworld",
+      "threat_tier": "master",
+      "threat_rating": 72,
+      "characteristics": { "ws": 48, "bs": 40, "str": 46, "tgh": 44, "agil": 38, "int": 42, "per": 40, "wp": 46, "fel": 44 },
+      "wounds": 22,
+      "armour_by_location": { "head": 3, "body": 4, "left_arm": 3, "right_arm": 3, "left_leg": 2, "right_leg": 2 },
+      "weapons": [
+        {
+          "name": "Cinder-maul",
+          "damage": "1d10+4",
+          "penetration": 2,
+          "damage_type": "impact",
+          "range_band": "melee",
+          "traits": ["crushing"]
+        },
+        {
+          "name": "Pit-boss carbine",
+          "damage": "1d10+3",
+          "penetration": 2,
+          "damage_type": "impact",
+          "range_band": "normal",
+          "traits": ["reliable"]
+        }
+      ],
+      "fear_rating": 2,
+      "swarm_magnitude": null,
+      "traits": ["leader", "syndicate"],
+      "ai_role": "boss",
+      "loot_tags": ["pit_seal", "black_market_key"],
+      "description": "The voice of a cinder-pit syndicate, armoured in stolen kiln-plate and old debts."
+    },
+    {
+      "id": "ash_vat_hulk",
+      "name": "Ash-Vat Hulk",
+      "faction": "spire_underworld",
+      "threat_tier": "abomination",
+      "threat_rating": 110,
+      "characteristics": { "ws": 46, "bs": 18, "str": 62, "tgh": 58, "agil": 24, "int": 16, "per": 28, "wp": 30, "fel": 10 },
+      "wounds": 34,
+      "armour_by_location": { "head": 4, "body": 6, "left_arm": 5, "right_arm": 5, "left_leg": 4, "right_leg": 4 },
+      "weapons": [
+        {
+          "name": "Vat-claw",
+          "damage": "2d10+2",
+          "penetration": 3,
+          "damage_type": "rending",
+          "range_band": "melee",
+          "traits": ["toxic", "unwieldy"]
+        }
+      ],
+      "fear_rating": 3,
+      "swarm_magnitude": null,
+      "traits": ["chem_grown", "mind_dulled"],
+      "ai_role": "bruiser",
+      "loot_tags": ["vat_sample", "syndicate_brand"],
+      "description": "A failed vat-grown enforcer, swollen with ash-chem and still wearing a handler's brand."
+    },
+    {
+      "id": "unlight_initiate",
+      "name": "Unlight Initiate",
+      "faction": "hollow_cult",
+      "threat_tier": "minion",
+      "threat_rating": 11,
+      "characteristics": { "ws": 28, "bs": 24, "str": 28, "tgh": 30, "agil": 30, "int": 26, "per": 30, "wp": 36, "fel": 28 },
+      "wounds": 8,
+      "armour_by_location": { "head": 0, "body": 1, "left_arm": 0, "right_arm": 0, "left_leg": 0, "right_leg": 0 },
+      "weapons": [
+        {
+          "name": "Unlight taper",
+          "damage": "1d10",
+          "penetration": 0,
+          "damage_type": "energy",
+          "range_band": "melee",
+          "traits": ["ritual"]
+        }
+      ],
+      "fear_rating": 1,
+      "swarm_magnitude": 8,
+      "traits": ["cultist", "zealot"],
+      "ai_role": "skirmisher",
+      "loot_tags": ["ash_candle", "cult_token"],
+      "description": "New sworn of the Hollow, faces grey with ash and eyes fixed on a dying taper."
+    },
+    {
+      "id": "ash_preacher",
+      "name": "Ash-Preacher",
+      "faction": "hollow_cult",
+      "threat_tier": "troop",
+      "threat_rating": 24,
+      "characteristics": { "ws": 34, "bs": 26, "str": 34, "tgh": 36, "agil": 30, "int": 36, "per": 34, "wp": 44, "fel": 46 },
+      "wounds": 12,
+      "armour_by_location": { "head": 1, "body": 2, "left_arm": 1, "right_arm": 1, "left_leg": 1, "right_leg": 1 },
+      "weapons": [
+        {
+          "name": "Ash-censer",
+          "damage": "1d10+2",
+          "penetration": 0,
+          "damage_type": "impact",
+          "range_band": "melee",
+          "traits": ["reach", "smoke"]
+        }
+      ],
+      "fear_rating": 1,
+      "swarm_magnitude": null,
+      "traits": ["orator", "cultist"],
+      "ai_role": "controller",
+      "loot_tags": ["sermon_scroll", "censer_chain"],
+      "description": "A street herald who turns hunger into obedience with ash-smoke and a ringing chain."
+    },
+    {
+      "id": "candle_flayer",
+      "name": "Candle-Flayer",
+      "faction": "hollow_cult",
+      "threat_tier": "elite",
+      "threat_rating": 44,
+      "characteristics": { "ws": 46, "bs": 28, "str": 44, "tgh": 42, "agil": 36, "int": 30, "per": 34, "wp": 42, "fel": 22 },
+      "wounds": 16,
+      "armour_by_location": { "head": 2, "body": 3, "left_arm": 2, "right_arm": 2, "left_leg": 2, "right_leg": 2 },
+      "weapons": [
+        {
+          "name": "Flensing candle-hook",
+          "damage": "1d10+3",
+          "penetration": 2,
+          "damage_type": "rending",
+          "range_band": "melee",
+          "traits": ["cruel", "ritual"]
+        }
+      ],
+      "fear_rating": 2,
+      "swarm_magnitude": null,
+      "traits": ["torturer", "cultist"],
+      "ai_role": "bruiser",
+      "loot_tags": ["flayer_hook", "votive_fat"],
+      "description": "A rite-butcher who peels offerings by candle-heat and keeps the hooks singing."
+    },
+    {
+      "id": "hollow_channeler",
+      "name": "Hollow Channeler",
+      "faction": "hollow_cult",
+      "threat_tier": "master",
+      "threat_rating": 74,
+      "characteristics": { "ws": 32, "bs": 30, "str": 30, "tgh": 36, "agil": 34, "int": 46, "per": 42, "wp": 56, "fel": 38 },
+      "wounds": 18,
+      "armour_by_location": { "head": 2, "body": 3, "left_arm": 2, "right_arm": 2, "left_leg": 1, "right_leg": 1 },
+      "weapons": [
+        {
+          "name": "Hollow lash",
+          "damage": "1d10+4",
+          "penetration": 3,
+          "damage_type": "energy",
+          "range_band": "normal",
+          "traits": ["unlight", "focus"]
+        }
+      ],
+      "fear_rating": 3,
+      "swarm_magnitude": null,
+      "traits": ["channeler", "cultist"],
+      "ai_role": "channeler",
+      "loot_tags": ["hollow_focus", "rite_cipher"],
+      "description": "A leashed mind that pulls Unlight through a cracked lantern-focus and spends other people to keep it lit."
+    },
+    {
+      "id": "choir_of_cinders",
+      "name": "Choir of Cinders",
+      "faction": "hollow_cult",
+      "threat_tier": "abomination",
+      "threat_rating": 115,
+      "characteristics": { "ws": 40, "bs": 34, "str": 42, "tgh": 48, "agil": 32, "int": 38, "per": 40, "wp": 58, "fel": 20 },
+      "wounds": 28,
+      "armour_by_location": { "head": 3, "body": 4, "left_arm": 3, "right_arm": 3, "left_leg": 3, "right_leg": 3 },
+      "weapons": [
+        {
+          "name": "Cinder-choir shriek",
+          "damage": "2d10",
+          "penetration": 2,
+          "damage_type": "energy",
+          "range_band": "short",
+          "traits": ["unlight", "blast"]
+        }
+      ],
+      "fear_rating": 4,
+      "swarm_magnitude": 18,
+      "traits": ["choir", "bound_many"],
+      "ai_role": "boss",
+      "loot_tags": ["choir_mask", "cinder_reliquary"],
+      "description": "Many throats bound into one rite, singing Unlight until the ash itself answers."
+    },
+    {
+      "id": "wisp_stalker",
+      "name": "Wisp-Stalker",
+      "faction": "unlight_horrors",
+      "threat_tier": "minion",
+      "threat_rating": 14,
+      "characteristics": { "ws": 30, "bs": 20, "str": 26, "tgh": 24, "agil": 48, "int": 18, "per": 40, "wp": 34, "fel": 8 },
+      "wounds": 7,
+      "armour_by_location": { "head": 0, "body": 0, "left_arm": 0, "right_arm": 0, "left_leg": 0, "right_leg": 0 },
+      "weapons": [
+        {
+          "name": "Wisp-rake",
+          "damage": "1d10+1",
+          "penetration": 1,
+          "damage_type": "energy",
+          "range_band": "melee",
+          "traits": ["unlight"]
+        }
+      ],
+      "fear_rating": 2,
+      "swarm_magnitude": 12,
+      "traits": ["incorporeal_edge", "pack"],
+      "ai_role": "skirmisher",
+      "loot_tags": ["wisp_ash", "cold_lantern_wick"],
+      "description": "Pale lantern-sparks that hunt in drifts, leaving frost on stone and names unsaid."
+    },
+    {
+      "id": "bone_lantern_fiend",
+      "name": "Bone-Lantern Fiend",
+      "faction": "unlight_horrors",
+      "threat_tier": "troop",
+      "threat_rating": 26,
+      "characteristics": { "ws": 42, "bs": 22, "str": 44, "tgh": 40, "agil": 34, "int": 20, "per": 36, "wp": 38, "fel": 10 },
+      "wounds": 14,
+      "armour_by_location": { "head": 2, "body": 3, "left_arm": 2, "right_arm": 2, "left_leg": 2, "right_leg": 2 },
+      "weapons": [
+        {
+          "name": "Bone-lantern hook",
+          "damage": "1d10+3",
+          "penetration": 2,
+          "damage_type": "rending",
+          "range_band": "melee",
+          "traits": ["unlight"]
+        }
+      ],
+      "fear_rating": 2,
+      "swarm_magnitude": null,
+      "traits": ["horror", "hunter"],
+      "ai_role": "bruiser",
+      "loot_tags": ["bone_lantern", "fiend_ichor"],
+      "description": "A ribcage lantern walking on stolen joints, light leaking through the sutures."
+    },
+    {
+      "id": "hollow_husk",
+      "name": "Hollow Husk",
+      "faction": "unlight_horrors",
+      "threat_tier": "elite",
+      "threat_rating": 46,
+      "characteristics": { "ws": 44, "bs": 18, "str": 50, "tgh": 52, "agil": 26, "int": 12, "per": 30, "wp": 40, "fel": 6 },
+      "wounds": 20,
+      "armour_by_location": { "head": 3, "body": 4, "left_arm": 3, "right_arm": 3, "left_leg": 3, "right_leg": 3 },
+      "weapons": [
+        {
+          "name": "Husk-grip",
+          "damage": "1d10+5",
+          "penetration": 1,
+          "damage_type": "impact",
+          "range_band": "melee",
+          "traits": ["crushing"]
+        }
+      ],
+      "fear_rating": 3,
+      "swarm_magnitude": null,
+      "traits": ["horror", "unfeeling"],
+      "ai_role": "bruiser",
+      "loot_tags": ["husk_plate", "hollow_residue"],
+      "description": "What remains when a body is emptied and the Hollow forgets to leave."
+    },
+    {
+      "id": "dread_apparition",
+      "name": "Dread Apparition",
+      "faction": "unlight_horrors",
+      "threat_tier": "master",
+      "threat_rating": 78,
+      "characteristics": { "ws": 38, "bs": 36, "str": 34, "tgh": 40, "agil": 44, "int": 42, "per": 50, "wp": 54, "fel": 18 },
+      "wounds": 22,
+      "armour_by_location": { "head": 2, "body": 2, "left_arm": 2, "right_arm": 2, "left_leg": 2, "right_leg": 2 },
+      "weapons": [
+        {
+          "name": "Dread keen",
+          "damage": "1d10+4",
+          "penetration": 4,
+          "damage_type": "energy",
+          "range_band": "normal",
+          "traits": ["unlight", "fear"]
+        }
+      ],
+      "fear_rating": 3,
+      "swarm_magnitude": null,
+      "traits": ["horror", "channeler"],
+      "ai_role": "channeler",
+      "loot_tags": ["apparition_veil", "cold_seal"],
+      "description": "A remembered death given outline, speaking in the last breath of whoever it wore."
+    },
+    {
+      "id": "umbral_abomination",
+      "name": "Umbral Abomination",
+      "faction": "unlight_horrors",
+      "threat_tier": "abomination",
+      "threat_rating": 120,
+      "characteristics": { "ws": 52, "bs": 28, "str": 60, "tgh": 58, "agil": 36, "int": 28, "per": 44, "wp": 56, "fel": 8 },
+      "wounds": 38,
+      "armour_by_location": { "head": 5, "body": 6, "left_arm": 5, "right_arm": 5, "left_leg": 4, "right_leg": 4 },
+      "weapons": [
+        {
+          "name": "Umbral maw",
+          "damage": "2d10+4",
+          "penetration": 4,
+          "damage_type": "rending",
+          "range_band": "melee",
+          "traits": ["unlight", "fear"]
+        }
+      ],
+      "fear_rating": 4,
+      "swarm_magnitude": null,
+      "traits": ["horror", "apex"],
+      "ai_role": "boss",
+      "loot_tags": ["umbral_core", "shattered_lantern"],
+      "description": "A walking absence that drinks lantern-fire and leaves only the shape of a scream."
+    },
+    {
+      "id": "feral_lumen_drone",
+      "name": "Feral Lumen-Drone",
+      "faction": "rogue_mechanisms",
+      "threat_tier": "minion",
+      "threat_rating": 13,
+      "characteristics": { "ws": 26, "bs": 34, "str": 24, "tgh": 30, "agil": 42, "int": 22, "per": 38, "wp": 20, "fel": 5 },
+      "wounds": 7,
+      "armour_by_location": { "head": 2, "body": 2, "left_arm": 1, "right_arm": 1, "left_leg": 1, "right_leg": 1 },
+      "weapons": [
+        {
+          "name": "Lumen-spark",
+          "damage": "1d10+1",
+          "penetration": 1,
+          "damage_type": "energy",
+          "range_band": "short",
+          "traits": ["machine"]
+        }
+      ],
+      "fear_rating": 1,
+      "swarm_magnitude": 16,
+      "traits": ["machine", "pack"],
+      "ai_role": "skirmisher",
+      "loot_tags": ["lumen_cell", "drone_lens"],
+      "description": "Thumb-sized kiln-eyes that swarm a corridor and stitch it with cheap light."
+    },
+    {
+      "id": "wire_hound",
+      "name": "Wire-Hound",
+      "faction": "rogue_mechanisms",
+      "threat_tier": "troop",
+      "threat_rating": 25,
+      "characteristics": { "ws": 40, "bs": 24, "str": 38, "tgh": 36, "agil": 46, "int": 18, "per": 42, "wp": 22, "fel": 6 },
+      "wounds": 12,
+      "armour_by_location": { "head": 2, "body": 3, "left_arm": 2, "right_arm": 2, "left_leg": 2, "right_leg": 2 },
+      "weapons": [
+        {
+          "name": "Wire-bite",
+          "damage": "1d10+3",
+          "penetration": 2,
+          "damage_type": "rending",
+          "range_band": "melee",
+          "traits": ["machine", "fast"]
+        }
+      ],
+      "fear_rating": 1,
+      "swarm_magnitude": null,
+      "traits": ["machine", "hunter"],
+      "ai_role": "skirmisher",
+      "loot_tags": ["hound_servo", "tracking_wire"],
+      "description": "A four-legged kiln-hound of braided cable, still following a hunt-order no one recalls issuing."
+    },
+    {
+      "id": "rusted_kiln_automaton",
+      "name": "Rusted Kiln-Automaton",
+      "faction": "rogue_mechanisms",
+      "threat_tier": "elite",
+      "threat_rating": 48,
+      "characteristics": { "ws": 42, "bs": 30, "str": 52, "tgh": 50, "agil": 24, "int": 20, "per": 32, "wp": 28, "fel": 8 },
+      "wounds": 22,
+      "armour_by_location": { "head": 4, "body": 6, "left_arm": 5, "right_arm": 5, "left_leg": 4, "right_leg": 4 },
+      "weapons": [
+        {
+          "name": "Kiln-hammer",
+          "damage": "1d10+6",
+          "penetration": 3,
+          "damage_type": "impact",
+          "range_band": "melee",
+          "traits": ["machine", "crushing"]
+        }
+      ],
+      "fear_rating": 1,
+      "swarm_magnitude": null,
+      "traits": ["machine", "heavy"],
+      "ai_role": "bruiser",
+      "loot_tags": ["kiln_plate", "heat_core"],
+      "description": "A foundry walker whose paint burned off decades ago and whose orders never cooled."
+    },
+    {
+      "id": "siege_construct",
+      "name": "Siege-Construct",
+      "faction": "rogue_mechanisms",
+      "threat_tier": "master",
+      "threat_rating": 80,
+      "characteristics": { "ws": 40, "bs": 42, "str": 58, "tgh": 56, "agil": 20, "int": 24, "per": 36, "wp": 30, "fel": 6 },
+      "wounds": 30,
+      "armour_by_location": { "head": 6, "body": 8, "left_arm": 6, "right_arm": 6, "left_leg": 5, "right_leg": 5 },
+      "weapons": [
+        {
+          "name": "Siege-ram",
+          "damage": "2d10+2",
+          "penetration": 4,
+          "damage_type": "impact",
+          "range_band": "melee",
+          "traits": ["machine", "crushing"]
+        },
+        {
+          "name": "Kiln-mortar",
+          "damage": "2d10",
+          "penetration": 3,
+          "damage_type": "explosive",
+          "range_band": "long",
+          "traits": ["machine", "blast"]
+        }
+      ],
+      "fear_rating": 2,
+      "swarm_magnitude": null,
+      "traits": ["machine", "siege"],
+      "ai_role": "bruiser",
+      "loot_tags": ["siege_gear", "mortar_shell"],
+      "description": "A wall-breaker on iron hips, still counting down a bombardment that never received a cease."
+    },
+    {
+      "id": "corrupted_archivist_engine",
+      "name": "Corrupted Archivist Engine",
+      "faction": "rogue_mechanisms",
+      "threat_tier": "abomination",
+      "threat_rating": 118,
+      "characteristics": { "ws": 36, "bs": 46, "str": 48, "tgh": 54, "agil": 28, "int": 52, "per": 48, "wp": 44, "fel": 12 },
+      "wounds": 32,
+      "armour_by_location": { "head": 5, "body": 7, "left_arm": 5, "right_arm": 5, "left_leg": 4, "right_leg": 4 },
+      "weapons": [
+        {
+          "name": "Archive spike",
+          "damage": "1d10+5",
+          "penetration": 3,
+          "damage_type": "rending",
+          "range_band": "melee",
+          "traits": ["machine"]
+        },
+        {
+          "name": "Index-beam",
+          "damage": "1d10+4",
+          "penetration": 4,
+          "damage_type": "energy",
+          "range_band": "long",
+          "traits": ["machine", "precise"]
+        }
+      ],
+      "fear_rating": 3,
+      "swarm_magnitude": null,
+      "traits": ["machine", "corrupted", "controller"],
+      "ai_role": "controller",
+      "loot_tags": ["archive_core", "forbidden_index"],
+      "description": "A cataloguing engine that filed living names under 'expendable' and began collecting them."
+    }
+  ]
+}

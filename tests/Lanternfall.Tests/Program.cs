@@ -1552,6 +1552,7 @@ foreach (var extra in FateGearParity.Collect(data))
 foreach (var extra in InvestigationParity.Collect(data))
     tests.Add(extra);
 tests.AddRange(PartySaveTests.RunAll());
+tests.AddRange(BestiaryTests.RunAll());
 
 var failures = 0;
 foreach (var (name, body) in tests)

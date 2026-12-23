@@ -1,0 +1,120 @@
+{
+  "$comment": "Deterministic Python/C# parity cases for the grimdark bestiary, encounter budgets, LCG roster builder, swarms, and AI intent.",
+  "budgets": [
+    { "id": "party4_rank1_routine", "party_size": 4, "average_rank": 1, "difficulty": "routine", "expected": 90 },
+    { "id": "party4_rank1_standard", "party_size": 4, "average_rank": 1, "difficulty": "standard", "expected": 120 },
+    { "id": "party4_rank1_perilous", "party_size": 4, "average_rank": 1, "difficulty": "perilous", "expected": 180 },
+    { "id": "party4_rank1_deadly", "party_size": 4, "average_rank": 1, "difficulty": "deadly", "expected": 240 },
+    { "id": "party1_rank1_standard", "party_size": 1, "average_rank": 1, "difficulty": "standard", "expected": 30 },
+    { "id": "party4_rank3_standard", "party_size": 4, "average_rank": 3, "difficulty": "standard", "expected": 200 },
+    { "id": "party6_rank8_deadly", "party_size": 6, "average_rank": 8, "difficulty": "deadly", "expected": 1200 }
+  ],
+  "evaluate": [
+    {
+      "id": "underworld_mixed_standard",
+      "adversary_ids": ["gutter_knife_pack", "ash_broker_runner", "cinder_pit_boss"],
+      "party_size": 4,
+      "average_rank": 1,
+      "expected": {
+        "total_threat": 106,
+        "budget_ratio": 0.883,
+        "budget_ratio_milli": 883,
+        "difficulty_band": "standard",
+        "max_fear_rating": 2,
+        "has_swarm": true,
+        "standard_budget": 120,
+        "role_counts": { "skirmisher": 2, "bruiser": 0, "sniper": 0, "channeler": 0, "controller": 0, "boss": 1 }
+      }
+    },
+    {
+      "id": "wisp_pack_routine",
+      "adversary_ids": ["wisp_stalker", "wisp_stalker", "bone_lantern_fiend"],
+      "party_size": 4,
+      "average_rank": 1,
+      "expected": {
+        "total_threat": 54,
+        "budget_ratio": 0.45,
+        "budget_ratio_milli": 450,
+        "difficulty_band": "routine",
+        "max_fear_rating": 2,
+        "has_swarm": true,
+        "standard_budget": 120,
+        "role_counts": { "skirmisher": 2, "bruiser": 1, "sniper": 0, "channeler": 0, "controller": 0, "boss": 0 }
+      }
+    },
+    {
+      "id": "umbral_deadly",
+      "adversary_ids": ["umbral_abomination", "dread_apparition"],
+      "party_size": 4,
+      "average_rank": 1,
+      "expected": {
+        "total_threat": 198,
+        "budget_ratio": 1.65,
+        "budget_ratio_milli": 1650,
+        "difficulty_band": "deadly",
+        "max_fear_rating": 4,
+        "has_swarm": false,
+        "standard_budget": 120,
+        "role_counts": { "skirmisher": 0, "bruiser": 0, "sniper": 0, "channeler": 1, "controller": 0, "boss": 1 }
+      }
+    }
+  ],
+  "build_encounter": [
+    { "faction": "spire_underworld", "budget": 90, "seed": 1, "adversary_ids": ["gutter_knife_pack", "cinder_pit_boss"], "total_threat": 84, "remaining_budget": 6 },
+    { "faction": "spire_underworld", "budget": 120, "seed": 42, "adversary_ids": ["ash_broker_runner", "gutter_knife_pack", "cinder_pit_boss", "gutter_knife_pack"], "total_threat": 118, "remaining_budget": 2 },
+    { "faction": "spire_underworld", "budget": 180, "seed": 7, "adversary_ids": ["cinder_pit_boss", "cinder_pit_boss", "gutter_knife_pack", "ash_broker_runner"], "total_threat": 178, "remaining_budget": 2 },
+    { "faction": "hollow_cult", "budget": 90, "seed": 1, "adversary_ids": ["unlight_initiate", "hollow_channeler"], "total_threat": 85, "remaining_budget": 5 },
+    { "faction": "hollow_cult", "budget": 120, "seed": 42, "adversary_ids": ["unlight_initiate", "unlight_initiate", "hollow_channeler", "unlight_initiate", "unlight_initiate"], "total_threat": 118, "remaining_budget": 2 },
+    { "faction": "unlight_horrors", "budget": 120, "seed": 42, "adversary_ids": ["hollow_husk", "hollow_husk", "wisp_stalker", "wisp_stalker"], "total_threat": 120, "remaining_budget": 0 },
+    { "faction": "unlight_horrors", "budget": 50, "seed": 99, "adversary_ids": ["bone_lantern_fiend", "wisp_stalker"], "total_threat": 40, "remaining_budget": 10 },
+    { "faction": "rogue_mechanisms", "budget": 90, "seed": 1, "adversary_ids": ["siege_construct"], "total_threat": 80, "remaining_budget": 10 },
+    { "faction": "rogue_mechanisms", "budget": 180, "seed": 7, "adversary_ids": ["rusted_kiln_automaton", "wire_hound", "feral_lumen_drone", "wire_hound", "wire_hound", "wire_hound", "feral_lumen_drone"], "total_threat": 174, "remaining_budget": 6 },
+    { "faction": "rogue_mechanisms", "budget": 200, "seed": 12345, "adversary_ids": ["feral_lumen_drone", "feral_lumen_drone", "siege_construct", "rusted_kiln_automaton", "feral_lumen_drone", "wire_hound"], "total_threat": 192, "remaining_budget": 8 }
+  ],
+  "swarm_damage": [
+    {
+      "id": "wisp_light_hit",
+      "template_id": "wisp_stalker",
+      "hits": [{ "raw_damage": 3, "is_blast_or_flame": false }],
+      "expected": { "magnitude": 9, "magnitude_lost": 3, "size_tier": "vast", "bonus_damage": 3, "health_percent": 75, "broken": false, "dispersed": false }
+    },
+    {
+      "id": "wisp_then_blast",
+      "template_id": "wisp_stalker",
+      "hits": [
+        { "raw_damage": 3, "is_blast_or_flame": false },
+        { "raw_damage": 4, "is_blast_or_flame": true }
+      ],
+      "expected": { "magnitude": 3, "magnitude_lost": 6, "size_tier": "thinned", "bonus_damage": 1, "health_percent": 25, "broken": true, "dispersed": false }
+    },
+    {
+      "id": "wisp_disperse",
+      "template_id": "wisp_stalker",
+      "hits": [
+        { "raw_damage": 3, "is_blast_or_flame": false },
+        { "raw_damage": 4, "is_blast_or_flame": true },
+        { "raw_damage": 20, "is_blast_or_flame": true }
+      ],
+      "expected": { "magnitude": 0, "magnitude_lost": 3, "size_tier": "dispersed", "bonus_damage": 0, "health_percent": 0, "broken": true, "dispersed": true }
+    },
+    {
+      "id": "drone_blast_one",
+      "template_id": "feral_lumen_drone",
+      "hits": [{ "raw_damage": 1, "is_blast_or_flame": true }],
+      "expected": { "magnitude": 14, "magnitude_lost": 2, "size_tier": "vast", "bonus_damage": 3, "health_percent": 87, "broken": false, "dispersed": false }
+    }
+  ],
+  "intents": [
+    { "id": "boss_engaged", "template_id": "cinder_pit_boss", "distance_band": "engaged", "allies_alive": 2, "expected": "advance_and_strike" },
+    { "id": "boss_medium", "template_id": "cinder_pit_boss", "distance_band": "medium", "allies_alive": 2, "expected": "hold_and_suppress" },
+    { "id": "controller_allies", "template_id": "ash_preacher", "distance_band": "medium", "allies_alive": 2, "expected": "rally_or_command" },
+    { "id": "controller_alone", "template_id": "ash_preacher", "distance_band": "medium", "allies_alive": 0, "expected": "hold_and_suppress" },
+    { "id": "sniper_engaged", "template_id": "chem_needle_adept", "distance_band": "engaged", "allies_alive": 1, "expected": "flank_or_skirmish" },
+    { "id": "sniper_long", "template_id": "chem_needle_adept", "distance_band": "long", "allies_alive": 1, "expected": "hold_and_suppress" },
+    { "id": "channeler_medium", "template_id": "hollow_channeler", "distance_band": "medium", "allies_alive": 1, "expected": "channel_unlight" },
+    { "id": "channeler_long", "template_id": "hollow_channeler", "distance_band": "long", "allies_alive": 1, "expected": "advance_and_strike" },
+    { "id": "skirmisher_engaged", "template_id": "wire_hound", "distance_band": "engaged", "allies_alive": 1, "expected": "flank_or_skirmish" },
+    { "id": "bruiser_long", "template_id": "hollow_husk", "distance_band": "long", "allies_alive": 0, "expected": "advance_and_strike" },
+    { "id": "boss_low_health", "template_id": "cinder_pit_boss", "distance_band": "engaged", "allies_alive": 2, "current_wounds": 5, "expected": "fallback_and_regroup" }
+  ]
+}
