@@ -1,0 +1,199 @@
+"""Tactical turn-order, action economy, encounter loop, and shared parity fixtures."""
+import json
+import pathlib
+import re
+import unittest
+
+from prototype.tactical_loop import (
+    TacticalLoopError, current_combatant, deserialize_encounter, execute_action,
+    lcg_next, load_turn_order, run_ai_turn, serialize_encounter,
+    start_tactical_encounter, validate_turn_order,
+)
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+FIXTURE = json.loads((ROOT / "tests" / "tactical_loop_parity_fixtures.json").read_text(encoding="utf-8"))
+FORBIDDEN = re.compile(
+    r"\b(warhammer|games workshop|dark heresy|bolter|lasgun|psyker|warp|chaos|"
+    r"imperium|inquisitor|adeptus|servitor|ork|eldar|tyranid|astartes)\b",
+    re.IGNORECASE,
+)
+
+
+def _advance_to_player(state):
+    guard = 0
+    while state.status == "active" and current_combatant(state).faction != "lanternate" and guard < 8:
+        run_ai_turn(state)
+        guard += 1
+    return state
+
+
+class TestTurnOrderData(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.catalog = load_turn_order()
+
+    def test_catalog_has_locked_economy_and_actions(self):
+        self.assertEqual(self.catalog["action_economy"]["half_actions_per_turn"], 2)
+        self.assertEqual(self.catalog["initiative"]["die_sides"], 10)
+        self.assertEqual(
+            list(self.catalog["actions"]),
+            [
+                "half_move", "full_move", "aim_half", "aim_full", "standard_attack", "charge",
+                "defensive_stance", "reload", "use_power", "disengage", "delay", "end_turn",
+            ],
+        )
+        self.assertEqual(self.catalog["ai"]["roles"], ["skirmisher", "bruiser", "marksman", "acolyte_caster"])
+        self.assertEqual(self.catalog["lcg"]["multiplier"], 1664525)
+
+    def test_original_ip_terms(self):
+        blob = (ROOT / "data" / "turn_order.json").read_text(encoding="utf-8")
+        blob += (ROOT / "design" / "17-tactical-turn-order-spec.md").read_text(encoding="utf-8")
+        match = FORBIDDEN.search(blob)
+        self.assertIsNone(match, f"forbidden term {match.group(0) if match else ''}")
+
+    def test_validation_rejects_bad_schema(self):
+        payload = json.loads((ROOT / "data" / "turn_order.json").read_text(encoding="utf-8"))
+        payload["schema_version"] = 2
+        with self.assertRaises(TacticalLoopError) as err:
+            validate_turn_order(payload)
+        self.assertEqual(err.exception.code, "invalid_schema")
+        payload = json.loads((ROOT / "data" / "turn_order.json").read_text(encoding="utf-8"))
+        del payload["lcg"]
+        with self.assertRaises(TacticalLoopError) as missing:
+            validate_turn_order(payload)
+        self.assertEqual(missing.exception.code, "invalid_lcg")
+
+
+class TestTacticalLoopFixtures(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.catalog = load_turn_order()
+
+    def test_lcg_fixtures(self):
+        for case in FIXTURE["lcg_next"]:
+            self.assertEqual(lcg_next(case["state"], self.catalog), case["expected"], case["state"])
+
+    def test_initiative_fixtures(self):
+        for case in FIXTURE["initiative"]:
+            state = start_tactical_encounter(case["map_id"], case["combatants"], case["seed"], self.catalog)
+            expected = case["expected"]
+            self.assertEqual(state.initiative_order, expected["order"], case["id"])
+            self.assertEqual(current_combatant(state).id, expected["current"], case["id"])
+            self.assertEqual(state.round_number, expected["round_number"], case["id"])
+            self.assertEqual(state.status, expected["status"], case["id"])
+            for unit_id, score in expected["scores"].items():
+                combatant = state.combatants[unit_id]
+                self.assertEqual(combatant.initiative_roll, score["roll"], case["id"])
+                self.assertEqual(combatant.initiative, score["initiative"], case["id"])
+                self.assertEqual(combatant.agility, score["agility"], case["id"])
+
+    def test_action_economy_fixtures(self):
+        for case in FIXTURE["action_economy"]:
+            state = start_tactical_encounter(case["map_id"], case["combatants"], case["seed"], self.catalog)
+            _advance_to_player(state)
+            expected = case["expected"]
+            actor = current_combatant(state)
+            self.assertEqual(actor.half_actions_left, expected["half_before"], case["id"])
+            aim = execute_action(state, "aim_half", self.catalog)
+            self.assertEqual(aim["aim_bonus"], expected["aim_bonus"], case["id"])
+            self.assertEqual(current_combatant(state).half_actions_left, expected["after_first_half"], case["id"])
+            with self.assertRaises(TacticalLoopError) as full_err:
+                execute_action(state, "full_move", self.catalog, dest_x=3, dest_y=8)
+            self.assertEqual(full_err.exception.code, expected["full_move_error"], case["id"])
+            with self.assertRaises(TacticalLoopError) as stance_err:
+                execute_action(state, "defensive_stance", self.catalog)
+            self.assertEqual(stance_err.exception.code, expected["stance_error"], case["id"])
+            execute_action(state, "aim_half", self.catalog)
+            self.assertEqual(current_combatant(state).half_actions_left, expected["after_second_half"], case["id"])
+            with self.assertRaises(TacticalLoopError) as third_err:
+                execute_action(state, "standard_attack", self.catalog, target_id="knife_a")
+            self.assertEqual(third_err.exception.code, expected["third_error"], case["id"])
+
+    def test_opportunity_fixtures(self):
+        for case in FIXTURE["opportunity"]:
+            state = start_tactical_encounter(case["map_id"], case["combatants"], case["seed"], self.catalog)
+            self.assertEqual(current_combatant(state).id, "acolyte_a", case["id"])
+            result = execute_action(
+                state, case["action_id"], self.catalog, dest_x=case["dest_x"], dest_y=case["dest_y"])
+            expected = case["expected"]
+            self.assertEqual(result.get("moved"), expected["moved"], case["id"])
+            self.assertEqual(result.get("x"), expected["x"], case["id"])
+            self.assertEqual(result.get("y"), expected["y"], case["id"])
+            attacks = result.get("opportunity_attacks") or []
+            self.assertEqual(len(attacks), expected["oa_count"], case["id"])
+            self.assertEqual(state.combatants["knife_a"].reaction_available, expected["enemy_reaction"], case["id"])
+            self.assertEqual(state.combatants["acolyte_a"].wounds, expected["player_wounds"], case["id"])
+            if expected["oa_count"]:
+                self.assertEqual(attacks[0]["attacker_id"], expected["oa_attacker"], case["id"])
+                self.assertEqual(attacks[0]["hit"], expected["oa_hit"], case["id"])
+                self.assertEqual(attacks[0]["roll"], expected["oa_roll"], case["id"])
+                self.assertEqual(attacks[0]["target"], expected["oa_target"], case["id"])
+                self.assertEqual(attacks[0]["damage_dealt"], expected["oa_damage"], case["id"])
+
+    def test_ranged_fixtures(self):
+        for case in FIXTURE["ranged"]:
+            state = start_tactical_encounter(case["map_id"], case["combatants"], case["seed"], self.catalog)
+            shot = execute_action(state, "standard_attack", self.catalog, target_id=case["target_id"])
+            expected = case["expected"]
+            for key in (
+                "kind", "hit", "roll", "target", "damage_dealt", "range_band",
+                "total_bs_modifier", "cover_ap", "distance", "defender_wounds", "defender_alive",
+            ):
+                self.assertEqual(shot[key], expected[key], f"{case['id']} {key}")
+
+    def test_ai_fixtures(self):
+        for case in FIXTURE["ai"]:
+            state = start_tactical_encounter(case["map_id"], case["combatants"], case["seed"], self.catalog)
+            result = run_ai_turn(state, self.catalog)
+            expected = case["expected"]
+            self.assertEqual(result["unit_id"], expected["unit_id"], case["id"])
+            self.assertEqual(result["intent"], expected["intent"], case["id"])
+            self.assertEqual(result["role"], expected["role"], case["id"])
+            self.assertEqual([entry["action_id"] for entry in result["actions"]], expected["action_ids"], case["id"])
+            unit_id = expected["unit_id"]
+            self.assertEqual(state.combatants[unit_id].x, expected["x"], case["id"])
+            self.assertEqual(state.combatants[unit_id].y, expected["y"], case["id"])
+            self.assertEqual(state.status, expected["status"], case["id"])
+            if "player_wounds" in expected:
+                self.assertEqual(state.combatants["acolyte_a"].wounds, expected["player_wounds"], case["id"])
+            if "current_after" in expected:
+                current = current_combatant(state).id if state.status == "active" else None
+                self.assertEqual(current, expected["current_after"], case["id"])
+
+    def test_outcome_fixtures(self):
+        for case in FIXTURE["outcome"]:
+            state = start_tactical_encounter(case["map_id"], case["combatants"], case["seed"], self.catalog)
+            result = execute_action(state, "standard_attack", self.catalog, target_id=case["target_id"])
+            expected = case["expected"]
+            self.assertEqual(result["hit"], expected["hit"], case["id"])
+            self.assertEqual(state.status, expected["status"], case["id"])
+            if "enemy_alive" in expected:
+                self.assertEqual(state.combatants["knife_a"].alive, expected["enemy_alive"], case["id"])
+                self.assertEqual(state.combatants["knife_a"].wounds, expected["enemy_wounds"], case["id"])
+            if "player_alive" in expected:
+                self.assertEqual(state.combatants["acolyte_a"].alive, expected["player_alive"], case["id"])
+                self.assertEqual(state.combatants["acolyte_a"].wounds, expected["player_wounds"], case["id"])
+
+    def test_serialization_fixtures(self):
+        for case in FIXTURE["serialization"]:
+            state = start_tactical_encounter(case["map_id"], case["combatants"], case["seed"], self.catalog)
+            blob = serialize_encounter(state)
+            restored = deserialize_encounter(blob, self.catalog)
+            expected = case["expected"]
+            self.assertEqual(serialize_encounter(restored) == blob, expected["round_trip_equal"], case["id"])
+            self.assertEqual(restored.initiative_order, expected["order"], case["id"])
+            self.assertEqual(restored.round_number, expected["round_number"], case["id"])
+            self.assertEqual(restored.status, expected["status"], case["id"])
+            self.assertEqual(restored.rng_state, expected["rng_state"], case["id"])
+            self.assertEqual(current_combatant(restored).id, expected["current"], case["id"])
+            self.assertEqual(restored.board.map_id, expected["map_id"], case["id"])
+            self.assertEqual(len(restored.board.units), expected["unit_count"], case["id"])
+
+    def test_stunned_skip_fixtures(self):
+        for case in FIXTURE["turns"]:
+            state = start_tactical_encounter(case["map_id"], case["combatants"], case["seed"], self.catalog)
+            expected = case["expected"]
+            self.assertEqual(current_combatant(state).id, expected["order_start_current"], case["id"])
+            self.assertEqual(state.combatants["acolyte_a"].conditions, expected["player_conditions"], case["id"])
+            self.assertEqual(state.status, expected["status"], case["id"])
+            self.assertEqual(state.round_number, expected["round_number"], case["id"])

@@ -1,0 +1,253 @@
+{
+  "$comment": "Original Lanternfall tactical turn-order, action economy, condition ticks, and encounter-loop rules. Engines read every number from here; never hard-code them.",
+  "schema_version": 1,
+  "lcg": {
+    "multiplier": 1664525,
+    "increment": 1013904223,
+    "modulus_mask": 4294967295,
+    "fnv_offset": 2166136261,
+    "fnv_prime": 16777619
+  },
+  "player_factions": ["lanternate"],
+  "statuses": ["active", "victory", "defeat", "retreated"],
+  "initiative": {
+    "die_sides": 10,
+    "use_agility_bonus": true,
+    "surprise_modifier": -10,
+    "talent_modifiers": {
+      "lightning_reflexes": 2
+    },
+    "tie_break": ["initiative", "agility", "player_faction_first", "unit_id"]
+  },
+  "action_economy": {
+    "half_actions_per_turn": 2,
+    "full_action_half_cost": 2,
+    "reactions_per_round": 1
+  },
+  "movement": {
+    "minimum_points": 1,
+    "half_move_uses_agility_bonus": true,
+    "full_move_multiplier": 2,
+    "charge_multiplier": 2,
+    "disengage_uses_half_move": true
+  },
+  "actions": {
+    "half_move": {
+      "id": "half_move",
+      "cost": "half",
+      "half_actions": 1,
+      "requires_destination": true,
+      "triggers_opportunity": true,
+      "avoids_opportunity": false
+    },
+    "full_move": {
+      "id": "full_move",
+      "cost": "full",
+      "half_actions": 2,
+      "requires_destination": true,
+      "triggers_opportunity": true,
+      "avoids_opportunity": false
+    },
+    "aim_half": {
+      "id": "aim_half",
+      "cost": "half",
+      "half_actions": 1,
+      "aim_bonus": 10
+    },
+    "aim_full": {
+      "id": "aim_full",
+      "cost": "full",
+      "half_actions": 2,
+      "aim_bonus": 20
+    },
+    "standard_attack": {
+      "id": "standard_attack",
+      "cost": "half",
+      "half_actions": 1,
+      "requires_target": true,
+      "consumes_aim": true
+    },
+    "charge": {
+      "id": "charge",
+      "cost": "full",
+      "half_actions": 2,
+      "requires_target": true,
+      "requires_destination": true,
+      "ws_bonus": 20,
+      "triggers_opportunity": true,
+      "avoids_opportunity": false
+    },
+    "defensive_stance": {
+      "id": "defensive_stance",
+      "cost": "full",
+      "half_actions": 2,
+      "incoming_modifier": -20
+    },
+    "reload": {
+      "id": "reload",
+      "cost": "full",
+      "half_actions": 2
+    },
+    "use_power": {
+      "id": "use_power",
+      "cost": "half",
+      "half_actions": 1,
+      "requires_target": true,
+      "characteristic": "wp",
+      "damage_sides": 10,
+      "damage_bonus": 0
+    },
+    "disengage": {
+      "id": "disengage",
+      "cost": "half",
+      "half_actions": 1,
+      "requires_destination": true,
+      "triggers_opportunity": true,
+      "avoids_opportunity": true
+    },
+    "delay": {
+      "id": "delay",
+      "cost": "half",
+      "half_actions": 1
+    },
+    "end_turn": {
+      "id": "end_turn",
+      "cost": "free",
+      "half_actions": 0
+    }
+  },
+  "reactions": {
+    "dodge": {
+      "id": "dodge",
+      "characteristic": "agil",
+      "modifier": -20,
+      "vs": "any"
+    },
+    "parry": {
+      "id": "parry",
+      "characteristic": "ws",
+      "modifier": 0,
+      "vs": "melee"
+    },
+    "opportunity_attack": {
+      "id": "opportunity_attack",
+      "characteristic": "ws",
+      "modifier": 0,
+      "vs": "melee"
+    }
+  },
+  "combat": {
+    "melee_range": 1,
+    "cover_adds_armour": true,
+    "minimum_damage": 0,
+    "ai_auto_react": true
+  },
+  "conditions": {
+    "burning": {
+      "id": "burning",
+      "tick": "damage_die",
+      "damage_sides": 10,
+      "damage_bonus": 0,
+      "persistent": true,
+      "can_act": true,
+      "can_move": true,
+      "skip_turn": false
+    },
+    "bleeding": {
+      "id": "bleeding",
+      "tick": "damage",
+      "damage": 1,
+      "persistent": true,
+      "can_act": true,
+      "can_move": true,
+      "skip_turn": false
+    },
+    "stunned": {
+      "id": "stunned",
+      "tick": "decrement",
+      "default_rounds": 1,
+      "persistent": false,
+      "can_act": false,
+      "can_move": false,
+      "skip_turn": true
+    },
+    "pinned": {
+      "id": "pinned",
+      "tick": "none",
+      "persistent": true,
+      "can_act": true,
+      "can_move": false,
+      "skip_turn": false
+    },
+    "blinded": {
+      "id": "blinded",
+      "tick": "none",
+      "persistent": true,
+      "can_act": true,
+      "can_move": true,
+      "skip_turn": false,
+      "attack_modifier": -20
+    },
+    "downed": {
+      "id": "downed",
+      "tick": "none",
+      "persistent": true,
+      "can_act": false,
+      "can_move": false,
+      "skip_turn": true
+    }
+  },
+  "hazards": {
+    "apply_on_turn_start": true,
+    "apply_condition": true,
+    "soak_with_toughness": false
+  },
+  "ai": {
+    "roles": ["skirmisher", "bruiser", "marksman", "acolyte_caster"],
+    "bestiary_role_map": {
+      "skirmisher": "skirmisher",
+      "bruiser": "bruiser",
+      "sniper": "marksman",
+      "channeler": "acolyte_caster",
+      "controller": "marksman",
+      "boss": "bruiser",
+      "marksman": "marksman",
+      "acolyte_caster": "acolyte_caster"
+    },
+    "distance_bands": {
+      "engaged": { "min": 1, "max": 1 },
+      "short": { "min": 2, "max": 6 },
+      "medium": { "min": 7, "max": 12 },
+      "long": { "min": 13, "max": 99 }
+    },
+    "prefer_cover_terrain": ["low_cover"],
+    "intents": {
+      "skirmisher": {
+        "engaged": "flank_or_skirmish",
+        "short": "flank_or_skirmish",
+        "medium": "advance_and_strike",
+        "long": "advance_and_strike"
+      },
+      "bruiser": {
+        "engaged": "advance_and_strike",
+        "short": "advance_and_strike",
+        "medium": "advance_and_strike",
+        "long": "advance_and_strike"
+      },
+      "marksman": {
+        "engaged": "flank_or_skirmish",
+        "short": "hold_and_suppress",
+        "medium": "hold_and_suppress",
+        "long": "hold_and_suppress"
+      },
+      "acolyte_caster": {
+        "engaged": "channel_unlight",
+        "short": "channel_unlight",
+        "medium": "channel_unlight",
+        "long": "advance_and_strike"
+      }
+    },
+    "fallback_intent": "fallback_and_regroup",
+    "low_health_percent": 25
+  }
+}

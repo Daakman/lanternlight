@@ -1,0 +1,1403 @@
+"""Tactical turn-order, action economy, and encounter loop.
+
+Python is the reference implementation. C# TacticalLoop.cs must match these
+APIs and the fixtures in tests/tactical_loop_parity_fixtures.json.
+
+This module loads data/turn_order.json on its own so it does not depend on
+data_loader.py. Positioning uses prototype.tactical_grid. Bestiary intent
+uses prototype.bestiary when a combatant names a template.
+"""
+from __future__ import annotations
+
+import json
+import pathlib
+import re
+from dataclasses import dataclass, field
+
+from prototype.bestiary import (
+    choose_tactical_intent,
+    get_adversary,
+    load_bestiary,
+    spawn_adversary,
+)
+from prototype.tactical_grid import (
+    GridUnit,
+    TacticalBoard,
+    TacticalGridError,
+    chebyshev_distance,
+    disengage_triggers_opportunity_attack,
+    evaluate_melee_engagement,
+    evaluate_ranged_shot,
+    load_tactical_maps,
+    move_unit,
+    reachable_tiles,
+    terrain_at,
+)
+
+_DAMAGE_RE = re.compile(r"^(\d+)d(\d+)([+-]\d+)?$")
+
+REQUIRED_ACTIONS = (
+    "half_move", "full_move", "aim_half", "aim_full", "standard_attack", "charge",
+    "defensive_stance", "reload", "use_power", "disengage", "delay", "end_turn",
+)
+REQUIRED_REACTIONS = ("dodge", "parry", "opportunity_attack")
+REQUIRED_AI_ROLES = ("skirmisher", "bruiser", "marksman", "acolyte_caster")
+REQUIRED_STATUSES = ("active", "victory", "defeat", "retreated")
+REQUIRED_CONDITIONS = ("burning", "bleeding", "stunned", "pinned")
+
+
+class TacticalLoopError(ValueError):
+    """Structured turn-order or encounter-loop failure."""
+
+    def __init__(self, code: str, message: str):
+        super().__init__(message)
+        self.code = code
+        self.message = message
+
+
+def default_data_dir() -> pathlib.Path:
+    return pathlib.Path(__file__).resolve().parents[1] / "data"
+
+
+def _require(condition, code, message):
+    if not condition:
+        raise TacticalLoopError(code, message)
+
+
+def _as_int(value, code, message):
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise TacticalLoopError(code, message)
+    return value
+
+
+def _as_bool(value, code, message):
+    if not isinstance(value, bool):
+        raise TacticalLoopError(code, message)
+    return value
+
+
+def characteristic_bonus(value: int) -> int:
+    _require(isinstance(value, int) and not isinstance(value, bool) and value >= 1,
+             "invalid_characteristic", "characteristic must be an integer >= 1")
+    return (value - 1) // 10
+
+
+def validate_turn_order(payload: dict) -> dict:
+    """Raise TacticalLoopError on the first schema problem."""
+    _require(isinstance(payload, dict), "invalid_payload", "turn_order.json must be an object")
+    _require(payload.get("schema_version") == 1, "invalid_schema", "schema_version must be 1")
+
+    lcg = payload.get("lcg")
+    _require(isinstance(lcg, dict), "invalid_lcg", "lcg constants are required")
+    for key in ("multiplier", "increment", "modulus_mask", "fnv_offset", "fnv_prime"):
+        _as_int(lcg.get(key), "invalid_lcg", f"lcg.{key} must be an integer")
+    _require(lcg["multiplier"] == 1664525, "invalid_lcg", "lcg.multiplier must match the shared 32-bit LCG")
+    _require(lcg["increment"] == 1013904223, "invalid_lcg", "lcg.increment must match the shared 32-bit LCG")
+    _require(lcg["modulus_mask"] == 4294967295, "invalid_lcg", "lcg.modulus_mask must be 2^32-1")
+
+    factions = payload.get("player_factions")
+    _require(isinstance(factions, list) and factions, "invalid_factions", "player_factions must be a non-empty list")
+    for faction in factions:
+        _require(isinstance(faction, str) and faction, "invalid_factions", "player faction ids must be strings")
+
+    _require(payload.get("statuses") == list(REQUIRED_STATUSES), "invalid_statuses",
+             "statuses must be active, victory, defeat, retreated")
+
+    initiative = payload.get("initiative")
+    _require(isinstance(initiative, dict), "invalid_initiative", "initiative rules are required")
+    _require(initiative.get("die_sides") == 10, "invalid_initiative", "initiative die_sides must be 10")
+    _require(initiative.get("use_agility_bonus") is True, "invalid_initiative", "use_agility_bonus must be true")
+    _as_int(initiative.get("surprise_modifier"), "invalid_initiative", "surprise_modifier must be an integer")
+    talents = initiative.get("talent_modifiers")
+    _require(isinstance(talents, dict), "invalid_initiative", "talent_modifiers must be an object")
+    for talent_id, bonus in talents.items():
+        _require(isinstance(talent_id, str) and talent_id, "invalid_initiative", "talent ids must be strings")
+        _as_int(bonus, "invalid_initiative", f"talent {talent_id} modifier must be an integer")
+    _require(initiative.get("tie_break") == ["initiative", "agility", "player_faction_first", "unit_id"],
+             "invalid_initiative", "tie_break order is locked")
+
+    economy = payload.get("action_economy")
+    _require(isinstance(economy, dict), "invalid_economy", "action_economy is required")
+    _require(economy.get("half_actions_per_turn") == 2, "invalid_economy", "half_actions_per_turn must be 2")
+    _require(economy.get("full_action_half_cost") == 2, "invalid_economy", "full_action_half_cost must be 2")
+    _require(economy.get("reactions_per_round") == 1, "invalid_economy", "reactions_per_round must be 1")
+
+    movement = payload.get("movement")
+    _require(isinstance(movement, dict), "invalid_movement", "movement rules are required")
+    _as_int(movement.get("minimum_points"), "invalid_movement", "minimum_points must be an integer")
+    _require(movement["minimum_points"] >= 1, "invalid_movement", "minimum_points must be >= 1")
+    _require(movement.get("half_move_uses_agility_bonus") is True, "invalid_movement",
+             "half_move_uses_agility_bonus must be true")
+    _require(movement.get("full_move_multiplier") == 2, "invalid_movement", "full_move_multiplier must be 2")
+    _require(movement.get("charge_multiplier") == 2, "invalid_movement", "charge_multiplier must be 2")
+    _require(movement.get("disengage_uses_half_move") is True, "invalid_movement",
+             "disengage_uses_half_move must be true")
+
+    actions = payload.get("actions")
+    _require(isinstance(actions, dict), "invalid_actions", "actions catalog is required")
+    for action_id in REQUIRED_ACTIONS:
+        entry = actions.get(action_id)
+        _require(isinstance(entry, dict), "invalid_actions", f"missing action {action_id}")
+        _require(entry.get("id") == action_id, "invalid_actions", f"action {action_id} id mismatch")
+        _require(entry.get("cost") in ("half", "full", "free"), "invalid_actions", f"{action_id} cost is invalid")
+        half_cost = _as_int(entry.get("half_actions"), "invalid_actions", f"{action_id} half_actions must be an integer")
+        expected = {"half": 1, "full": 2, "free": 0}[entry["cost"]]
+        _require(half_cost == expected, "invalid_actions", f"{action_id} half_actions must match its cost")
+
+    reactions = payload.get("reactions")
+    _require(isinstance(reactions, dict), "invalid_reactions", "reactions catalog is required")
+    for reaction_id in REQUIRED_REACTIONS:
+        entry = reactions.get(reaction_id)
+        _require(isinstance(entry, dict), "invalid_reactions", f"missing reaction {reaction_id}")
+        _require(entry.get("id") == reaction_id, "invalid_reactions", f"reaction {reaction_id} id mismatch")
+        _require(isinstance(entry.get("characteristic"), str), "invalid_reactions",
+                 f"{reaction_id} characteristic is required")
+        _as_int(entry.get("modifier"), "invalid_reactions", f"{reaction_id} modifier must be an integer")
+
+    combat = payload.get("combat")
+    _require(isinstance(combat, dict), "invalid_combat", "combat rules are required")
+    _require(combat.get("melee_range") == 1, "invalid_combat", "melee_range must be 1")
+    _as_bool(combat.get("cover_adds_armour"), "invalid_combat", "cover_adds_armour must be a boolean")
+    _as_int(combat.get("minimum_damage"), "invalid_combat", "minimum_damage must be an integer")
+    _as_bool(combat.get("ai_auto_react"), "invalid_combat", "ai_auto_react must be a boolean")
+
+    conditions = payload.get("conditions")
+    _require(isinstance(conditions, dict), "invalid_conditions", "conditions catalog is required")
+    for condition_id in REQUIRED_CONDITIONS:
+        entry = conditions.get(condition_id)
+        _require(isinstance(entry, dict), "invalid_conditions", f"missing condition {condition_id}")
+        _require(entry.get("id") == condition_id, "invalid_conditions", f"condition {condition_id} id mismatch")
+        _require(entry.get("tick") in ("none", "damage", "damage_die", "decrement"),
+                 "invalid_conditions", f"{condition_id} tick is invalid")
+        _as_bool(entry.get("can_act"), "invalid_conditions", f"{condition_id} can_act must be a boolean")
+        _as_bool(entry.get("can_move"), "invalid_conditions", f"{condition_id} can_move must be a boolean")
+        _as_bool(entry.get("skip_turn"), "invalid_conditions", f"{condition_id} skip_turn must be a boolean")
+
+    hazards = payload.get("hazards")
+    _require(isinstance(hazards, dict), "invalid_hazards", "hazard rules are required")
+    _as_bool(hazards.get("apply_on_turn_start"), "invalid_hazards", "apply_on_turn_start must be a boolean")
+    _as_bool(hazards.get("apply_condition"), "invalid_hazards", "apply_condition must be a boolean")
+    _as_bool(hazards.get("soak_with_toughness"), "invalid_hazards", "soak_with_toughness must be a boolean")
+
+    ai = payload.get("ai")
+    _require(isinstance(ai, dict), "invalid_ai", "ai rules are required")
+    _require(ai.get("roles") == list(REQUIRED_AI_ROLES), "invalid_ai",
+             "ai.roles must be skirmisher, bruiser, marksman, acolyte_caster")
+    role_map = ai.get("bestiary_role_map")
+    _require(isinstance(role_map, dict) and role_map, "invalid_ai", "bestiary_role_map is required")
+    for source, mapped in role_map.items():
+        _require(mapped in REQUIRED_AI_ROLES, "invalid_ai", f"bestiary role {source} maps to unknown {mapped}")
+    bands = ai.get("distance_bands")
+    _require(isinstance(bands, dict), "invalid_ai", "distance_bands required")
+    for band_id in ("engaged", "short", "medium", "long"):
+        band = bands.get(band_id)
+        _require(isinstance(band, dict), "invalid_ai", f"missing distance band {band_id}")
+        lo = _as_int(band.get("min"), "invalid_ai", f"{band_id} min must be an integer")
+        hi = _as_int(band.get("max"), "invalid_ai", f"{band_id} max must be an integer")
+        _require(1 <= lo <= hi, "invalid_ai", f"{band_id} has an invalid span")
+    intents = ai.get("intents")
+    _require(isinstance(intents, dict), "invalid_ai", "ai.intents required")
+    for role in REQUIRED_AI_ROLES:
+        table = intents.get(role)
+        _require(isinstance(table, dict), "invalid_ai", f"missing intent table for {role}")
+        for band_id in ("engaged", "short", "medium", "long"):
+            _require(isinstance(table.get(band_id), str) and table[band_id],
+                     "invalid_ai", f"{role}.{band_id} intent is required")
+    _require(isinstance(ai.get("fallback_intent"), str) and ai["fallback_intent"],
+             "invalid_ai", "fallback_intent is required")
+    _as_int(ai.get("low_health_percent"), "invalid_ai", "low_health_percent must be an integer")
+    return payload
+
+
+def load_turn_order(path: str | pathlib.Path | None = None) -> dict:
+    target = pathlib.Path(path) if path else default_data_dir() / "turn_order.json"
+    with open(target, encoding="utf-8") as handle:
+        payload = json.load(handle)
+    return validate_turn_order(payload)
+
+
+def _catalog(catalog: dict | None) -> dict:
+    return catalog if catalog is not None else load_turn_order()
+
+
+def fnv1a_32(text: str, catalog: dict | None = None) -> int:
+    payload = _catalog(catalog)
+    lcg = payload["lcg"]
+    value = lcg["fnv_offset"] & lcg["modulus_mask"]
+    prime = lcg["fnv_prime"]
+    mask = lcg["modulus_mask"]
+    for char in str(text):
+        value ^= ord(char)
+        value = (value * prime) & mask
+    return value
+
+
+def lcg_next(state: int, catalog: dict | None = None) -> int:
+    payload = _catalog(catalog)
+    lcg = payload["lcg"]
+    mask = lcg["modulus_mask"]
+    return (lcg["multiplier"] * (state & mask) + lcg["increment"]) & mask
+
+
+class LcgRng:
+    """Deterministic RNG matching C# TacticalLoop LCG. randint is inclusive."""
+
+    def __init__(self, state: int, catalog: dict | None = None):
+        self.catalog = _catalog(catalog)
+        self.state = int(state) & self.catalog["lcg"]["modulus_mask"]
+
+    def randint(self, min_inclusive: int, max_inclusive: int) -> int:
+        _require(max_inclusive >= min_inclusive, "invalid_rng", "randint bounds are inverted")
+        self.state = lcg_next(self.state, self.catalog)
+        span = max_inclusive - min_inclusive + 1
+        return min_inclusive + (self.state % span)
+
+    def d100(self) -> int:
+        return self.randint(0, 9) * 10 + self.randint(1, 10)
+
+    def die(self, sides: int) -> int:
+        _require(sides >= 2, "invalid_rng", "die must have at least 2 sides")
+        return self.randint(1, sides)
+
+
+def _mix_seed(seed: int, map_id: str, catalog: dict) -> int:
+    mask = catalog["lcg"]["modulus_mask"]
+    return ((int(seed) & mask) ^ fnv1a_32(map_id, catalog)) & mask
+
+
+def _parse_damage(expression: str) -> tuple[int, int, int]:
+    match = _DAMAGE_RE.match(str(expression))
+    _require(match is not None, "invalid_damage", f"bad damage expression {expression!r}")
+    count = int(match.group(1))
+    sides = int(match.group(2))
+    bonus = int(match.group(3) or 0)
+    return count, sides, bonus
+
+
+def _roll_expression(rng: LcgRng, expression: str) -> int:
+    count, sides, bonus = _parse_damage(expression)
+    total = bonus
+    for _ in range(count):
+        total += rng.die(sides)
+    return total
+
+
+def is_player_faction(faction: str, catalog: dict | None = None) -> bool:
+    return faction in _catalog(catalog)["player_factions"]
+
+
+@dataclass
+class Combatant:
+    id: str
+    faction: str
+    agility: int
+    ws: int
+    bs: int
+    tgh: int
+    wounds: int
+    wounds_max: int
+    armour: int
+    weapon_damage_sides: int
+    weapon_bonus: int
+    weapon_pen: int
+    weapon_range: int
+    half_actions_left: int = 2
+    reaction_available: bool = True
+    aim_bonus: int = 0
+    defensive_stance: bool = False
+    conditions: list = field(default_factory=list)
+    alive: bool = True
+    ai_role: str = ""
+    wp: int = 30
+    talents: list = field(default_factory=list)
+    surprised: bool = False
+    template_id: str = ""
+    initiative: int = 0
+    initiative_roll: int = 0
+    delayed: bool = False
+    weapon_spent: bool = False
+    condition_rounds: dict = field(default_factory=dict)
+    x: int = 0
+    y: int = 0
+    facing: str = "n"
+
+    def to_dict(self) -> dict:
+        return {
+            "id": self.id,
+            "faction": self.faction,
+            "agility": self.agility,
+            "ws": self.ws,
+            "bs": self.bs,
+            "tgh": self.tgh,
+            "wounds": self.wounds,
+            "wounds_max": self.wounds_max,
+            "armour": self.armour,
+            "weapon_damage_sides": self.weapon_damage_sides,
+            "weapon_bonus": self.weapon_bonus,
+            "weapon_pen": self.weapon_pen,
+            "weapon_range": self.weapon_range,
+            "half_actions_left": self.half_actions_left,
+            "reaction_available": self.reaction_available,
+            "aim_bonus": self.aim_bonus,
+            "defensive_stance": self.defensive_stance,
+            "conditions": list(self.conditions),
+            "alive": self.alive,
+            "ai_role": self.ai_role,
+            "wp": self.wp,
+            "talents": list(self.talents),
+            "surprised": self.surprised,
+            "template_id": self.template_id,
+            "initiative": self.initiative,
+            "initiative_roll": self.initiative_roll,
+            "delayed": self.delayed,
+            "weapon_spent": self.weapon_spent,
+            "condition_rounds": dict(self.condition_rounds),
+            "x": self.x,
+            "y": self.y,
+            "facing": self.facing,
+        }
+
+    @classmethod
+    def from_dict(cls, payload: dict) -> Combatant:
+        _require(isinstance(payload, dict), "invalid_combatant", "combatant payload must be an object")
+        unit_id = payload.get("id")
+        faction = payload.get("faction")
+        _require(isinstance(unit_id, str) and unit_id, "invalid_combatant", "combatant id is required")
+        _require(isinstance(faction, str) and faction, "invalid_combatant", "combatant faction is required")
+        conditions = payload.get("conditions") or []
+        _require(isinstance(conditions, list), "invalid_combatant", "conditions must be a list")
+        talents = payload.get("talents") or []
+        _require(isinstance(talents, list), "invalid_combatant", "talents must be a list")
+        rounds = payload.get("condition_rounds") or {}
+        _require(isinstance(rounds, dict), "invalid_combatant", "condition_rounds must be an object")
+        wounds = _as_int(payload.get("wounds"), "invalid_combatant", "wounds must be an integer")
+        alive = payload.get("alive", wounds > 0)
+        _require(isinstance(alive, bool), "invalid_combatant", "alive must be a boolean")
+        return cls(
+            id=unit_id,
+            faction=faction,
+            agility=_as_int(payload.get("agility"), "invalid_combatant", "agility must be an integer"),
+            ws=_as_int(payload.get("ws"), "invalid_combatant", "ws must be an integer"),
+            bs=_as_int(payload.get("bs"), "invalid_combatant", "bs must be an integer"),
+            tgh=_as_int(payload.get("tgh"), "invalid_combatant", "tgh must be an integer"),
+            wounds=wounds,
+            wounds_max=_as_int(payload.get("wounds_max"), "invalid_combatant", "wounds_max must be an integer"),
+            armour=_as_int(payload.get("armour"), "invalid_combatant", "armour must be an integer"),
+            weapon_damage_sides=_as_int(payload.get("weapon_damage_sides"), "invalid_combatant",
+                                        "weapon_damage_sides must be an integer"),
+            weapon_bonus=_as_int(payload.get("weapon_bonus"), "invalid_combatant", "weapon_bonus must be an integer"),
+            weapon_pen=_as_int(payload.get("weapon_pen"), "invalid_combatant", "weapon_pen must be an integer"),
+            weapon_range=_as_int(payload.get("weapon_range"), "invalid_combatant", "weapon_range must be an integer"),
+            half_actions_left=_as_int(payload.get("half_actions_left", 2), "invalid_combatant",
+                                      "half_actions_left must be an integer"),
+            reaction_available=_as_bool(payload.get("reaction_available", True), "invalid_combatant",
+                                        "reaction_available must be a boolean"),
+            aim_bonus=_as_int(payload.get("aim_bonus", 0), "invalid_combatant", "aim_bonus must be an integer"),
+            defensive_stance=_as_bool(payload.get("defensive_stance", False), "invalid_combatant",
+                                      "defensive_stance must be a boolean"),
+            conditions=[str(item) for item in conditions],
+            alive=alive and wounds > 0,
+            ai_role=str(payload.get("ai_role") or ""),
+            wp=_as_int(payload.get("wp", 30), "invalid_combatant", "wp must be an integer"),
+            talents=[str(item) for item in talents],
+            surprised=_as_bool(payload.get("surprised", False), "invalid_combatant", "surprised must be a boolean"),
+            template_id=str(payload.get("template_id") or ""),
+            initiative=_as_int(payload.get("initiative", 0), "invalid_combatant", "initiative must be an integer"),
+            initiative_roll=_as_int(payload.get("initiative_roll", 0), "invalid_combatant",
+                                    "initiative_roll must be an integer"),
+            delayed=_as_bool(payload.get("delayed", False), "invalid_combatant", "delayed must be a boolean"),
+            weapon_spent=_as_bool(payload.get("weapon_spent", False), "invalid_combatant",
+                                  "weapon_spent must be a boolean"),
+            condition_rounds={str(key): int(value) for key, value in rounds.items()},
+            x=_as_int(payload.get("x", 0), "invalid_combatant", "x must be an integer"),
+            y=_as_int(payload.get("y", 0), "invalid_combatant", "y must be an integer"),
+            facing=str(payload.get("facing") or "n"),
+        )
+
+
+@dataclass
+class TacticalEncounterState:
+    round_number: int
+    turn_index: int
+    initiative_order: list
+    board: TacticalBoard
+    combatants: dict
+    combat_log: list
+    status: str
+    rng_state: int
+    turn_begun: bool = False
+    map_id: str = ""
+    seed: int = 0
+
+    def to_dict(self) -> dict:
+        return {
+            "round_number": self.round_number,
+            "turn_index": self.turn_index,
+            "initiative_order": list(self.initiative_order),
+            "board": self.board.to_dict(),
+            "combatants": [self.combatants[unit_id].to_dict() for unit_id in sorted(self.combatants)],
+            "combat_log": [dict(entry) for entry in self.combat_log],
+            "status": self.status,
+            "rng_state": self.rng_state,
+            "turn_begun": self.turn_begun,
+            "map_id": self.map_id,
+            "seed": self.seed,
+        }
+
+    @classmethod
+    def from_dict(cls, payload: dict, catalog: dict | None = None, grid_catalog: dict | None = None):
+        data = _catalog(catalog)
+        grid = grid_catalog if grid_catalog is not None else load_tactical_maps()
+        _require(isinstance(payload, dict), "invalid_state", "encounter payload must be an object")
+        board = TacticalBoard.from_dict(payload.get("board") or {}, grid)
+        combatants = {}
+        entries = payload.get("combatants") or []
+        _require(isinstance(entries, list), "invalid_state", "combatants must be a list")
+        for entry in entries:
+            combatant = Combatant.from_dict(entry)
+            _require(combatant.id not in combatants, "duplicate_id", f"duplicate combatant {combatant.id!r}")
+            _require(combatant.id in board.units, "unknown_unit", f"combatant {combatant.id!r} is not on the board")
+            combatants[combatant.id] = combatant
+        order = payload.get("initiative_order") or []
+        _require(isinstance(order, list), "invalid_state", "initiative_order must be a list")
+        for unit_id in order:
+            _require(unit_id in combatants, "unknown_unit", f"initiative unit {unit_id!r} is missing")
+        status = payload.get("status")
+        _require(status in data["statuses"], "invalid_status", f"unknown status {status!r}")
+        log = payload.get("combat_log") or []
+        _require(isinstance(log, list), "invalid_state", "combat_log must be a list")
+        return cls(
+            round_number=_as_int(payload.get("round_number"), "invalid_state", "round_number must be an integer"),
+            turn_index=_as_int(payload.get("turn_index"), "invalid_state", "turn_index must be an integer"),
+            initiative_order=list(order),
+            board=board,
+            combatants=combatants,
+            combat_log=[dict(entry) for entry in log],
+            status=status,
+            rng_state=_as_int(payload.get("rng_state"), "invalid_state", "rng_state must be an integer"),
+            turn_begun=_as_bool(payload.get("turn_begun", False), "invalid_state", "turn_begun must be a boolean"),
+            map_id=str(payload.get("map_id") or board.map_id),
+            seed=_as_int(payload.get("seed", 0), "invalid_state", "seed must be an integer"),
+        )
+
+
+def serialize_encounter(state: TacticalEncounterState) -> str:
+    return json.dumps(state.to_dict(), sort_keys=True, separators=(",", ":"))
+
+
+def deserialize_encounter(blob: str, catalog: dict | None = None, grid_catalog: dict | None = None):
+    return TacticalEncounterState.from_dict(json.loads(blob), catalog, grid_catalog)
+
+
+def _log(state: TacticalEncounterState, event: dict) -> None:
+    state.combat_log.append(event)
+
+
+def _sync_positions(state: TacticalEncounterState) -> None:
+    for unit_id, combatant in state.combatants.items():
+        unit = state.board.units.get(unit_id)
+        if unit is None:
+            continue
+        combatant.x = unit.x
+        combatant.y = unit.y
+        combatant.facing = unit.facing
+        combatant.alive = combatant.alive and unit.alive and combatant.wounds > 0
+        unit.alive = combatant.alive
+
+
+def current_combatant(state: TacticalEncounterState) -> Combatant | None:
+    if not state.initiative_order:
+        return None
+    if state.turn_index < 0 or state.turn_index >= len(state.initiative_order):
+        return None
+    return state.combatants[state.initiative_order[state.turn_index]]
+
+
+def _living(state: TacticalEncounterState, player: bool, catalog: dict) -> list[Combatant]:
+    found = []
+    for combatant in state.combatants.values():
+        if not combatant.alive or combatant.wounds <= 0:
+            continue
+        if is_player_faction(combatant.faction, catalog) == player:
+            found.append(combatant)
+    found.sort(key=lambda item: item.id)
+    return found
+
+
+def refresh_status(state: TacticalEncounterState, catalog: dict | None = None) -> str:
+    data = _catalog(catalog)
+    if state.status == "retreated":
+        return state.status
+    players = _living(state, True, data)
+    enemies = _living(state, False, data)
+    if not enemies and players:
+        state.status = "victory"
+    elif not players:
+        state.status = "defeat"
+    else:
+        state.status = "active"
+    return state.status
+
+
+def _half_move_points(combatant: Combatant, catalog: dict) -> int:
+    bonus = characteristic_bonus(combatant.agility)
+    return max(catalog["movement"]["minimum_points"], bonus)
+
+
+def _can_act(combatant: Combatant, catalog: dict) -> bool:
+    if not combatant.alive or combatant.wounds <= 0:
+        return False
+    for condition_id in combatant.conditions:
+        rules = catalog["conditions"].get(condition_id)
+        if rules and (rules.get("skip_turn") or not rules.get("can_act", True)):
+            return False
+    return True
+
+
+def _can_move(combatant: Combatant, catalog: dict) -> bool:
+    if not _can_act(combatant, catalog):
+        return False
+    for condition_id in combatant.conditions:
+        rules = catalog["conditions"].get(condition_id)
+        if rules and not rules.get("can_move", True):
+            return False
+    return True
+
+
+def _apply_wounds(state: TacticalEncounterState, combatant: Combatant, amount: int, catalog: dict) -> int:
+    dealt = max(0, amount)
+    combatant.wounds = max(0, combatant.wounds - dealt)
+    if combatant.wounds <= 0:
+        combatant.alive = False
+        if "downed" not in combatant.conditions:
+            combatant.conditions.append("downed")
+        unit = state.board.units.get(combatant.id)
+        if unit is not None:
+            unit.alive = False
+    refresh_status(state, catalog)
+    return dealt
+
+
+def _add_condition(combatant: Combatant, condition_id: str, catalog: dict) -> None:
+    if condition_id not in combatant.conditions:
+        combatant.conditions.append(condition_id)
+        combatant.conditions.sort()
+    rules = catalog["conditions"].get(condition_id) or {}
+    if rules.get("tick") == "decrement":
+        combatant.condition_rounds[condition_id] = int(rules.get("default_rounds") or 1)
+
+
+def _initiative_score(combatant: Combatant, roll: int, catalog: dict) -> int:
+    score = roll
+    if catalog["initiative"]["use_agility_bonus"]:
+        score += characteristic_bonus(combatant.agility)
+    for talent_id in combatant.talents:
+        score += int(catalog["initiative"]["talent_modifiers"].get(talent_id, 0))
+    if combatant.surprised:
+        score += int(catalog["initiative"]["surprise_modifier"])
+    return score
+
+
+def _sort_initiative(combatants: list[Combatant], catalog: dict) -> list[str]:
+    def key(combatant: Combatant):
+        player_rank = 0 if is_player_faction(combatant.faction, catalog) else 1
+        return (-combatant.initiative, -combatant.agility, player_rank, combatant.id)
+
+    ordered = sorted(combatants, key=key)
+    return [combatant.id for combatant in ordered]
+
+
+def roll_initiative(combatants: list[Combatant], rng: LcgRng, catalog: dict) -> list[dict]:
+    results = []
+    for combatant in sorted(combatants, key=lambda item: item.id):
+        roll = rng.die(catalog["initiative"]["die_sides"])
+        combatant.initiative_roll = roll
+        combatant.initiative = _initiative_score(combatant, roll, catalog)
+        results.append({
+            "id": combatant.id,
+            "roll": roll,
+            "initiative": combatant.initiative,
+            "agility": combatant.agility,
+        })
+    return results
+
+
+def start_tactical_encounter(map_id: str, combatants, seed: int, catalog: dict | None = None,
+                             grid_catalog: dict | None = None) -> TacticalEncounterState:
+    data = _catalog(catalog)
+    grid = grid_catalog if grid_catalog is not None else load_tactical_maps()
+    _require(isinstance(combatants, list) and combatants, "invalid_roster", "combatants must be a non-empty list")
+    seed = _as_int(seed, "invalid_seed", "seed must be an integer")
+    board = TacticalBoard.from_map(map_id, grid)
+    parsed = []
+    seen = set()
+    for entry in combatants:
+        combatant = entry if isinstance(entry, Combatant) else Combatant.from_dict(entry)
+        _require(combatant.id not in seen, "duplicate_id", f"duplicate combatant {combatant.id!r}")
+        seen.add(combatant.id)
+        combatant.alive = combatant.wounds > 0
+        if combatant.wounds <= 0 and "downed" not in combatant.conditions:
+            combatant.conditions.append("downed")
+        parsed.append(combatant)
+        board.place_unit(GridUnit(
+            id=combatant.id,
+            faction=combatant.faction,
+            x=combatant.x,
+            y=combatant.y,
+            movement_points=_half_move_points(combatant, data),
+            facing=combatant.facing,
+            alive=combatant.alive,
+        ), grid)
+    rng = LcgRng(_mix_seed(seed, map_id, data), data)
+    roll_initiative(parsed, rng, data)
+    order = _sort_initiative(parsed, data)
+    state = TacticalEncounterState(
+        round_number=1,
+        turn_index=0,
+        initiative_order=order,
+        board=board,
+        combatants={combatant.id: combatant for combatant in parsed},
+        combat_log=[],
+        status="active",
+        rng_state=rng.state,
+        turn_begun=False,
+        map_id=map_id,
+        seed=seed,
+    )
+    _sync_positions(state)
+    _log(state, {"type": "encounter_start", "map_id": map_id, "seed": seed, "order": list(order)})
+    refresh_status(state, data)
+    if state.status == "active":
+        begin_turn(state, data, grid)
+    return state
+
+
+def _tick_hazards(state: TacticalEncounterState, combatant: Combatant, rng: LcgRng,
+                  catalog: dict, grid: dict) -> None:
+    if not catalog["hazards"]["apply_on_turn_start"]:
+        return
+    unit = state.board.get_unit(combatant.id)
+    terrain = terrain_at(state.board, unit.x, unit.y, grid)
+    if not terrain.get("hazard"):
+        return
+    profile = state.board.hazard_profile
+    damage = 0
+    expression = profile.get("damage")
+    if expression:
+        damage = _roll_expression(rng, expression)
+        if catalog["hazards"]["soak_with_toughness"]:
+            damage = max(0, damage - characteristic_bonus(combatant.tgh))
+        _apply_wounds(state, combatant, damage, catalog)
+    condition_id = profile.get("condition")
+    if catalog["hazards"]["apply_condition"] and condition_id:
+        _add_condition(combatant, condition_id, catalog)
+    _log(state, {
+        "type": "hazard_tick",
+        "unit_id": combatant.id,
+        "tag": profile.get("tag"),
+        "damage": damage,
+        "condition": condition_id,
+        "wounds": combatant.wounds,
+    })
+
+
+def _tick_conditions(state: TacticalEncounterState, combatant: Combatant, rng: LcgRng, catalog: dict) -> None:
+    remaining = []
+    for condition_id in list(combatant.conditions):
+        rules = catalog["conditions"].get(condition_id)
+        if rules is None:
+            remaining.append(condition_id)
+            continue
+        tick = rules.get("tick")
+        if tick == "damage":
+            amount = int(rules.get("damage") or 0)
+            _apply_wounds(state, combatant, amount, catalog)
+            _log(state, {"type": "condition_tick", "unit_id": combatant.id, "condition": condition_id,
+                         "damage": amount, "wounds": combatant.wounds})
+        elif tick == "damage_die":
+            sides = int(rules.get("damage_sides") or 10)
+            amount = rng.die(sides) + int(rules.get("damage_bonus") or 0)
+            _apply_wounds(state, combatant, amount, catalog)
+            _log(state, {"type": "condition_tick", "unit_id": combatant.id, "condition": condition_id,
+                         "damage": amount, "wounds": combatant.wounds})
+        elif tick == "decrement":
+            left = int(combatant.condition_rounds.get(condition_id, rules.get("default_rounds") or 1)) - 1
+            combatant.condition_rounds[condition_id] = max(0, left)
+            _log(state, {"type": "condition_tick", "unit_id": combatant.id, "condition": condition_id,
+                         "rounds_left": combatant.condition_rounds[condition_id]})
+            if left > 0:
+                remaining.append(condition_id)
+            else:
+                combatant.condition_rounds.pop(condition_id, None)
+            continue
+        if rules.get("persistent", True) or condition_id in combatant.conditions:
+            if condition_id not in remaining:
+                remaining.append(condition_id)
+    combatant.conditions = remaining
+    if combatant.wounds <= 0 and "downed" not in combatant.conditions:
+        combatant.conditions.append("downed")
+
+
+def begin_turn(state: TacticalEncounterState, catalog: dict | None = None,
+               grid_catalog: dict | None = None) -> dict:
+    data = _catalog(catalog)
+    grid = grid_catalog if grid_catalog is not None else load_tactical_maps()
+    _require(state.status == "active", "encounter_over", f"encounter status is {state.status}")
+    combatant = current_combatant(state)
+    _require(combatant is not None, "no_actor", "no current combatant")
+    if state.turn_begun:
+        return {"ok": True, "unit_id": combatant.id, "skipped": False, "already_begun": True}
+
+    half_actions = data["action_economy"]["half_actions_per_turn"]
+    combatant.half_actions_left = half_actions
+    combatant.reaction_available = data["action_economy"]["reactions_per_round"] > 0
+    combatant.defensive_stance = False
+    combatant.delayed = False
+    mp = _half_move_points(combatant, data)
+    unit = state.board.get_unit(combatant.id)
+    unit.movement_points = mp
+
+    rng = LcgRng(state.rng_state, data)
+    if combatant.alive and combatant.wounds > 0:
+        _tick_hazards(state, combatant, rng, data, grid)
+    skipped = not _can_act(combatant, data)
+    if combatant.alive and combatant.wounds > 0:
+        _tick_conditions(state, combatant, rng, data)
+    state.rng_state = rng.state
+    state.turn_begun = True
+    _sync_positions(state)
+    _log(state, {
+        "type": "begin_turn",
+        "unit_id": combatant.id,
+        "round": state.round_number,
+        "skipped": skipped,
+        "half_actions_left": combatant.half_actions_left,
+    })
+    if skipped:
+        state.turn_begun = False
+        return advance_turn(state, data, grid, skipped_from=combatant.id)
+    return {"ok": True, "unit_id": combatant.id, "skipped": False, "already_begun": False}
+
+
+def _spend_actions(combatant: Combatant, action: dict) -> None:
+    cost = action["half_actions"]
+    _require(combatant.half_actions_left >= cost, "insufficient_actions",
+             f"{combatant.id} needs {cost} half actions and has {combatant.half_actions_left}")
+    combatant.half_actions_left -= cost
+
+
+def _attack_modifier_from_conditions(combatant: Combatant, catalog: dict) -> int:
+    total = 0
+    for condition_id in combatant.conditions:
+        rules = catalog["conditions"].get(condition_id) or {}
+        total += int(rules.get("attack_modifier") or 0)
+    return total
+
+
+def _resolve_test(roll: int, target: int) -> dict:
+    critical_failure = roll == 100
+    success = (not critical_failure) and roll <= target
+    return {
+        "roll": roll,
+        "target": target,
+        "success": success,
+        "degrees_of_success": max(0, (target - roll) // 10) if success else 0,
+        "degrees_of_failure": max(0, (roll - target) // 10) if not success else 0,
+    }
+
+
+def _maybe_react(state: TacticalEncounterState, defender: Combatant, attack_kind: str,
+                 requested: str | None, rng: LcgRng, catalog: dict) -> dict | None:
+    if not defender.reaction_available or not defender.alive:
+        return None
+    reaction_id = requested
+    if reaction_id is None and catalog["combat"]["ai_auto_react"] and not is_player_faction(defender.faction, catalog):
+        reaction_id = "parry" if attack_kind == "melee" else "dodge"
+    if not reaction_id:
+        return None
+    _require(reaction_id in catalog["reactions"], "unknown_reaction", f"unknown reaction {reaction_id!r}")
+    rules = catalog["reactions"][reaction_id]
+    if rules.get("vs") == "melee" and attack_kind != "melee":
+        return None
+    if reaction_id == "opportunity_attack":
+        return None
+    characteristic = defender.agility if rules["characteristic"] == "agil" else (
+        defender.ws if rules["characteristic"] == "ws" else defender.bs
+    )
+    target = characteristic + int(rules["modifier"])
+    roll = rng.d100()
+    outcome = _resolve_test(roll, target)
+    defender.reaction_available = False
+    result = {
+        "reaction": reaction_id,
+        "unit_id": defender.id,
+        "roll": roll,
+        "target": target,
+        "success": outcome["success"],
+    }
+    _log(state, {"type": "reaction", **result})
+    return result
+
+
+def resolve_attack(state: TacticalEncounterState, attacker_id: str, defender_id: str, rng: LcgRng,
+                   catalog: dict, grid: dict, *, melee: bool | None = None, ws_bonus: int = 0,
+                   reaction: str | None = None, opportunity: bool = False) -> dict:
+    attacker = state.combatants[attacker_id]
+    defender = state.combatants[defender_id]
+    _require(attacker.alive and defender.alive, "unit_dead", "attacker and defender must be alive")
+    distance = chebyshev_distance(
+        state.board.get_unit(attacker_id).x, state.board.get_unit(attacker_id).y,
+        state.board.get_unit(defender_id).x, state.board.get_unit(defender_id).y,
+    )
+    use_melee = melee if melee is not None else distance <= catalog["combat"]["melee_range"]
+    cover_ap = 0
+    context = {}
+    if use_melee:
+        context = evaluate_melee_engagement(state.board, attacker_id, defender_id, grid)
+        _require(context["ok"], context.get("reason") or "not_adjacent",
+                 f"{attacker_id} cannot melee {defender_id}")
+        target = attacker.ws + int(context["gang_bonus"]) + ws_bonus + attacker.aim_bonus
+        attack_kind = "melee"
+    else:
+        _require(distance <= attacker.weapon_range, "out_of_range",
+                 f"{defender_id} is beyond {attacker_id} weapon range")
+        context = evaluate_ranged_shot(state.board, attacker_id, defender_id, grid)
+        _require(context["ok"], context.get("reason") or "no_los",
+                 f"{attacker_id} cannot shoot {defender_id}")
+        target = attacker.bs + int(context["total_bs_modifier"]) + attacker.aim_bonus
+        cover_ap = int(context["cover_ap"]) if catalog["combat"]["cover_adds_armour"] else 0
+        attack_kind = "ranged"
+    target += _attack_modifier_from_conditions(attacker, catalog)
+    if defender.defensive_stance:
+        target += int(catalog["actions"]["defensive_stance"]["incoming_modifier"])
+    roll = rng.d100()
+    test = _resolve_test(roll, target)
+    hit = test["success"]
+    reaction_result = None
+    if hit:
+        reaction_result = _maybe_react(state, defender, attack_kind, reaction, rng, catalog)
+        if reaction_result and reaction_result["success"]:
+            hit = False
+    damage_roll = 0
+    damage_dealt = 0
+    if hit:
+        damage_roll = rng.die(attacker.weapon_damage_sides) + attacker.weapon_bonus
+        soak = characteristic_bonus(defender.tgh) + max(0, defender.armour + cover_ap - attacker.weapon_pen)
+        damage_dealt = max(catalog["combat"]["minimum_damage"], damage_roll - soak)
+        _apply_wounds(state, defender, damage_dealt, catalog)
+    if catalog["actions"]["standard_attack"].get("consumes_aim"):
+        attacker.aim_bonus = 0
+    if attack_kind == "ranged":
+        attacker.weapon_spent = True
+    result = {
+        "ok": True,
+        "attacker_id": attacker_id,
+        "defender_id": defender_id,
+        "kind": attack_kind,
+        "opportunity": opportunity,
+        "hit": hit,
+        "roll": roll,
+        "target": target,
+        "damage_roll": damage_roll,
+        "damage_dealt": damage_dealt,
+        "defender_wounds": defender.wounds,
+        "defender_alive": defender.alive,
+        "cover_ap": cover_ap,
+        "range_band": context.get("range_band"),
+        "total_bs_modifier": context.get("total_bs_modifier", 0),
+        "gang_bonus": context.get("gang_bonus", 0),
+        "reaction": reaction_result,
+        "distance": distance,
+    }
+    _log(state, {"type": "opportunity_attack" if opportunity else "attack", **{
+        key: result[key] for key in (
+            "attacker_id", "defender_id", "kind", "hit", "roll", "target",
+            "damage_dealt", "defender_wounds", "range_band",
+        )
+    }})
+    return result
+
+
+def _resolve_opportunity_attacks(state: TacticalEncounterState, mover_id: str, dest_x: int, dest_y: int,
+                                 rng: LcgRng, catalog: dict, grid: dict) -> list[dict]:
+    trigger = disengage_triggers_opportunity_attack(state.board, mover_id, dest_x, dest_y, grid)
+    results = []
+    if not trigger["triggers"]:
+        return results
+    for enemy_id in trigger["threatening_enemy_ids"]:
+        enemy = state.combatants[enemy_id]
+        mover = state.combatants[mover_id]
+        if not enemy.alive or not mover.alive or not enemy.reaction_available:
+            continue
+        if not _can_act(enemy, catalog):
+            continue
+        enemy.reaction_available = False
+        attack = resolve_attack(
+            state, enemy_id, mover_id, rng, catalog, grid,
+            melee=True, opportunity=True, reaction=None,
+        )
+        results.append(attack)
+        if not mover.alive:
+            break
+    return results
+
+
+def _do_move(state: TacticalEncounterState, combatant: Combatant, dest_x: int, dest_y: int,
+             mp: int, catalog: dict, grid: dict, rng: LcgRng, action: dict) -> dict:
+    _require(_can_move(combatant, catalog), "cannot_move", f"{combatant.id} cannot move")
+    unit = state.board.get_unit(combatant.id)
+    unit.movement_points = mp
+    opportunity = []
+    if action.get("triggers_opportunity") and not action.get("avoids_opportunity"):
+        opportunity = _resolve_opportunity_attacks(state, combatant.id, dest_x, dest_y, rng, catalog, grid)
+        if not combatant.alive:
+            return {
+                "ok": False,
+                "reason": "downed_by_opportunity",
+                "opportunity_attacks": opportunity,
+                "moved": False,
+            }
+    try:
+        moved = move_unit(state.board, combatant.id, dest_x, dest_y, grid)
+    except TacticalGridError as err:
+        raise TacticalLoopError(err.code, err.message) from err
+    _sync_positions(state)
+    return {
+        "ok": True,
+        "moved": True,
+        "path": [{"x": x, "y": y} for x, y in moved["path"]],
+        "cost": moved["cost"],
+        "x": combatant.x,
+        "y": combatant.y,
+        "hazards": moved["hazards"],
+        "opportunity_attacks": opportunity,
+    }
+
+
+def execute_action(state: TacticalEncounterState, action_id: str, catalog: dict | None = None,
+                   grid_catalog: dict | None = None, dest_x: int | None = None, dest_y: int | None = None,
+                   target_id: str | None = None, reaction: str | None = None) -> dict:
+    data = _catalog(catalog)
+    grid = grid_catalog if grid_catalog is not None else load_tactical_maps()
+    _require(state.status == "active", "encounter_over", f"encounter status is {state.status}")
+    if not state.turn_begun:
+        begin_turn(state, data, grid)
+        if state.status != "active":
+            return {"ok": False, "reason": state.status}
+    combatant = current_combatant(state)
+    _require(combatant is not None, "no_actor", "no current combatant")
+    _require(_can_act(combatant, data), "cannot_act", f"{combatant.id} cannot act")
+    action = data["actions"].get(action_id)
+    _require(action is not None, "unknown_action", f"unknown action {action_id!r}")
+    _spend_actions(combatant, action)
+    rng = LcgRng(state.rng_state, data)
+    result: dict = {"ok": True, "action_id": action_id, "unit_id": combatant.id}
+
+    if action_id in ("half_move", "full_move", "disengage"):
+        _require(dest_x is not None and dest_y is not None, "missing_destination", f"{action_id} needs dest_x and dest_y")
+        dest_x = _as_int(dest_x, "invalid_destination", "dest_x must be an integer")
+        dest_y = _as_int(dest_y, "invalid_destination", "dest_y must be an integer")
+        if action_id == "disengage":
+            engaged = False
+            unit = state.board.get_unit(combatant.id)
+            for other in state.combatants.values():
+                if other.alive and other.faction != combatant.faction:
+                    ou = state.board.get_unit(other.id)
+                    if chebyshev_distance(unit.x, unit.y, ou.x, ou.y) <= data["combat"]["melee_range"]:
+                        engaged = True
+                        break
+            _require(engaged, "not_engaged", f"{combatant.id} is not engaged")
+        multiplier = 1
+        if action_id == "full_move":
+            multiplier = data["movement"]["full_move_multiplier"]
+        mp = _half_move_points(combatant, data) * multiplier
+        moved = _do_move(state, combatant, dest_x, dest_y, mp, data, grid, rng, action)
+        result.update(moved)
+    elif action_id in ("aim_half", "aim_full"):
+        combatant.aim_bonus = int(action["aim_bonus"])
+        result["aim_bonus"] = combatant.aim_bonus
+    elif action_id == "standard_attack":
+        _require(isinstance(target_id, str) and target_id, "missing_target", "standard_attack needs target_id")
+        _require(target_id in state.combatants, "unknown_unit", f"unknown target {target_id!r}")
+        attack = resolve_attack(state, combatant.id, target_id, rng, data, grid, reaction=reaction)
+        result.update(attack)
+    elif action_id == "charge":
+        _require(isinstance(target_id, str) and target_id, "missing_target", "charge needs target_id")
+        _require(dest_x is not None and dest_y is not None, "missing_destination", "charge needs dest_x and dest_y")
+        dest_x = _as_int(dest_x, "invalid_destination", "dest_x must be an integer")
+        dest_y = _as_int(dest_y, "invalid_destination", "dest_y must be an integer")
+        target = state.combatants.get(target_id)
+        _require(target is not None and target.alive, "unknown_unit", f"unknown target {target_id!r}")
+        target_unit = state.board.get_unit(target_id)
+        _require(chebyshev_distance(dest_x, dest_y, target_unit.x, target_unit.y) == data["combat"]["melee_range"],
+                 "invalid_charge", "charge destination must be adjacent to the target")
+        mp = _half_move_points(combatant, data) * data["movement"]["charge_multiplier"]
+        moved = _do_move(state, combatant, dest_x, dest_y, mp, data, grid, rng, action)
+        result.update(moved)
+        if combatant.alive and target.alive:
+            attack = resolve_attack(
+                state, combatant.id, target_id, rng, data, grid,
+                melee=True, ws_bonus=int(action["ws_bonus"]), reaction=reaction,
+            )
+            result["attack"] = attack
+    elif action_id == "defensive_stance":
+        combatant.defensive_stance = True
+        result["defensive_stance"] = True
+    elif action_id == "reload":
+        combatant.weapon_spent = False
+        result["weapon_spent"] = False
+    elif action_id == "use_power":
+        _require(isinstance(target_id, str) and target_id, "missing_target", "use_power needs target_id")
+        target = state.combatants.get(target_id)
+        _require(target is not None and target.alive, "unknown_unit", f"unknown target {target_id!r}")
+        power_target = combatant.wp
+        roll = rng.d100()
+        test = _resolve_test(roll, power_target)
+        damage = 0
+        if test["success"]:
+            damage = rng.die(int(action["damage_sides"])) + int(action["damage_bonus"])
+            _apply_wounds(state, target, damage, data)
+        result.update({
+            "hit": test["success"],
+            "roll": roll,
+            "target": power_target,
+            "damage_dealt": damage,
+            "defender_wounds": target.wounds,
+            "target_id": target_id,
+        })
+        _log(state, {"type": "power", "unit_id": combatant.id, "target_id": target_id,
+                     "hit": test["success"], "damage_dealt": damage})
+    elif action_id == "delay":
+        combatant.delayed = True
+        combatant.half_actions_left = 0
+        result["delayed"] = True
+        state.rng_state = rng.state
+        advanced = advance_turn(state, data, grid)
+        result["advance"] = advanced
+        return result
+    elif action_id == "end_turn":
+        combatant.half_actions_left = 0
+        state.rng_state = rng.state
+        advanced = advance_turn(state, data, grid)
+        result["advance"] = advanced
+        return result
+    else:
+        raise TacticalLoopError("unknown_action", f"unhandled action {action_id!r}")
+
+    state.rng_state = rng.state
+    _sync_positions(state)
+    result["half_actions_left"] = combatant.half_actions_left
+    result["status"] = state.status
+    _log(state, {"type": "action", "unit_id": combatant.id, "action_id": action_id, "ok": result.get("ok", True)})
+    return result
+
+
+def _distance_band(distance: int, catalog: dict) -> str:
+    bands = catalog["ai"]["distance_bands"]
+    for band_id in ("engaged", "short", "medium", "long"):
+        band = bands[band_id]
+        if band["min"] <= distance <= band["max"]:
+            return band_id
+    return "long"
+
+
+def _map_ai_role(role: str, catalog: dict) -> str:
+    mapped = catalog["ai"]["bestiary_role_map"].get(role or "", "")
+    if mapped:
+        return mapped
+    if role in catalog["ai"]["roles"]:
+        return role
+    return "bruiser"
+
+
+def _nearest_enemy(state: TacticalEncounterState, combatant: Combatant, catalog: dict) -> Combatant | None:
+    unit = state.board.get_unit(combatant.id)
+    enemies = []
+    for other in state.combatants.values():
+        if not other.alive or other.faction == combatant.faction:
+            continue
+        other_unit = state.board.get_unit(other.id)
+        dist = chebyshev_distance(unit.x, unit.y, other_unit.x, other_unit.y)
+        enemies.append((dist, other.id, other))
+    if not enemies:
+        return None
+    enemies.sort(key=lambda item: (item[0], item[1]))
+    return enemies[0][2]
+
+
+def _choose_intent(state: TacticalEncounterState, combatant: Combatant, enemy: Combatant | None,
+                   catalog: dict) -> str:
+    if enemy is None:
+        return catalog["ai"]["fallback_intent"]
+    unit = state.board.get_unit(combatant.id)
+    enemy_unit = state.board.get_unit(enemy.id)
+    distance = chebyshev_distance(unit.x, unit.y, enemy_unit.x, enemy_unit.y)
+    band = _distance_band(distance, catalog)
+    allies_alive = sum(
+        1 for other in state.combatants.values()
+        if other.alive and other.faction == combatant.faction and other.id != combatant.id
+    )
+    if combatant.template_id:
+        try:
+            bestiary = load_bestiary()
+            template = get_adversary(combatant.template_id, bestiary)
+            instance = spawn_adversary(template, combatant.id)
+            instance.current_wounds = combatant.wounds
+            instance.max_wounds = combatant.wounds_max
+            intent = choose_tactical_intent(instance, band, allies_alive, bestiary)
+            return intent
+        except Exception:
+            pass
+    health = 0 if combatant.wounds_max <= 0 else (combatant.wounds * 100) // combatant.wounds_max
+    if health <= catalog["ai"]["low_health_percent"]:
+        return catalog["ai"]["fallback_intent"]
+    role = _map_ai_role(combatant.ai_role, catalog)
+    return catalog["ai"]["intents"][role][band]
+
+
+def _best_step_toward(state: TacticalEncounterState, combatant: Combatant, target_x: int, target_y: int,
+                      grid: dict, maximize: bool = False) -> tuple[int, int] | None:
+    tiles = reachable_tiles(state.board, combatant.id, grid)
+    unit = state.board.get_unit(combatant.id)
+    best = None
+    best_key = None
+    for tile in tiles:
+        if tile["x"] == unit.x and tile["y"] == unit.y:
+            continue
+        dist = chebyshev_distance(tile["x"], tile["y"], target_x, target_y)
+        key = ((-dist if maximize else dist), tile["y"], tile["x"])
+        if best_key is None or key < best_key:
+            best_key = key
+            best = (tile["x"], tile["y"])
+    return best
+
+
+def _best_cover_tile(state: TacticalEncounterState, combatant: Combatant, grid: dict, catalog: dict):
+    tiles = reachable_tiles(state.board, combatant.id, grid)
+    preferred = set(catalog["ai"]["prefer_cover_terrain"])
+    unit = state.board.get_unit(combatant.id)
+    candidates = []
+    for tile in tiles:
+        terrain = state.board.tiles[tile["y"]][tile["x"]]
+        if terrain in preferred:
+            candidates.append((tile["y"], tile["x"], tile))
+    if not candidates:
+        return None
+    candidates.sort()
+    pick = candidates[0][2]
+    if pick["x"] == unit.x and pick["y"] == unit.y:
+        return None
+    return pick["x"], pick["y"]
+
+
+def _adjacent_destination(state: TacticalEncounterState, combatant: Combatant, enemy: Combatant, grid: dict):
+    enemy_unit = state.board.get_unit(enemy.id)
+    tiles = reachable_tiles(state.board, combatant.id, grid)
+    options = []
+    for tile in tiles:
+        if chebyshev_distance(tile["x"], tile["y"], enemy_unit.x, enemy_unit.y) == 1:
+            occupant = state.board.unit_at(tile["x"], tile["y"])
+            if occupant is None or occupant.id == combatant.id:
+                options.append((tile["y"], tile["x"]))
+    if not options:
+        return None
+    options.sort()
+    return options[0][1], options[0][0]
+
+
+def run_ai_turn(state: TacticalEncounterState, catalog: dict | None = None,
+                grid_catalog: dict | None = None) -> dict:
+    data = _catalog(catalog)
+    grid = grid_catalog if grid_catalog is not None else load_tactical_maps()
+    _require(state.status == "active", "encounter_over", f"encounter status is {state.status}")
+    if not state.turn_begun:
+        begun = begin_turn(state, data, grid)
+        if begun.get("skipped") or state.status != "active":
+            return {"ok": True, "skipped": True, "status": state.status, "actions": []}
+    combatant = current_combatant(state)
+    _require(combatant is not None, "no_actor", "no current combatant")
+    _require(not is_player_faction(combatant.faction, data), "not_ai", f"{combatant.id} is player-controlled")
+    actions = []
+    enemy = _nearest_enemy(state, combatant, data)
+    intent = _choose_intent(state, combatant, enemy, data)
+    role = _map_ai_role(combatant.ai_role, data)
+
+    def act(action_id, **kwargs):
+        if state.status != "active":
+            return None
+        current = current_combatant(state)
+        if current is None or current.id != combatant.id:
+            return None
+        if combatant.half_actions_left <= 0 and action_id != "end_turn":
+            return None
+        try:
+            outcome = execute_action(state, action_id, data, grid, **kwargs)
+        except TacticalLoopError as err:
+            actions.append({"action_id": action_id, "ok": False, "reason": err.code})
+            return None
+        actions.append({"action_id": action_id, "ok": outcome.get("ok", True), "detail": {
+            key: outcome[key] for key in outcome if key in (
+                "hit", "damage_dealt", "x", "y", "moved", "aim_bonus", "target_id",
+            )
+        }})
+        return outcome
+
+    if intent == "fallback_and_regroup" and enemy is not None:
+        cover = _best_cover_tile(state, combatant, grid, data)
+        if cover and _can_move(combatant, data):
+            unit = state.board.get_unit(combatant.id)
+            unit.movement_points = _half_move_points(combatant, data)
+            act("half_move", dest_x=cover[0], dest_y=cover[1])
+        elif enemy is not None and _can_move(combatant, data):
+            enemy_unit = state.board.get_unit(enemy.id)
+            step = _best_step_toward(state, combatant, enemy_unit.x, enemy_unit.y, grid, maximize=True)
+            if step:
+                act("half_move", dest_x=step[0], dest_y=step[1])
+        act("defensive_stance") if combatant.half_actions_left >= 2 else None
+    elif intent == "channel_unlight" and enemy is not None:
+        act("use_power", target_id=enemy.id)
+        if combatant.half_actions_left >= 1 and enemy.alive:
+            act("use_power", target_id=enemy.id)
+    elif intent == "hold_and_suppress" and enemy is not None:
+        cover = _best_cover_tile(state, combatant, grid, data)
+        unit = state.board.get_unit(combatant.id)
+        on_cover = state.board.tiles[unit.y][unit.x] in data["ai"]["prefer_cover_terrain"]
+        if cover and not on_cover and _can_move(combatant, data):
+            unit.movement_points = _half_move_points(combatant, data)
+            act("half_move", dest_x=cover[0], dest_y=cover[1])
+        elif combatant.half_actions_left >= 1:
+            act("aim_half")
+        if enemy.alive and combatant.half_actions_left >= 1:
+            distance = chebyshev_distance(
+                state.board.get_unit(combatant.id).x, state.board.get_unit(combatant.id).y,
+                state.board.get_unit(enemy.id).x, state.board.get_unit(enemy.id).y,
+            )
+            if distance <= max(combatant.weapon_range, 1):
+                act("standard_attack", target_id=enemy.id)
+    elif intent == "flank_or_skirmish" and enemy is not None:
+        unit = state.board.get_unit(combatant.id)
+        enemy_unit = state.board.get_unit(enemy.id)
+        distance = chebyshev_distance(unit.x, unit.y, enemy_unit.x, enemy_unit.y)
+        if distance > 1 and _can_move(combatant, data):
+            dest = _adjacent_destination(state, combatant, enemy, grid)
+            if dest is None:
+                step = _best_step_toward(state, combatant, enemy_unit.x, enemy_unit.y, grid)
+                dest = step
+            if dest:
+                unit.movement_points = _half_move_points(combatant, data)
+                act("half_move", dest_x=dest[0], dest_y=dest[1])
+        if enemy.alive and combatant.half_actions_left >= 1:
+            act("standard_attack", target_id=enemy.id)
+    else:
+        # advance_and_strike and any unmapped intent
+        if enemy is not None:
+            unit = state.board.get_unit(combatant.id)
+            enemy_unit = state.board.get_unit(enemy.id)
+            distance = chebyshev_distance(unit.x, unit.y, enemy_unit.x, enemy_unit.y)
+            if distance > 1 and _can_move(combatant, data):
+                dest = _adjacent_destination(state, combatant, enemy, grid)
+                if dest is None:
+                    dest = _best_step_toward(state, combatant, enemy_unit.x, enemy_unit.y, grid)
+                if dest:
+                    if combatant.half_actions_left >= 2 and role == "bruiser":
+                        unit.movement_points = _half_move_points(combatant, data) * data["movement"]["full_move_multiplier"]
+                        act("full_move", dest_x=dest[0], dest_y=dest[1])
+                    else:
+                        unit.movement_points = _half_move_points(combatant, data)
+                        act("half_move", dest_x=dest[0], dest_y=dest[1])
+            if enemy.alive and combatant.half_actions_left >= 1:
+                act("standard_attack", target_id=enemy.id)
+
+    if state.status == "active" and current_combatant(state) is not None and current_combatant(state).id == combatant.id:
+        act("end_turn")
+    return {
+        "ok": True,
+        "unit_id": combatant.id,
+        "intent": intent,
+        "role": role,
+        "actions": actions,
+        "status": state.status,
+    }
+
+
+def _next_living_index(state: TacticalEncounterState, start: int) -> int | None:
+    count = len(state.initiative_order)
+    if count == 0:
+        return None
+    for offset in range(count):
+        index = (start + offset) % count
+        combatant = state.combatants[state.initiative_order[index]]
+        if combatant.alive and combatant.wounds > 0:
+            return index
+    return None
+
+
+def advance_turn(state: TacticalEncounterState, catalog: dict | None = None,
+                 grid_catalog: dict | None = None, skipped_from: str | None = None) -> dict:
+    data = _catalog(catalog)
+    grid = grid_catalog if grid_catalog is not None else load_tactical_maps()
+    refresh_status(state, data)
+    if state.status != "active":
+        state.turn_begun = False
+        _log(state, {"type": "encounter_end", "status": state.status})
+        return {"ok": True, "status": state.status, "round_number": state.round_number, "turn_index": state.turn_index}
+
+    current = current_combatant(state)
+    wrapped = False
+    if current is not None and current.delayed:
+        unit_id = current.id
+        was_last = state.turn_index >= len(state.initiative_order) - 1
+        state.initiative_order = [item for item in state.initiative_order if item != unit_id] + [unit_id]
+        current.delayed = False
+        if was_last:
+            next_index = 0
+            wrapped = True
+            state.round_number += 1
+        else:
+            next_index = state.turn_index
+    else:
+        next_index = state.turn_index + 1
+        if next_index >= len(state.initiative_order):
+            next_index = 0
+            wrapped = True
+            state.round_number += 1
+            for combatant in state.combatants.values():
+                combatant.delayed = False
+
+    living_index = _next_living_index(state, next_index)
+    if living_index is None:
+        refresh_status(state, data)
+        state.turn_begun = False
+        return {"ok": True, "status": state.status, "round_number": state.round_number, "turn_index": state.turn_index}
+
+    if living_index < next_index:
+        state.round_number += 1
+        wrapped = True
+
+    state.turn_index = living_index
+    state.turn_begun = False
+    _log(state, {
+        "type": "advance_turn",
+        "turn_index": state.turn_index,
+        "round": state.round_number,
+        "unit_id": state.initiative_order[state.turn_index],
+        "skipped_from": skipped_from,
+        "wrapped": wrapped,
+    })
+    begun = begin_turn(state, data, grid)
+    return {
+        "ok": True,
+        "status": state.status,
+        "round_number": state.round_number,
+        "turn_index": state.turn_index,
+        "unit_id": state.initiative_order[state.turn_index] if state.initiative_order else None,
+        "begin": begun,
+        "skipped_from": skipped_from,
+    }
+
+
+def retreat_encounter(state: TacticalEncounterState) -> dict:
+    state.status = "retreated"
+    state.turn_begun = False
+    _log(state, {"type": "retreated"})
+    return {"ok": True, "status": state.status}

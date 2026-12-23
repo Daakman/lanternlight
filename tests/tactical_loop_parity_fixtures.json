@@ -1,0 +1,813 @@
+{
+  "$comment": "Deterministic Python/C# parity cases for tactical turn order, action economy, opportunity attacks, ranged shots, AI turns, victory/defeat, and JSON round-trip.",
+  "lcg_next": [
+    {
+      "state": 0,
+      "expected": 1013904223
+    },
+    {
+      "state": 1,
+      "expected": 1015568748
+    },
+    {
+      "state": 42,
+      "expected": 1083814273
+    },
+    {
+      "state": 4294967295,
+      "expected": 1012239698
+    }
+  ],
+  "initiative": [
+    {
+      "id": "tie_player_then_id",
+      "map_id": "pier_nine_warehouse",
+      "seed": 1,
+      "combatants": [
+        {
+          "id": "zeta",
+          "faction": "lanternate",
+          "agility": 40,
+          "ws": 40,
+          "bs": 50,
+          "tgh": 35,
+          "wounds": 12,
+          "wounds_max": 12,
+          "armour": 2,
+          "weapon_damage_sides": 10,
+          "weapon_bonus": 3,
+          "weapon_pen": 0,
+          "weapon_range": 24,
+          "x": 3,
+          "y": 10,
+          "facing": "n",
+          "ai_role": "marksman",
+          "wp": 40
+        },
+        {
+          "id": "alpha",
+          "faction": "lanternate",
+          "agility": 40,
+          "ws": 40,
+          "bs": 50,
+          "tgh": 35,
+          "wounds": 12,
+          "wounds_max": 12,
+          "armour": 2,
+          "weapon_damage_sides": 10,
+          "weapon_bonus": 3,
+          "weapon_pen": 0,
+          "weapon_range": 24,
+          "x": 5,
+          "y": 10,
+          "facing": "n",
+          "ai_role": "marksman",
+          "wp": 40
+        },
+        {
+          "id": "knife_b",
+          "faction": "opposition",
+          "agility": 40,
+          "ws": 35,
+          "bs": 22,
+          "tgh": 28,
+          "wounds": 8,
+          "wounds_max": 8,
+          "armour": 1,
+          "weapon_damage_sides": 10,
+          "weapon_bonus": 1,
+          "weapon_pen": 0,
+          "weapon_range": 1,
+          "x": 8,
+          "y": 1,
+          "facing": "s",
+          "ai_role": "bruiser",
+          "wp": 24
+        }
+      ],
+      "expected": {
+        "order": [
+          "knife_b",
+          "alpha",
+          "zeta"
+        ],
+        "scores": {
+          "alpha": {
+            "roll": 3,
+            "initiative": 6,
+            "agility": 40
+          },
+          "knife_b": {
+            "roll": 10,
+            "initiative": 13,
+            "agility": 40
+          },
+          "zeta": {
+            "roll": 3,
+            "initiative": 6,
+            "agility": 40
+          }
+        },
+        "current": "knife_b",
+        "round_number": 1,
+        "status": "active"
+      }
+    },
+    {
+      "id": "tie_higher_agility",
+      "map_id": "pier_nine_warehouse",
+      "seed": 3,
+      "combatants": [
+        {
+          "id": "slow",
+          "faction": "lanternate",
+          "agility": 30,
+          "ws": 40,
+          "bs": 50,
+          "tgh": 35,
+          "wounds": 12,
+          "wounds_max": 12,
+          "armour": 2,
+          "weapon_damage_sides": 10,
+          "weapon_bonus": 3,
+          "weapon_pen": 0,
+          "weapon_range": 24,
+          "x": 3,
+          "y": 10,
+          "facing": "n",
+          "ai_role": "marksman",
+          "wp": 40
+        },
+        {
+          "id": "fast",
+          "faction": "lanternate",
+          "agility": 50,
+          "ws": 40,
+          "bs": 50,
+          "tgh": 35,
+          "wounds": 12,
+          "wounds_max": 12,
+          "armour": 2,
+          "weapon_damage_sides": 10,
+          "weapon_bonus": 3,
+          "weapon_pen": 0,
+          "weapon_range": 24,
+          "x": 5,
+          "y": 10,
+          "facing": "n",
+          "ai_role": "marksman",
+          "wp": 40
+        },
+        {
+          "id": "knife_b",
+          "faction": "opposition",
+          "agility": 20,
+          "ws": 35,
+          "bs": 22,
+          "tgh": 28,
+          "wounds": 8,
+          "wounds_max": 8,
+          "armour": 1,
+          "weapon_damage_sides": 10,
+          "weapon_bonus": 1,
+          "weapon_pen": 0,
+          "weapon_range": 1,
+          "x": 8,
+          "y": 1,
+          "facing": "s",
+          "ai_role": "bruiser",
+          "wp": 24
+        }
+      ],
+      "expected": {
+        "order": [
+          "knife_b",
+          "fast",
+          "slow"
+        ],
+        "scores": {
+          "fast": {
+            "roll": 3,
+            "initiative": 7,
+            "agility": 50
+          },
+          "knife_b": {
+            "roll": 10,
+            "initiative": 11,
+            "agility": 20
+          },
+          "slow": {
+            "roll": 5,
+            "initiative": 7,
+            "agility": 30
+          }
+        },
+        "current": "knife_b",
+        "round_number": 1,
+        "status": "active"
+      }
+    }
+  ],
+  "action_economy": [
+    {
+      "id": "two_half_then_reject",
+      "map_id": "pier_nine_warehouse",
+      "seed": 7,
+      "combatants": [
+        {
+          "id": "acolyte_a",
+          "faction": "lanternate",
+          "agility": 40,
+          "ws": 40,
+          "bs": 50,
+          "tgh": 35,
+          "wounds": 12,
+          "wounds_max": 12,
+          "armour": 2,
+          "weapon_damage_sides": 10,
+          "weapon_bonus": 3,
+          "weapon_pen": 0,
+          "weapon_range": 24,
+          "x": 3,
+          "y": 10,
+          "facing": "n",
+          "ai_role": "marksman",
+          "wp": 40
+        },
+        {
+          "id": "knife_a",
+          "faction": "opposition",
+          "agility": 36,
+          "ws": 35,
+          "bs": 22,
+          "tgh": 28,
+          "wounds": 8,
+          "wounds_max": 8,
+          "armour": 1,
+          "weapon_damage_sides": 10,
+          "weapon_bonus": 1,
+          "weapon_pen": 0,
+          "weapon_range": 1,
+          "x": 8,
+          "y": 1,
+          "facing": "s",
+          "ai_role": "bruiser",
+          "wp": 24
+        }
+      ],
+      "expected": {
+        "half_before": 2,
+        "after_first_half": 1,
+        "aim_bonus": 10,
+        "full_move_error": "insufficient_actions",
+        "stance_error": "insufficient_actions",
+        "after_second_half": 0,
+        "third_error": "insufficient_actions"
+      }
+    }
+  ],
+  "opportunity": [
+    {
+      "id": "leave_melee_triggers_oa",
+      "map_id": "pier_nine_warehouse",
+      "seed": 2,
+      "combatants": [
+        {
+          "id": "acolyte_a",
+          "faction": "lanternate",
+          "agility": 55,
+          "ws": 40,
+          "bs": 50,
+          "tgh": 35,
+          "wounds": 12,
+          "wounds_max": 12,
+          "armour": 2,
+          "weapon_damage_sides": 10,
+          "weapon_bonus": 3,
+          "weapon_pen": 0,
+          "weapon_range": 24,
+          "x": 4,
+          "y": 5,
+          "facing": "n",
+          "ai_role": "marksman",
+          "wp": 40
+        },
+        {
+          "id": "knife_a",
+          "faction": "opposition",
+          "agility": 20,
+          "ws": 40,
+          "bs": 22,
+          "tgh": 28,
+          "wounds": 8,
+          "wounds_max": 8,
+          "armour": 1,
+          "weapon_damage_sides": 10,
+          "weapon_bonus": 1,
+          "weapon_pen": 0,
+          "weapon_range": 1,
+          "x": 4,
+          "y": 6,
+          "facing": "s",
+          "ai_role": "bruiser",
+          "wp": 24
+        }
+      ],
+      "action_id": "half_move",
+      "dest_x": 4,
+      "dest_y": 4,
+      "expected": {
+        "current": "acolyte_a",
+        "moved": true,
+        "x": 4,
+        "y": 4,
+        "oa_count": 1,
+        "oa_attacker": "knife_a",
+        "oa_hit": true,
+        "oa_roll": 39,
+        "oa_target": 40,
+        "oa_damage": 0,
+        "player_wounds": 12,
+        "enemy_reaction": false,
+        "wounds_before": 12
+      }
+    },
+    {
+      "id": "disengage_avoids_oa",
+      "map_id": "pier_nine_warehouse",
+      "seed": 2,
+      "combatants": [
+        {
+          "id": "acolyte_a",
+          "faction": "lanternate",
+          "agility": 55,
+          "ws": 40,
+          "bs": 50,
+          "tgh": 35,
+          "wounds": 12,
+          "wounds_max": 12,
+          "armour": 2,
+          "weapon_damage_sides": 10,
+          "weapon_bonus": 3,
+          "weapon_pen": 0,
+          "weapon_range": 24,
+          "x": 4,
+          "y": 5,
+          "facing": "n",
+          "ai_role": "marksman",
+          "wp": 40
+        },
+        {
+          "id": "knife_a",
+          "faction": "opposition",
+          "agility": 20,
+          "ws": 40,
+          "bs": 22,
+          "tgh": 28,
+          "wounds": 8,
+          "wounds_max": 8,
+          "armour": 1,
+          "weapon_damage_sides": 10,
+          "weapon_bonus": 1,
+          "weapon_pen": 0,
+          "weapon_range": 1,
+          "x": 4,
+          "y": 6,
+          "facing": "s",
+          "ai_role": "bruiser",
+          "wp": 24
+        }
+      ],
+      "action_id": "disengage",
+      "dest_x": 4,
+      "dest_y": 4,
+      "expected": {
+        "moved": true,
+        "x": 4,
+        "y": 4,
+        "oa_count": 0,
+        "enemy_reaction": true,
+        "player_wounds": 12
+      }
+    }
+  ],
+  "ranged": [
+    {
+      "id": "short_band_low_cover",
+      "map_id": "pier_nine_warehouse",
+      "seed": 2,
+      "combatants": [
+        {
+          "id": "acolyte_a",
+          "faction": "lanternate",
+          "agility": 50,
+          "ws": 40,
+          "bs": 55,
+          "tgh": 35,
+          "wounds": 12,
+          "wounds_max": 12,
+          "armour": 2,
+          "weapon_damage_sides": 10,
+          "weapon_bonus": 3,
+          "weapon_pen": 0,
+          "weapon_range": 24,
+          "x": 3,
+          "y": 5,
+          "facing": "n",
+          "ai_role": "marksman",
+          "wp": 40
+        },
+        {
+          "id": "mark_a",
+          "faction": "opposition",
+          "agility": 20,
+          "ws": 35,
+          "bs": 22,
+          "tgh": 28,
+          "wounds": 8,
+          "wounds_max": 8,
+          "armour": 1,
+          "weapon_damage_sides": 10,
+          "weapon_bonus": 1,
+          "weapon_pen": 0,
+          "weapon_range": 18,
+          "x": 3,
+          "y": 2,
+          "facing": "s",
+          "ai_role": "bruiser",
+          "wp": 24
+        }
+      ],
+      "target_id": "mark_a",
+      "expected": {
+        "kind": "ranged",
+        "hit": true,
+        "roll": 39,
+        "target": 55,
+        "damage_dealt": 6,
+        "range_band": "short",
+        "total_bs_modifier": 0,
+        "cover_ap": 2,
+        "distance": 3,
+        "defender_wounds": 2,
+        "defender_alive": true
+      }
+    }
+  ],
+  "ai": [
+    {
+      "id": "bruiser_advances",
+      "map_id": "pier_nine_warehouse",
+      "seed": 1,
+      "combatants": [
+        {
+          "id": "acolyte_a",
+          "faction": "lanternate",
+          "agility": 40,
+          "ws": 40,
+          "bs": 50,
+          "tgh": 35,
+          "wounds": 12,
+          "wounds_max": 12,
+          "armour": 2,
+          "weapon_damage_sides": 10,
+          "weapon_bonus": 3,
+          "weapon_pen": 0,
+          "weapon_range": 24,
+          "x": 3,
+          "y": 10,
+          "facing": "n",
+          "ai_role": "marksman",
+          "wp": 40
+        },
+        {
+          "id": "knife_a",
+          "faction": "opposition",
+          "agility": 45,
+          "ws": 35,
+          "bs": 22,
+          "tgh": 28,
+          "wounds": 8,
+          "wounds_max": 8,
+          "armour": 1,
+          "weapon_damage_sides": 10,
+          "weapon_bonus": 1,
+          "weapon_pen": 0,
+          "weapon_range": 1,
+          "x": 8,
+          "y": 1,
+          "facing": "s",
+          "ai_role": "bruiser",
+          "wp": 24
+        }
+      ],
+      "expected": {
+        "unit_id": "knife_a",
+        "intent": "advance_and_strike",
+        "role": "bruiser",
+        "action_ids": [
+          "full_move",
+          "end_turn"
+        ],
+        "x": 4,
+        "y": 5,
+        "status": "active",
+        "current_after": "acolyte_a"
+      }
+    },
+    {
+      "id": "marksman_holds",
+      "map_id": "pier_nine_warehouse",
+      "seed": 1,
+      "combatants": [
+        {
+          "id": "acolyte_a",
+          "faction": "lanternate",
+          "agility": 20,
+          "ws": 40,
+          "bs": 50,
+          "tgh": 35,
+          "wounds": 12,
+          "wounds_max": 12,
+          "armour": 2,
+          "weapon_damage_sides": 10,
+          "weapon_bonus": 3,
+          "weapon_pen": 0,
+          "weapon_range": 24,
+          "x": 3,
+          "y": 10,
+          "facing": "n",
+          "ai_role": "marksman",
+          "wp": 40
+        },
+        {
+          "id": "mark_a",
+          "faction": "opposition",
+          "agility": 50,
+          "ws": 35,
+          "bs": 48,
+          "tgh": 28,
+          "wounds": 8,
+          "wounds_max": 8,
+          "armour": 1,
+          "weapon_damage_sides": 10,
+          "weapon_bonus": 1,
+          "weapon_pen": 0,
+          "weapon_range": 24,
+          "x": 3,
+          "y": 2,
+          "facing": "s",
+          "ai_role": "marksman",
+          "wp": 24
+        }
+      ],
+      "expected": {
+        "unit_id": "mark_a",
+        "intent": "hold_and_suppress",
+        "role": "marksman",
+        "action_ids": [
+          "aim_half",
+          "standard_attack",
+          "end_turn"
+        ],
+        "x": 3,
+        "y": 2,
+        "player_wounds": 11,
+        "status": "active"
+      }
+    }
+  ],
+  "outcome": [
+    {
+      "id": "victory_on_last_enemy",
+      "map_id": "pier_nine_warehouse",
+      "seed": 4,
+      "combatants": [
+        {
+          "id": "acolyte_a",
+          "faction": "lanternate",
+          "agility": 50,
+          "ws": 80,
+          "bs": 50,
+          "tgh": 35,
+          "wounds": 12,
+          "wounds_max": 12,
+          "armour": 2,
+          "weapon_damage_sides": 10,
+          "weapon_bonus": 10,
+          "weapon_pen": 0,
+          "weapon_range": 24,
+          "x": 4,
+          "y": 5,
+          "facing": "n",
+          "ai_role": "marksman",
+          "wp": 40
+        },
+        {
+          "id": "knife_a",
+          "faction": "opposition",
+          "agility": 10,
+          "ws": 35,
+          "bs": 22,
+          "tgh": 10,
+          "wounds": 1,
+          "wounds_max": 1,
+          "armour": 0,
+          "weapon_damage_sides": 10,
+          "weapon_bonus": 1,
+          "weapon_pen": 0,
+          "weapon_range": 1,
+          "x": 4,
+          "y": 6,
+          "facing": "s",
+          "ai_role": "bruiser",
+          "wp": 24
+        }
+      ],
+      "target_id": "knife_a",
+      "expected": {
+        "hit": true,
+        "status": "victory",
+        "enemy_alive": false,
+        "enemy_wounds": 0
+      }
+    },
+    {
+      "id": "defeat_on_last_player",
+      "map_id": "pier_nine_warehouse",
+      "seed": 1,
+      "combatants": [
+        {
+          "id": "acolyte_a",
+          "faction": "lanternate",
+          "agility": 10,
+          "ws": 40,
+          "bs": 50,
+          "tgh": 10,
+          "wounds": 1,
+          "wounds_max": 1,
+          "armour": 0,
+          "weapon_damage_sides": 10,
+          "weapon_bonus": 3,
+          "weapon_pen": 0,
+          "weapon_range": 24,
+          "x": 4,
+          "y": 5,
+          "facing": "n",
+          "ai_role": "marksman",
+          "wp": 40
+        },
+        {
+          "id": "knife_a",
+          "faction": "opposition",
+          "agility": 55,
+          "ws": 80,
+          "bs": 22,
+          "tgh": 28,
+          "wounds": 8,
+          "wounds_max": 8,
+          "armour": 1,
+          "weapon_damage_sides": 10,
+          "weapon_bonus": 10,
+          "weapon_pen": 0,
+          "weapon_range": 1,
+          "x": 4,
+          "y": 6,
+          "facing": "s",
+          "ai_role": "bruiser",
+          "wp": 24
+        }
+      ],
+      "target_id": "acolyte_a",
+      "expected": {
+        "hit": true,
+        "status": "defeat",
+        "player_alive": false,
+        "player_wounds": 0
+      }
+    }
+  ],
+  "serialization": [
+    {
+      "id": "start_round_trip",
+      "map_id": "pier_nine_warehouse",
+      "seed": 42,
+      "combatants": [
+        {
+          "id": "acolyte_a",
+          "faction": "lanternate",
+          "agility": 40,
+          "ws": 40,
+          "bs": 50,
+          "tgh": 35,
+          "wounds": 12,
+          "wounds_max": 12,
+          "armour": 2,
+          "weapon_damage_sides": 10,
+          "weapon_bonus": 3,
+          "weapon_pen": 0,
+          "weapon_range": 24,
+          "x": 3,
+          "y": 10,
+          "facing": "n",
+          "ai_role": "marksman",
+          "wp": 40
+        },
+        {
+          "id": "knife_a",
+          "faction": "opposition",
+          "agility": 36,
+          "ws": 35,
+          "bs": 22,
+          "tgh": 28,
+          "wounds": 8,
+          "wounds_max": 8,
+          "armour": 1,
+          "weapon_damage_sides": 10,
+          "weapon_bonus": 1,
+          "weapon_pen": 0,
+          "weapon_range": 1,
+          "x": 8,
+          "y": 1,
+          "facing": "s",
+          "ai_role": "bruiser",
+          "wp": 24
+        }
+      ],
+      "expected": {
+        "round_trip_equal": true,
+        "order": [
+          "knife_a",
+          "acolyte_a"
+        ],
+        "round_number": 1,
+        "status": "active",
+        "rng_state": 1446121638,
+        "current": "knife_a",
+        "map_id": "pier_nine_warehouse",
+        "unit_count": 2
+      }
+    }
+  ],
+  "turns": [
+    {
+      "id": "stunned_skips",
+      "map_id": "pier_nine_warehouse",
+      "seed": 2,
+      "combatants": [
+        {
+          "id": "acolyte_a",
+          "faction": "lanternate",
+          "agility": 50,
+          "ws": 40,
+          "bs": 50,
+          "tgh": 35,
+          "wounds": 12,
+          "wounds_max": 12,
+          "armour": 2,
+          "weapon_damage_sides": 10,
+          "weapon_bonus": 3,
+          "weapon_pen": 0,
+          "weapon_range": 24,
+          "x": 3,
+          "y": 10,
+          "facing": "n",
+          "ai_role": "marksman",
+          "wp": 40,
+          "conditions": [
+            "stunned"
+          ],
+          "condition_rounds": {
+            "stunned": 1
+          }
+        },
+        {
+          "id": "knife_a",
+          "faction": "opposition",
+          "agility": 20,
+          "ws": 35,
+          "bs": 22,
+          "tgh": 28,
+          "wounds": 8,
+          "wounds_max": 8,
+          "armour": 1,
+          "weapon_damage_sides": 10,
+          "weapon_bonus": 1,
+          "weapon_pen": 0,
+          "weapon_range": 1,
+          "x": 8,
+          "y": 1,
+          "facing": "s",
+          "ai_role": "bruiser",
+          "wp": 24
+        }
+      ],
+      "expected": {
+        "order_start_current": "knife_a",
+        "player_conditions": [],
+        "status": "active",
+        "round_number": 1
+      }
+    }
+  ]
+}

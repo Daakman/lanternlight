@@ -2,6 +2,15 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-23 — Tactical turn-order and encounter loop
+- **Turn-order data** lives in `data/turn_order.json`: `1d10 + Agility
+  Bonus` initiative, Half/Full action economy, reactions, condition and
+  hazard ticks, and AI role maps.
+- **Encounter loop** sorts by initiative, agility, player faction, then
+  `unit_id`. Python and C# share the 32-bit LCG and
+  `tests/tactical_loop_parity_fixtures.json`. Details:
+  `design/17-tactical-turn-order-spec.md`.
+
 ## 2026-12-23 — Tactical grid, line-of-sight, cover, and movement
 - **Tactical maps** live in `data/tactical_maps.json`: six terrain types,
   five range bands, flanking bonuses, and the Pier Nine, St. Vael, and
