@@ -34,7 +34,9 @@ class TestCombat(unittest.TestCase):
         enemy.wounds = enemy.max_wounds = 20  # known total: no overkill, all damage hits wounds
         before = 20
         enemy.characteristics["tgh"] = 30  # bonus 2; armour 0, so (10+3) - 2 = 11
-        res = attack(self.data, QueueRng([0, 1, 10]), player, enemy, "sunlance_rifle")
+        # Damage die rolls max (10), so Lantern's Wrath asks for a confirmation
+        # (stub 100 (critical failure) fails the hit target) and adds no extra die.
+        res = attack(self.data, QueueRng([0, 1, 10, 9, 10]), player, enemy, "sunlance_rifle")
         self.assertTrue(res.hit)
         self.assertEqual(res.damage_dealt, 11)
         self.assertEqual(enemy.wounds, before - 11)
@@ -43,7 +45,8 @@ class TestCombat(unittest.TestCase):
         player = self._player()
         enforcer = make_enemy(self.data, random.Random(1), "E", "armed_enforcer")  # armour 2
         enforcer.characteristics["tgh"] = 30  # bonus 2; pen 0 vs armour 2 -> (10+3) - 2 - 2 = 9
-        res = attack(self.data, QueueRng([0, 1, 10]), player, enforcer, "sunlance_rifle")
+        # Damage die rolls max (10): Lantern's Wrath confirmation (stub 100) fails.
+        res = attack(self.data, QueueRng([0, 1, 10, 9, 10]), player, enforcer, "sunlance_rifle")
         self.assertEqual(res.damage_dealt, 9)
 
     def test_initiative_bounds(self):

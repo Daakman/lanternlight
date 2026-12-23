@@ -2,6 +2,30 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-23 — Weapon & tactical combat upgrade
+- **Degrees of success/failure** added as computed properties on test
+  results (`floor((target - roll) / 10)` on success, mirrored on
+  failure); critical failure (100) is always a failure.
+- **Firing modes, ammo and jams** are data-driven (`firing_modes` in
+  `data/combat.json`, RoF/clip/reload per weapon). Semi/full bursts
+  gain extra hits from degrees of success, capped at RoF; natural rolls
+  at/above the mode jam threshold jam the weapon (ammo still spent).
+  A new `ranged_attack` path handles bursts so the existing single-shot
+  `attack` stays byte-for-byte compatible apart from Lantern's Wrath.
+- **Burst dodge**: one dodge attempt against the whole burst; extra
+  hits are not individually dodged.
+- **Tactical actions**: Half/Full Aim (+10/+20, consumed by next
+  attack), All-Out Attack (+20 WS, cannot defend until next turn),
+  Defensive Stance (−20 incoming), Suppressive Fire (BS −20, targets'
+  WP −20 or Pinned until a successful Rally). State is held in a
+  per-combatant `CombatState` cleared at turn start for the
+  "until next turn" flags only.
+- **Lantern's Wrath**: maximum damage dice explode on a d100
+  confirmation against the attack target, one extra die per confirmed
+  chain, capped at 5 extra dice, before Toughness/armour. Disabled or
+  missing data restores the old behaviour; existing tests that roll a
+  maximum damage die now stub a failing confirmation.
+
 ## 2026-12-20 — Phase 1.1 balance patch
 - **Adopt a wounds buffer.** Starting wounds `6 + TGH bonus + d5 +
   homeworld modifier` (roughly 8-16) instead of a plain `d5 + modifier`

@@ -128,6 +128,47 @@ after the non-Seer loop is proven. WP is the scaling characteristic.
 - Talents: a catalogue in Phase 1 (e.g. "Awareness", "Cool under fire"),
   each with prerequisites — no copied text, original descriptions.
 
+## 10a. Degrees, firing modes, tactical actions and Lantern's Wrath
+
+- **Degrees of success / failure**: on a success,
+  `degrees_of_success = floor((target - roll) / 10)`; on a failure it is 0.
+  On a failure, `degrees_of_failure = floor((roll - target) / 10)`; on a
+  success it is 0. A critical failure (roll 100) always counts as a
+  failure.
+- **Firing modes** (all values in `data/combat.json` under
+  `firing_modes`; weapon RoF/clip/reload in `data/weapons.json`):
+  *Single Shot* — +0, 1 hit, 1 round. *Semi-Auto Burst* — +10 BS, 1 hit
+  plus 1 extra hit per 2 degrees of success, capped at the weapon's
+  semi RoF, costing the semi RoF in rounds (or whatever remains).
+  *Full-Auto Burst* — +20 BS, 1 hit plus 1 extra hit per degree of
+  success, capped at the weapon's full RoF, costing the full RoF in
+  rounds. A mode whose RoF is 0 is unavailable. A natural attack roll at
+  or above the mode's jam threshold jams the weapon: no hits, ammo is
+  still spent, and the weapon cannot fire until a Clear Jam action.
+  Firing with an empty clip does nothing and consumes no dice. Reload
+  refills the clip at the weapon's `reload_actions` cost. Burst dodge:
+  the defender dodges once against the whole burst; if the dodge
+  succeeds no hit lands, otherwise every hit lands (extra hits are not
+  individually dodged).
+- **Tactical actions** (bonuses in `data/combat.json` under
+  `tactical_actions`): *Half Aim* +10 and *Full Aim* +20 to the next
+  attack, consumed by that attack. *All-Out Attack* (melee only) +20 WS;
+  the attacker cannot dodge or parry until their next turn.
+  *Defensive Stance* −20 to incoming attacks until the combatant's next
+  turn. *Suppressive Fire* with a full-auto-capable weapon consumes the
+  full-auto RoF (or the remaining clip), makes a BS test at −20, and
+  each target makes a Willpower test at −20 or becomes *Pinned* until a
+  successful Willpower *Rally* test. Jams apply to suppressive fire.
+  Turn-start clears the "until next turn" flags; pinned and jammed
+  state persist until rally / clear jam.
+- **Lantern's Wrath** [HOUSE RULE]: when a damage die rolls its maximum,
+  roll a d100 confirmation against the attack target. On success, roll
+  one extra damage die of the same size (added before Toughness and
+  armour, like the base roll); chain while extra dice keep coming up
+  maximum, capped at the `lanterns_wrath.max_extra_dice` value in
+  `data/combat.json` (5). If the rule is disabled or its data section is
+  missing, damage rolls behave exactly as before.
+
 ## 10. Data-first rule
 
 Every number above lives in `data/*.json` when implemented. Code must not

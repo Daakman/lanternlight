@@ -1,16 +1,70 @@
+using System.Text.Json;
 using System.Text.RegularExpressions;
 
 namespace Lanternfall.Core;
+
+/// <summary>Per-combatant tactical state: aim, defensive flags, pinning, and
+/// per-weapon ammo/jam tracking. A fresh state has full clips and no flags;
+/// <see cref="AmmoInClip"/> reports capacity until a weapon is first fired
+/// or reloaded. Mirrors prototype/combat.py CombatState.</summary>
+public sealed class CombatState
+{
+    public int AimBonus { get; set; }
+    public bool CannotDefend { get; set; }
+    public bool DefensiveStance { get; set; }
+    public bool Pinned { get; set; }
+    public Dictionary<string, int> AmmoByWeapon { get; } = new();
+    public HashSet<string> JammedWeapons { get; } = new();
+
+    public int AmmoInClip(string weaponId, int clipCapacity = 0)
+        => AmmoByWeapon.TryGetValue(weaponId, out var ammo) ? ammo : clipCapacity;
+
+    public bool IsJammed(string weaponId) => JammedWeapons.Contains(weaponId);
+
+    /// <summary>Clears 'until next turn' flags at the start of a combatant's
+    /// turn. Pinned and jammed state persist until rally / ClearJam.</summary>
+    public void StartTurn()
+    {
+        CannotDefend = false;
+        DefensiveStance = false;
+    }
+
+    public void ClearTurnFlags() => StartTurn();
+}
 
 /// <summary>Turn-based tactical combat resolution (Phase 1: single-target,
 /// no grid yet). Flow: initiative -&gt; hit test (WS/BS) -&gt; optional dodge
 /// (Agility, Hard) -&gt; damage roll -&gt; Toughness bonus -&gt; armour vs
 /// penetration -&gt; wounds. Grid, movement, range bands and cover become
 /// modifiers passed in as <c>modifiers</c>; the resolution does not change.
-/// Ported from prototype/combat.py.</summary>
+///
+/// Weapon/tactical upgrade: <see cref="Attack"/> stays the single-shot,
+/// no-ammo path for existing callers and now also applies Lantern's Wrath
+/// on maximum damage dice and honours optional combat-state flags.
+/// <see cref="RangedAttack"/> handles firing modes, ammo and jams.
+/// Burst hits: dodge is attempted once, against the whole burst; if it
+/// succeeds no hit lands, otherwise every hit lands (extra hits are not
+/// individually dodged). Ported from prototype/combat.py.</summary>
 public static partial class Combat
 {
     private static readonly Regex DamagePattern = new("^(\\d+)d(\\d+)([+-]\\d+)?$", RegexOptions.Compiled);
+
+    private static readonly Dictionary<string, Dictionary<string, int>> DefaultFiringModes = new()
+    {
+        ["single"] = new() { ["modifier"] = 0, ["dos_per_extra_hit"] = 0, ["jam_threshold"] = 96 },
+        ["semi"] = new() { ["modifier"] = 10, ["dos_per_extra_hit"] = 2, ["jam_threshold"] = 94 },
+        ["full"] = new() { ["modifier"] = 20, ["dos_per_extra_hit"] = 1, ["jam_threshold"] = 94 },
+    };
+
+    private static readonly Dictionary<string, Dictionary<string, int>> DefaultTactical = new()
+    {
+        ["half_aim"] = new() { ["bonus"] = 10 },
+        ["full_aim"] = new() { ["bonus"] = 20 },
+        ["all_out_attack"] = new() { ["bonus"] = 20 },
+        ["defensive_stance"] = new() { ["modifier"] = -20 },
+        ["suppressive_fire"] = new() { ["bs_modifier"] = -20, ["wp_modifier"] = -20 },
+        ["rally"] = new() { ["modifier"] = 0 },
+    };
 
     public static int RollDamage(IRng rng, string expression)
     {
@@ -23,30 +77,109 @@ public static partial class Combat
         return Enumerable.Range(0, count).Sum(_ => Dice.RollDie(rng, sides)) + modifier;
     }
 
+    private static (int Count, int Sides, int Modifier) ParseDamage(string expression)
+    {
+        var m = DamagePattern.Match(expression.Trim());
+        if (!m.Success)
+            throw new FormatException($"bad damage expression: '{expression}'");
+        return (int.Parse(m.Groups[1].Value), int.Parse(m.Groups[2].Value),
+                m.Groups[3].Success ? int.Parse(m.Groups[3].Value) : 0);
+    }
+
+    /// <summary>(enabled, max_extra_dice) from data; a missing section means
+    /// disabled, so behaviour matches the pre-Wrath engine.</summary>
+    public static (bool Enabled, int MaxExtraDice) LanternsWrathConfig(GameData data)
+    {
+        if (!data["combat"].TryGetProperty("lanterns_wrath", out var section) || section.ValueKind != JsonValueKind.Object)
+            return (false, 5);
+        return (JsonHelpers.BoolOr(section, "enabled", true), JsonHelpers.IntOr(section, "max_extra_dice", 5));
+    }
+
+    /// <summary>Rolls damage, exploding maximum dice as Lantern's Wrath:
+    /// each maximum die prompts a d100 confirmation against <paramref name="target"/>;
+    /// on success one extra die of the same size is added (before
+    /// Toughness/armour) and the chain repeats while dice keep coming up
+    /// maximum, up to <paramref name="maxExtraDice"/> extra dice for the
+    /// whole roll. With <paramref name="enabled"/> false no confirmation
+    /// rolls are consumed. Returns (total including modifier, extra dice).</summary>
+    public static (int Total, int ExtraDice) RollDamageWithWrath(IRng rng, string expression, int target,
+        bool enabled = true, int maxExtraDice = 5)
+    {
+        var (count, sides, modifier) = ParseDamage(expression);
+        var total = modifier;
+        var extra = 0;
+        for (var i = 0; i < count; i++)
+        {
+            var die = Dice.RollDie(rng, sides);
+            total += die;
+            if (!enabled) continue;
+            while (die == sides && extra < maxExtraDice)
+            {
+                if (!Dice.ResolveTest(Dice.RollD100(rng), target).Success)
+                    break;
+                die = Dice.RollDie(rng, sides);
+                total += die;
+                extra++;
+            }
+        }
+        return (total, extra);
+    }
+
     public static int Initiative(IRng rng, Character character)
         => Dice.CharacteristicBonus(character.Characteristics["agil"]) * 10 + Dice.RollDie(rng, 10);
 
     public static List<Character> ResolveInitiative(IRng rng, IEnumerable<Character> combatants)
         => combatants.OrderByDescending(c => Initiative(rng, c)).ToList(); // stable: ties keep input order
 
-    public static AttackResult Attack(GameData data, IRng rng, Character attacker, Character defender,
-        string weaponId, int modifiers = 0, bool defenderDodges = false, int defenderModifier = 0, bool defenderBraced = false)
+    public static Dictionary<string, int> FiringModeConfig(GameData data, string mode)
     {
-        var weapon = GameData.ById(data["weapons"].GetProperty("weapons"), weaponId, "weapon");
-        var charId = weapon.GetProperty("type").GetString() == "melee" ? "ws" : "bs";
-        var target = attacker.Characteristics[charId] - data.DifficultyPenalty("normal") + modifiers + defenderModifier;
-        var result = Dice.ResolveTest(Dice.RollD100(rng), target);
-        if (!result.Success)
-            return new AttackResult(Hit: false, TestRoll: result.Roll, TestTarget: target);
+        var merged = new Dictionary<string, int>(DefaultFiringModes.GetValueOrDefault(mode) ?? DefaultFiringModes["single"]);
+        if (data["combat"].TryGetProperty("firing_modes", out var section) && section.ValueKind == JsonValueKind.Object
+            && section.TryGetProperty(mode, out var entry) && entry.ValueKind == JsonValueKind.Object)
+            foreach (var prop in entry.EnumerateObject())
+                merged[prop.Name] = prop.Value.GetInt32();
+        return merged;
+    }
 
-        if (defenderDodges)
-        {
-            var dodgeTarget = defender.Characteristics["agil"] - data.DifficultyPenalty("hard");
-            if (Dice.RollD100(rng) <= dodgeTarget) // plain comparison, as in the Python original
-                return new AttackResult(Hit: false, Dodged: true, TestRoll: result.Roll, TestTarget: target);
-        }
+    public static Dictionary<string, int> TacticalConfig(GameData data, string action)
+    {
+        var merged = new Dictionary<string, int>(DefaultTactical.GetValueOrDefault(action) ?? new());
+        if (data["combat"].TryGetProperty("tactical_actions", out var section) && section.ValueKind == JsonValueKind.Object
+            && section.TryGetProperty(action, out var entry) && entry.ValueKind == JsonValueKind.Object)
+            foreach (var prop in entry.EnumerateObject())
+                merged[prop.Name] = prop.Value.GetInt32();
+        return merged;
+    }
 
-        var raw = RollDamage(rng, weapon.GetProperty("damage").GetString()!);
+    public static int WeaponRof(JsonElement weapon, string mode)
+    {
+        if (weapon.TryGetProperty("rof", out var rof) && rof.ValueKind == JsonValueKind.Object)
+            return rof.TryGetProperty(mode, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetInt32() : 0;
+        return mode == "single" ? 1 : 0;
+    }
+
+    public static int WeaponClip(JsonElement weapon) => JsonHelpers.IntOr(weapon, "clip", 0);
+
+    public static int WeaponReloadActions(JsonElement weapon)
+        => weapon.TryGetProperty("reload_actions", out var v) && v.ValueKind == JsonValueKind.Number ? v.GetInt32() : 1;
+
+    private static int ConsumeAim(CombatState? state)
+    {
+        if (state is null) return 0;
+        var bonus = state.AimBonus;
+        state.AimBonus = 0;
+        return bonus;
+    }
+
+    private static int DefensiveModifier(GameData data, CombatState? defenderState)
+        => defenderState?.DefensiveStance == true ? TacticalConfig(data, "defensive_stance").GetValueOrDefault("modifier", -20) : 0;
+
+    private static (int Raw, int Damage, DamageOutcome Outcome, int ExtraDice) ApplySingleHit(
+        GameData data, IRng rng, Character attacker, Character defender, JsonElement weapon, int target, bool defenderBraced)
+    {
+        var (enabled, cap) = LanternsWrathConfig(data);
+        var (rolled, extra) = RollDamageWithWrath(rng, weapon.GetProperty("damage").GetString()!, target, enabled, cap);
+        var raw = rolled;
         if (weapon.GetProperty("type").GetString() == "melee")
             raw += Dice.CharacteristicBonus(attacker.Characteristics["str"]);
         raw -= Dice.CharacteristicBonus(defender.Characteristics["tgh"]);
@@ -54,14 +187,234 @@ public static partial class Combat
         var penetration = weapon.GetProperty("penetration").GetInt32();
         if (penetration < armourRating)
             raw -= armourRating - penetration;
-
         var damage = Math.Max(0, raw);
         if (defenderBraced && damage > 0)
             damage = Math.Max(0, damage / 2); // braced: absorb half, rounded down
-        var outcome = defender.TakeDamage(damage);
+        return (raw, damage, defender.TakeDamage(damage), extra);
+    }
+
+    public static AttackResult Attack(GameData data, IRng rng, Character attacker, Character defender,
+        string weaponId, int modifiers = 0, bool defenderDodges = false, int defenderModifier = 0, bool defenderBraced = false,
+        CombatState? attackerState = null, CombatState? defenderState = null, bool allOut = false)
+    {
+        var weapon = GameData.ById(data["weapons"].GetProperty("weapons"), weaponId, "weapon");
+        var charId = weapon.GetProperty("type").GetString() == "melee" ? "ws" : "bs";
+        var aim = ConsumeAim(attackerState);
+        var allOutBonus = 0;
+        if (allOut)
+        {
+            if (weapon.GetProperty("type").GetString() != "melee")
+                throw new InvalidOperationException("all-out attack is melee only");
+            allOutBonus = TacticalConfig(data, "all_out_attack").GetValueOrDefault("bonus", 20);
+            if (attackerState is not null)
+                attackerState.CannotDefend = true;
+        }
+        var target = attacker.Characteristics[charId] - data.DifficultyPenalty("normal")
+                     + modifiers + defenderModifier + aim + allOutBonus + DefensiveModifier(data, defenderState);
+        var result = Dice.ResolveTest(Dice.RollD100(rng), target);
+        if (!result.Success)
+            return new AttackResult(Hit: false, TestRoll: result.Roll, TestTarget: target);
+
+        if (defenderDodges && defenderState?.CannotDefend != true)
+        {
+            var dodgeTarget = defender.Characteristics["agil"] - data.DifficultyPenalty("hard");
+            if (Dice.RollD100(rng) <= dodgeTarget) // plain comparison, as in the Python original
+                return new AttackResult(Hit: false, Dodged: true, TestRoll: result.Roll, TestTarget: target);
+        }
+
+        var (raw, damage, outcome, extra) = ApplySingleHit(data, rng, attacker, defender, weapon, target, defenderBraced);
         return new AttackResult(Hit: true, DamageRoll: raw, DamageDealt: damage,
             WoundsLost: outcome.WoundsLost, CriticalGained: outcome.CriticalGained,
-            TestRoll: result.Roll, TestTarget: target);
+            TestRoll: result.Roll, TestTarget: target, LanternsWrathExtraDice: extra, Hits: 1);
+    }
+
+    public static AttackResult MeleeAttack(GameData data, IRng rng, Character attacker, Character defender, string weaponId,
+        CombatState? attackerState = null, CombatState? defenderState = null,
+        int modifiers = 0, bool defenderDodges = false, bool defenderBraced = false, bool allOut = false)
+    {
+        var weapon = GameData.ById(data["weapons"].GetProperty("weapons"), weaponId, "weapon");
+        if (weapon.GetProperty("type").GetString() != "melee")
+            throw new InvalidOperationException($"melee_attack needs a melee weapon, not '{weaponId}'");
+        return Attack(data, rng, attacker, defender, weaponId, modifiers: modifiers,
+            defenderDodges: defenderDodges, defenderBraced: defenderBraced,
+            attackerState: attackerState, defenderState: defenderState, allOut: allOut);
+    }
+
+    /// <summary>Ranged attack with firing modes, ammo and jams. Single: 1 hit,
+    /// 1 round. Semi/full: extra hits from degrees of success (see
+    /// data/combat.json), capped at the weapon's RoF, costing the RoF in
+    /// rounds (or whatever remains). A natural roll at or above the mode's
+    /// jam threshold jams the weapon (ammo still spent, no hits). Dodge is
+    /// attempted once per burst; extra hits are not dodged individually.
+    /// Aim is consumed when an attack roll is made.</summary>
+    public static AttackResult RangedAttack(GameData data, IRng rng, Character attacker, Character defender, string weaponId,
+        CombatState? attackerState = null, CombatState? defenderState = null,
+        string fireMode = "single", int modifiers = 0, bool defenderDodges = false, bool defenderBraced = false)
+    {
+        var weapon = GameData.ById(data["weapons"].GetProperty("weapons"), weaponId, "weapon");
+        if (weapon.GetProperty("type").GetString() != "ranged")
+            throw new InvalidOperationException($"ranged_attack needs a ranged weapon, not '{weaponId}'");
+        var mode = fireMode.ToLowerInvariant();
+        var rof = WeaponRof(weapon, mode);
+        if (rof <= 0)
+            throw new InvalidOperationException($"weapon '{weaponId}' does not support firing mode '{fireMode}'");
+        attackerState ??= new CombatState();
+        var capacity = WeaponClip(weapon);
+        var unlimited = capacity <= 0; // legacy/unlimited ranged weapon: no ammo tracking
+        if (!unlimited && attackerState.IsJammed(weaponId))
+            return new AttackResult(Hit: false, Jammed: true);
+        var ammo = unlimited ? capacity : attackerState.AmmoInClip(weaponId, capacity);
+        if (!unlimited && ammo <= 0)
+            return new AttackResult(Hit: false, EmptyClip: true);
+        var cfg = FiringModeConfig(data, mode);
+        var wanted = mode == "single" ? 1 : rof;
+        var spent = unlimited ? wanted : Math.Min(wanted, ammo);
+        if (!unlimited)
+            attackerState.AmmoByWeapon[weaponId] = ammo - spent;
+        var aim = ConsumeAim(attackerState);
+        var target = attacker.Characteristics["bs"] - data.DifficultyPenalty("normal")
+                     + cfg.GetValueOrDefault("modifier", 0) + modifiers + aim + DefensiveModifier(data, defenderState);
+        var result = Dice.ResolveTest(Dice.RollD100(rng), target);
+        if (result.Roll >= cfg.GetValueOrDefault("jam_threshold", 96))
+        {
+            attackerState.JammedWeapons.Add(weaponId);
+            return new AttackResult(Hit: false, Jammed: true, AmmoSpent: spent, TestRoll: result.Roll, TestTarget: target);
+        }
+        if (!result.Success)
+            return new AttackResult(Hit: false, AmmoSpent: spent, TestRoll: result.Roll, TestTarget: target);
+        var per = cfg.GetValueOrDefault("dos_per_extra_hit", 0);
+        var hits = mode == "single" || per <= 0 ? 1 : Math.Min(rof, 1 + result.DegreesOfSuccess / per);
+        if (defenderDodges && defenderState?.CannotDefend != true)
+        {
+            var dodgeTarget = defender.Characteristics["agil"] - data.DifficultyPenalty("hard");
+            if (Dice.RollD100(rng) <= dodgeTarget)
+                return new AttackResult(Hit: false, Dodged: true, AmmoSpent: spent, TestRoll: result.Roll, TestTarget: target);
+        }
+        var totalRaw = 0; var totalDamage = 0; var totalWounds = 0; var totalCrit = 0; var totalExtra = 0;
+        for (var i = 0; i < hits; i++)
+        {
+            var (raw, damage, outcome, extra) = ApplySingleHit(data, rng, attacker, defender, weapon, target, defenderBraced);
+            totalRaw += raw; totalDamage += damage;
+            totalWounds += outcome.WoundsLost; totalCrit += outcome.CriticalGained; totalExtra += extra;
+        }
+        return new AttackResult(Hit: true, DamageRoll: totalRaw, DamageDealt: totalDamage,
+            WoundsLost: totalWounds, CriticalGained: totalCrit,
+            TestRoll: result.Roll, TestTarget: target, LanternsWrathExtraDice: totalExtra, Hits: hits, AmmoSpent: spent);
+    }
+
+    /// <summary>Refills a weapon's clip to capacity. Returns the action cost
+    /// in reload_actions (recorded by the caller). Melee / unlimited
+    /// weapons cost nothing. Does not clear a jam.</summary>
+    public static int Reload(GameData data, CombatState? state, string weaponId)
+    {
+        var weapon = GameData.ById(data["weapons"].GetProperty("weapons"), weaponId, "weapon");
+        var capacity = WeaponClip(weapon);
+        if (capacity <= 0 || state is null) return 0;
+        state.AmmoByWeapon[weaponId] = capacity;
+        return WeaponReloadActions(weapon);
+    }
+
+    /// <summary>Clears a weapon jam. Returns true if the weapon was jammed.</summary>
+    public static bool ClearJam(CombatState? state, string weaponId)
+    {
+        if (state is null) return false;
+        return state.JammedWeapons.Remove(weaponId);
+    }
+
+    public static int HalfAim(GameData data, CombatState state)
+    {
+        var bonus = TacticalConfig(data, "half_aim").GetValueOrDefault("bonus", 10);
+        state.AimBonus = bonus;
+        return bonus;
+    }
+
+    public static int FullAim(GameData data, CombatState state)
+    {
+        var bonus = TacticalConfig(data, "full_aim").GetValueOrDefault("bonus", 20);
+        state.AimBonus = bonus;
+        return bonus;
+    }
+
+    /// <summary>Melee only: +bonus on the attack and the attacker cannot
+    /// dodge or parry until their next turn (CombatState.CannotDefend).</summary>
+    public static int AllOutAttack(GameData data, CombatState state)
+    {
+        var bonus = TacticalConfig(data, "all_out_attack").GetValueOrDefault("bonus", 20);
+        state.CannotDefend = true;
+        return bonus;
+    }
+
+    /// <summary>Incoming attacks against this combatant suffer the stance
+    /// modifier until their next turn. Returns the modifier.</summary>
+    public static int DefensiveStance(GameData data, CombatState state)
+    {
+        var modifier = TacticalConfig(data, "defensive_stance").GetValueOrDefault("modifier", -20);
+        state.DefensiveStance = true;
+        return modifier;
+    }
+
+    public static void StartTurn(CombatState state) => state.StartTurn();
+
+    /// <summary>Rally action: a Willpower test. Success clears the pinned flag.</summary>
+    public static TestResult Rally(GameData data, IRng rng, Character character, CombatState? state = null)
+    {
+        var modifier = TacticalConfig(data, "rally").GetValueOrDefault("modifier", 0);
+        var result = Dice.RollTest(rng, character.Characteristics["wp"] + modifier);
+        if (result.Success && state is not null)
+            state.Pinned = false;
+        return result;
+    }
+
+    /// <summary>Suppressive fire with a full-auto-capable weapon: consumes
+    /// the full-auto RoF (or remaining clip), BS test at the configured
+    /// penalty; each target then makes a Willpower test at the configured
+    /// penalty or becomes pinned. Jams apply exactly as for a burst.</summary>
+    public static SuppressiveFireResult SuppressiveFire(GameData data, IRng rng, Character attacker, string weaponId,
+        CombatState? attackerState = null, IReadOnlyList<Character>? targets = null,
+        IReadOnlyList<CombatState?>? targetStates = null, int modifiers = 0)
+    {
+        var weapon = GameData.ById(data["weapons"].GetProperty("weapons"), weaponId, "weapon");
+        if (weapon.GetProperty("type").GetString() != "ranged")
+            throw new InvalidOperationException($"suppressive_fire needs a ranged weapon, not '{weaponId}'");
+        if (WeaponRof(weapon, "full") <= 0)
+            throw new InvalidOperationException($"weapon '{weaponId}' does not support suppressive fire (no full-auto RoF)");
+        attackerState ??= new CombatState();
+        var targetList = targets?.ToList() ?? new List<Character>();
+        var stateList = targetStates?.ToList() ?? Enumerable.Repeat<CombatState?>(null, targetList.Count).ToList();
+        var capacity = WeaponClip(weapon);
+        var unlimited = capacity <= 0;
+        if (!unlimited && attackerState.IsJammed(weaponId))
+            return new SuppressiveFireResult(Jammed: true);
+        var ammo = unlimited ? capacity : attackerState.AmmoInClip(weaponId, capacity);
+        if (!unlimited && ammo <= 0)
+            return new SuppressiveFireResult(EmptyClip: true);
+        var fullRof = WeaponRof(weapon, "full");
+        var spent = unlimited ? fullRof : Math.Min(fullRof, ammo);
+        if (!unlimited)
+            attackerState.AmmoByWeapon[weaponId] = ammo - spent;
+        var cfg = FiringModeConfig(data, "full");
+        var sup = TacticalConfig(data, "suppressive_fire");
+        var targetNumber = attacker.Characteristics["bs"] + sup.GetValueOrDefault("bs_modifier", -20) + modifiers;
+        var result = Dice.ResolveTest(Dice.RollD100(rng), targetNumber);
+        if (result.Roll >= cfg.GetValueOrDefault("jam_threshold", 94))
+        {
+            attackerState.JammedWeapons.Add(weaponId);
+            return new SuppressiveFireResult(Jammed: true, AmmoSpent: spent, TestRoll: result.Roll, TestTarget: targetNumber);
+        }
+        if (!result.Success)
+            return new SuppressiveFireResult(Success: false, AmmoSpent: spent, TestRoll: result.Roll, TestTarget: targetNumber);
+        var pinned = new List<string>();
+        for (var i = 0; i < targetList.Count; i++)
+        {
+            var wpTarget = targetList[i].Characteristics["wp"] + sup.GetValueOrDefault("wp_modifier", -20);
+            if (!Dice.ResolveTest(Dice.RollD100(rng), wpTarget).Success && stateList[i] is not null)
+            {
+                stateList[i]!.Pinned = true;
+                pinned.Add(targetList[i].Name);
+            }
+        }
+        return new SuppressiveFireResult(Success: true, AmmoSpent: spent, TestRoll: result.Roll,
+            TestTarget: targetNumber, PinnedTargets: pinned);
     }
 
     public static Character MakeEnemy(GameData data, IRng rng, string name, string templateId)
@@ -89,4 +442,18 @@ public sealed record AttackResult(
     int WoundsLost = 0,
     int CriticalGained = 0, // Phase 1.1: overkill spilled into crit pool
     int TestRoll = 0,
-    int TestTarget = 0);
+    int TestTarget = 0,
+    int LanternsWrathExtraDice = 0,
+    int Hits = 0,
+    int AmmoSpent = 0,
+    bool Jammed = false,
+    bool EmptyClip = false);
+
+public sealed record SuppressiveFireResult(
+    bool Success = false,
+    bool Jammed = false,
+    bool EmptyClip = false,
+    int AmmoSpent = 0,
+    int TestRoll = 0,
+    int TestTarget = 0,
+    List<string>? PinnedTargets = null);

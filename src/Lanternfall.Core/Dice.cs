@@ -28,6 +28,12 @@ public sealed record TestResult(
     bool DramaticFailure = false)
 {
     public int Margin => Target - Roll;
+
+    /// <summary>Whole tens by which a successful roll beat the target (0 on failure).</summary>
+    public int DegreesOfSuccess => Success ? Math.Max(0, (Target - Roll) / 10) : 0;
+
+    /// <summary>Whole tens by which a failed roll missed the target (0 on success).</summary>
+    public int DegreesOfFailure => !Success ? Math.Max(0, (Roll - Target) / 10) : 0;
 }
 
 public static class Dice

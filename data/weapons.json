@@ -1,5 +1,5 @@
 {
-  "$comment": "Damage = roll + attacker's STR bonus (melee) or as listed (ranged, Phase 0 simplification). Penetration vs armour rating is defined in Phase 1.",
+  "$comment": "Damage = roll + attacker's STR bonus (melee) or as listed (ranged, Phase 0 simplification). Penetration vs armour rating is defined in Phase 1. rof values are rounds per firing mode (0 = mode unavailable); clip is rounds per magazine (0 = melee / no magazine).",
   "armour_ratings": {
     "light_armour": {
       "rating": 2
@@ -19,6 +19,13 @@
       "traits": [
         "automatic"
       ],
+      "rof": {
+        "single": 1,
+        "semi": 3,
+        "full": 10
+      },
+      "clip": 30,
+      "reload_actions": 2,
       "description": "Standard issue long rifle. Loud, reliable, and everywhere."
     },
     {
@@ -31,6 +38,13 @@
       "traits": [
         "automatic"
       ],
+      "rof": {
+        "single": 1,
+        "semi": 3,
+        "full": 10
+      },
+      "clip": 30,
+      "reload_actions": 2,
       "description": "Short-barrelled assault gun for close work."
     },
     {
@@ -43,6 +57,13 @@
       "traits": [
         "automatic"
       ],
+      "rof": {
+        "single": 1,
+        "semi": 3,
+        "full": 10
+      },
+      "clip": 30,
+      "reload_actions": 2,
       "description": "Cheap, ubiquitous, and always available."
     },
     {
@@ -55,6 +76,13 @@
       "traits": [
         "semi-automatic"
       ],
+      "rof": {
+        "single": 1,
+        "semi": 3,
+        "full": 0
+      },
+      "clip": 6,
+      "reload_actions": 1,
       "description": "A heavy sidearm; slow to draw, hard to stop."
     },
     {
@@ -67,6 +95,13 @@
       "traits": [
         "rending"
       ],
+      "rof": {
+        "single": 0,
+        "semi": 0,
+        "full": 0
+      },
+      "clip": 0,
+      "reload_actions": 1,
       "description": "A brutal close-combat blade with vicious teeth."
     },
     {
@@ -77,6 +112,13 @@
       "penetration": 0,
       "range_band": "melee",
       "traits": [],
+      "rof": {
+        "single": 0,
+        "semi": 0,
+        "full": 0
+      },
+      "clip": 0,
+      "reload_actions": 1,
       "description": "A simple polearm-stick. It has ended more arguments than any law."
     },
     {
@@ -89,6 +131,13 @@
       "traits": [
         "semi-automatic"
       ],
+      "rof": {
+        "single": 1,
+        "semi": 3,
+        "full": 0
+      },
+      "clip": 10,
+      "reload_actions": 1,
       "description": "Dockside issue rifle with a reinforced barrel. It goes through light armour."
     }
   ]

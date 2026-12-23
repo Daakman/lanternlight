@@ -41,6 +41,16 @@ class TestResult:
     def margin(self) -> int:
         return self.target - self.roll
 
+    @property
+    def degrees_of_success(self) -> int:
+        """Whole tens by which a successful roll beat the target (0 on failure)."""
+        return max(0, (self.target - self.roll) // 10) if self.success else 0
+
+    @property
+    def degrees_of_failure(self) -> int:
+        """Whole tens by which a failed roll missed the target (0 on success)."""
+        return max(0, (self.roll - self.target) // 10) if not self.success else 0
+
 
 def resolve_test(roll: int, target: int) -> TestResult:
     if not 1 <= roll <= 100:

@@ -1,5 +1,5 @@
 {
-  "$comment": "Phase 1.1 wounds-buffer combat tuning. Data-driven: code reads these values.",
+  "$comment": "Phase 1.1 wounds-buffer combat tuning. Data-driven: code reads these values. firing_modes: modifier applies to the attack test; dos_per_extra_hit is how many degrees of success grant one extra hit (0 = no extra hits); jam_threshold is the natural attack roll at or above which the weapon jams. tactical_actions holds bonuses/penalties for aim, all-out attacks, defensive stance and suppressive fire. lanterns_wrath: exploding max-damage dice (see design/02-mechanics-spec.md).",
   "starting_wounds": {
     "base": 6,
     "per_toughness_bonus": 1,
@@ -9,5 +9,47 @@
   "critical_damage": {
     "max": 10,
     "severe_threshold": 5
+  },
+  "firing_modes": {
+    "single": {
+      "modifier": 0,
+      "dos_per_extra_hit": 0,
+      "jam_threshold": 96
+    },
+    "semi": {
+      "modifier": 10,
+      "dos_per_extra_hit": 2,
+      "jam_threshold": 94
+    },
+    "full": {
+      "modifier": 20,
+      "dos_per_extra_hit": 1,
+      "jam_threshold": 94
+    }
+  },
+  "tactical_actions": {
+    "half_aim": {
+      "bonus": 10
+    },
+    "full_aim": {
+      "bonus": 20
+    },
+    "all_out_attack": {
+      "bonus": 20
+    },
+    "defensive_stance": {
+      "modifier": -20
+    },
+    "suppressive_fire": {
+      "bs_modifier": -20,
+      "wp_modifier": -20
+    },
+    "rally": {
+      "modifier": 0
+    }
+  },
+  "lanterns_wrath": {
+    "enabled": true,
+    "max_extra_dice": 5
   }
 }

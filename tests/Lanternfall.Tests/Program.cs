@@ -148,14 +148,14 @@ Test("hit deals damage and applies toughness", () =>
     var enemy = Combat.MakeEnemy(data, new RandomRng(1), "E", "cultist_thug");
     enemy.Wounds = enemy.MaxWounds = 20;
     enemy.Characteristics["tgh"] = 30; // bonus 2; armour 0, so (10+3) - 2 = 11
-    var res = Combat.Attack(data, new StubRng([0, 1, 10]), Player(), enemy, "sunlance_rifle");
+    var res = Combat.Attack(data, new StubRng([0, 1, 10, 9, 10]), Player(), enemy, "sunlance_rifle"); // damage max: Wrath confirmation 100 fails
     True(res.Hit); Eq(11, res.DamageDealt); Eq(20 - 11, enemy.Wounds);
 });
 Test("armour blocks below penetration", () =>
 {
     var enforcer = Combat.MakeEnemy(data, new RandomRng(1), "E", "armed_enforcer"); // armour 2
     enforcer.Characteristics["tgh"] = 30; // bonus 2; pen 0 vs armour 2 -> (10+3) - 2 - 2 = 9
-    var res = Combat.Attack(data, new StubRng([0, 1, 10]), Player(), enforcer, "sunlance_rifle");
+    var res = Combat.Attack(data, new StubRng([0, 1, 10, 9, 10]), Player(), enforcer, "sunlance_rifle"); // damage max: Wrath confirmation fails
     Eq(9, res.DamageDealt);
 });
 Test("melee adds strength bonus and penetration", () =>
@@ -165,7 +165,7 @@ Test("melee adds strength bonus and penetration", () =>
     enemy.Characteristics["tgh"] = 30; // bonus 2; armour 0, so (10+4) + STR bonus - 2
     var attacker = Player();
     var expected = 10 + 4 + Dice.CharacteristicBonus(attacker.Characteristics["str"]) - 2;
-    var res = Combat.Attack(data, new StubRng([0, 1, 10]), attacker, enemy, "serrated_blade");
+    var res = Combat.Attack(data, new StubRng([0, 1, 10, 9, 10]), attacker, enemy, "serrated_blade"); // damage max: Wrath confirmation fails
     True(res.Hit); Eq(expected, res.DamageDealt);
 });
 Test("dodge negates a hit", () =>
@@ -180,7 +180,7 @@ Test("braced halves damage", () =>
     var enemy = Combat.MakeEnemy(data, new RandomRng(1), "E", "cultist_thug");
     enemy.Wounds = enemy.MaxWounds = 20;
     enemy.Characteristics["tgh"] = 30; // (10+3) - 2 = 11 -> braced 11/2 = 5
-    var res = Combat.Attack(data, new StubRng([0, 1, 10]), Player(), enemy, "sunlance_rifle", defenderBraced: true);
+    var res = Combat.Attack(data, new StubRng([0, 1, 10, 9, 10]), Player(), enemy, "sunlance_rifle", defenderBraced: true); // damage max: Wrath confirmation fails
     True(res.Hit); Eq(5, res.DamageDealt);
 });
 Test("initiative bounds", () =>
@@ -206,6 +206,115 @@ Test("make enemy uses template and data-driven wounds", () =>
     var enemy = Combat.MakeEnemy(data, new RandomRng(1), "E", "armed_enforcer");
     Eq("armed_enforcer", enemy.CareerId); Eq(2, enemy.ArmourRating); Eq(0, enemy.FatePoints);
     True(enemy.MaxWounds >= 1 && enemy.Wounds == enemy.MaxWounds);
+});
+
+
+// -- weapon / tactical combat upgrade (mirrors prototype/tests/test_tactical.py) --
+Test("degrees of success and failure", () =>
+{
+    Eq(2, Dice.ResolveTest(30, 50).DegreesOfSuccess);
+    Eq(0, Dice.ResolveTest(50, 50).DegreesOfSuccess);
+    Eq(0, Dice.ResolveTest(51, 50).DegreesOfFailure);
+    Eq(1, Dice.ResolveTest(60, 50).DegreesOfFailure);
+    Eq(5, Dice.ResolveTest(100, 50).DegreesOfFailure);
+    var crit = Dice.ResolveTest(100, 100);
+    True(!crit.Success && crit.CriticalFailure); Eq(0, crit.DegreesOfFailure);
+});
+Test("half and full aim", () =>
+{
+    var state = new CombatState();
+    Eq(10, Combat.HalfAim(data, state)); Eq(10, state.AimBonus);
+    Eq(20, Combat.FullAim(data, state)); Eq(20, state.AimBonus);
+});
+Test("aim consumed by next ranged attack", () =>
+{
+    var state = new CombatState(); Combat.HalfAim(data, state);
+    var res = Combat.RangedAttack(data, new StubRng([0, 10, 5]),
+        FixtureCharacter("A", null), FixtureCharacter("D", null), "sunlance_rifle", state);
+    True(res.Hit); Eq(50, res.TestTarget); Eq(0, state.AimBonus);
+});
+Test("all-out attack blocks dodging until next turn", () =>
+{
+    var defenderState = new CombatState();
+    Eq(20, Combat.AllOutAttack(data, defenderState)); True(defenderState.CannotDefend);
+    var res = Combat.MeleeAttack(data, new StubRng([0, 10, 4]),
+        FixtureCharacter("A", null), FixtureCharacter("D", null), "serrated_blade",
+        defenderState: defenderState, defenderDodges: true);
+    True(res.Hit && !res.Dodged); // no dodge roll consumed
+    defenderState.StartTurn(); True(!defenderState.CannotDefend);
+    var res2 = Combat.MeleeAttack(data, new StubRng([0, 10, 0, 5]),
+        FixtureCharacter("A", null), FixtureCharacter("D", null), "serrated_blade",
+        defenderState: defenderState, defenderDodges: true);
+    True(res2.Dodged);
+});
+Test("all-out melee bonus", () =>
+{
+    var state = new CombatState();
+    var res = Combat.MeleeAttack(data, new StubRng([2, 10, 4]),
+        FixtureCharacter("A", null), FixtureCharacter("D", null), "serrated_blade",
+        attackerState: state, allOut: true);
+    True(res.Hit); Eq(60, res.TestTarget); True(state.CannotDefend);
+    Throws<InvalidOperationException>(() => Combat.MeleeAttack(data, new StubRng(Array.Empty<int>()),
+        FixtureCharacter("A", null), FixtureCharacter("D", null), "sunlance_rifle", allOut: true));
+});
+Test("defensive stance penalises attack until next turn", () =>
+{
+    var state = new CombatState();
+    Eq(-20, Combat.DefensiveStance(data, state));
+    var res = Combat.RangedAttack(data, new StubRng([2, 10]),
+        FixtureCharacter("A", null), FixtureCharacter("D", null), "sunlance_rifle", defenderState: state);
+    True(!res.Hit); Eq(20, res.TestTarget);
+    state.StartTurn(); True(!state.DefensiveStance);
+});
+Test("reload refills clip and costs actions; clear jam is separate", () =>
+{
+    var state = new CombatState();
+    state.AmmoByWeapon["venom_pistol"] = 1; state.JammedWeapons.Add("venom_pistol");
+    Eq(1, Combat.Reload(data, state, "venom_pistol"));
+    Eq(6, state.AmmoInClip("venom_pistol", 6));
+    True(state.IsJammed("venom_pistol"));
+    True(Combat.ClearJam(state, "venom_pistol"));
+    True(!Combat.ClearJam(state, "venom_pistol"));
+});
+Test("suppressive fire pins on failed wp and rally clears it", () =>
+{
+    var attacker = FixtureCharacter("A", null); attacker.Characteristics["bs"] = 50;
+    var target = FixtureCharacter("T", null); target.Characteristics["wp"] = 30;
+    var aState = new CombatState(); var tState = new CombatState();
+    var res = Combat.SuppressiveFire(data, new StubRng([0, 10, 2, 10]), attacker,
+        "sunlance_rifle", aState, new[] { target }, new CombatState?[] { tState });
+    True(res.Success); True((res.PinnedTargets ?? new()).SequenceEqual(new[] { "T" }));
+    True(tState.Pinned); Eq(20, aState.AmmoInClip("sunlance_rifle", 30));
+    True(Combat.Rally(data, new StubRng([0, 10]), target, tState).Success);
+    True(!tState.Pinned);
+    tState.Pinned = true;
+    True(!Combat.Rally(data, new StubRng([9, 10]), target, tState).Success);
+    True(tState.Pinned);
+    Throws<InvalidOperationException>(() => Combat.SuppressiveFire(data, new StubRng(Array.Empty<int>()),
+        attacker, "venom_pistol", new CombatState(), new[] { target }));
+});
+Test("lanterns wrath explodes maximum damage dice", () =>
+{
+    var (total, extra) = Combat.RollDamageWithWrath(new StubRng([10, 3, 10, 10, 3, 10, 3]), "1d10", 40);
+    Eq(23, total); Eq(2, extra);
+    var (disabled, disabledExtra) = Combat.RollDamageWithWrath(new StubRng([10]), "1d10+3", 40, enabled: false);
+    Eq(13, disabled); Eq(0, disabledExtra);
+});
+Test("lanterns wrath cap is five extra dice", () =>
+{
+    var values = new List<int> { 0, 10, 10 };
+    for (var i = 0; i < 5; i++) { values.AddRange(new[] { 2, 10, 10 }); }
+    var res = Combat.Attack(data, new StubRng(values), FixtureCharacter("A", null), FixtureCharacter("D", null), "sunlance_rifle");
+    True(res.Hit); Eq(61, res.DamageDealt); Eq(5, res.LanternsWrathExtraDice);
+});
+Test("lanterns wrath spillover applies per burst hit", () =>
+{
+    var defender = FixtureCharacter("D", null);
+    defender.Wounds = defender.MaxWounds = 5; defender.MaxCriticalDamage = 100;
+    var res = Combat.RangedAttack(data, new StubRng([0, 10, 10, 3, 10, 4, 5, 5]),
+        FixtureCharacter("A", null), defender, "venom_pistol", fireMode: "semi");
+    Eq(3, res.Hits); Eq(18, res.DamageDealt); Eq(5, res.WoundsLost); Eq(13, res.CriticalGained);
+    Eq(1, res.LanternsWrathExtraDice);
 });
 
 // -- progression (ported from test_progression.py) --------------------------
@@ -674,6 +783,158 @@ Test("parity fixtures agree with the Python engine", () =>
                         c.GetProperty("sides").GetInt32()), "die");
 });
 
+
+// -- new mechanics parity (shared fixtures, mirrored in test_parity.py) ----
+Test("parity: degrees of success/failure", () =>
+{
+    using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(FindDataDir())!, "tests", "parity_fixtures.json")));
+    foreach (var c in doc.RootElement.GetProperty("resolve_test").EnumerateArray())
+    {
+        var r = Dice.ResolveTest(c.GetProperty("roll").GetInt32(), c.GetProperty("target").GetInt32());
+        Eq(c.GetProperty("degrees_of_success").GetInt32(), r.DegreesOfSuccess, "degrees_of_success");
+        Eq(c.GetProperty("degrees_of_failure").GetInt32(), r.DegreesOfFailure, "degrees_of_failure");
+    }
+});
+Test("parity: ranged attack firing modes, ammo and jams", () =>
+{
+    using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(FindDataDir())!, "tests", "parity_fixtures.json")));
+    foreach (var c in doc.RootElement.GetProperty("ranged_attack").EnumerateArray())
+    {
+        var weaponId = c.GetProperty("weapon_id").GetString()!;
+        var weapon = GameData.ById(data["weapons"].GetProperty("weapons"), weaponId, "weapon");
+        var aState = FixtureState(Prop(c, "attacker_state"), weaponId);
+        var dState = FixtureState(Prop(c, "defender_state"), weaponId);
+        var res = Combat.RangedAttack(data, new StubRng(c.GetProperty("values").EnumerateArray().Select(v => v.GetInt32())),
+            FixtureCharacter("Attacker", Prop(c, "attacker")), FixtureCharacter("Defender", Prop(c, "defender")),
+            weaponId, aState, dState, fireMode: c.GetProperty("fire_mode").GetString()!,
+            defenderDodges: BoolOr(c, "defender_dodges", false));
+        var exp = c.GetProperty("expected");
+        Eq(exp.GetProperty("hit").GetBoolean(), res.Hit, c.GetProperty("name").GetString());
+        Eq(exp.GetProperty("dodged").GetBoolean(), res.Dodged);
+        Eq(exp.GetProperty("hits").GetInt32(), res.Hits);
+        Eq(exp.GetProperty("damage_roll").GetInt32(), res.DamageRoll);
+        Eq(exp.GetProperty("damage_dealt").GetInt32(), res.DamageDealt);
+        Eq(exp.GetProperty("wounds_lost").GetInt32(), res.WoundsLost);
+        Eq(exp.GetProperty("critical_gained").GetInt32(), res.CriticalGained);
+        Eq(exp.GetProperty("test_roll").GetInt32(), res.TestRoll);
+        Eq(exp.GetProperty("test_target").GetInt32(), res.TestTarget);
+        Eq(exp.GetProperty("ammo_spent").GetInt32(), res.AmmoSpent);
+        Eq(exp.GetProperty("ammo_remaining").GetInt32(), aState.AmmoInClip(weaponId, Combat.WeaponClip(weapon)));
+        Eq(exp.GetProperty("jammed").GetBoolean(), res.Jammed);
+        Eq(exp.GetProperty("lanterns_wrath_extra_dice").GetInt32(), res.LanternsWrathExtraDice);
+        Eq(exp.GetProperty("empty_clip").GetBoolean(), res.EmptyClip);
+        if (exp.TryGetProperty("attacker_aim_after", out var aimAfter))
+            Eq(aimAfter.GetInt32(), aState.AimBonus);
+    }
+});
+Test("parity: ranged attack unsupported modes throw", () =>
+{
+    using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(FindDataDir())!, "tests", "parity_fixtures.json")));
+    foreach (var c in doc.RootElement.GetProperty("ranged_attack_errors").EnumerateArray())
+        Throws<InvalidOperationException>(() => Combat.RangedAttack(data, new StubRng(Array.Empty<int>()),
+            FixtureCharacter("A", null), FixtureCharacter("D", null),
+            c.GetProperty("weapon_id").GetString()!, fireMode: c.GetProperty("fire_mode").GetString()!));
+});
+Test("parity: melee attack, all-out and aim", () =>
+{
+    using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(FindDataDir())!, "tests", "parity_fixtures.json")));
+    foreach (var c in doc.RootElement.GetProperty("melee_attack").EnumerateArray())
+    {
+        var weaponId = c.GetProperty("weapon_id").GetString()!;
+        var aState = FixtureState(Prop(c, "attacker_state"), weaponId);
+        var dState = FixtureState(Prop(c, "defender_state"), weaponId);
+        var res = Combat.MeleeAttack(data, new StubRng(c.GetProperty("values").EnumerateArray().Select(v => v.GetInt32())),
+            FixtureCharacter("Attacker", Prop(c, "attacker")), FixtureCharacter("Defender", Prop(c, "defender")),
+            weaponId, aState, dState, allOut: BoolOr(c, "all_out", false));
+        var exp = c.GetProperty("expected");
+        Eq(exp.GetProperty("hit").GetBoolean(), res.Hit, c.GetProperty("name").GetString());
+        Eq(exp.GetProperty("hits").GetInt32(), res.Hits);
+        Eq(exp.GetProperty("damage_roll").GetInt32(), res.DamageRoll);
+        Eq(exp.GetProperty("damage_dealt").GetInt32(), res.DamageDealt);
+        Eq(exp.GetProperty("wounds_lost").GetInt32(), res.WoundsLost);
+        Eq(exp.GetProperty("critical_gained").GetInt32(), res.CriticalGained);
+        Eq(exp.GetProperty("test_roll").GetInt32(), res.TestRoll);
+        Eq(exp.GetProperty("test_target").GetInt32(), res.TestTarget);
+        Eq(exp.GetProperty("lanterns_wrath_extra_dice").GetInt32(), res.LanternsWrathExtraDice);
+        if (exp.TryGetProperty("attacker_cannot_defend_after", out var cdef))
+            Eq(cdef.GetBoolean(), aState.CannotDefend);
+    }
+});
+Test("parity: lanterns wrath", () =>
+{
+    using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(FindDataDir())!, "tests", "parity_fixtures.json")));
+    foreach (var c in doc.RootElement.GetProperty("lanterns_wrath").EnumerateArray())
+    {
+        var res = Combat.Attack(data, new StubRng(c.GetProperty("values").EnumerateArray().Select(v => v.GetInt32())),
+            FixtureCharacter("Attacker", Prop(c, "attacker")), FixtureCharacter("Defender", Prop(c, "defender")),
+            c.GetProperty("weapon_id").GetString()!);
+        var exp = c.GetProperty("expected");
+        Eq(exp.GetProperty("hit").GetBoolean(), res.Hit, c.GetProperty("name").GetString());
+        Eq(exp.GetProperty("hits").GetInt32(), res.Hits);
+        Eq(exp.GetProperty("damage_roll").GetInt32(), res.DamageRoll);
+        Eq(exp.GetProperty("damage_dealt").GetInt32(), res.DamageDealt);
+        Eq(exp.GetProperty("wounds_lost").GetInt32(), res.WoundsLost);
+        Eq(exp.GetProperty("critical_gained").GetInt32(), res.CriticalGained);
+        Eq(exp.GetProperty("test_roll").GetInt32(), res.TestRoll);
+        Eq(exp.GetProperty("test_target").GetInt32(), res.TestTarget);
+        Eq(exp.GetProperty("lanterns_wrath_extra_dice").GetInt32(), res.LanternsWrathExtraDice);
+    }
+});
+Test("parity: suppressive fire", () =>
+{
+    using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(FindDataDir())!, "tests", "parity_fixtures.json")));
+    foreach (var c in doc.RootElement.GetProperty("suppressive_fire").EnumerateArray())
+    {
+        var weaponId = c.GetProperty("weapon_id").GetString()!;
+        var weapon = GameData.ById(data["weapons"].GetProperty("weapons"), weaponId, "weapon");
+        var targets = c.GetProperty("targets").EnumerateArray()
+            .Select(t => FixtureCharacter(t.GetProperty("name").GetString()!, new JsonElement())).ToList();
+        // WP overrides live as direct properties on the target fixture, not under "attacker"/"defender".
+        targets = c.GetProperty("targets").EnumerateArray().Select(t =>
+        {
+            var chars = new Dictionary<string, int> { ["ws"] = 40, ["bs"] = 40, ["str"] = 30, ["tgh"] = 30, ["agil"] = 40, ["int"] = 30, ["per"] = 30, ["wp"] = t.GetProperty("wp").GetInt32(), ["fel"] = 30 };
+            return new Character { Name = t.GetProperty("name").GetString()!, HomeworldId = "n/a", CareerId = "fixture", Characteristics = chars, Skills = new(), MaxWounds = 100, Wounds = 100 };
+        }).ToList();
+        var states = targets.Select(_ => new CombatState()).Cast<CombatState?>().ToList();
+        var aState = FixtureState(Prop(c, "attacker_state"), weaponId);
+        var res = Combat.SuppressiveFire(data, new StubRng(c.GetProperty("values").EnumerateArray().Select(v => v.GetInt32())),
+            FixtureCharacter("Attacker", Prop(c, "attacker")), weaponId, aState, targets, states);
+        var exp = c.GetProperty("expected");
+        Eq(exp.GetProperty("success").GetBoolean(), res.Success, c.GetProperty("name").GetString());
+        Eq(exp.GetProperty("jammed").GetBoolean(), res.Jammed);
+        Eq(exp.GetProperty("empty_clip").GetBoolean(), res.EmptyClip);
+        Eq(exp.GetProperty("ammo_spent").GetInt32(), res.AmmoSpent);
+        Eq(exp.GetProperty("ammo_remaining").GetInt32(), aState.AmmoInClip(weaponId, Combat.WeaponClip(weapon)));
+        Eq(exp.GetProperty("test_roll").GetInt32(), res.TestRoll);
+        Eq(exp.GetProperty("test_target").GetInt32(), res.TestTarget);
+        var pinned = exp.GetProperty("pinned_targets").EnumerateArray().Select(v => v.GetString()!).ToList();
+        True((res.PinnedTargets ?? new List<string>()).SequenceEqual(pinned), "pinned_targets");
+    }
+});
+Test("parity: suppressive fire errors", () =>
+{
+    using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(FindDataDir())!, "tests", "parity_fixtures.json")));
+    foreach (var c in doc.RootElement.GetProperty("suppressive_fire_errors").EnumerateArray())
+        Throws<InvalidOperationException>(() => Combat.SuppressiveFire(data, new StubRng(Array.Empty<int>()),
+            FixtureCharacter("A", null), c.GetProperty("weapon_id").GetString()!, targets: new[] { FixtureCharacter("D", null) }));
+});
+Test("parity: reload and clear jam", () =>
+{
+    using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(FindDataDir())!, "tests", "parity_fixtures.json")));
+    foreach (var c in doc.RootElement.GetProperty("reload_and_clear_jam").EnumerateArray())
+    {
+        var weaponId = c.GetProperty("weapon_id").GetString()!;
+        var weapon = GameData.ById(data["weapons"].GetProperty("weapons"), weaponId, "weapon");
+        var state = new CombatState();
+        if (c.GetProperty("initial_ammo").GetInt32() != 0) state.AmmoByWeapon[weaponId] = c.GetProperty("initial_ammo").GetInt32();
+        if (c.GetProperty("initially_jammed").GetBoolean()) state.JammedWeapons.Add(weaponId);
+        Eq(c.GetProperty("reload_cost").GetInt32(), Combat.Reload(data, state, weaponId));
+        Eq(c.GetProperty("ammo_after_reload").GetInt32(), state.AmmoInClip(weaponId, Combat.WeaponClip(weapon)));
+        Eq(c.GetProperty("clear_jam_result").GetBoolean(), Combat.ClearJam(state, weaponId));
+        Eq(c.GetProperty("jammed_after_clear").GetBoolean(), state.IsJammed(weaponId));
+    }
+});
+
 // -- P2 fixes (mirrors prototype/tests/test_p2_fixes.py) ------------------
 Test("fate reroll uses the original target (no extra -10)", () =>
 {
@@ -769,6 +1030,36 @@ static string FindDataDir()
         dir = dir.Parent;
     }
     throw new FileNotFoundException("could not locate data/characteristics.json from " + AppContext.BaseDirectory);
+}
+
+
+static JsonElement? Prop(JsonElement obj, string name)
+    => obj.TryGetProperty(name, out var v) ? v : null;
+
+static bool BoolOr(JsonElement obj, string name, bool fallback)
+    => obj.TryGetProperty(name, out var v) && v.ValueKind is JsonValueKind.True or JsonValueKind.False
+        ? v.GetBoolean() : fallback;
+
+static Character FixtureCharacter(string name, JsonElement? overrides)
+{
+    var chars = new Dictionary<string, int> { ["ws"] = 40, ["bs"] = 40, ["str"] = 30, ["tgh"] = 30, ["agil"] = 40, ["int"] = 30, ["per"] = 30, ["wp"] = 30, ["fel"] = 30 };
+    if (overrides is { ValueKind: JsonValueKind.Object })
+        foreach (var prop in overrides.Value.EnumerateObject())
+            chars[prop.Name] = prop.Value.GetInt32();
+    return new Character { Name = name, HomeworldId = "n/a", CareerId = "fixture", Characteristics = chars, Skills = new(), MaxWounds = 100, Wounds = 100 };
+}
+
+static CombatState FixtureState(JsonElement? spec, string weaponId)
+{
+    var state = new CombatState();
+    if (spec is not { ValueKind: JsonValueKind.Object }) return state;
+    if (spec.Value.TryGetProperty("aim_bonus", out var aim)) state.AimBonus = aim.GetInt32();
+    if (spec.Value.TryGetProperty("defensive_stance", out var def)) state.DefensiveStance = def.GetBoolean();
+    if (spec.Value.TryGetProperty("cannot_defend", out var cdef)) state.CannotDefend = cdef.GetBoolean();
+    if (spec.Value.TryGetProperty("pinned", out var pin)) state.Pinned = pin.GetBoolean();
+    if (spec.Value.TryGetProperty("initial_ammo", out var ammo)) state.AmmoByWeapon[weaponId] = ammo.GetInt32();
+    if (spec.Value.TryGetProperty("jammed", out var jam) && jam.GetBoolean()) state.JammedWeapons.Add(weaponId);
+    return state;
 }
 
 sealed class GoodRng : IRng // always roll 1s: every test succeeds

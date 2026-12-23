@@ -5,11 +5,45 @@ import json
 import pathlib
 import unittest
 
-from prototype.combat import roll_damage
+from prototype.combat import (CombatState, attack, clear_jam, melee_attack,
+                              ranged_attack, reload, suppressive_fire, roll_damage)
+from prototype.character import Character
+from prototype.data_loader import load_all, by_id
 from prototype.dice import characteristic_bonus, resolve_test, roll_d100, roll_die
 
 FIXTURE = json.loads((pathlib.Path(__file__).resolve().parents[2]
                       / "tests" / "parity_fixtures.json").read_text(encoding="utf-8"))
+
+_DEFAULT_CHARS = {"ws": 40, "bs": 40, "str": 30, "tgh": 30, "agil": 40,
+                  "int": 30, "per": 30, "wp": 30, "fel": 30}
+
+
+def _char(name, overrides=None, wounds=100, armour=0):
+    chars = dict(_DEFAULT_CHARS)
+    chars.update(overrides or {})
+    return Character(name=name, homeworld_id="n/a", career_id="fixture",
+                     characteristics=chars, skills={}, max_wounds=wounds,
+                     wounds=wounds, armour_rating=armour)
+
+
+def _state(spec):
+    state = CombatState()
+    if not spec:
+        return state
+    if "aim_bonus" in spec:
+        state.aim_bonus = spec["aim_bonus"]
+    if "defensive_stance" in spec:
+        state.defensive_stance = spec["defensive_stance"]
+    if "cannot_defend" in spec:
+        state.cannot_defend = spec["cannot_defend"]
+    if "pinned" in spec:
+        state.pinned = spec["pinned"]
+    if "initial_ammo" in spec:
+        # Caller supplies the weapon id via a sentinel key filled in below.
+        state.ammo_by_weapon[spec["_weapon_id"]] = spec["initial_ammo"]
+    if spec.get("jammed"):
+        state.jammed_weapons.add(spec["_weapon_id"])
+    return state
 
 
 class QueueRng:
@@ -23,6 +57,10 @@ class QueueRng:
 
 
 class TestParityFixtures(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.data = load_all()
+
     def test_characteristic_bonus(self):
         for case in FIXTURE["characteristic_bonus"]:
             self.assertEqual(characteristic_bonus(case["value"]), case["expected"], case)
@@ -35,7 +73,8 @@ class TestParityFixtures(unittest.TestCase):
         for case in FIXTURE["resolve_test"]:
             r = resolve_test(case["roll"], case["target"])
             for field in ("success", "critical_success", "critical_failure",
-                          "dramatic_success", "dramatic_failure"):
+                          "dramatic_success", "dramatic_failure",
+                          "degrees_of_success", "degrees_of_failure"):
                 self.assertEqual(getattr(r, field), case[field], f"{case} {field}")
             self.assertEqual(r.margin, case["target"] - case["roll"])
 
@@ -47,6 +86,120 @@ class TestParityFixtures(unittest.TestCase):
     def test_roll_die(self):
         for case in FIXTURE["roll_die"]:
             self.assertEqual(roll_die(QueueRng(case["values"]), case["sides"]), case["expected"], case)
+
+    def test_ranged_attack(self):
+        for case in FIXTURE["ranged_attack"]:
+            attacker = _char("Attacker", case.get("attacker"))
+            defender = _char("Defender", case.get("defender"))
+            weapon = by_id(self.data["weapons"]["weapons"], case["weapon_id"], "weapon")
+            a_spec = dict(case.get("attacker_state", {})); a_spec["_weapon_id"] = case["weapon_id"]
+            d_spec = dict(case.get("defender_state", {})); d_spec["_weapon_id"] = case["weapon_id"]
+            a_state, d_state = _state(a_spec), _state(d_spec)
+            res = ranged_attack(self.data, QueueRng(case["values"]), attacker, defender,
+                                case["weapon_id"], a_state, d_state, fire_mode=case["fire_mode"],
+                                defender_dodges=case.get("defender_dodges", False))
+            exp = case["expected"]
+            self.assertEqual(res.hit, exp["hit"], case["name"])
+            self.assertEqual(res.dodged, exp["dodged"], case["name"])
+            self.assertEqual(res.hits, exp["hits"], case["name"])
+            self.assertEqual(res.damage_roll, exp["damage_roll"], case["name"])
+            self.assertEqual(res.damage_dealt, exp["damage_dealt"], case["name"])
+            self.assertEqual(res.wounds_lost, exp["wounds_lost"], case["name"])
+            self.assertEqual(res.critical_gained, exp["critical_gained"], case["name"])
+            self.assertEqual(res.test_roll, exp["test_roll"], case["name"])
+            self.assertEqual(res.test_target, exp["test_target"], case["name"])
+            self.assertEqual(res.ammo_spent, exp["ammo_spent"], case["name"])
+            self.assertEqual(a_state.ammo_in_clip(case["weapon_id"], weapon["clip"]),
+                             exp["ammo_remaining"], case["name"])
+            self.assertEqual(res.jammed, exp["jammed"], case["name"])
+            self.assertEqual(res.lanterns_wrath_extra_dice, exp["lanterns_wrath_extra_dice"], case["name"])
+            self.assertEqual(res.empty_clip, exp["empty_clip"], case["name"])
+            if "attacker_aim_after" in exp:
+                self.assertEqual(a_state.aim_bonus, exp["attacker_aim_after"], case["name"])
+
+    def test_ranged_attack_errors(self):
+        for case in FIXTURE["ranged_attack_errors"]:
+            with self.assertRaises(ValueError, msg=case):
+                ranged_attack(self.data, QueueRng([]), _char("A"), _char("D"),
+                              case["weapon_id"], fire_mode=case["fire_mode"])
+
+    def test_melee_attack(self):
+        for case in FIXTURE["melee_attack"]:
+            attacker = _char("Attacker", case.get("attacker"))
+            defender = _char("Defender", case.get("defender"))
+            a_state = _state({**case.get("attacker_state", {}), "_weapon_id": case["weapon_id"]})
+            d_state = _state({**case.get("defender_state", {}), "_weapon_id": case["weapon_id"]})
+            res = melee_attack(self.data, QueueRng(case["values"]), attacker, defender,
+                               case["weapon_id"], a_state, d_state,
+                               all_out=case.get("all_out", False))
+            exp = case["expected"]
+            self.assertEqual(res.hit, exp["hit"], case["name"])
+            self.assertEqual(res.hits, exp["hits"], case["name"])
+            self.assertEqual(res.damage_roll, exp["damage_roll"], case["name"])
+            self.assertEqual(res.damage_dealt, exp["damage_dealt"], case["name"])
+            self.assertEqual(res.wounds_lost, exp["wounds_lost"], case["name"])
+            self.assertEqual(res.critical_gained, exp["critical_gained"], case["name"])
+            self.assertEqual(res.test_roll, exp["test_roll"], case["name"])
+            self.assertEqual(res.test_target, exp["test_target"], case["name"])
+            self.assertEqual(res.lanterns_wrath_extra_dice, exp["lanterns_wrath_extra_dice"], case["name"])
+            if "attacker_cannot_defend_after" in exp:
+                self.assertEqual(a_state.cannot_defend, exp["attacker_cannot_defend_after"], case["name"])
+
+    def test_lanterns_wrath(self):
+        for case in FIXTURE["lanterns_wrath"]:
+            res = attack(self.data, QueueRng(case["values"]), _char("Attacker"), _char("Defender"),
+                         case["weapon_id"])
+            exp = case["expected"]
+            self.assertEqual(res.hit, exp["hit"], case["name"])
+            self.assertEqual(res.hits, exp["hits"], case["name"])
+            self.assertEqual(res.damage_roll, exp["damage_roll"], case["name"])
+            self.assertEqual(res.damage_dealt, exp["damage_dealt"], case["name"])
+            self.assertEqual(res.wounds_lost, exp["wounds_lost"], case["name"])
+            self.assertEqual(res.critical_gained, exp["critical_gained"], case["name"])
+            self.assertEqual(res.test_roll, exp["test_roll"], case["name"])
+            self.assertEqual(res.test_target, exp["test_target"], case["name"])
+            self.assertEqual(res.lanterns_wrath_extra_dice, exp["lanterns_wrath_extra_dice"], case["name"])
+
+    def test_suppressive_fire(self):
+        for case in FIXTURE["suppressive_fire"]:
+            attacker = _char("Attacker", case.get("attacker"))
+            targets = [_char(t["name"], {"wp": t["wp"]}) for t in case["targets"]]
+            states = [CombatState() for _ in targets]
+            a_spec = dict(case.get("attacker_state", {})); a_spec["_weapon_id"] = case["weapon_id"]
+            a_state = _state(a_spec)
+            res = suppressive_fire(self.data, QueueRng(case["values"]), attacker, case["weapon_id"],
+                                   a_state, targets=targets, target_states=states)
+            exp = case["expected"]
+            weapon = by_id(self.data["weapons"]["weapons"], case["weapon_id"], "weapon")
+            self.assertEqual(res.success, exp["success"], case["name"])
+            self.assertEqual(res.jammed, exp["jammed"], case["name"])
+            self.assertEqual(res.empty_clip, exp["empty_clip"], case["name"])
+            self.assertEqual(res.ammo_spent, exp["ammo_spent"], case["name"])
+            self.assertEqual(a_state.ammo_in_clip(case["weapon_id"], weapon["clip"]),
+                             exp["ammo_remaining"], case["name"])
+            self.assertEqual(res.test_roll, exp["test_roll"], case["name"])
+            self.assertEqual(res.test_target, exp["test_target"], case["name"])
+            self.assertEqual(res.pinned_targets, exp["pinned_targets"], case["name"])
+
+    def test_suppressive_fire_errors(self):
+        for case in FIXTURE["suppressive_fire_errors"]:
+            with self.assertRaises(ValueError, msg=case):
+                suppressive_fire(self.data, QueueRng([]), _char("A"), case["weapon_id"],
+                                 targets=[_char("D")])
+
+    def test_reload_and_clear_jam(self):
+        for case in FIXTURE["reload_and_clear_jam"]:
+            weapon = by_id(self.data["weapons"]["weapons"], case["weapon_id"], "weapon")
+            state = CombatState()
+            if case["initial_ammo"]:
+                state.ammo_by_weapon[case["weapon_id"]] = case["initial_ammo"]
+            if case["initially_jammed"]:
+                state.jammed_weapons.add(case["weapon_id"])
+            self.assertEqual(reload(self.data, state, case["weapon_id"]), case["reload_cost"], case)
+            self.assertEqual(state.ammo_in_clip(case["weapon_id"], weapon["clip"]),
+                             case["ammo_after_reload"], case)
+            self.assertEqual(clear_jam(state, case["weapon_id"]), case["clear_jam_result"], case)
+            self.assertEqual(state.is_jammed(case["weapon_id"]), case["jammed_after_clear"], case)
 
 
 if __name__ == "__main__":
