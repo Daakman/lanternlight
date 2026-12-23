@@ -79,6 +79,7 @@ public sealed class CaseChoiceResult
     public string NextScene { get; set; } = "";
     public bool? Success { get; set; }
     public CaseTestResult? Test { get; set; }
+    public string Narrative { get; set; } = "";
     public CaseRunState State { get; set; } = new();
 }
 
@@ -197,6 +198,31 @@ public static class CaseEngine
         }
     }
 
+    static void ValidateOptionalText(JsonElement blob, string key, string path)
+    {
+        if (!blob.TryGetProperty(key, out var value) || value.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined)
+            return;
+        AsStr(value, "invalid_narrative", $"{path} must be a non-empty string");
+    }
+
+    public static string ChoiceNarrative(JsonElement choice, bool? success)
+    {
+        if (choice.TryGetProperty("skill_check", out var skill) && skill.ValueKind == JsonValueKind.Object)
+        {
+            var branchName = success == true ? "on_success" : "on_failure";
+            if (choice.TryGetProperty(branchName, out var branch) && branch.ValueKind == JsonValueKind.Object
+                && branch.TryGetProperty("text", out var branchText) && branchText.ValueKind == JsonValueKind.String)
+                return (branchText.GetString() ?? "").Trim();
+            return "";
+        }
+        if (choice.TryGetProperty("outcome_text", out var outcome) && outcome.ValueKind == JsonValueKind.String)
+            return (outcome.GetString() ?? "").Trim();
+        if (choice.TryGetProperty("effects", out var effects) && effects.ValueKind == JsonValueKind.Object
+            && effects.TryGetProperty("text", out var nested) && nested.ValueKind == JsonValueKind.String)
+            return (nested.GetString() ?? "").Trim();
+        return "";
+    }
+
     static void ValidateEffects(JsonElement? effects, HashSet<string> sceneIds, string path)
     {
         if (effects is null || effects.Value.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined)
@@ -259,6 +285,8 @@ public static class CaseEngine
                 $"choice '{choiceId}' on_failure needs next_scene");
             ValidateEffects(success, sceneIds, $"choice '{choiceId}'.on_success");
             ValidateEffects(failure, sceneIds, $"choice '{choiceId}'.on_failure");
+            ValidateOptionalText(success, "text", $"choice '{choiceId}'.on_success.text");
+            ValidateOptionalText(failure, "text", $"choice '{choiceId}'.on_failure.text");
         }
         else
         {
@@ -267,6 +295,7 @@ public static class CaseEngine
             Require(sceneIds.Contains(nxt), "unknown_next_scene", $"choice '{choiceId}' points to unknown scene '{nxt}'");
             if (choice.TryGetProperty("effects", out var effects))
                 ValidateEffects(effects, sceneIds, $"choice '{choiceId}'");
+            ValidateOptionalText(choice, "outcome_text", $"choice '{choiceId}'.outcome_text");
         }
         foreach (var nxt in ChoiceTargets(choice))
             Require(sceneIds.Contains(nxt), "unknown_next_scene", $"choice '{choiceId}' points to unknown scene '{nxt}'");
@@ -574,6 +603,7 @@ public static class CaseEngine
                 ApplyEffects(state, effects);
         }
 
+        var narrative = ChoiceNarrative(choice, success);
         EnterScene(caseDef, state, nextScene);
         state.StepLog.Add(new CaseStepLogEntry
         {
@@ -595,6 +625,7 @@ public static class CaseEngine
             NextScene = nextScene,
             Success = success,
             Test = test,
+            Narrative = narrative,
             State = state,
         };
     }

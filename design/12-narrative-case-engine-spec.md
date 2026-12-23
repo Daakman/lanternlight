@@ -51,8 +51,13 @@ encounter `adversary_ids` entry exists in the bestiary.
 ## 2. Choices and gating
 
 A choice may be automatic or require a skill check. Automatic choices
-carry `next_scene` and optional `effects`. Skill-check choices carry
-`skill_check` plus `on_success` and `on_failure` branches.
+carry `next_scene`, optional `effects`, and `outcome_text` for the
+player-facing result. Skill-check choices carry `skill_check` plus
+`on_success` and `on_failure` branches; each branch includes `text`,
+the grimdark outcome prose for that result.
+
+Scene `text` is 3–5 sentences and names every person, object, and lead
+that the scene's choices refer to.
 
 `get_available_choices(case_def, state)` returns choices in the current
 scene whose gates all pass:
@@ -101,7 +106,8 @@ A completed case offers no choices.
 3. If the choice has a `skill_check`, requires `roll` and `target`.
 4. Resolves the d100 test, applies the chosen branch, appends
    `step_log`, and enters `next_scene`.
-5. If the new scene is an ending, sets `completed`, `ending_id`, and
+5. Returns `narrative`: the branch `text` or the choice `outcome_text`.
+6. If the new scene is an ending, sets `completed`, `ending_id`, and
    `debrief`.
 
 Branch effects may add or remove flags, add clues, shift Subtlety

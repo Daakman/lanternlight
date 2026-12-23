@@ -141,6 +141,44 @@ class TestCampaignCases(unittest.TestCase):
                 self.assertIn(required, keys, case_id)
             self.assertGreaterEqual(checks, 8, case_id)
             self.assertGreaterEqual(encounters, 3, case_id)
+            self._assert_grounded_narrative(case)
+
+    def _assert_grounded_narrative(self, case):
+        required = {
+            "cinder_choir": {
+                "cordon_gate": ("quarantine seal", "watch", "chapel", "fracture ward"),
+                "ash_chapel": ("pew", "loft", "scriptorium", "ward"),
+                "hymn_loft": ("slate", "prayer-cord", "ossuary", "choir-master"),
+                "quarantine_ward": ("cot", "patient", "sister", "key"),
+                "parish_scriptorium": ("burial", "sister", "ossuary", "choir-master"),
+                "cinder_ossuary": ("niche", "brand", "circle", "gate"),
+                "choir_master": ("choir-master", "fracture", "loft", "ossuary"),
+            },
+            "lantern_vault": {
+                "curia_annex": ("docket", "clerk", "watch", "stair", "grille"),
+                "broker_exchange": ("broker", "second book", "tin", "door"),
+                "parish_refuge": ("witness", "survivor", "husk", "hymn"),
+                "vault_approach": ("iron", "cipher-wheel", "lock", "stair"),
+                "vault_stacks": ("tin", "focus", "ledger room", "well"),
+                "conspiracy_chamber": ("ledger", "desk", "well", "stacks"),
+                "hollow_well": ("well", "chart", "Lanternlight", "rest"),
+            },
+        }
+        terms = required.get(case["id"], {})
+        for scene_id, scene in case["scenes"].items():
+            text = scene["text"].replace("St.", "Saint")
+            count = len(re.findall(r"[^.!?]+[.!?]", text))
+            self.assertGreaterEqual(count, 3, f"{case['id']} {scene_id}")
+            self.assertLessEqual(count, 5, f"{case['id']} {scene_id}")
+            lowered = scene["text"].lower()
+            for term in terms.get(scene_id, ()):
+                self.assertIn(term.lower(), lowered, f"{case['id']} {scene_id} missing {term}")
+            for choice in scene.get("choices") or []:
+                if choice.get("skill_check"):
+                    self.assertGreaterEqual(len((choice["on_success"].get("text") or "").strip()), 40, choice["id"])
+                    self.assertGreaterEqual(len((choice["on_failure"].get("text") or "").strip()), 40, choice["id"])
+                else:
+                    self.assertGreaterEqual(len((choice.get("outcome_text") or "").strip()), 40, choice["id"])
 
     def test_case_playthrough_fixtures(self):
         for play in FIXTURE["case_playthroughs"]:
@@ -177,8 +215,15 @@ class TestCampaignCases(unittest.TestCase):
             "prototype/campaign.py",
         ):
             blob += (ROOT / relative).read_text(encoding="utf-8")
+        blob += (ROOT / "data" / "cases" / "ash_ledger.json").read_text(encoding="utf-8")
         match = FORBIDDEN.search(blob)
         self.assertIsNone(match, f"forbidden term {match.group(0) if match else ''}")
+        banned = re.compile(
+            r"\b(warhammer|40k|dark heresy|inquisitor|autogun|dataslate|medicae|tech-use|ccu game)\b",
+            re.IGNORECASE,
+        )
+        hit = banned.search(blob)
+        self.assertIsNone(hit, f"banned term {hit.group(0) if hit else ''}")
 
 
 class TestCampaignData(unittest.TestCase):

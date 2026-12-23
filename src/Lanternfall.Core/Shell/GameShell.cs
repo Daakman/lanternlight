@@ -219,6 +219,7 @@ public sealed class GameShell
                 return id;
             }).ToList(),
             LastResult = LastMessage,
+            OutcomeNarrative = LastMessage,
             Completed = state.CaseState.Completed,
             PendingEncounter = state.CaseState.PendingEncounter is not null,
         };
@@ -234,11 +235,9 @@ public sealed class GameShell
             if (choice.TryGetProperty("skill_check", out var skill) && skill.ValueKind == JsonValueKind.Object)
             {
                 entry.NeedsTest = true;
-                var skillId = skill.GetProperty("skill").GetString()!;
-                var characteristic = skill.GetProperty("characteristic").GetString()!;
-                var modifier = skill.TryGetProperty("modifier", out var mod) ? mod.GetInt32() : 0;
-                var target = LeadTarget(characteristic, skillId) + modifier;
-                entry.Requirement = $"{Pretty(skillId)} ({characteristic.ToUpperInvariant()}) target {target}";
+                var skillId = skill.TryGetProperty("skill", out var skillEl) ? skillEl.GetString() ?? "" : "";
+                var characteristic = skill.TryGetProperty("characteristic", out var charEl) ? charEl.GetString() ?? "" : "";
+                entry.Requirement = SkillLabel(skillId, characteristic);
             }
             view.Choices.Add(entry);
         }
@@ -523,23 +522,22 @@ public sealed class GameShell
             }
             ForcedRoll = null;
             ForcedTarget = null;
+            var cluesBefore = state.CaseState.CluesFound.ToList();
             var result = Campaign.ApplyCampaignChoice(_campaign, state, choiceId, roll, target, assistants);
             SyncPartySeals();
-            if (result.GetValueOrDefault("settled") is Dictionary<string, object?> settled)
+            LastMessage = FormatCaseOutcome(caseDef, state, cluesBefore, result);
+            if (result.GetValueOrDefault("settled") is Dictionary<string, object?>)
             {
-                LastMessage = Convert.ToString(settled.GetValueOrDefault("summary")) ?? "Case closed.";
                 Screen = state.Phase == "epilogue" || state.Completed ? ShellScreen.Epilogue : ShellScreen.Hub;
+                LastError = "";
                 return true;
             }
-            if (state.CaseState.PendingEncounter is { } encounter)
+            if (state.CaseState.PendingEncounter is { } pending)
             {
-                LastMessage = $"Encounter: {encounter.EncounterId}.";
-                StartBattle(MapForCase(state.CurrentCaseId), encounter.AdversaryIds, "case");
+                StartBattle(MapForCase(state.CurrentCaseId), pending.AdversaryIds, "case");
+                LastError = "";
                 return true;
             }
-            LastMessage = roll is null
-                ? choice.GetProperty("label").GetString() ?? choiceId
-                : $"Rolled {roll} vs {target}: {(state.CaseState.StepLog.Last().Success == true ? "success" : "failure")}.";
             LastError = "";
             Screen = ShellScreen.Case;
             return true;
@@ -1090,6 +1088,57 @@ public sealed class GameShell
     {
         var lead = LeadSnapshot();
         return lead.Characteristics.GetValueOrDefault(characteristic) + lead.Skills.GetValueOrDefault(skillId);
+    }
+
+    string SkillLabel(string skillId, string characteristic)
+    {
+        if (!string.IsNullOrWhiteSpace(skillId))
+        {
+            foreach (var skill in _gameData["skills"].GetProperty("skills").EnumerateArray())
+            {
+                if (skill.GetProperty("id").GetString() == skillId)
+                    return skill.GetProperty("name").GetString() ?? Pretty(skillId);
+            }
+            return Pretty(skillId);
+        }
+        return string.IsNullOrWhiteSpace(characteristic) ? "Test" : Pretty(characteristic);
+    }
+
+    string FormatCaseOutcome(JsonElement caseDef, CampaignRunState state, List<string> cluesBefore,
+        Dictionary<string, object?> result)
+    {
+        var narrative = Convert.ToString(result.GetValueOrDefault("narrative")) ?? "";
+        if (string.IsNullOrWhiteSpace(narrative))
+            narrative = "The choice is made, and the harbour keeps its own counsel.";
+        var cluesAfter = state.CaseState?.CluesFound
+            ?? SettledClues(result)
+            ?? cluesBefore;
+        var gained = cluesAfter.Where(id => !cluesBefore.Contains(id)).Select(id =>
+        {
+            if (caseDef.TryGetProperty("clues", out var clues) && clues.TryGetProperty(id, out var clue))
+                return clue.GetProperty("name").GetString() ?? id;
+            return id;
+        }).ToList();
+        if (gained.Count > 0)
+            narrative += " A clue settles into the case file: " + string.Join(", ", gained) + ".";
+        if (result.GetValueOrDefault("settled") is Dictionary<string, object?> settled)
+        {
+            var summary = Convert.ToString(settled.GetValueOrDefault("summary"));
+            if (!string.IsNullOrWhiteSpace(summary))
+                narrative += " " + summary;
+        }
+        else if (state.CaseState?.PendingEncounter is not null)
+            narrative += " Steel is drawn, and the talking is over.";
+        return narrative;
+    }
+
+    static List<string>? SettledClues(Dictionary<string, object?> result)
+    {
+        if (result.GetValueOrDefault("settled") is not Dictionary<string, object?> settled)
+            return null;
+        if (settled.GetValueOrDefault("clues_found") is List<object?> clues)
+            return clues.Select(item => Convert.ToString(item) ?? "").Where(id => id.Length > 0).ToList();
+        return null;
     }
 
     int CountAssistants(string skillId)

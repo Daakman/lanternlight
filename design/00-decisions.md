@@ -2,6 +2,17 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-23 — Playtest case UX: hidden targets, outcome prose, grounded scenes
+- **Choice buttons** in the campaign shell show only the skill name being
+  tested. Target numbers, difficulty modifiers, and odds stay inside the
+  engines and are not printed on player-facing labels.
+- **Outcome narrative** lives on case choices: `outcome_text` for
+  unconditional choices, and `text` on `on_success` / `on_failure`.
+  `apply_choice` / `ApplyChoice` return that prose. The shell shows it
+  after each choice, with only a subtle clue cue instead of roll math.
+- **Scene descriptions** in Cases 1–3 are 3–5 sentences and introduce
+  every person, object, and lead named by that scene's choices.
+
 ## 2026-12-23 — Empty burst lists, fatal criticals, and explosive weapons
 - **Empty `burst_location_progression` lists** are treated as missing
   data. Python and C# both fall back to the default progression for the

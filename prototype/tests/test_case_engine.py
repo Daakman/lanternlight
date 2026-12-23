@@ -6,7 +6,7 @@ import unittest
 
 from prototype.bestiary import load_bestiary
 from prototype.case_engine import (
-    CaseEngineError, apply_choice, assist_bonus, export_case_progress, get_available_choices,
+    CaseEngineError, apply_choice, assist_bonus, choice_narrative, export_case_progress, get_available_choices,
     import_case_progress, load_case, resolve_case_test, resolve_pending_encounter, start_case, validate_case,
     validate_case_against_bestiary,
 )
@@ -38,6 +38,34 @@ def _apply_steps(case, state, steps):
 
 def _choice_ids(case, state):
     return [choice["id"] for choice in get_available_choices(case, state)]
+
+
+def _sentence_count(text):
+    cleaned = text.replace("St.", "Saint")
+    return len(re.findall(r"[^.!?]+[.!?]", cleaned))
+
+
+def _assert_case_prose(case, required_terms=None):
+    required_terms = required_terms or {}
+    for scene_id, scene in case["scenes"].items():
+        text = scene["text"]
+        count = _sentence_count(text)
+        if not 3 <= count <= 5:
+            raise AssertionError(f"{case['id']} {scene_id} has {count} sentences")
+        lowered = text.lower()
+        for term in required_terms.get(scene_id, ()):
+            if term.lower() not in lowered:
+                raise AssertionError(f"{case['id']} {scene_id} never mentions {term!r}")
+        for choice in scene.get("choices") or []:
+            if choice.get("skill_check"):
+                for branch in ("on_success", "on_failure"):
+                    narrative = (choice.get(branch) or {}).get("text") or ""
+                    if len(narrative.strip()) < 40:
+                        raise AssertionError(f"{choice['id']} {branch} needs narrative")
+            else:
+                narrative = choice.get("outcome_text") or ""
+                if len(narrative.strip()) < 40:
+                    raise AssertionError(f"{choice['id']} needs outcome_text")
 
 
 class TestCaseData(unittest.TestCase):
@@ -76,6 +104,23 @@ class TestCaseData(unittest.TestCase):
                     keys.add("skill_check")
         for required in ("requires_flags", "forbids_flags", "requires_clues", "min_subtlety", "min_seals", "skill_check"):
             self.assertIn(required, keys)
+
+    def test_scenes_are_grounded_and_choices_have_narrative(self):
+        _assert_case_prose(self.case, {
+            "pier_nine": ("piling", "hauler", "watch-lamp", "tally office", "warehouse"),
+            "tally_office": ("clerk", "ledger", "warehouse", "pier"),
+            "cinder_warehouse": ("ash-sack", "brand", "broker", "door"),
+            "unlight_shrine": ("chalk", "circle", "tide", "sing"),
+        })
+
+    def test_choice_narrative_returns_branch_prose(self):
+        state = start_case(self.case)
+        apply_choice(self.case, state, "take_quiet_brief")
+        result = apply_choice(self.case, state, "search_pilings", roll=1, target=40)
+        self.assertTrue(result["narrative"])
+        self.assertNotRegex(result["narrative"], r"\b(target|Rolled)\b")
+        choice = next(c for c in self.case["scenes"]["pier_nine"]["choices"] if c["id"] == "search_pilings")
+        self.assertEqual(result["narrative"], choice_narrative(choice, True))
 
 
 class TestCaseValidation(unittest.TestCase):

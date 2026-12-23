@@ -60,6 +60,18 @@ static class CaseEngineTests
             CaseEngine.ValidateCaseAgainstBestiary(CaseDef(), Bestiary.LoadBestiary());
         });
 
+        Test("apply choice returns outcome narrative", () =>
+        {
+            var caseDef = CaseDef();
+            var state = CaseEngine.StartCase(caseDef);
+            var quiet = CaseEngine.ApplyChoice(caseDef, state, "take_quiet_brief");
+            True(quiet.Narrative.Length > 40, quiet.Narrative);
+            var search = CaseEngine.ApplyChoice(caseDef, state, "search_pilings", roll: 1, target: 40);
+            True(search.Success == true);
+            True(search.Narrative.Length > 40, search.Narrative);
+            True(!search.Narrative.Contains("target", StringComparison.OrdinalIgnoreCase));
+        });
+
         Test("case text stays original", () =>
         {
             var root = Path.GetDirectoryName(FindDataDir())!;

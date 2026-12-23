@@ -221,6 +221,45 @@ static class GameShellTests
             True(shell.Hub().SafehouseTier.Length > 0);
         });
 
+        Test("case choices show skill names without targets or odds", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell);
+            True(shell.ChooseCase("take_quiet_brief"));
+            var view = shell.Case();
+            True(view.Choices.Any(choice => choice.NeedsTest), "expected a skill-test choice");
+            foreach (var choice in view.Choices.Where(choice => choice.NeedsTest))
+            {
+                True(!string.IsNullOrWhiteSpace(choice.Requirement), choice.Id);
+                True(!Regex.IsMatch(choice.Requirement, @"\d"), $"{choice.Id} leaked a number: {choice.Requirement}");
+                True(!choice.Requirement.Contains("target", StringComparison.OrdinalIgnoreCase), choice.Requirement);
+                True(!choice.Requirement.Contains('+') && !choice.Requirement.Contains('%'), choice.Requirement);
+                var button = $"{choice.Label}  [{choice.Requirement}]";
+                True(!Regex.IsMatch(button, @"target\s+\d", RegexOptions.IgnoreCase), button);
+            }
+            True(view.Choices.Any(choice => choice.Requirement == "Awareness"));
+            True(view.Prose.Contains("piling", StringComparison.OrdinalIgnoreCase));
+            True(view.Prose.Contains("hauler", StringComparison.OrdinalIgnoreCase));
+        });
+
+        Test("case outcomes show narrative instead of raw roll math", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell);
+            True(shell.ChooseCase("take_quiet_brief"));
+            True(shell.LastMessage.Contains("warrant", StringComparison.OrdinalIgnoreCase) || shell.LastMessage.Length > 40);
+            True(!shell.LastMessage.Contains("Rolled", StringComparison.OrdinalIgnoreCase));
+            shell.ForcedRoll = 1;
+            True(shell.ChooseCase("search_pilings"));
+            var view = shell.Case();
+            True(view.OutcomeNarrative.Length > 40, view.OutcomeNarrative);
+            True(!view.OutcomeNarrative.Contains("Rolled", StringComparison.OrdinalIgnoreCase), view.OutcomeNarrative);
+            True(!Regex.IsMatch(view.OutcomeNarrative, @"\bvs\b", RegexOptions.IgnoreCase), view.OutcomeNarrative);
+            True(view.OutcomeNarrative.Contains("ash", StringComparison.OrdinalIgnoreCase)
+                 || view.OutcomeNarrative.Contains("piling", StringComparison.OrdinalIgnoreCase), view.OutcomeNarrative);
+            True(view.LastResult == view.OutcomeNarrative);
+        });
+
         Test("shell text stays original", () =>
         {
             var root = Path.GetDirectoryName(FindDataDir())!;

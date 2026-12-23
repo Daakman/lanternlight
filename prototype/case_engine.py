@@ -151,6 +151,32 @@ def _choice_targets(choice: dict) -> list[str]:
     return targets
 
 
+def _validate_optional_text(value, path):
+    if value is None:
+        return
+    _as_str(value, "invalid_narrative", f"{path} must be a non-empty string")
+
+
+def choice_narrative(choice: dict, success=None) -> str:
+    """Player-facing outcome prose for a resolved choice. Empty if the case omitted it."""
+    if choice.get("skill_check") is not None:
+        branch = choice.get("on_success") if success else choice.get("on_failure")
+        if isinstance(branch, dict):
+            text = branch.get("text")
+            if isinstance(text, str) and text.strip():
+                return text.strip()
+        return ""
+    text = choice.get("outcome_text")
+    if isinstance(text, str) and text.strip():
+        return text.strip()
+    effects = choice.get("effects")
+    if isinstance(effects, dict):
+        nested = effects.get("text")
+        if isinstance(nested, str) and nested.strip():
+            return nested.strip()
+    return ""
+
+
 def _validate_effects(effects, scene_ids, path):
     if effects is None:
         return
@@ -205,12 +231,15 @@ def _validate_choice(choice, scene_ids, seen_choices, path):
                 f"choice {choice_id!r} on_failure needs next_scene")
         _validate_effects(choice["on_success"], scene_ids, f"choice {choice_id!r}.on_success")
         _validate_effects(choice["on_failure"], scene_ids, f"choice {choice_id!r}.on_failure")
+        _validate_optional_text(choice["on_success"].get("text"), f"choice {choice_id!r}.on_success.text")
+        _validate_optional_text(choice["on_failure"].get("text"), f"choice {choice_id!r}.on_failure.text")
     else:
         nxt = _as_str(choice.get("next_scene"), "missing_next_scene",
                       f"choice {choice_id!r} needs next_scene")
         _require(nxt in scene_ids, "unknown_next_scene",
                  f"choice {choice_id!r} points to unknown scene {nxt!r}")
         _validate_effects(choice.get("effects"), scene_ids, f"choice {choice_id!r}")
+        _validate_optional_text(choice.get("outcome_text"), f"choice {choice_id!r}.outcome_text")
     for nxt in _choice_targets(choice):
         _require(nxt in scene_ids, "unknown_next_scene",
                  f"choice {choice_id!r} points to unknown scene {nxt!r}")
@@ -460,6 +489,7 @@ def apply_choice(case_def: dict, state: CaseRunState, choice_id: str, roll=None,
     else:
         next_scene = choice["next_scene"]
         _apply_effects(state, choice.get("effects"))
+    narrative = choice_narrative(choice, success)
 
     _enter_scene(case_def, state, next_scene)
     entry = {
@@ -482,6 +512,7 @@ def apply_choice(case_def: dict, state: CaseRunState, choice_id: str, roll=None,
         "next_scene": next_scene,
         "success": success,
         "test": test,
+        "narrative": narrative,
         "state": state,
     }
 

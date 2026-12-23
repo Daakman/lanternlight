@@ -491,6 +491,7 @@ public static class Campaign
         {
             ["ok"] = true,
             ["choice_id"] = choiceId,
+            ["narrative"] = result.Narrative,
             ["settled"] = settled,
             ["state"] = state,
         };

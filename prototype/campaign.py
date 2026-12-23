@@ -514,6 +514,7 @@ def apply_campaign_choice(campaign_def: dict, state: CampaignRunState, choice_id
         "ok": True,
         "choice_id": choice_id,
         "case_result": result,
+        "narrative": result.get("narrative") or "",
         "settled": settled,
         "state": state,
     }

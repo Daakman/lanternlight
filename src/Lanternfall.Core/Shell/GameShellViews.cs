@@ -142,6 +142,7 @@ public sealed class CaseView
     public List<string> Clues { get; set; } = [];
     public List<ShellCaseChoice> Choices { get; set; } = [];
     public string LastResult { get; set; } = "";
+    public string OutcomeNarrative { get; set; } = "";
     public bool Completed { get; set; }
     public string EndingTitle { get; set; } = "";
     public bool PendingEncounter { get; set; }

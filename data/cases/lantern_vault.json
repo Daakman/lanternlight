@@ -45,7 +45,7 @@
     "start_scene": {
       "id": "start_scene",
       "title": "The Last Warrant",
-      "text": "The counting-house is colder than the last two briefs. Magister Ivelle sets three tins on the table: ash, hymn, and a blank vault key. She wants the conspiracy named, the vault sealed or opened on her terms, and no lantern flashed unless the cell is already burned.",
+      "text": "The counting-house is colder than the last two briefs, and the shutters have been nailed against more than rain. Magister Ivelle sets three tins on the table: ash, hymn, and a blank vault key. The Curia annex will take a quiet approach, a flashed seal, or a Curia escort if Pier Nine closed clean. A Saint Vael survivor can guide you to the parish refuge if the choir was silenced cleanly. She wants the conspiracy named, the vault sealed or opened on her terms, and no lantern flashed unless the cell is already burned.",
       "ending": false,
       "choices": [
         {
@@ -53,9 +53,12 @@
           "label": "Take the brief and approach the annex quietly",
           "next_scene": "curia_annex",
           "effects": {
-            "add_flags": ["quiet_vault_brief"],
+            "add_flags": [
+              "quiet_vault_brief"
+            ],
             "subtlety_delta": 5
-          }
+          },
+          "outcome_text": "You take the last warrant and walk to the annex as if you belonged to the rain. The clerks do not look up."
         },
         {
           "id": "flash_vault_seal",
@@ -63,191 +66,299 @@
           "min_seals": 1,
           "next_scene": "curia_annex",
           "effects": {
-            "add_flags": ["flashed_vault_seal"],
+            "add_flags": [
+              "flashed_vault_seal"
+            ],
             "seals_delta": -1,
             "subtlety_delta": -10,
             "influence_delta": 2
-          }
+          },
+          "outcome_text": "The seal opens the annex rolls and every mouth in the Curia stairwell. Emberreach now knows a Lanternate coat has come to count the vault."
         },
         {
           "id": "trust_curia_path",
           "label": "Ask the Curia for a quiet annex escort",
-          "requires_flags": ["ash_ledger_clean"],
+          "requires_flags": [
+            "ash_ledger_clean"
+          ],
           "next_scene": "curia_annex",
           "effects": {
-            "add_flags": ["curia_escort"],
+            "add_flags": [
+              "curia_escort"
+            ],
             "influence_delta": 1
-          }
+          },
+          "outcome_text": "The Curia grants a quiet annex escort because Pier Nine closed clean. Their lamps are polite, and their silence is purchased with your last victory."
         },
         {
           "id": "trust_parish_path",
           "label": "Take a St. Vael survivor as a parish guide",
-          "requires_flags": ["choir_clean"],
+          "requires_flags": [
+            "choir_clean"
+          ],
           "next_scene": "parish_refuge",
           "effects": {
-            "add_flags": ["parish_guide"],
+            "add_flags": [
+              "parish_guide"
+            ],
             "subtlety_delta": 5
-          }
+          },
+          "outcome_text": "A Saint Vael survivor takes the parish guide's place at your shoulder. The refuge will open for a face the choir did not finish."
         },
         {
           "id": "use_choir_cipher_lead",
           "label": "Follow the St. Vael cipher toward the vault",
-          "requires_clues": ["choir_cipher_copy"],
+          "requires_clues": [
+            "choir_cipher_copy"
+          ],
           "next_scene": "vault_approach",
           "effects": {
-            "add_flags": ["cipher_lead", "quiet_vault_brief"],
-            "add_clues": ["vault_cipher"],
+            "add_flags": [
+              "cipher_lead",
+              "quiet_vault_brief"
+            ],
+            "add_clues": [
+              "vault_cipher"
+            ],
             "subtlety_delta": 5
-          }
+          },
+          "outcome_text": "The Saint Vael cipher is enough. You follow the rests toward the vault, and a vault cipher finds its way into your notes before the iron door."
         }
       ]
     },
     "curia_annex": {
       "id": "curia_annex",
       "title": "Curia Annex",
-      "text": "The annex smells of wax and cold ink. Clerks keep their eyes on the ledgers. Behind a locked grille, a stair goes down farther than the building should allow.",
+      "text": "The annex smells of wax and cold ink, and clerks keep their eyes on the ledgers while one annex clerk hides a vault-stair tally under his blotter. A sealed docket sits on the high desk, routed through Pier Nine ash-lots. The annex watch walks the grille with a lamp that never quite reaches the stair. Behind a locked grille, a stair goes down farther than the building should allow. The parish refuge is a side street away, and the ash-broker exchange keeps a shuttered lantern sign two alleys east.",
       "ending": false,
       "choices": [
         {
           "id": "read_curia_docket",
           "label": "Read the sealed docket without lifting it",
-          "skill_check": { "skill": "lore_fall", "characteristic": "int", "modifier": 0 },
+          "skill_check": {
+            "skill": "lore_fall",
+            "characteristic": "int",
+            "modifier": 0
+          },
           "on_success": {
             "next_scene": "curia_annex",
-            "add_clues": ["curia_docket"],
-            "add_flags": ["docket_read"]
+            "add_clues": [
+              "curia_docket"
+            ],
+            "add_flags": [
+              "docket_read"
+            ],
+            "text": "You read the sealed docket without lifting it. Pier Nine ash-lots route through this annex vault, signed with a shuttered lantern over a Curia stamp."
           },
           "on_failure": {
             "next_scene": "curia_annex",
-            "subtlety_delta": -5
+            "subtlety_delta": -5,
+            "text": "The docket's seal holds, and your interest does not. A clerk notes the hour. The locked grille suddenly has more ears than bars."
           }
         },
         {
           "id": "question_annex_clerk",
           "label": "Question the annex clerk about the vault stair",
-          "skill_check": { "skill": "interrogation", "characteristic": "wp", "modifier": 0 },
+          "skill_check": {
+            "skill": "interrogation",
+            "characteristic": "wp",
+            "modifier": 0
+          },
           "on_success": {
             "next_scene": "curia_annex",
-            "add_clues": ["broker_pact"],
-            "add_flags": ["clerk_talked"]
+            "add_clues": [
+              "broker_pact"
+            ],
+            "add_flags": [
+              "clerk_talked"
+            ],
+            "text": "The annex clerk talks because the vault stair has been too quiet. An ash-broker paid in sealed tins to keep the vault off the harbour rolls."
           },
           "on_failure": {
             "next_scene": "curia_annex",
-            "add_flags": ["clerk_hostile"],
-            "subtlety_delta": -5
+            "add_flags": [
+              "clerk_hostile"
+            ],
+            "subtlety_delta": -5,
+            "text": "The clerk finds a Curia silence. A blotter closes. Someone on the stair will hear that you asked about the vault."
           }
         },
         {
           "id": "bribe_annex",
           "label": "Buy a quiet hour with the annex watch",
           "min_subtlety": 30,
-          "skill_check": { "skill": "diplomacy", "characteristic": "fel", "modifier": 0 },
+          "skill_check": {
+            "skill": "diplomacy",
+            "characteristic": "fel",
+            "modifier": 0
+          },
           "on_success": {
             "next_scene": "curia_annex",
-            "add_flags": ["annex_bribed"],
-            "subtlety_delta": 5
+            "add_flags": [
+              "annex_bribed"
+            ],
+            "subtlety_delta": 5,
+            "text": "Coin buys a quiet hour with the annex watch. The lamp stays low, and the grille agrees not to see you."
           },
           "on_failure": {
             "next_scene": "curia_annex",
-            "add_flags": ["annex_alerted"],
-            "subtlety_delta": -10
+            "add_flags": [
+              "annex_alerted"
+            ],
+            "subtlety_delta": -10,
+            "text": "The watch takes the coin and the insult. The lamp flares, a clerk stands, and the annex learns you tried to buy a stair."
           }
         },
         {
           "id": "annex_to_broker",
           "label": "Follow the broker name to the exchange",
-          "requires_clues": ["broker_pact"],
-          "next_scene": "broker_exchange"
+          "requires_clues": [
+            "broker_pact"
+          ],
+          "next_scene": "broker_exchange",
+          "outcome_text": "The broker's name is enough. You leave the annex for the exchange, where a shuttered lantern sign hangs over a second book."
         },
         {
           "id": "annex_to_vault",
           "label": "Take the locked stair toward the vault",
-          "requires_clues": ["curia_docket"],
-          "next_scene": "vault_approach"
+          "requires_clues": [
+            "curia_docket"
+          ],
+          "next_scene": "vault_approach",
+          "outcome_text": "The docket names the stair. You take the locked grille down, farther than the building should allow, toward the iron door."
         },
         {
           "id": "annex_to_parish",
           "label": "Leave the annex for the parish refuge",
-          "next_scene": "parish_refuge"
+          "next_scene": "parish_refuge",
+          "outcome_text": "You leave the annex for the parish refuge. The crypt lamp is smaller than the Curia lamps, and more honest."
         },
         {
           "id": "annex_blind_vault",
           "label": "Force the annex stair without a docket",
           "next_scene": "vault_approach",
-          "effects": { "subtlety_delta": -10 }
+          "effects": {
+            "subtlety_delta": -10
+          },
+          "outcome_text": "You force the annex stair without a docket. The grille complains, clerks look up, and the vault approach receives you as an intrusion."
         },
         {
           "id": "abandon_vault",
           "label": "Withdraw and report the vault unopened",
           "next_scene": "lantern_unmade",
           "effects": {
-            "add_flags": ["withdrew_vault"],
+            "add_flags": [
+              "withdrew_vault"
+            ],
             "subtlety_delta": -15
-          }
+          },
+          "outcome_text": "You withdraw and report the vault unopened. The iron door keeps its rest, and the annex keeps a description of your coats."
         }
       ]
     },
     "broker_exchange": {
       "id": "broker_exchange",
       "title": "Ash-Broker Exchange",
-      "text": "A counting-house behind a shuttered lantern sign. Tins of grey ash stand in ranks. A broker keeps one hand under the desk and the other on a second book.",
+      "text": "A counting-house behind a shuttered lantern sign keeps tins of grey ash in ranks along the wall. A broker keeps one hand under the desk and the other on a second book. The exchange doors are oak and loud if kicked. A quiet hour could lift the second book; a harder bargain could buy it with a Curia leak. The Curia annex is two alleys west, and the vault stair is wherever that second book says it is.",
       "ending": false,
       "choices": [
         {
           "id": "press_broker",
           "label": "Press the broker until the Curia clerk is named",
-          "skill_check": { "skill": "intimidation", "characteristic": "fel", "modifier": 0 },
+          "skill_check": {
+            "skill": "intimidation",
+            "characteristic": "fel",
+            "modifier": 0
+          },
           "on_success": {
             "next_scene": "broker_exchange",
-            "add_clues": ["broker_pact"],
-            "add_flags": ["broker_broken"]
+            "add_clues": [
+              "broker_pact"
+            ],
+            "add_flags": [
+              "broker_broken"
+            ],
+            "text": "The broker breaks and names the Curia clerk who paid in sealed tins. The second book stays under his hand, but the name is yours."
           },
           "on_failure": {
             "next_scene": "broker_exchange",
-            "add_flags": ["broker_silent"],
-            "subtlety_delta": -5
+            "add_flags": [
+              "broker_silent"
+            ],
+            "subtlety_delta": -5,
+            "text": "The broker smiles and keeps both hands where they are. A drawer slams. The exchange decides you are not a customer."
           }
         },
         {
           "id": "lift_second_book",
           "label": "Slip the second book off the desk",
           "min_subtlety": 40,
-          "skill_check": { "skill": "sleight_of_hand", "characteristic": "agil", "modifier": 0 },
+          "skill_check": {
+            "skill": "sleight_of_hand",
+            "characteristic": "agil",
+            "modifier": 0
+          },
           "on_success": {
             "next_scene": "broker_exchange",
-            "add_clues": ["conspiracy_ledger"],
-            "add_flags": ["book_lifted"]
+            "add_clues": [
+              "conspiracy_ledger"
+            ],
+            "add_flags": [
+              "book_lifted"
+            ],
+            "text": "The second book slips off the desk while the broker's eyes are on the tins. Conspiracy sits in your coat, still warm from his palm."
           },
           "on_failure": {
             "next_scene": "broker_exchange",
-            "add_flags": ["exchange_spotted"],
+            "add_flags": [
+              "exchange_spotted"
+            ],
             "subtlety_delta": -10,
             "encounter": {
               "encounter_id": "exchange_knives",
-              "adversary_ids": ["gutter_knife_pack", "ash_broker_runner"],
+              "adversary_ids": [
+                "gutter_knife_pack",
+                "ash_broker_runner"
+              ],
               "difficulty": "standard"
-            }
+            },
+            "text": "The book scrapes. Knives come out from behind the ash-tins, and the shuttered lantern sign ticks as if it had been waiting."
           }
         },
         {
           "id": "side_with_brokers",
           "label": "Offer the brokers a quiet Curia leak for the second book",
-          "requires_flags": ["ash_ledger_compromised"],
-          "skill_check": { "skill": "diplomacy", "characteristic": "fel", "modifier": -10 },
+          "requires_flags": [
+            "ash_ledger_compromised"
+          ],
+          "skill_check": {
+            "skill": "diplomacy",
+            "characteristic": "fel",
+            "modifier": -10
+          },
           "on_success": {
             "next_scene": "broker_exchange",
-            "add_clues": ["conspiracy_ledger"],
-            "add_flags": ["broker_loyalty"],
-            "influence_delta": 1
+            "add_clues": [
+              "conspiracy_ledger"
+            ],
+            "add_flags": [
+              "broker_loyalty"
+            ],
+            "influence_delta": 1,
+            "text": "You offer a quiet Curia leak. The brokers take it and slide the second book across, loyalty bought with a thinner Magister."
           },
           "on_failure": {
             "next_scene": "broker_exchange",
             "subtlety_delta": -10,
             "encounter": {
               "encounter_id": "broker_knives",
-              "adversary_ids": ["cinder_pit_boss", "chem_needle_adept"],
+              "adversary_ids": [
+                "cinder_pit_boss",
+                "chem_needle_adept"
+              ],
               "difficulty": "perilous"
-            }
+            },
+            "text": "The leak is not enough. The pit boss stands, a needle-adept smiles, and the exchange remembers how to close a bad bargain."
           }
         },
         {
@@ -255,117 +366,172 @@
           "label": "Kick the exchange doors and take the floor",
           "next_scene": "broker_exchange",
           "effects": {
-            "add_flags": ["exchange_fight"],
+            "add_flags": [
+              "exchange_fight"
+            ],
             "subtlety_delta": -15,
             "encounter": {
               "encounter_id": "exchange_floor",
-              "adversary_ids": ["ash_broker_runner", "cinder_pit_boss"],
+              "adversary_ids": [
+                "ash_broker_runner",
+                "cinder_pit_boss"
+              ],
               "difficulty": "standard"
             }
-          }
+          },
+          "outcome_text": "You kick the exchange doors and take the floor. Ash-tins split, and the broker's second book becomes a reason to fight."
         },
         {
           "id": "exchange_to_vault",
           "label": "Take the second book toward the vault",
-          "requires_clues": ["conspiracy_ledger"],
-          "next_scene": "vault_approach"
+          "requires_clues": [
+            "conspiracy_ledger"
+          ],
+          "next_scene": "vault_approach",
+          "outcome_text": "The second book names the stair. You take it toward the vault, and the iron door is no longer a rumour."
         },
         {
           "id": "exchange_to_annex",
           "label": "Return to the Curia annex",
-          "next_scene": "curia_annex"
+          "next_scene": "curia_annex",
+          "outcome_text": "You return to the Curia annex. Wax, cold ink, and clerks who now know you have been to the exchange."
         }
       ]
     },
     "parish_refuge": {
       "id": "parish_refuge",
       "title": "Parish Refuge",
-      "text": "A crypt under a quieter chapel. St. Vael survivors keep their voices low. Someone has chalked the hymn rests on the wall and then tried to wash them off.",
+      "text": "A crypt under a quieter chapel holds Saint Vael survivors who keep their voices low around a single lamp. A parish witness sits apart, willing to speak if the Magister is not named. One survivor is fracturing through the remembered hymn and needs a steady hand. Someone has chalked the hymn rests on the wall and then tried to wash them off. Husks have followed the survivors down the stair; the Curia annex and the vault approach both wait above.",
       "ending": false,
       "choices": [
         {
           "id": "hear_parish_witness",
           "label": "Hear the parish witness without naming the Magister",
-          "skill_check": { "skill": "diplomacy", "characteristic": "fel", "modifier": 0 },
+          "skill_check": {
+            "skill": "diplomacy",
+            "characteristic": "fel",
+            "modifier": 0
+          },
           "on_success": {
             "next_scene": "parish_refuge",
-            "add_clues": ["parish_witness"],
-            "add_flags": ["witness_heard"]
+            "add_clues": [
+              "parish_witness"
+            ],
+            "add_flags": [
+              "witness_heard"
+            ],
+            "text": "The parish witness speaks because you do not name the Magister. The midnight hymn was copied from a vault slate, not written in the loft."
           },
           "on_failure": {
             "next_scene": "parish_refuge",
-            "subtlety_delta": -5
+            "subtlety_delta": -5,
+            "text": "The witness hears a question that sounds like a Curia question. The crypt goes quiet, and the chalked rests on the wall seem louder."
           }
         },
         {
           "id": "steady_survivor",
           "label": "Steady a fracturing survivor through the remembered hymn",
-          "skill_check": { "skill": "mettle", "characteristic": "wp", "modifier": 0 },
+          "skill_check": {
+            "skill": "mettle",
+            "characteristic": "wp",
+            "modifier": 0
+          },
           "on_success": {
             "next_scene": "parish_refuge",
-            "add_flags": ["survivor_steadied"]
+            "add_flags": [
+              "survivor_steadied"
+            ],
+            "text": "You steady a fracturing survivor through the remembered hymn. The rest breaks. The crypt is only a crypt again, for a little while."
           },
           "on_failure": {
             "next_scene": "parish_refuge",
-            "insanity_delta": 2
+            "insanity_delta": 2,
+            "text": "The remembered hymn takes the survivor and brushes you. The lamp gutters. Someone starts the rest under their breath and cannot stop."
           }
         },
         {
           "id": "side_with_parishes",
           "label": "Pledge the cell to the Cinder Parishes for the vault slate",
-          "requires_flags": ["choir_compromised"],
+          "requires_flags": [
+            "choir_compromised"
+          ],
           "next_scene": "parish_refuge",
           "effects": {
-            "add_clues": ["parish_witness"],
-            "add_flags": ["parish_loyalty"],
+            "add_clues": [
+              "parish_witness"
+            ],
+            "add_flags": [
+              "parish_loyalty"
+            ],
             "influence_delta": 1
-          }
+          },
+          "outcome_text": "You pledge the cell to the Cinder Parishes. The survivors give you the vault slate's testimony, and a loyalty that will be remembered."
         },
         {
           "id": "refuge_to_annex",
           "label": "Leave the refuge for the Curia annex",
-          "next_scene": "curia_annex"
+          "next_scene": "curia_annex",
+          "outcome_text": "You leave the refuge for the Curia annex. The clerks will smell crypt-damp on you before you speak."
         },
         {
           "id": "refuge_to_vault",
           "label": "Follow the witness's stair to the vault approach",
-          "requires_clues": ["parish_witness"],
-          "next_scene": "vault_approach"
+          "requires_clues": [
+            "parish_witness"
+          ],
+          "next_scene": "vault_approach",
+          "outcome_text": "The witness's stair is enough. You follow it to the vault approach, where black iron keeps the hymn rest."
         },
         {
           "id": "refuge_fight",
           "label": "Put down the husks that followed the survivors",
           "next_scene": "parish_refuge",
           "effects": {
-            "add_flags": ["refuge_fight"],
+            "add_flags": [
+              "refuge_fight"
+            ],
             "subtlety_delta": -10,
             "encounter": {
               "encounter_id": "refuge_husks",
-              "adversary_ids": ["hollow_husk", "wisp_stalker"],
+              "adversary_ids": [
+                "hollow_husk",
+                "wisp_stalker"
+              ],
               "difficulty": "standard"
             }
-          }
+          },
+          "outcome_text": "Husks come down the refuge stair. You put them down. The survivors will remember the noise, and so will whatever sent the husks."
         }
       ]
     },
     "vault_approach": {
       "id": "vault_approach",
       "title": "Sealed Vault Approach",
-      "text": "The stair ends at a door of black iron. A shuttered lantern is cut into the lock. The air is colder than the annex, and something behind the door is keeping time with a hymn rest.",
+      "text": "The stair ends at a door of black iron, a shuttered lantern cut into the lock and a cipher-wheel sitting in the iron like a closed eye. The lock-cipher can be read without turning the wheel. A Curia key would open the outer door; a careful hand might work the lock; force would simply break it. The air is colder than the annex, and something behind the door is keeping time with a hymn rest. Climbing back to the Curia annex is still possible, if the stair remains yours.",
       "ending": false,
       "choices": [
         {
           "id": "read_vault_lock",
           "label": "Read the lock-cipher without turning the wheel",
-          "skill_check": { "skill": "lore_fall", "characteristic": "int", "modifier": 0 },
+          "skill_check": {
+            "skill": "lore_fall",
+            "characteristic": "int",
+            "modifier": 0
+          },
           "on_success": {
             "next_scene": "vault_approach",
-            "add_clues": ["vault_cipher"],
-            "add_flags": ["lock_read"]
+            "add_clues": [
+              "vault_cipher"
+            ],
+            "add_flags": [
+              "lock_read"
+            ],
+            "text": "You read the lock-cipher without turning the wheel. The brass rests match the ash-choir hymn, and the last rest opens the inner stack."
           },
           "on_failure": {
             "next_scene": "vault_approach",
-            "insanity_delta": 1
+            "insanity_delta": 1,
+            "text": "The cipher will not sit still. The shuttered lantern in the lock seems to blink, and a rest opens behind your eyes."
           }
         },
         {
@@ -374,348 +540,516 @@
           "min_seals": 1,
           "next_scene": "vault_approach",
           "effects": {
-            "add_clues": ["vault_cipher"],
-            "add_flags": ["vault_keyed"],
+            "add_clues": [
+              "vault_cipher"
+            ],
+            "add_flags": [
+              "vault_keyed"
+            ],
             "seals_delta": -1
-          }
+          },
+          "outcome_text": "The seal buys a Curia key to the outer door. The annex will know a Lanternate hour was spent here, and the key is colder than the stair."
         },
         {
           "id": "pick_vault_lock",
           "label": "Work the outer lock by hand",
           "min_subtlety": 35,
-          "skill_check": { "skill": "sleight_of_hand", "characteristic": "agil", "modifier": -10 },
+          "skill_check": {
+            "skill": "sleight_of_hand",
+            "characteristic": "agil",
+            "modifier": -10
+          },
           "on_success": {
             "next_scene": "vault_stacks",
-            "add_flags": ["lock_picked"]
+            "add_flags": [
+              "lock_picked"
+            ],
+            "text": "The outer lock yields by hand. The iron door opens on the stacks, and the hymn rest behind it misses a beat."
           },
           "on_failure": {
             "next_scene": "vault_approach",
             "subtlety_delta": -10,
             "encounter": {
               "encounter_id": "vault_watch",
-              "adversary_ids": ["wire_hound", "feral_lumen_drone"],
+              "adversary_ids": [
+                "wire_hound",
+                "feral_lumen_drone"
+              ],
               "difficulty": "standard"
-            }
+            },
+            "text": "The lock bites. A wire hound wakes, a lumen drone lifts, and the stair becomes a fight you did not schedule."
           }
         },
         {
           "id": "open_with_cipher",
           "label": "Turn the cipher-wheel and enter the stacks",
-          "requires_clues": ["vault_cipher"],
-          "next_scene": "vault_stacks"
+          "requires_clues": [
+            "vault_cipher"
+          ],
+          "next_scene": "vault_stacks",
+          "outcome_text": "You turn the cipher-wheel on the vault cipher and enter the stacks. Warm tins wait in the dark, and the light is already wrong."
         },
         {
           "id": "approach_to_annex",
           "label": "Climb back to the Curia annex",
-          "next_scene": "curia_annex"
+          "next_scene": "curia_annex",
+          "outcome_text": "You climb back to the Curia annex. The grille, the clerks, and the sealed docket are still there, counting who returns."
         },
         {
           "id": "force_vault_door",
           "label": "Break the outer door and take the stair",
           "next_scene": "vault_stacks",
           "effects": {
-            "add_flags": ["door_forced"],
+            "add_flags": [
+              "door_forced"
+            ],
             "subtlety_delta": -15,
             "encounter": {
               "encounter_id": "forced_door",
-              "adversary_ids": ["rusted_kiln_automaton", "wire_hound"],
+              "adversary_ids": [
+                "rusted_kiln_automaton",
+                "wire_hound"
+              ],
               "difficulty": "perilous"
             }
-          }
+          },
+          "outcome_text": "You break the outer door and take the stair. Iron screams, a kiln automaton wakes, and the vault learns you are coming."
         }
       ]
     },
     "vault_stacks": {
       "id": "vault_stacks",
       "title": "Lantern Vault Stacks",
-      "text": "Shelves of sealed tins run into the dark. Some tins are warm. A cracked lantern-focus sits on a reading stand, and the light around it bends the wrong way.",
+      "text": "Shelves of sealed tins run into the dark, and some of those tins are warm. A cracked lantern-focus sits on a reading stand, and the light around it bends the wrong way. The Hollow stain on that focus drinks the lamp and leaves a taste of iron on the tongue. The stacks keep the hymn rest, a pressure behind the eyes. Warm tins lead to the quiet ledger room; a stair under the stand drops toward the unlight well; the vault approach is back up the iron stair.",
       "ending": false,
       "choices": [
         {
           "id": "search_stacks",
           "label": "Search the stacks for the cracked focus",
-          "skill_check": { "skill": "awareness", "characteristic": "per", "modifier": 0 },
+          "skill_check": {
+            "skill": "awareness",
+            "characteristic": "per",
+            "modifier": 0
+          },
           "on_success": {
             "next_scene": "vault_stacks",
-            "add_clues": ["lantern_focus"],
-            "add_flags": ["focus_found"]
+            "add_clues": [
+              "lantern_focus"
+            ],
+            "add_flags": [
+              "focus_found"
+            ],
+            "text": "You find the cracked lantern-focus on the reading stand. The crack drinks light and leaves a Hollow stain on the palm."
           },
           "on_failure": {
             "next_scene": "vault_stacks",
             "corruption_delta": 1,
-            "subtlety_delta": -5
+            "subtlety_delta": -5,
+            "text": "The stacks give you warm tins and no focus. The wrong light brushes your hand, and the hymn rest presses harder."
           }
         },
         {
           "id": "resist_focus_taint",
           "label": "Resist the Hollow stain on the cracked focus",
-          "skill_check": { "skill": "resistance", "characteristic": "tgh", "modifier": 0 },
+          "skill_check": {
+            "skill": "resistance",
+            "characteristic": "tgh",
+            "modifier": 0
+          },
           "on_success": {
             "next_scene": "vault_stacks",
-            "add_flags": ["focus_resisted"]
+            "add_flags": [
+              "focus_resisted"
+            ],
+            "text": "The Hollow stain on the cracked focus wants a home. You keep your blood your own, and the light stays bent around the stand."
           },
           "on_failure": {
             "next_scene": "vault_stacks",
-            "corruption_delta": 3
+            "corruption_delta": 3,
+            "text": "The stain gets in. Warmth that is not fever settles in the palm, and the stacks feel closer than the shelves allow."
           }
         },
         {
           "id": "hold_vault_nerve",
           "label": "Hold your nerve while the stacks keep the hymn rest",
-          "skill_check": { "skill": "mettle", "characteristic": "wp", "modifier": 0 },
+          "skill_check": {
+            "skill": "mettle",
+            "characteristic": "wp",
+            "modifier": 0
+          },
           "on_success": {
             "next_scene": "vault_stacks",
-            "add_flags": ["vault_nerve_held"]
+            "add_flags": [
+              "vault_nerve_held"
+            ],
+            "text": "The stacks keep the hymn rest, and the rest tries to keep you. You hold. The unfinished note stays in the dark, not in your mouth."
           },
           "on_failure": {
             "next_scene": "vault_stacks",
-            "insanity_delta": 3
+            "insanity_delta": 3,
+            "text": "The rest lasts too long. Something in you starts to keep time with the well below, and the stacks seem to lean."
           }
         },
         {
           "id": "stacks_to_chamber",
           "label": "Follow the warm tins to the quiet ledger room",
-          "next_scene": "conspiracy_chamber"
+          "next_scene": "conspiracy_chamber",
+          "outcome_text": "You follow the warm tins to the quiet ledger room. A book that should not exist is waiting on the desk."
         },
         {
           "id": "stacks_to_well",
           "label": "Take the cracked focus down to the unlight well",
-          "requires_clues": ["lantern_focus"],
-          "next_scene": "hollow_well"
+          "requires_clues": [
+            "lantern_focus"
+          ],
+          "next_scene": "hollow_well",
+          "outcome_text": "You take the cracked focus down to the unlight well. Lanternlight dies at the rim, and the water keeps the rest."
         },
         {
           "id": "stacks_fight",
           "label": "Break the vault watch and take the floor",
           "next_scene": "vault_stacks",
           "effects": {
-            "add_flags": ["stacks_fight"],
+            "add_flags": [
+              "stacks_fight"
+            ],
             "subtlety_delta": -10,
             "encounter": {
               "encounter_id": "vault_floor",
-              "adversary_ids": ["corrupted_archivist_engine", "hollow_channeler"],
+              "adversary_ids": [
+                "corrupted_archivist_engine",
+                "hollow_channeler"
+              ],
               "difficulty": "perilous"
             }
-          }
+          },
+          "outcome_text": "You break the vault watch and take the floor. An archivist engine wakes, a channeler answers, and the stacks become a fight."
         },
         {
           "id": "stacks_to_approach",
           "label": "Return to the vault approach",
-          "next_scene": "vault_approach"
+          "next_scene": "vault_approach",
+          "outcome_text": "You return to the vault approach. The iron door, the cipher-wheel, and the colder air are exactly where you left them."
         }
       ]
     },
     "conspiracy_chamber": {
       "id": "conspiracy_chamber",
       "title": "The Quiet Ledger Room",
-      "text": "A desk, two chairs, and a book that should not exist. Curia stipends sit beside broker lots. The last page names St. Vael as a rehearsal, not a parish.",
+      "text": "A desk, two chairs, and a book that should not exist. Curia stipends sit beside broker lots, and the last page names Saint Vael as a rehearsal, not a parish. The conspiracy ledger can be read where it lies or copied into a sealed tin. A stair from this room drops toward the unlight well, and the last seal waits beyond the inner door. The vault stacks are one passage back, if the book is not yet yours to carry.",
       "ending": false,
       "choices": [
         {
           "id": "read_conspiracy_ledger",
           "label": "Read the conspiracy ledger without taking it",
-          "skill_check": { "skill": "lore_fall", "characteristic": "int", "modifier": -10 },
+          "skill_check": {
+            "skill": "lore_fall",
+            "characteristic": "int",
+            "modifier": -10
+          },
           "on_success": {
             "next_scene": "conspiracy_chamber",
-            "add_clues": ["conspiracy_ledger"],
-            "add_flags": ["ledger_read"]
+            "add_clues": [
+              "conspiracy_ledger"
+            ],
+            "add_flags": [
+              "ledger_read"
+            ],
+            "text": "You read the conspiracy ledger without taking it. Curia stipends, broker lots, parish hymns, and a buyer mark that never left Emberreach."
           },
           "on_failure": {
             "next_scene": "conspiracy_chamber",
-            "insanity_delta": 2
+            "insanity_delta": 2,
+            "text": "The last page will not sit still. Saint Vael looks up from the ink as a rehearsal, and the quiet room feels less quiet."
           }
         },
         {
           "id": "copy_conspiracy_ledger",
           "label": "Copy the last page into a sealed tin",
-          "skill_check": { "skill": "wits", "characteristic": "per", "modifier": 0 },
+          "skill_check": {
+            "skill": "wits",
+            "characteristic": "per",
+            "modifier": 0
+          },
           "on_success": {
             "next_scene": "conspiracy_chamber",
-            "add_clues": ["conspiracy_ledger"],
-            "add_flags": ["ledger_copied"]
+            "add_clues": [
+              "conspiracy_ledger"
+            ],
+            "add_flags": [
+              "ledger_copied"
+            ],
+            "text": "You copy the last page into a sealed tin. The conspiracy travels with you now, small enough to hide and heavy enough to hang a name."
           },
           "on_failure": {
             "next_scene": "conspiracy_chamber",
-            "subtlety_delta": -5
+            "subtlety_delta": -5,
+            "text": "The tin lid ticks. A clerk's step sounds in the stacks, and the copy is a smear instead of a page."
           }
         },
         {
           "id": "chamber_to_well",
           "label": "Take the ledger toward the unlight well",
-          "requires_clues": ["conspiracy_ledger"],
-          "next_scene": "hollow_well"
+          "requires_clues": [
+            "conspiracy_ledger"
+          ],
+          "next_scene": "hollow_well",
+          "outcome_text": "You take the ledger toward the unlight well. The water is already keeping time with the last page."
         },
         {
           "id": "chamber_to_confrontation",
           "label": "Carry the ledger to the last seal",
-          "requires_clues": ["conspiracy_ledger"],
-          "next_scene": "confrontation"
+          "requires_clues": [
+            "conspiracy_ledger"
+          ],
+          "next_scene": "confrontation",
+          "outcome_text": "You carry the ledger to the last seal. The iron door can still be closed, if the book is enough."
         },
         {
           "id": "chamber_to_stacks",
           "label": "Return to the vault stacks",
-          "next_scene": "vault_stacks"
+          "next_scene": "vault_stacks",
+          "outcome_text": "You return to the vault stacks. Warm tins, the cracked focus, and the wrong light are waiting."
         },
         {
           "id": "rush_last_seal",
           "label": "Call the purge on the strength of the seal alone",
-          "requires_flags": ["flashed_vault_seal"],
+          "requires_flags": [
+            "flashed_vault_seal"
+          ],
           "next_scene": "confrontation",
-          "effects": { "subtlety_delta": -10 }
+          "effects": {
+            "subtlety_delta": -10
+          },
+          "outcome_text": "The seal is all the warrant you have. You call the purge anyway, and the vault hears boots before it hears a name."
         }
       ]
     },
     "hollow_well": {
       "id": "hollow_well",
       "title": "Unlight Well",
-      "text": "The well is a circle of black water under the stacks. Lanternlight dies at the rim. A Hollow Watcher chart is pinned to the stone, and the water keeps the unfinished rest.",
+      "text": "The well is a circle of black water under the stacks, and Lanternlight dies at the rim. A Hollow Watcher chart is pinned to the stone, and the water keeps the unfinished rest. Someone is keeping that rest in the dark, close enough to hear a boot on the rim. Lanternlight can be raised against the well, if the cell is willing to spend the nerve. The vault stacks are a climb back up; the last seal waits if the chart is in your coat.",
       "ending": false,
       "choices": [
         {
           "id": "read_watcher_chart",
           "label": "Read the Watcher chart without leaning over the well",
-          "skill_check": { "skill": "lore_hollow", "characteristic": "int", "modifier": 0 },
+          "skill_check": {
+            "skill": "lore_hollow",
+            "characteristic": "int",
+            "modifier": 0
+          },
           "on_success": {
             "next_scene": "hollow_well",
-            "add_clues": ["watcher_chart"],
-            "add_flags": ["chart_read"],
-            "insanity_delta": 1
+            "add_clues": [
+              "watcher_chart"
+            ],
+            "add_flags": [
+              "chart_read"
+            ],
+            "insanity_delta": 1,
+            "text": "You read the Watcher chart without leaning over the well. The stain is not cargo. It is a wick meant to light the Curia itself."
           },
           "on_failure": {
             "next_scene": "hollow_well",
             "corruption_delta": 2,
-            "insanity_delta": 2
+            "insanity_delta": 2,
+            "text": "The chart's lines lean toward the water. You lean with them, and the unfinished rest finds a room behind your eyes."
           }
         },
         {
           "id": "channel_lanternlight",
           "label": "Raise Lanternlight against the well without overdriving it",
-          "skill_check": { "skill": "lore_hollow", "characteristic": "wp", "modifier": -10 },
+          "skill_check": {
+            "skill": "lore_hollow",
+            "characteristic": "wp",
+            "modifier": -10
+          },
           "on_success": {
             "next_scene": "hollow_well",
-            "add_flags": ["lantern_raised"],
-            "insanity_delta": 1
+            "add_flags": [
+              "lantern_raised"
+            ],
+            "insanity_delta": 1,
+            "text": "You raise Lanternlight against the well without overdriving it. The rim holds. The water hates the light and keeps its rest anyway."
           },
           "on_failure": {
             "next_scene": "hollow_well",
             "corruption_delta": 3,
-            "insanity_delta": 3
+            "insanity_delta": 3,
+            "text": "The light overdrives. The well answers. Hollow warmth and a ringing quiet take more than you offered."
           }
         },
         {
           "id": "side_with_watchers",
           "label": "Give the well chart to the Hollow Watchers",
-          "requires_clues": ["watcher_chart"],
+          "requires_clues": [
+            "watcher_chart"
+          ],
           "next_scene": "hollow_well",
           "effects": {
-            "add_flags": ["watcher_loyalty"],
+            "add_flags": [
+              "watcher_loyalty"
+            ],
             "influence_delta": 1
-          }
+          },
+          "outcome_text": "You give the well chart to the Hollow Watchers. They take it without thanks, and a loyalty is marked that the Curia will not like."
         },
         {
           "id": "well_fight",
           "label": "Break the circle and take whoever is keeping the rest",
           "next_scene": "hollow_well",
           "effects": {
-            "add_flags": ["well_fight"],
+            "add_flags": [
+              "well_fight"
+            ],
             "subtlety_delta": -10,
             "insanity_delta": 1,
             "encounter": {
               "encounter_id": "well_choir",
-              "adversary_ids": ["dread_apparition", "umbral_abomination"],
+              "adversary_ids": [
+                "dread_apparition",
+                "umbral_abomination"
+              ],
               "difficulty": "deadly"
             }
-          }
+          },
+          "outcome_text": "You break the circle and take whoever is keeping the rest. The water jumps, the dark stands up, and the well becomes a fight."
         },
         {
           "id": "well_to_confrontation",
           "label": "Carry the chart to the last seal",
-          "requires_clues": ["watcher_chart"],
-          "next_scene": "confrontation"
+          "requires_clues": [
+            "watcher_chart"
+          ],
+          "next_scene": "confrontation",
+          "outcome_text": "You carry the chart to the last seal. The wick has a map, and the iron door is still waiting."
         },
         {
           "id": "well_to_stacks",
           "label": "Climb back to the vault stacks",
-          "next_scene": "vault_stacks"
+          "next_scene": "vault_stacks",
+          "outcome_text": "You climb back to the vault stacks. The warm tins and the cracked focus have not moved."
         }
       ]
     },
     "confrontation": {
       "id": "confrontation",
       "title": "The Last Seal",
-      "text": "The vault door can still be closed, or opened for the harbour to see. Whoever kept the second book is close enough to hear boots on iron. The Magister's warrant is only as good as what you can put in her hand.",
+      "text": "The vault door can still be closed, or opened for the harbour to see. The conspiracy ledger, the vault cipher, and the Watcher chart are either in your hands or still in the dark. A Curia clerk waits near the iron, ready to bargain or to run. A Curia escort, if you brought one, stands ready to seal the vault on a quiet warrant. The Magister's warrant is only as good as what you can put in her hand before the Curia rolls learn your names.",
       "ending": false,
       "choices": [
         {
           "id": "quiet_seal",
           "label": "Seal the vault quietly with ledger and cipher in hand",
-          "requires_clues": ["conspiracy_ledger", "vault_cipher"],
+          "requires_clues": [
+            "conspiracy_ledger",
+            "vault_cipher"
+          ],
           "min_subtlety": 40,
           "next_scene": "vault_sealed",
           "effects": {
-            "add_flags": ["quiet_seal_done"],
+            "add_flags": [
+              "quiet_seal_done"
+            ],
             "subtlety_delta": 10,
             "influence_delta": 3
-          }
+          },
+          "outcome_text": "Ledger and cipher in hand, you seal the vault without a shout. The iron door closes. Emberreach will invent a Curia audit, and the clerks will be glad of it."
         },
         {
           "id": "named_seal",
           "label": "Name the Curia clerk and the broker, then seal the vault",
-          "requires_clues": ["conspiracy_ledger", "watcher_chart"],
+          "requires_clues": [
+            "conspiracy_ledger",
+            "watcher_chart"
+          ],
           "min_subtlety": 35,
-          "forbids_flags": ["annex_alerted"],
+          "forbids_flags": [
+            "annex_alerted"
+          ],
           "next_scene": "vault_sealed",
           "effects": {
-            "add_flags": ["named_seal_done"],
+            "add_flags": [
+              "named_seal_done"
+            ],
             "subtlety_delta": 5,
             "influence_delta": 2
-          }
+          },
+          "outcome_text": "You name the Curia clerk and the broker, then seal the vault. The annex stays quiet. The Curia will tell a smaller story than the truth."
         },
         {
           "id": "curia_quiet_seal",
           "label": "Let the Curia escort seal the vault on a quiet warrant",
-          "requires_flags": ["curia_escort"],
-          "requires_clues": ["curia_docket"],
+          "requires_flags": [
+            "curia_escort"
+          ],
+          "requires_clues": [
+            "curia_docket"
+          ],
           "min_subtlety": 30,
           "next_scene": "vault_sealed",
           "effects": {
-            "add_flags": ["curia_seal_done"],
+            "add_flags": [
+              "curia_seal_done"
+            ],
             "influence_delta": 2
-          }
+          },
+          "outcome_text": "The Curia escort seals the vault on a quiet warrant. The docket is enough. The iron door closes without a harbour crowd."
         },
         {
           "id": "loud_seal",
           "label": "Storm the vault and take the book by force",
           "next_scene": "fractured_pact",
           "effects": {
-            "add_flags": ["loud_seal_done"],
+            "add_flags": [
+              "loud_seal_done"
+            ],
             "subtlety_delta": -20,
             "corruption_delta": 1,
             "encounter": {
               "encounter_id": "vault_purge",
-              "adversary_ids": ["hollow_channeler", "siege_construct"],
+              "adversary_ids": [
+                "hollow_channeler",
+                "siege_construct"
+              ],
               "difficulty": "perilous"
             }
-          }
+          },
+          "outcome_text": "You storm the vault and take the book by force. Iron rings, witnesses gather, and the annex learns the shape of a Lanternate fight."
         },
         {
           "id": "bargain_with_curia",
           "label": "Offer the Curia clerk a quiet exit for the ledger",
-          "skill_check": { "skill": "diplomacy", "characteristic": "fel", "modifier": -10 },
+          "skill_check": {
+            "skill": "diplomacy",
+            "characteristic": "fel",
+            "modifier": -10
+          },
           "on_success": {
             "next_scene": "fractured_pact",
-            "add_flags": ["curia_bargain"],
+            "add_flags": [
+              "curia_bargain"
+            ],
             "influence_delta": 1,
-            "subtlety_delta": -5
+            "subtlety_delta": -5,
+            "text": "The Curia clerk takes the quiet exit and leaves the ledger. The book is yours. The vault is not clean, but it is closed."
           },
           "on_failure": {
             "next_scene": "lantern_unmade",
-            "add_flags": ["curia_bargain_failed"],
+            "add_flags": [
+              "curia_bargain_failed"
+            ],
             "subtlety_delta": -25,
             "encounter": {
               "encounter_id": "unmade_vault",
-              "adversary_ids": ["umbral_abomination", "siege_construct"],
+              "adversary_ids": [
+                "umbral_abomination",
+                "siege_construct"
+              ],
               "difficulty": "deadly"
-            }
+            },
+            "text": "The bargain sours on the iron stair. The clerk whistles, the well answers, and the cell's names go onto the Curia rolls."
           }
         },
         {
@@ -723,16 +1057,19 @@
           "label": "Withdraw before the cell is named in the Curia rolls",
           "next_scene": "lantern_unmade",
           "effects": {
-            "add_flags": ["withdrew_vault_late"],
+            "add_flags": [
+              "withdrew_vault_late"
+            ],
             "subtlety_delta": -15
-          }
+          },
+          "outcome_text": "You withdraw before the cell is named, but the annex has already counted your coats. The ledger stays behind the iron door."
         }
       ]
     },
     "vault_sealed": {
       "id": "vault_sealed",
       "title": "The Vault Is Sealed",
-      "text": "The iron door closes. The conspiracy ledger sits in a sealed tin. Emberreach will invent a story about a Curia audit, and the Lanternate will not need to correct it.",
+      "text": "The iron door closes, and the hymn rest behind it finally misses a beat. The conspiracy ledger sits in a sealed tin beside the vault cipher. Emberreach will invent a story about a Curia audit, and the annex clerks will be glad of any tale that is not theirs. The Lanternate will not need to correct the rolls. Magister Ivelle will have the second book and a cell the Curia has not yet learned to describe.",
       "ending": true,
       "choices": [],
       "debrief": {
@@ -745,7 +1082,7 @@
     "fractured_pact": {
       "id": "fractured_pact",
       "title": "A Fractured Pact",
-      "text": "The ledger is recovered, or enough of it to hang a name. The annex is loud with witnesses. Someone in the Curia now knows the shape of your cell, even if they do not yet know your Magister.",
+      "text": "The ledger is recovered, or enough of it to hang a name, and the annex is loud with witnesses. Clerks who kept their eyes on the ledgers now keep them on your coats. Someone in the Curia now knows the shape of your cell, even if they do not yet know your Magister. The vault trade is broken for a season, and the noise will outlive the season. A fractured pact still holds the book, bought with thinner cover.",
       "ending": true,
       "choices": [],
       "debrief": {
@@ -758,7 +1095,7 @@
     "lantern_unmade": {
       "id": "lantern_unmade",
       "title": "The Lantern Is Unmade",
-      "text": "The ledger is gone, burned, or never found. What remains is an annex full of people who can describe your coats. Magister Ivelle will not send this cell back to the vault until the names cool.",
+      "text": "The ledger is gone, burned, or never found, and the iron door stands as it stood. What remains is an annex full of people who can describe your coats. The well keeps its rest while the clerks keep their silence, which is worse. Magister Ivelle will not send this cell back to the vault until the names cool. The Lantern Vault kept its book, or destroyed it, and the Emberreach Arc closes on a colder room.",
       "ending": true,
       "choices": [],
       "debrief": {

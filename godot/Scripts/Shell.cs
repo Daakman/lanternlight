@@ -303,8 +303,12 @@ public partial class Shell : Control
         _body.AddChild(MakeLabel(view.SceneTitle, 16, Parchment));
         _body.AddChild(MakeWrap(view.Prose));
         _body.AddChild(MakeLabel($"Subtlety {view.Subtlety}  ·  Seals {view.Seals}  ·  Clues: {(view.Clues.Count == 0 ? "none" : string.Join(", ", view.Clues))}", 13, Muted));
-        if (!string.IsNullOrEmpty(view.LastResult))
-            _body.AddChild(MakeWrap(view.LastResult));
+        var outcome = string.IsNullOrEmpty(view.OutcomeNarrative) ? view.LastResult : view.OutcomeNarrative;
+        if (!string.IsNullOrEmpty(outcome))
+        {
+            _body.AddChild(MakeLabel("What unfolded", 15, Gold));
+            _body.AddChild(MakeLabel(outcome, 15, Parchment));
+        }
         if (view.PendingEncounter)
         {
             _body.AddChild(MakeLabel("A confrontation is waiting on the grid.", 14, Gold));

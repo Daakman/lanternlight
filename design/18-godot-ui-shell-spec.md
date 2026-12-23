@@ -19,7 +19,7 @@ files.
 
 1. **Title** — Start New Emberreach Campaign, Load Saved Game, Quick Tactical Skirmish.
 2. **Character Creation** — Name, homeworld, background, career, rolled or point-buy stats, skill/talent choices, wounds / Lantern-Spark / omen rolls. Builds a `CellParty`, `CampaignHubState`, and `CampaignRunState`.
-3. **Case Runner** — Scene title and prose, Subtlety, clues, gated choices with skill-test labels. Completing a case records the ending on the Emberreach Arc and moves to downtime or the epilogue.
+3. **Case Runner** — Scene title and grounded prose, Subtlety, clues, gated choices labelled with the skill name only (`[Awareness]`, `[Chirurgy]`). Target numbers and modifiers stay hidden. After each choice the shell shows the outcome narrative, not raw roll math. Completing a case records the ending on the Emberreach Arc and moves to downtime or the epilogue.
 4. **Safe House Hub** — Tier, Influence, Subtlety, Heat, five faction standings, party wounds / Hollow-Taint / Mental Fracture, upgrade / install, downtime assignments, resolve cycle, launch next case.
 5. **Tactical Grid** — Tile board, unit HP, cover and LoS marks, initiative bar, action bar (`Half Move`, `Full Move`, `Aim`, `Attack`, `Defensive Stance`, `Disengage`, `End Turn`), combat log, AI stepping until victory or defeat.
 6. **Epilogue** — Campaign close title and summary, then return to Title.
