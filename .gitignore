@@ -22,3 +22,5 @@ studio_exec_*.py
 winget_git.txt
 pt.txt
 test_out.txt
+
+.venv/
