@@ -237,15 +237,21 @@ public partial class Shell : Control
             case 6:
                 _body.AddChild(MakeButton("Roll wounds, Lantern-Sparks, and omen", () => { _shell.RollOmenPackage(); Render(); }));
                 if (view.OmenRoll is not null)
-                    _body.AddChild(MakeWrap($"Wounds {view.WoundsRoll} · Sparks {view.SparksRoll} · Omen {view.OmenRoll} ({view.OmenName})"));
+                    _body.AddChild(MakeWrap(view.Summary));
                 break;
             case 7:
                 _body.AddChild(MakeLabel("Choose starting equipment. Stats are shown under each kit.", 14, Gold));
+                if (!string.IsNullOrEmpty(view.BaselineGearNote))
+                    _body.AddChild(MakeWrap(view.BaselineGearNote));
                 AddOptions(view.Loadouts, id => { _shell.SelectLoadout(id); Render(); }, view.LoadoutId);
                 break;
             case 8:
                 foreach (var recruit in view.Recruits)
                     _body.AddChild(MakeWrap($"{recruit.Name} · {recruit.Role} · Wounds {recruit.Wounds}/{recruit.MaxWounds}"));
+                if (!string.IsNullOrEmpty(view.OmenName))
+                    _body.AddChild(MakeWrap(string.IsNullOrEmpty(view.OmenDescription)
+                        ? $"Omen: {view.OmenName}"
+                        : $"Omen: {view.OmenName} — {view.OmenDescription}"));
                 _body.AddChild(MakeWrap(string.IsNullOrEmpty(view.RetinueNote)
                     ? "The Magister may assign other acolytes to your retinue as deemed necessary."
                     : view.RetinueNote));

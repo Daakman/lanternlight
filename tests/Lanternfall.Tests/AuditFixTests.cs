@@ -76,7 +76,7 @@ static class AuditFixTests
             var state = CaseEngine.StartCase(caseDef, seals: 0);
             CaseEngine.ApplyChoice(caseDef, state, "depart_for_pier_nine");
             CaseEngine.ApplyChoice(caseDef, state, "demand_escort");
-            CaseEngine.ApplyChoice(caseDef, state, "go_warehouse_blind");
+            CaseEngine.ApplyChoice(caseDef, state, "go_warehouse_loud");
             CaseEngine.ApplyChoice(caseDef, state, "force_warehouse");
             True(state.PendingEncounter is not null);
             Eq(0, CaseEngine.GetAvailableChoices(caseDef, state).Count);
@@ -95,7 +95,7 @@ static class AuditFixTests
             FinishWizard(shell);
             Choose(shell, "depart_for_pier_nine");
             Choose(shell, "demand_escort");
-            Choose(shell, "go_warehouse_blind");
+            Choose(shell, "go_warehouse_loud");
             Choose(shell, "force_warehouse");
             Eq(ShellScreen.Battle, shell.Screen);
             foreach (var unit in shell.Encounter!.Combatants.Values.Where(c => TacticalLoop.IsPlayerFaction(c.Faction)))
@@ -141,7 +141,7 @@ static class AuditFixTests
                 FinishWizard(shell);
                 Choose(shell, "depart_for_pier_nine");
                 Choose(shell, "demand_escort");
-                Choose(shell, "go_warehouse_blind");
+                Choose(shell, "go_warehouse_loud");
                 Choose(shell, "force_warehouse");
                 Eq(ShellScreen.Battle, shell.Screen);
                 True(shell.SaveGame("midfight"));
@@ -204,7 +204,7 @@ static class AuditFixTests
             FinishWizard(shell);
             Choose(shell, "depart_for_pier_nine");
             Choose(shell, "demand_escort");
-            Choose(shell, "go_warehouse_blind");
+            Choose(shell, "go_warehouse_loud");
             Choose(shell, "force_warehouse");
             var player = shell.Encounter!.Combatants.Values.First(c => TacticalLoop.IsPlayerFaction(c.Faction));
             player.Wounds = Math.Max(1, player.Wounds - 3);
@@ -232,7 +232,7 @@ static class AuditFixTests
             var lead = shell.Party!.Members[0];
             Choose(shell, "depart_for_pier_nine");
             Choose(shell, "demand_escort");
-            Choose(shell, "go_warehouse_blind");
+            Choose(shell, "go_warehouse_loud");
             Choose(shell, "force_warehouse");
             var players = shell.Encounter!.Combatants.Values.Where(c => TacticalLoop.IsPlayerFaction(c.Faction)).ToList();
             True(players.Any(c => c.WeaponDamageSides == 10 && c.WeaponBonus == 1 && c.WeaponPen == 1 && c.WeaponRange == 12),
@@ -599,6 +599,49 @@ static class AuditFixTests
             True(shell.Battle().MapName.Contains("Shrine Under the Pier"), shell.Battle().MapName);
             var carried = shell.Encounter!.Combatants.Values.First(c => TacticalLoop.IsPlayerFaction(c.Faction) && c.WeaponClip > 0);
             Eq(3, carried.Ammo, "clip ammo");
+        });
+
+        Test("case debrief XP matches the Safe House retinue total", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell);
+            Choose(shell, "depart_for_pier_nine");
+            Choose(shell, "take_quiet_brief");
+            Choose(shell, "search_pilings");
+            Choose(shell, "follow_ash_stain");
+            Choose(shell, "decode_ash_ledger");
+            Choose(shell, "tally_to_warehouse");
+            Choose(shell, "force_warehouse");
+            Choose(shell, "take_brand_after_fight");
+            Choose(shell, "warehouse_to_shrine");
+            Choose(shell, "ambush_choir");
+            Choose(shell, "shrine_fight_to_confrontation");
+            foreach (var member in shell.Party!.Members)
+            {
+                member.Snapshot.Wounds = Math.Max(1, member.Snapshot.MaxWounds);
+                member.Snapshot.CriticalDamage = 0;
+            }
+            Choose(shell, "loud_purge");
+            if (shell.Screen == ShellScreen.Battle)
+            {
+                foreach (var unit in shell.Encounter!.Combatants.Values.Where(c => !TacticalLoop.IsPlayerFaction(c.Faction)))
+                {
+                    unit.Wounds = 0;
+                    unit.Alive = false;
+                }
+                Eq("victory", TacticalLoop.RefreshStatus(shell.Encounter));
+                shell.LeaveBattle();
+            }
+            var before = shell.Hub().PartyXp;
+            var view = shell.Case();
+            True(view.DebriefSummary.Contains("Retinue XP +"), view.DebriefSummary);
+            var match = System.Text.RegularExpressions.Regex.Match(view.DebriefSummary, @"Retinue XP \+(\d+)");
+            True(match.Success, view.DebriefSummary);
+            var awarded = int.Parse(match.Groups[1].Value);
+            True(shell.ChooseCase("continue_from_ending"), shell.LastError);
+            Eq(before + awarded, shell.Hub().PartyXp, "Safe House XP delta");
+            Eq(1, view.DebriefSummary.Split('\n').Count(line => line.Contains("XP")), view.DebriefSummary);
+            True(!view.DebriefSummary.Contains("A Compromised Victory"), view.DebriefSummary);
         });
 
         Test("three save slots do not clobber each other", () =>

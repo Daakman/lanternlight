@@ -419,7 +419,7 @@ static class GameShellTests
             {
                 var shell = new GameShell(FindDataDir(), seed, SaveDir());
                 FinishWizard(shell);
-                foreach (var choiceId in new[] { "depart_for_pier_nine", "demand_escort", "go_warehouse_blind", "force_warehouse" })
+                foreach (var choiceId in new[] { "depart_for_pier_nine", "demand_escort", "go_warehouse_loud", "force_warehouse" })
                 {
                     shell.ForcedRoll = 1;
                     True(shell.ChooseCase(choiceId), $"{choiceId}: {shell.LastError}");
@@ -664,6 +664,36 @@ static class GameShellTests
             True(back.Choices.Any(choice => choice.Id == "dialogue:open:Magister Ivelle"));
         });
 
+        Test("combat log keeps newest action blocks first and attack lines in order", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell);
+            PlayChoices(shell, "depart_for_pier_nine", "take_quiet_brief", "search_pilings", "follow_ash_stain", "decode_ash_ledger",
+                "tally_to_warehouse");
+            shell.ForcedRoll = 1;
+            True(shell.ChooseCase("force_warehouse") || shell.Screen == ShellScreen.Battle, shell.LastError);
+            shell.StepAiUntilPlayer();
+            var battle = shell.Battle();
+            if (!battle.PlayerTurn)
+                shell.StepAiUntilPlayer();
+            battle = shell.Battle();
+            True(battle.PlayerTurn || battle.Status != "active", "expected a player turn");
+            if (battle.PlayerTurn)
+            {
+                var foe = battle.Roster.FirstOrDefault(row => row.IsFoe && row.Alive);
+                if (foe is not null) shell.Attack(foe.UnitId);
+                if (shell.Encounter is { PendingReaction: not null })
+                    shell.ResolveReaction("take_hit");
+                battle = shell.Battle();
+                True(battle.CombatLog.Count >= 2, string.Join(" | ", battle.CombatLog));
+                var attackLine = battle.CombatLog.FindIndex(line => line.Contains("uses Attack"));
+                var resultLine = battle.CombatLog.FindIndex(line => line.Contains("HIT") || line.Contains("MISS") || line.Contains("fires") || line.Contains("strikes"));
+                True(attackLine >= 0, string.Join(" | ", battle.CombatLog));
+                True(resultLine > attackLine, string.Join(" | ", battle.CombatLog));
+                True(battle.CombatLog[0].Contains("uses") || battle.CombatLog[0].Contains("HIT") || battle.CombatLog[0].Contains("MISS") || battle.CombatLog[0].Contains("fires"), battle.CombatLog[0]);
+            }
+        });
+
         Test("combat log shows the current turn newest first", () =>
         {
             var shell = Fresh();
@@ -687,10 +717,13 @@ static class GameShellTests
                 if (foe is not null) shell.Attack(foe.UnitId);
                 battle = shell.Battle();
                 True(battle.CombatLog.Count >= 1, "log cleared during the same turn");
-                var newest = battle.CombatLog[^1];
-                True(newest.Contains("fires") || newest.Contains("strikes") || newest.Contains("HIT") || newest.Contains("MISS") || newest.Contains("Dodge") || newest.Contains("Attack") || newest.Contains("attack"), newest);
+                var newest = battle.CombatLog[0];
+                True(newest.Contains("fires") || newest.Contains("strikes") || newest.Contains("HIT") || newest.Contains("MISS") || newest.Contains("Dodge") || newest.Contains("Attack") || newest.Contains("attack") || newest.Contains("uses"), newest);
+                var attackLine = battle.CombatLog.FindIndex(line => line.Contains("uses Attack"));
+                var resultLine = battle.CombatLog.FindIndex(line => line.Contains("HIT") || line.Contains("MISS") || line.Contains("fires") || line.Contains("strikes"));
+                True(attackLine < 0 || resultLine < 0 || attackLine < resultLine, string.Join(" | ", battle.CombatLog));
                 var turnLine = battle.CombatLog.FindIndex(line => line.Contains("takes a turn"));
-                True(turnLine < 0 || turnLine == 0, string.Join(" | ", battle.CombatLog));
+                True(turnLine < 0 || turnLine == battle.CombatLog.Count - 1 || turnLine > attackLine, string.Join(" | ", battle.CombatLog));
                 if (shell.Encounter is { Status: "active" } && shell.Battle().PlayerTurn && shell.Encounter.PendingReaction is null)
                     shell.EndTurn();
                 if (shell.Encounter is { PendingReaction: not null })

@@ -139,6 +139,8 @@ public sealed class CharGenView
     public int? SparksRoll { get; set; }
     public int? OmenRoll { get; set; }
     public string OmenName { get; set; } = "";
+    public string OmenDescription { get; set; } = "";
+    public string BaselineGearNote { get; set; } = "";
     public List<ShellOption> Homeworlds { get; set; } = [];
     public List<ShellOption> Backgrounds { get; set; } = [];
     public List<ShellOption> Careers { get; set; } = [];

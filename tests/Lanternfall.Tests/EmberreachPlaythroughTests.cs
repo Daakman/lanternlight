@@ -410,9 +410,12 @@ static class EmberreachPlaythroughTests
                     $"budget did not update: {beforeBudget} -> {after.ActionBudget}");
                 if (after.CombatLog.Count >= 2)
                 {
-                    var newest = after.CombatLog[^1];
+                    var newest = after.CombatLog[0];
                     True(newest.Contains("fires") || newest.Contains("strikes") || newest.Contains("HIT") || newest.Contains("MISS")
-                         || newest.Contains("Dodge") || newest.Contains("Reload") || newest.Length > 8, newest);
+                         || newest.Contains("Dodge") || newest.Contains("Reload") || newest.Contains("uses") || newest.Length > 8, newest);
+                    var attackLine = after.CombatLog.FindIndex(line => line.Contains("uses Attack"));
+                    var resultLine = after.CombatLog.FindIndex(line => line.Contains("HIT") || line.Contains("MISS"));
+                    True(attackLine < 0 || resultLine < 0 || attackLine < resultLine, string.Join(" | ", after.CombatLog));
                 }
             }
         }

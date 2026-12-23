@@ -1166,6 +1166,8 @@ def execute_action(state: TacticalEncounterState, action_id: str, catalog: dict 
     action = data["actions"].get(action_id)
     _require(action is not None, "unknown_action", f"unknown action {action_id!r}")
     _spend_actions(combatant, action)
+    if action_id not in ("delay", "end_turn"):
+        _log(state, {"type": "action", "unit_id": combatant.id, "action_id": action_id, "ok": True})
     rng = LcgRng(state.rng_state, data)
     result: dict = {"ok": True, "action_id": action_id, "unit_id": combatant.id}
 
@@ -1270,7 +1272,6 @@ def execute_action(state: TacticalEncounterState, action_id: str, catalog: dict 
     _sync_positions(state)
     result["half_actions_left"] = combatant.half_actions_left
     result["status"] = state.status
-    _log(state, {"type": "action", "unit_id": combatant.id, "action_id": action_id, "ok": result.get("ok", True)})
     return result
 
 

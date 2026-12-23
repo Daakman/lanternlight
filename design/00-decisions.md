@@ -2,6 +2,24 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-23 — V2 playtest polish: debrief, Seal routes, chargen help, combat log
+- **Case debrief** prints the ending title and resolution once. XP reports
+  the per-acolyte award and the Safe House retinue total so the two numbers
+  match after Continue.
+- **Presented Seal routes** spend no fresh invocation. Copy says the
+  retinue is using authority already shown on the case.
+- **Pier Nine travel** keeps one clear route per destination once a lead,
+  escort, or presented Seal is in hand. After the shrine fight, only the
+  emptied-shrine purge route remains.
+- **Character creation** labels the wounds roll against max wounds, explains
+  the omen, describes every skill and talent pick, and names baseline
+  Lanternate issue such as the Case Ledger and Far-Glass.
+- **Allied tactical turns** say the player controls that acolyte and show
+  the equipped weapon and ammo. Combat log keeps the newest action block
+  at the top, with `uses Attack` above its HIT/MISS lines.
+- **Unavailable Seal actions** stay in the action list, not in
+  `What unfolded`.
+
 ## 2026-12-23 — Comprehensive QA and audit fix pass
 - **Case endings** stay on a debrief screen with narrative and resource
   deltas before the Safe House. Campaign settlement waits for Continue.

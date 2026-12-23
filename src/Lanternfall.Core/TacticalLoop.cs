@@ -1235,6 +1235,8 @@ public static class TacticalLoop
         Require(CanAct(combatant!, data), "cannot_act", $"{combatant!.Id} cannot act");
         Require(data.Root.GetProperty("actions").TryGetProperty(actionId, out var action), "unknown_action", $"unknown action {actionId}");
         SpendActions(combatant, action);
+        if (actionId is not "delay" and not "end_turn")
+            Log(state, new Dictionary<string, object?> { ["type"] = "action", ["unit_id"] = combatant.Id, ["action_id"] = actionId, ["ok"] = true });
         var rng = new TurnOrderRng(state.RngState, data);
         var result = new Dictionary<string, object?> { ["ok"] = true, ["action_id"] = actionId, ["unit_id"] = combatant.Id };
 
@@ -1351,7 +1353,6 @@ public static class TacticalLoop
         SyncPositions(state);
         result["half_actions_left"] = combatant.HalfActionsLeft;
         result["status"] = state.Status;
-        Log(state, new Dictionary<string, object?> { ["type"] = "action", ["unit_id"] = combatant.Id, ["action_id"] = actionId, ["ok"] = result.GetValueOrDefault("ok") ?? true });
         return result;
     }
 

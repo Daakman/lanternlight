@@ -56,7 +56,7 @@ class TestAuditFixes(unittest.TestCase):
         state = start_case(self.case, seals=0)
         apply_choice(self.case, state, "depart_for_pier_nine")
         apply_choice(self.case, state, "demand_escort")
-        apply_choice(self.case, state, "go_warehouse_blind")
+        apply_choice(self.case, state, "go_warehouse_loud")
         apply_choice(self.case, state, "force_warehouse")
         self.assertIsNotNone(state.pending_encounter)
         self.assertEqual(get_available_choices(self.case, state), [])

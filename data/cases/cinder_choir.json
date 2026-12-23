@@ -250,7 +250,7 @@
             "subtlety_delta": -5
           },
           "outcome_text": "The presented Seal opens the cordon. Chains drop, witnesses gather, and the chapel doors receive you like a public accusation.",
-          "description": "Present the Lanternate Seal to open the cordon."
+          "description": "Use the authority of the Seal you already presented on the parish street. This does not spend another formal invocation."
         },
         {
           "id": "enter_chapel_blind",
@@ -741,7 +741,7 @@
         },
         {
           "id": "rush_midnight",
-          "label": "Call the purge on the strength of the presented Seal alone",
+          "label": "Call the purge on the Seal already presented on this case",
           "requires_flags": [
             "flashed_parish_seal"
           ],
@@ -749,8 +749,8 @@
           "effects": {
             "subtlety_delta": -10
           },
-          "outcome_text": "The presented Seal is all the warrant you have. You call the purge anyway, and the loft hears boots before it hears a name.",
-          "description": "Call the purge on the strength of the presented Seal alone."
+          "outcome_text": "The Seal you already presented is all the warrant you have. You call the purge anyway, and the loft hears boots before it hears a name.",
+          "description": "Call the purge on the authority of the Seal already presented on this case. This does not spend another formal invocation."
         }
       ]
     },

@@ -138,7 +138,12 @@ static class PlayerScreen
                     {
                         var skillId = skill.Id;
                         var talentId = talent.Id;
-                        Add(actions, $"{skill.Label} and {talent.Label}", "", () =>
+                        var detail = string.Join(" ", new[]
+                        {
+                            string.IsNullOrEmpty(skill.Detail) ? "" : $"{skill.Label}: {skill.Detail}",
+                            string.IsNullOrEmpty(talent.Detail) ? "" : $"{talent.Label}: {talent.Detail}",
+                        }.Where(bit => bit.Length > 0));
+                        Add(actions, $"{skill.Label} and {talent.Label}", detail, () =>
                         {
                             shell.SelectSkill(skillId);
                             shell.SelectTalent(talentId);
@@ -156,6 +161,8 @@ static class PlayerScreen
                 break;
             case 7:
                 text.AppendLine("Choose starting equipment. Stats are shown under each kit.");
+                if (!string.IsNullOrEmpty(view.BaselineGearNote))
+                    text.AppendLine(view.BaselineGearNote);
                 foreach (var kit in view.Loadouts)
                 {
                     var id = kit.Id;
@@ -165,6 +172,10 @@ static class PlayerScreen
             case 8:
                 foreach (var recruit in view.Recruits)
                     text.AppendLine($"{recruit.Name} · {recruit.Role} · Wounds {recruit.Wounds}/{recruit.MaxWounds}");
+                if (!string.IsNullOrEmpty(view.OmenName))
+                    text.AppendLine(string.IsNullOrEmpty(view.OmenDescription)
+                        ? $"Omen: {view.OmenName}"
+                        : $"Omen: {view.OmenName} — {view.OmenDescription}");
                 text.AppendLine(string.IsNullOrEmpty(view.RetinueNote)
                     ? "The Magister may assign other acolytes to your retinue as deemed necessary."
                     : view.RetinueNote);
@@ -226,9 +237,7 @@ static class PlayerScreen
                 : choice.NeedsTest ? $"{choice.Label}  [{choice.Requirement}]" : choice.Label;
             if (!choice.Enabled)
             {
-                text.AppendLine(label + " (unavailable)");
-                if (!string.IsNullOrEmpty(choice.Description))
-                    text.AppendLine("   " + choice.Description);
+                Add(actions, label + " (unavailable)", choice.Description, () => false);
                 continue;
             }
             Add(actions, label, choice.Description, () => shell.ChooseCase(id));

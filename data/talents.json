@@ -13,7 +13,7 @@
         "initiative_bonus": 2,
         "notes": "Ready a carried weapon as a free action."
       },
-      "description": "Steel clears leather before most foes finish drawing breath."
+      "description": "Lets you ready a carried weapon as a free action."
     },
     {
       "id": "lantern_gap",
@@ -67,7 +67,7 @@
         "stun_resist_bonus": 10,
         "notes": "Gain +10 on tests to shrug off stunning blows."
       },
-      "description": "A cracked lip is a conversation, not a defeat."
+      "description": "Helps you shrug off stunning blows."
     },
     {
       "id": "thick_hide",
@@ -82,7 +82,7 @@
         "max_wounds": 1,
         "notes": "Each purchase raises maximum wounds by 1 and grants the same current wound."
       },
-      "description": "Hard living has thickened the hide. You can take one more wound than your frame first promised."
+      "description": "Raises maximum wounds by 1 each time it is taken."
     },
     {
       "id": "dock_sense",
@@ -98,7 +98,7 @@
         },
         "notes": "Gain +10 on Wits tests made among criminals, dock crews, and undercity markets."
       },
-      "description": "You know which smile is a price, which silence is a warning, and which door is never locked."
+      "description": "Improves Wits tests among criminals, dock crews, and undercity markets."
     },
     {
       "id": "lanternate_standing",
@@ -215,7 +215,7 @@
         "fear_test_bonus": 10,
         "notes": "Gain +10 on Willpower tests to resist Fear."
       },
-      "description": "You have already seen worse in the dark between the spires."
+      "description": "Improves Willpower tests to resist Fear."
     },
     {
       "id": "moving_mark",
@@ -251,7 +251,7 @@
         "reroll_initiative": true,
         "notes": "Once per combat, reroll Initiative and keep either result."
       },
-      "description": "You read the room a heartbeat before it turns violent."
+      "description": "Once per combat, reroll Initiative and keep either result."
     },
     {
       "id": "case_hardened",
@@ -269,7 +269,7 @@
         "shock_insanity_reduction": 1,
         "notes": "Reduce Insanity gained from mundane gore or shock by 1, to a minimum of 0."
       },
-      "description": "The first body shocked you. The tenth is evidence."
+      "description": "Reduces Mental Fracture gained from mundane gore or shock."
     },
     {
       "id": "lantern_oath",
@@ -287,7 +287,7 @@
         "corruption_resist_bonus": 10,
         "notes": "Gain +10 on Willpower tests to resist the Fall's whispered bargains."
       },
-      "description": "The Lanternlight is a nail through the palm of doubt. You hold."
+      "description": "Improves Willpower tests to resist the Fall's whispered bargains."
     },
     {
       "id": "measured_shot",
@@ -325,7 +325,7 @@
         },
         "notes": "Gain +10 on Awareness tests that rely on sight or hearing."
       },
-      "description": "Dust on a latch, a draft from a sealed stair, a lie in the pause before a name."
+      "description": "Improves Awareness tests that rely on sight or hearing."
     },
     {
       "id": "unlit_seam",
@@ -366,7 +366,7 @@
         },
         "notes": "Gain +10 on Diplomacy tests when you have a minute to speak uninterrupted."
       },
-      "description": "You leave people feeling the idea was theirs, and that they owe you for it."
+      "description": "Improves Diplomacy tests when you have a minute to speak uninterrupted."
     },
     {
       "id": "roof_landing",
@@ -384,7 +384,7 @@
         "fall_distance_ignore": 3,
         "notes": "Ignore the first 3 metres of a fall when landing on your feet."
       },
-      "description": "Roofs, gantries, and chapel eaves are just slower stairs."
+      "description": "Lets you ignore the first few metres of a fall when landing on your feet."
     },
     {
       "id": "refuse_the_warrant",

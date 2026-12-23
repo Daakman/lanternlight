@@ -25,7 +25,7 @@
     "upgrade_detail": "Spends Influence to raise the Safe House one tier. Capacity is how many accompanying acolytes can recover at full rate; a higher tier also improves recuperation, Fatigue, Taint, Fracture, heat, and Subtlety recovery.",
     "bren_leave": "Acolyte Bren stays at the Safe House and does not walk the case with the retinue.",
     "bren_take": "Acolyte Bren checks his field kit and accompanies the retinue onto the case.",
-    "resource_help": "Heat is how loudly the harbour is watching the retinue. Cycle is the current downtime week. XP is experience spent on advances. Lantern-Sparks reroll one failed investigation test.",
+    "resource_help": "Heat is how loudly the harbour is watching the retinue. Cycle is the current downtime week. XP is the retinue total of every acolyte's experience. Lantern-Sparks reroll one failed investigation test.",
     "lost_to_hollow": "Lost-to-Hollow means Hollow-Taint has taken the acolyte past recovery; they cannot Purge Hollow-Taint.",
     "mind_shattered": "Mind-shattered means Mental Fracture has broken the acolyte's nerve; they cannot Steady the Mind.",
     "tagged_gear": "Tagged gear is kit marked damaged or spent in the field; Field Maintenance repairs it."

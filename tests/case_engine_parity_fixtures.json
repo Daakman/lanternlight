@@ -125,7 +125,7 @@
           "choice_id": "demand_escort"
         },
         {
-          "choice_id": "go_warehouse_blind"
+          "choice_id": "go_warehouse_loud"
         },
         {
           "choice_id": "warehouse_to_confrontation"
@@ -491,7 +491,7 @@
           "target": 40
         },
         {
-          "choice_id": "go_warehouse_blind"
+          "choice_id": "go_warehouse_loud"
         },
         {
           "choice_id": "force_warehouse"

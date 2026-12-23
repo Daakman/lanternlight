@@ -220,22 +220,29 @@
           "requires_clues": [
             "hauler_whisper"
           ],
+          "forbids_clues": [
+            "ash_stain"
+          ],
           "next_scene": "tally_office",
           "outcome_text": "The haulers' whisper points at the tally office, not the warehouse. You take the quieter door and leave the ash-sacks for later.",
           "description": "Take the quieter door the haulers named, leaving the ash-sacks for later."
         },
         {
           "id": "force_tally_door",
-          "label": "Use the presented Lanternate Seal to open the tally office",
+          "label": "Walk the already-presented Seal into the tally office",
           "requires_flags": [
             "flashed_seal"
+          ],
+          "forbids_clues": [
+            "ash_stain",
+            "hauler_whisper"
           ],
           "next_scene": "tally_office",
           "effects": {
             "subtlety_delta": -5
           },
-          "outcome_text": "The presented Seal opens the tally office without a knock. Clerks stand, chairs scrape, and the harbour rolls now have a Lanternate hour written in them.",
-          "description": "Present the Lanternate Seal at the tally office door."
+          "outcome_text": "The Seal you already presented on the pier opens the tally office without a knock. Clerks stand, chairs scrape, and the harbour rolls now have a Lanternate hour written in them.",
+          "description": "Use the authority of the Seal you already presented on the pier. This does not spend another formal invocation."
         },
         {
           "id": "press_tally_anyway",
@@ -257,6 +264,9 @@
           "requires_flags": [
             "searched_pilings"
           ],
+          "forbids_flags": [
+            "loud_arrival"
+          ],
           "next_scene": "cinder_warehouse",
           "outcome_text": "The warm ash leads off the pilings and down the warehouse row. The cinder warehouse hatch is sweating, and the brand-iron is still ticking.",
           "description": "Follow the warm ash down the warehouse row after searching the pilings."
@@ -277,6 +287,10 @@
         {
           "id": "go_warehouse_blind",
           "label": "Search the warehouse row without a trail",
+          "forbids_flags": [
+            "searched_pilings",
+            "loud_arrival"
+          ],
           "next_scene": "cinder_warehouse",
           "effects": {
             "subtlety_delta": -5
@@ -401,7 +415,7 @@
         },
         {
           "id": "rush_confrontation",
-          "label": "Call the purge on the strength of the presented Seal alone",
+          "label": "Call the purge on the Seal already presented on this case",
           "requires_flags": [
             "flashed_seal"
           ],
@@ -409,8 +423,8 @@
           "effects": {
             "subtlety_delta": -10
           },
-          "outcome_text": "The presented Seal is all the warrant you have. You call the purge anyway, and the barge hears boots before it hears a name.",
-          "description": "Call the purge on the strength of the presented Seal alone."
+          "outcome_text": "The Seal you already presented is all the warrant you have. You call the purge anyway, and the barge hears boots before it hears a name.",
+          "description": "Call the purge on the authority of the Seal already presented on this case. This does not spend another formal invocation."
         }
       ]
     },
@@ -592,7 +606,7 @@
     "unlight_shrine": {
       "id": "unlight_shrine",
       "title": "Shrine Under the Pier",
-      "text": "The tide is out, and the piles of Pier Nine stand like wet ribs over the mud. Under the boards, chalk circles drink the lantern-light, and ash has been packed into the grooves like a fuse. Someone has been singing here; the song is not finished, and the surviving singers have left wet footprints toward the barge. The rite is written in a hand that does not belong to any harbour clerk. Climbing back onto Pier Nine means putting your head through the same gap the watch-lamp cannot see.",
+      "text": "The tide is out, and the piles of Pier Nine stand like wet ribs over the mud. Under the boards, chalk circles drink the lantern-light, and ash has been packed into the grooves like a fuse. Someone is still singing in the circle; the song is not finished, and wet footprints wait at the edge of the mud. The rite is written in a hand that does not belong to any harbour clerk. Climbing back onto Pier Nine means putting your head through the same gap the watch-lamp cannot see.",
       "ending": false,
       "choices": [
         {
@@ -676,6 +690,9 @@
           "label": "Carry the rite notes to the purge",
           "requires_clues": [
             "unlight_rite"
+          ],
+          "forbids_flags": [
+            "shrine_fight"
           ],
           "next_scene": "confrontation",
           "outcome_text": "You carry the rite notes up from the mud. The barge is still tied, and the warrant is finally heavier than paper.",

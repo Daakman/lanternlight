@@ -130,3 +130,35 @@ class TestRetinueTerminologyAndChoices(unittest.TestCase):
         self.assertIn("upkeep", copy["resolve_cycle"].lower())
         chargen = (ROOT / "data" / "chargen.json").read_text(encoding="utf-8")
         self.assertNotRegex(chargen, r"\bcell\b")
+
+    def test_chargen_skill_and_talent_options_have_plain_english_help(self):
+        skills = {entry["id"]: entry for entry in _load("skills.json")["skills"]}
+        talents = {entry["id"]: entry for entry in _load("talents.json")["talents"]}
+        chargen = _load("chargen.json")
+        for background in chargen["backgrounds"]:
+            for skill_id in background["skill_options"]:
+                self.assertTrue(skills[skill_id]["description"].strip(), skill_id)
+            for talent_id in background["talent_options"]:
+                self.assertTrue(talents[talent_id]["description"].strip(), talent_id)
+        self.assertIn("Awareness", talents["sharp_watch"]["description"])
+        self.assertIn("Initiative", talents["read_the_room"]["description"])
+        self.assertIn("Hollow", skills["lore_hollow"]["description"])
+
+    def test_shrine_pre_fight_prose_keeps_the_circle_active(self):
+        shrine = _load("cases/ash_ledger.json")["scenes"]["unlight_shrine"]
+        self.assertNotIn("surviving singers", shrine["text"])
+        self.assertIn("still singing", shrine["text"])
+        emptied = next(variant["text"] for variant in shrine["text_variants"] if "shrine_fight" in variant["requires_flags"])
+        self.assertIn("singers who held them are down", emptied)
+
+    def test_presented_seal_routes_do_not_spend_a_fresh_invocation(self):
+        pier = _load("cases/ash_ledger.json")["scenes"]["pier_nine"]["choices"]
+        tally = next(choice for choice in pier if choice["id"] == "force_tally_door")
+        self.assertIn("already presented", tally["description"])
+        self.assertNotIn("min_seals", tally)
+        rush = next(
+            choice for choice in _load("cases/ash_ledger.json")["scenes"]["tally_office"]["choices"]
+            if choice["id"] == "rush_confrontation"
+        )
+        self.assertIn("already presented", rush["description"])
+        self.assertNotIn("min_seals", rush)
