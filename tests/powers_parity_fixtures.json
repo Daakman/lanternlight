@@ -1,0 +1,237 @@
+{
+  "$comment": "Deterministic Python/C# parity cases for Lanternlight powers, Hollow Ripples, and Perils of the Fall. Combat fixtures stay in tests/parity_fixtures.json.",
+  "base_character": {
+    "name": "Fixture Seer",
+    "homeworld_id": "spire_city",
+    "career_id": "seer",
+    "characteristics": {
+      "ws": 30, "bs": 30, "str": 30, "tgh": 30, "agil": 30, "int": 40, "per": 40, "wp": 45, "fel": 30
+    },
+    "skills": {},
+    "talents": ["Seer"],
+    "max_wounds": 12,
+    "wounds": 12,
+    "psychic": true,
+    "channel_rating": 3,
+    "known_powers": [],
+    "sustained_powers": [],
+    "xp_total": 0,
+    "corruption": 0,
+    "insanity": 0
+  },
+  "learn": [
+    {
+      "id": "learn_wick_spark_success",
+      "xp_total": 200,
+      "channel_rating": 3,
+      "power_id": "wick_spark",
+      "buy": true,
+      "expected": {
+        "ok": true, "cost": 100, "known_powers": ["wick_spark"],
+        "xp_spent": 100, "xp_available": 100
+      }
+    },
+    {
+      "id": "learn_requires_channel_rating",
+      "xp_total": 500,
+      "channel_rating": 2,
+      "power_id": "borrowed_face",
+      "buy": false,
+      "expected": { "ok": false, "reason_contains": "channel rating 4", "cost": 400 }
+    },
+    {
+      "id": "learn_insufficient_xp",
+      "xp_total": 50,
+      "channel_rating": 3,
+      "power_id": "wick_spark",
+      "buy": false,
+      "expected": { "ok": false, "reason_contains": "insufficient XP", "cost": 100 }
+    },
+    {
+      "id": "learn_duplicate_rejected",
+      "xp_total": 200,
+      "channel_rating": 3,
+      "known_powers": ["wick_spark"],
+      "power_id": "wick_spark",
+      "buy": false,
+      "expected": { "ok": false, "reason_contains": "already known" }
+    },
+    {
+      "id": "learn_non_channeler_rejected",
+      "xp_total": 200,
+      "channel_rating": 0,
+      "power_id": "wick_spark",
+      "buy": false,
+      "expected": { "ok": false, "reason_contains": "not a channeler" }
+    }
+  ],
+  "effective_rating": [
+    { "id": "fettered_cr1", "channel_rating": 1, "mode": "fettered", "push_bonus": 0, "expected": 1 },
+    { "id": "fettered_cr3", "channel_rating": 3, "mode": "fettered", "push_bonus": 0, "expected": 2 },
+    { "id": "fettered_cr4", "channel_rating": 4, "mode": "fettered", "push_bonus": 0, "expected": 2 },
+    { "id": "unfettered_cr3", "channel_rating": 3, "mode": "unfettered", "push_bonus": 0, "expected": 3 },
+    { "id": "overdriven_cr3_push2", "channel_rating": 3, "mode": "overdriven", "push_bonus": 2, "expected": 5 },
+    {
+      "id": "sustained_penalty_unfettered",
+      "channel_rating": 3,
+      "sustained_powers": ["lantern_veil"],
+      "mode": "unfettered",
+      "push_bonus": 0,
+      "expected": 2
+    },
+    {
+      "id": "fettered_min_after_sustained",
+      "channel_rating": 1,
+      "sustained_powers": ["lantern_veil"],
+      "mode": "fettered",
+      "push_bonus": 0,
+      "expected": 1
+    }
+  ],
+  "focus": [
+    {
+      "id": "unfettered_pass_wick_spark",
+      "known_powers": ["wick_spark"],
+      "mode": "unfettered",
+      "values": [3, 4, 7],
+      "expected": {
+        "ok": true, "success": true, "roll": 34, "target": 70,
+        "degrees_of_success": 3, "effective_rating": 3, "damage": 10,
+        "ripple_triggered": false, "peril_triggered": false
+      }
+    },
+    {
+      "id": "unfettered_fail_no_doubles",
+      "known_powers": ["wick_spark"],
+      "mode": "unfettered",
+      "values": [8, 1],
+      "expected": {
+        "ok": true, "success": false, "roll": 81, "target": 70,
+        "damage": 0, "ripple_triggered": false, "peril_triggered": false
+      }
+    },
+    {
+      "id": "unfettered_fail_doubles_ripple",
+      "known_powers": ["wick_spark"],
+      "mode": "unfettered",
+      "values": [8, 8, 3, 10],
+      "expected": {
+        "ok": true, "success": false, "roll": 88, "damage": 0,
+        "ripple_triggered": true, "ripple_id": "glass_hum", "ripple_roll": 40,
+        "peril_triggered": false
+      }
+    },
+    {
+      "id": "unfettered_doubles_success_ripple",
+      "known_powers": ["wick_spark"],
+      "mode": "unfettered",
+      "values": [2, 2, 6, 3, 10],
+      "expected": {
+        "ok": true, "success": true, "roll": 22, "damage": 9,
+        "ripple_triggered": true, "ripple_id": "glass_hum", "ripple_roll": 40,
+        "peril_triggered": false
+      }
+    },
+    {
+      "id": "fettered_doubles_no_ripple",
+      "known_powers": ["wick_spark"],
+      "mode": "fettered",
+      "values": [2, 2, 5],
+      "expected": {
+        "ok": true, "success": true, "roll": 22, "target": 65,
+        "effective_rating": 2, "damage": 7,
+        "ripple_triggered": false, "peril_triggered": false
+      }
+    },
+    {
+      "id": "fettered_roll_100_no_ripple",
+      "known_powers": ["wick_spark"],
+      "mode": "fettered",
+      "values": [9, 10],
+      "expected": {
+        "ok": true, "success": false, "roll": 100,
+        "ripple_triggered": false, "peril_triggered": false
+      }
+    },
+    {
+      "id": "unfettered_roll_100_ripple",
+      "known_powers": ["wick_spark"],
+      "mode": "unfettered",
+      "values": [9, 10, 1, 10],
+      "expected": {
+        "ok": true, "success": false, "roll": 100,
+        "ripple_triggered": true, "ripple_id": "cold_breath", "ripple_roll": 20,
+        "peril_triggered": false
+      }
+    },
+    {
+      "id": "overdriven_always_ripple_with_bonus",
+      "known_powers": ["wick_spark"],
+      "mode": "overdriven",
+      "push_bonus": 2,
+      "values": [3, 4, 4, 4, 10],
+      "expected": {
+        "ok": true, "success": true, "roll": 34, "target": 80,
+        "effective_rating": 5, "damage": 9,
+        "ripple_triggered": true, "ripple_roll": 50, "ripple_total": 70,
+        "ripple_id": "wick_bleed", "peril_triggered": false
+      }
+    },
+    {
+      "id": "overdriven_escalates_at_75_corruption",
+      "known_powers": ["wick_spark"],
+      "mode": "overdriven",
+      "push_bonus": 2,
+      "values": [3, 4, 4, 5, 10, 2, 7],
+      "expected": {
+        "ok": true, "success": true, "roll": 34,
+        "ripple_triggered": true, "ripple_roll": 60, "ripple_total": 80,
+        "peril_triggered": true, "peril_id": "taint_kiss",
+        "corruption_gained": 3, "corruption": 3, "insanity_gained": 0
+      }
+    },
+    {
+      "id": "unfettered_high_ripple_escalates_insanity",
+      "known_powers": ["wick_spark"],
+      "mode": "unfettered",
+      "values": [9, 9, 8, 5, 3, 6],
+      "expected": {
+        "ok": true, "success": false, "roll": 99,
+        "ripple_triggered": true, "ripple_id": "hollow_leans_in",
+        "peril_triggered": true, "peril_id": "fracture_whisper",
+        "insanity_gained": 3, "insanity": 3, "corruption_gained": 0
+      }
+    },
+    {
+      "id": "non_channeler_rejected",
+      "channel_rating": 0,
+      "known_powers": ["wick_spark"],
+      "mode": "unfettered",
+      "values": [],
+      "expected": { "ok": false, "reason_contains": "not a channeler" }
+    },
+    {
+      "id": "unknown_power_not_known",
+      "known_powers": [],
+      "mode": "unfettered",
+      "values": [],
+      "expected": { "ok": false, "reason_contains": "not known" }
+    }
+  ],
+  "tables": [
+    {
+      "id": "ripple_whispered_static",
+      "kind": "ripple",
+      "values": [1, 2],
+      "bonus": 0,
+      "expected": { "roll": 12, "id": "whispered_static", "escalate_to_perils": false }
+    },
+    {
+      "id": "peril_feedback_burn",
+      "kind": "peril",
+      "values": [0, 4],
+      "bonus": 0,
+      "expected": { "roll": 4, "id": "feedback_burn" }
+    }
+  ]
+}

@@ -16,7 +16,7 @@ public sealed class GameData
     public static GameData LoadFromDirectory(string dataDir)
     {
         var files = new Dictionary<string, JsonElement>(StringComparer.OrdinalIgnoreCase);
-        foreach (var key in new[] { "characteristics", "skills", "homeworlds", "careers", "weapons", "enemies", "combat", "talents", "progression", "corruption", "insanity" })
+        foreach (var key in new[] { "characteristics", "skills", "homeworlds", "careers", "weapons", "enemies", "combat", "talents", "progression", "corruption", "insanity", "powers", "perils" })
         {
             using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(dataDir, key + ".json")));
             files[key] = doc.RootElement.Clone();
@@ -24,7 +24,67 @@ public sealed class GameData
         var data = new GameData(files);
         data.ValidateProgressionData();
         data.ValidateAfflictionData();
+        data.ValidatePowersData();
         return data;
+    }
+
+    /// <summary>Strict checks for channeling powers, Hollow Ripples, and Perils of the Fall.</summary>
+    public void ValidatePowersData()
+    {
+        var disciplines = _files["powers"].GetProperty("disciplines");
+        var disciplineIds = disciplines.EnumerateArray().Select(d => d.GetProperty("id").GetString()!).ToHashSet();
+        var expected = new HashSet<string> { "luminance", "resonance", "mending", "veilcraft", "foresight" };
+        if (!disciplineIds.SetEquals(expected))
+            throw new InvalidDataException("powers.json: disciplines must be luminance, resonance, mending, veilcraft, foresight");
+        var powers = _files["powers"].GetProperty("powers");
+        if (powers.GetArrayLength() is < 15 or > 20)
+            throw new InvalidDataException($"powers.json: expected 15-20 powers, found {powers.GetArrayLength()}");
+        var charIds = new HashSet<string>(_files["characteristics"].GetProperty("characteristics").EnumerateArray()
+            .Select(c => c.GetProperty("id").GetString()!));
+        var seen = new HashSet<string>();
+        var actions = new HashSet<string> { "half", "full", "reaction" };
+        foreach (var power in powers.EnumerateArray())
+        {
+            foreach (var key in new[] { "id", "name", "discipline", "xp_cost", "min_channel_rating", "action_cost", "range_meters_per_pr", "focus_modifier", "sustained", "damage_scales_with_pr", "effects", "description" })
+                if (!power.TryGetProperty(key, out _))
+                    throw new InvalidDataException($"powers.json: missing '{key}'");
+            var id = power.GetProperty("id").GetString()!;
+            if (!seen.Add(id))
+                throw new InvalidDataException($"powers.json: duplicate id '{id}'");
+            if (!expected.Contains(power.GetProperty("discipline").GetString()!))
+                throw new InvalidDataException($"powers.json: '{id}' has unknown discipline");
+            if (!actions.Contains(power.GetProperty("action_cost").GetString()!))
+                throw new InvalidDataException($"powers.json: '{id}' has unknown action_cost");
+            var minRating = power.GetProperty("min_channel_rating").GetInt32();
+            if (minRating is < 1 or > 6)
+                throw new InvalidDataException($"powers.json: '{id}' min_channel_rating must be 1-6");
+            if (power.GetProperty("xp_cost").GetInt32() <= 0)
+                throw new InvalidDataException($"powers.json: '{id}' needs a positive xp_cost");
+            if (power.TryGetProperty("opposed_characteristic", out var opposed)
+                && opposed.ValueKind == JsonValueKind.String
+                && !charIds.Contains(opposed.GetString()!))
+                throw new InvalidDataException($"powers.json: '{id}' uses unknown opposed characteristic");
+        }
+
+        var perils = _files["perils"];
+        var modes = perils.GetProperty("casting_modes");
+        foreach (var mode in new[] { "fettered", "unfettered", "overdriven" })
+            if (!modes.TryGetProperty(mode, out _))
+                throw new InvalidDataException("perils.json: casting_modes must define fettered, unfettered, and overdriven");
+        if (JsonHelpers.BoolOr(modes.GetProperty("fettered"), "triggers_ripples_on_doubles", true))
+            throw new InvalidDataException("perils.json: fettered must not trigger Hollow Ripples on doubles");
+        if (!JsonHelpers.BoolOr(modes.GetProperty("unfettered"), "triggers_ripples_on_doubles", false))
+            throw new InvalidDataException("perils.json: unfettered must trigger Hollow Ripples on doubles");
+        if (!JsonHelpers.BoolOr(modes.GetProperty("overdriven"), "always_triggers_ripples", false))
+            throw new InvalidDataException("perils.json: overdriven must always trigger Hollow Ripples");
+        if (JsonHelpers.IntOr(modes.GetProperty("overdriven"), "overdriven_perils_at", 0) != 75)
+            throw new InvalidDataException("perils.json: overdriven must escalate to Perils at 75");
+        var rippleCount = perils.GetProperty("hollow_ripples").GetArrayLength();
+        if (rippleCount is < 10 or > 12)
+            throw new InvalidDataException("perils.json: hollow_ripples must list 10-12 entries");
+        var perilCount = perils.GetProperty("perils_of_the_fall").GetArrayLength();
+        if (perilCount is < 10 or > 12)
+            throw new InvalidDataException("perils.json: perils_of_the_fall must list 10-12 entries");
     }
 
     /// <summary>Strict checks for Hollow-Taint and Mental Fracture tables.</summary>

@@ -2,6 +2,21 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-23 — Lanternlight Powers and Perils of the Fall
+- **Channel Rating** is an additive character field (default 0). Known and
+  sustained powers are id lists. Each sustained power applies −1 to
+  available rating.
+- **Disciplines** are Luminance, Resonance, Mending, Veilcraft, and
+  Foresight. Powers live in `data/powers.json`.
+- **Fettered** uses `ceil(available / 2)` (min 1) and never triggers
+  Hollow Ripples on doubles, including 100. **Unfettered** uses the full
+  available rating and triggers Ripples on 11–99 doubles and 100.
+  **Overdriven** adds `push_bonus` 1–3, always rolls Ripples at
+  `+10 × push_bonus`, and escalates to Perils of the Fall at 75+.
+- Focus is a Willpower test: `WP + 5 × effective rating + power modifier`.
+  Peril Corruption and Insanity go through the Hollow-Taint and Mental
+  Fracture engines. Details: `design/07-powers-and-perils-spec.md`.
+
 ## 2026-12-23 — Hollow-Taint and Mental Fracture
 - **Corruption** uses stages at 30 / 60 / 90 / 100. Crossing 30, 60, or
   90 forces a Willpower test or a Minor / Major / Severe Blight. 100

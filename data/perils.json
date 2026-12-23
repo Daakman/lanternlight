@@ -1,0 +1,251 @@
+{
+  "$comment": "Original Lanternfall casting modes, Hollow Ripples, and Perils of the Fall. Engines never hard-code these tables.",
+  "sustained_penalty_per_power": 1,
+  "focus_bonus_per_rating": 5,
+  "doubles": [11, 22, 33, 44, 55, 66, 77, 88, 99, 100],
+  "casting_modes": {
+    "fettered": {
+      "id": "fettered",
+      "name": "Fettered",
+      "rating_rule": "ceil_half",
+      "min_effective_rating": 1,
+      "triggers_ripples_on_doubles": false,
+      "always_triggers_ripples": false,
+      "ripple_bonus_per_push": 0,
+      "overdriven_perils_at": null,
+      "notes": "Effective rating is ceil(available channel rating / 2), minimum 1. Fettered never triggers Hollow Ripples on doubles, including a roll of 100."
+    },
+    "unfettered": {
+      "id": "unfettered",
+      "name": "Unfettered",
+      "rating_rule": "full",
+      "min_effective_rating": 0,
+      "triggers_ripples_on_doubles": true,
+      "always_triggers_ripples": false,
+      "ripple_bonus_per_push": 0,
+      "overdriven_perils_at": null,
+      "notes": "Effective rating equals available channel rating. Any doubles roll (11, 22, 33, 44, 55, 66, 77, 88, 99, 100) triggers Hollow Ripples, success or failure."
+    },
+    "overdriven": {
+      "id": "overdriven",
+      "name": "Overdriven",
+      "rating_rule": "full_plus_push",
+      "min_effective_rating": 0,
+      "push_bonus_min": 1,
+      "push_bonus_max": 3,
+      "triggers_ripples_on_doubles": true,
+      "always_triggers_ripples": true,
+      "ripple_bonus_per_push": 10,
+      "overdriven_perils_at": 75,
+      "notes": "Effective rating is available channel rating plus push_bonus (+1 to +3). Hollow Ripples always trigger. The Ripple roll gains +10 per push point. A Ripple total of 75 or higher escalates straight to Perils of the Fall."
+    }
+  },
+  "hollow_ripples": [
+    {
+      "id": "lantern_gutter",
+      "name": "Lantern Gutter",
+      "min": 1,
+      "max": 8,
+      "escalate_to_perils": false,
+      "effects": { "light_dims": true },
+      "description": "Every lantern in the room gutters as if a door opened on winter."
+    },
+    {
+      "id": "whispered_static",
+      "name": "Whispered Static",
+      "min": 9,
+      "max": 16,
+      "escalate_to_perils": false,
+      "effects": { "hearing_penalty": 10 },
+      "description": "A dry whisper rides the air, just under speech, naming no one."
+    },
+    {
+      "id": "cold_breath",
+      "name": "Cold Breath",
+      "min": 17,
+      "max": 24,
+      "escalate_to_perils": false,
+      "effects": { "frost": true },
+      "description": "Breath fogs. Metal sweats. The Hollow has leaned close enough to chill the wick."
+    },
+    {
+      "id": "unquiet_shadow",
+      "name": "Unquiet Shadow",
+      "min": 25,
+      "max": 32,
+      "escalate_to_perils": false,
+      "effects": { "shadow_moves": true },
+      "description": "Shadows arrive a heartbeat late, then hurry to catch their owners."
+    },
+    {
+      "id": "glass_hum",
+      "name": "Glass Hum",
+      "min": 33,
+      "max": 40,
+      "escalate_to_perils": false,
+      "effects": { "fragile_glass": true },
+      "description": "Panes, bottles, and spectacle-lenses sing a thin, unhappy note."
+    },
+    {
+      "id": "pale_afterimage",
+      "name": "Pale Afterimage",
+      "min": 41,
+      "max": 48,
+      "escalate_to_perils": false,
+      "effects": { "afterimage": true },
+      "description": "For a moment the channeler stands in two places, and neither looks well."
+    },
+    {
+      "id": "hollow_scent",
+      "name": "Hollow Scent",
+      "min": 49,
+      "max": 56,
+      "escalate_to_perils": false,
+      "effects": { "scent": "ozone_and_ash" },
+      "description": "Ozone and wet ash. Animals bolt. People pretend they did not notice."
+    },
+    {
+      "id": "echoing_pulse",
+      "name": "Echoing Pulse",
+      "min": 57,
+      "max": 64,
+      "escalate_to_perils": false,
+      "effects": { "second_heartbeat": true },
+      "description": "A second pulse answers the first, slightly out of time, from somewhere behind the ribs."
+    },
+    {
+      "id": "wick_bleed",
+      "name": "Wick-Bleed",
+      "min": 65,
+      "max": 72,
+      "escalate_to_perils": false,
+      "effects": { "nosebleed": true, "fatigue": 1 },
+      "description": "Blood beads at the nose and ears. The power held; the body did not enjoy it."
+    },
+    {
+      "id": "veil_hairline",
+      "name": "Veil Hairline",
+      "min": 73,
+      "max": 80,
+      "escalate_to_perils": true,
+      "effects": { "escalate": true },
+      "description": "A hairline crack opens in the veil. What looks through it is not curious in a kindly way."
+    },
+    {
+      "id": "hollow_leans_in",
+      "name": "The Hollow Leans In",
+      "min": 81,
+      "max": 90,
+      "escalate_to_perils": true,
+      "effects": { "escalate": true },
+      "description": "The room tilts toward a dark that is not architecture. Something on the other side takes an interest."
+    },
+    {
+      "id": "fall_answers",
+      "name": "The Fall Answers",
+      "min": 91,
+      "max": 999,
+      "escalate_to_perils": true,
+      "effects": { "escalate": true },
+      "description": "The working is answered. The answer is not the channeler's to keep."
+    }
+  ],
+  "perils_of_the_fall": [
+    {
+      "id": "feedback_burn",
+      "name": "Feedback Burn",
+      "min": 1,
+      "max": 8,
+      "effects": { "damage_expr": "1d5", "ignore_armour": true },
+      "description": "The power turns in the hand. Flesh cooks from the inside of the glove."
+    },
+    {
+      "id": "nerve_lock",
+      "name": "Nerve Lock",
+      "min": 9,
+      "max": 16,
+      "effects": { "stun_rounds": 1 },
+      "description": "The limbs forget their orders. The channeler stands, shaking, unable to finish the thought."
+    },
+    {
+      "id": "hollow_fatigue",
+      "name": "Hollow Fatigue",
+      "min": 17,
+      "max": 24,
+      "effects": { "fatigue": 2 },
+      "description": "Strength leaves like water through a cracked cup. The next hour will be paid for."
+    },
+    {
+      "id": "taint_kiss",
+      "name": "Taint Kiss",
+      "min": 25,
+      "max": 32,
+      "effects": { "corruption": 3 },
+      "description": "A cold kiss on the soul. Hollow-Taint takes another quiet inch."
+    },
+    {
+      "id": "fracture_whisper",
+      "name": "Fracture Whisper",
+      "min": 33,
+      "max": 40,
+      "effects": { "insanity": 3 },
+      "description": "A voice that is almost the channeler's own explains, kindly, that the mind is a rented room."
+    },
+    {
+      "id": "fear_pulse",
+      "name": "Fear Pulse",
+      "min": 41,
+      "max": 48,
+      "effects": { "fear_rating": 2 },
+      "description": "Terror arrives without a picture. Nearby hearts try to leave the body."
+    },
+    {
+      "id": "blood_from_eyes",
+      "name": "Blood from the Eyes",
+      "min": 49,
+      "max": 56,
+      "effects": { "damage_expr": "1d5", "insanity": 2, "ignore_armour": true },
+      "description": "Sight becomes a wound. Tears come red, and the world does not look the same after."
+    },
+    {
+      "id": "soul_scorch",
+      "name": "Soul Scorch",
+      "min": 57,
+      "max": 64,
+      "effects": { "damage_expr": "1d10", "corruption": 4, "ignore_armour": true },
+      "description": "The lantern inside the chest flares too bright. Something of the self is spent as fuel."
+    },
+    {
+      "id": "mind_shear",
+      "name": "Mind Shear",
+      "min": 65,
+      "max": 72,
+      "effects": { "insanity": 5, "stun_rounds": 1 },
+      "description": "A clean cut through attention. Names, orders, and the reason for standing here all go missing."
+    },
+    {
+      "id": "catastrophic_backlash",
+      "name": "Catastrophic Backlash",
+      "min": 73,
+      "max": 80,
+      "effects": { "damage_expr": "1d10+2", "corruption": 3, "insanity": 3, "ignore_armour": true },
+      "description": "The working detonates in the channeler's own bones. Allies feel the heat of it."
+    },
+    {
+      "id": "hollow_breach",
+      "name": "Hollow Breach",
+      "min": 81,
+      "max": 90,
+      "effects": { "corruption": 6, "fear_rating": 3, "fatigue": 1 },
+      "description": "The veil opens wide enough for a draft. Hollow-Taint pours in with the cold."
+    },
+    {
+      "id": "fall_takes_notice",
+      "name": "The Fall Takes Notice",
+      "min": 91,
+      "max": 999,
+      "effects": { "damage_expr": "2d10", "corruption": 8, "insanity": 6, "fear_rating": 4, "stun_rounds": 1, "ignore_armour": true },
+      "description": "Something vast turns its attention this way. Survival is no longer a private matter."
+    }
+  ]
+}

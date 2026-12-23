@@ -53,6 +53,9 @@ public sealed class Character
     public List<DisorderState> Disorders { get; init; } = [];
     public bool LostToHollow { get; set; }
     public bool MindShattered { get; set; }
+    public int ChannelRating { get; set; }
+    public List<string> KnownPowers { get; init; } = [];
+    public List<string> SustainedPowers { get; init; } = [];
 
     public int XpAvailable => Math.Max(0, XpTotal - XpSpent);
 
@@ -186,6 +189,7 @@ public sealed class Character
         };
         Progression.EnsureProgressionState(character, data);
         Lanternfall.Core.Corruption.EnsureAfflictionState(character);
+        Powers.EnsurePowersState(character);
         return character;
     }
 
@@ -211,6 +215,9 @@ public sealed class Character
         ["disorders"] = Disorders.Select(d => new Dictionary<string, string> { ["id"] = d.Id, ["severity"] = d.Severity }).ToList(),
         ["lost_to_hollow"] = LostToHollow,
         ["mind_shattered"] = MindShattered,
+        ["channel_rating"] = ChannelRating,
+        ["known_powers"] = KnownPowers.ToList(),
+        ["sustained_powers"] = SustainedPowers.ToList(),
     };
 
     /// <summary>Save-file counterpart of <see cref="ToDictionary"/>, reading
@@ -251,9 +258,13 @@ public sealed class Character
             Disorders = payload.TryGetProperty("disorders", out var disorders) ? ReadDisorders(disorders) : [],
             LostToHollow = JsonHelpers.BoolOr(payload, "lost_to_hollow", false),
             MindShattered = JsonHelpers.BoolOr(payload, "mind_shattered", false),
+            ChannelRating = JsonHelpers.IntOr(payload, "channel_rating", 0),
+            KnownPowers = payload.TryGetProperty("known_powers", out var knownPowers) ? StringList(knownPowers) : [],
+            SustainedPowers = payload.TryGetProperty("sustained_powers", out var sustainedPowers) ? StringList(sustainedPowers) : [],
         };
         Progression.EnsureProgressionState(character, data);
         Lanternfall.Core.Corruption.EnsureAfflictionState(character);
+        Powers.EnsurePowersState(character);
         return character;
     }
 
@@ -310,9 +321,13 @@ public sealed class Character
             Disorders = payload.TryGetValue("disorders", out var disorderVal) ? DictDisorders(disorderVal) : [],
             LostToHollow = payload.TryGetValue("lost_to_hollow", out var lost) && Convert.ToBoolean(lost),
             MindShattered = payload.TryGetValue("mind_shattered", out var shattered) && Convert.ToBoolean(shattered),
+            ChannelRating = IntOr("channel_rating", 0),
+            KnownPowers = payload.TryGetValue("known_powers", out var knownPowers) ? StrList(knownPowers) : [],
+            SustainedPowers = payload.TryGetValue("sustained_powers", out var sustainedPowers) ? StrList(sustainedPowers) : [],
         };
         Progression.EnsureProgressionState(character, data);
         Lanternfall.Core.Corruption.EnsureAfflictionState(character);
+        Powers.EnsurePowersState(character);
         return character;
     }
 

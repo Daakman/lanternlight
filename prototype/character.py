@@ -59,6 +59,9 @@ class Character:
     disorders: list = field(default_factory=list)
     lost_to_hollow: bool = False
     mind_shattered: bool = False
+    channel_rating: int = 0
+    known_powers: list = field(default_factory=list)
+    sustained_powers: list = field(default_factory=list)
 
     @property
     def xp_available(self) -> int:
@@ -142,6 +145,9 @@ def character_to_dict(character: Character) -> dict:
         "disorders": [dict(entry) if isinstance(entry, dict) else entry for entry in character.disorders],
         "lost_to_hollow": bool(character.lost_to_hollow),
         "mind_shattered": bool(character.mind_shattered),
+        "channel_rating": int(getattr(character, "channel_rating", 0) or 0),
+        "known_powers": list(getattr(character, "known_powers", []) or []),
+        "sustained_powers": list(getattr(character, "sustained_powers", []) or []),
     }
 
 
@@ -152,8 +158,10 @@ def character_from_dict(data, payload: dict) -> Character:
     )
     from .progression import ensure_progression_state
     from .corruption import ensure_affliction_state
+    from .powers import ensure_powers_state
     ensure_progression_state(character, data)
     ensure_affliction_state(character)
+    ensure_powers_state(character)
     return character
 
 
@@ -222,6 +230,8 @@ def generate_character(data, rng, name, homeworld_id, career_id, allocations=Non
     )
     from .progression import ensure_progression_state
     from .corruption import ensure_affliction_state
+    from .powers import ensure_powers_state
     ensure_progression_state(character, data)
     ensure_affliction_state(character)
+    ensure_powers_state(character)
     return character

@@ -1376,6 +1376,177 @@ Test("legacy saves hydrate empty affliction fields", () =>
     True(!restored.LostToHollow && !restored.MindShattered);
 });
 
+// -- powers / perils parity (shared with prototype/tests/test_powers.py)
+JsonElement PowersFixtures()
+{
+    var root = Path.GetDirectoryName(FindDataDir())!;
+    return JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "tests", "powers_parity_fixtures.json"))).RootElement.Clone();
+}
+
+Character FixturePowersCharacter(JsonElement spec)
+{
+    var fixtures = PowersFixtures();
+    var baseSpec = fixtures.GetProperty("base_character");
+    var chars = baseSpec.GetProperty("characteristics").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetInt32());
+    if (spec.TryGetProperty("characteristics", out var charOver))
+        foreach (var p in charOver.EnumerateObject()) chars[p.Name] = p.Value.GetInt32();
+    var known = spec.TryGetProperty("known_powers", out var knownOver)
+        ? knownOver.EnumerateArray().Select(v => v.GetString()!).ToList()
+        : baseSpec.GetProperty("known_powers").EnumerateArray().Select(v => v.GetString()!).ToList();
+    var sustained = spec.TryGetProperty("sustained_powers", out var sustOver)
+        ? sustOver.EnumerateArray().Select(v => v.GetString()!).ToList()
+        : baseSpec.GetProperty("sustained_powers").EnumerateArray().Select(v => v.GetString()!).ToList();
+    var character = new Character
+    {
+        Name = baseSpec.GetProperty("name").GetString()!,
+        HomeworldId = baseSpec.GetProperty("homeworld_id").GetString()!,
+        CareerId = baseSpec.GetProperty("career_id").GetString()!,
+        Characteristics = chars,
+        Skills = [],
+        Talents = baseSpec.GetProperty("talents").EnumerateArray().Select(v => v.GetString()!).ToList(),
+        MaxWounds = baseSpec.GetProperty("max_wounds").GetInt32(),
+        Wounds = spec.TryGetProperty("wounds", out var wounds) ? wounds.GetInt32() : baseSpec.GetProperty("wounds").GetInt32(),
+        Psychic = true,
+        ChannelRating = spec.TryGetProperty("channel_rating", out var rating) ? rating.GetInt32() : baseSpec.GetProperty("channel_rating").GetInt32(),
+        KnownPowers = known,
+        SustainedPowers = sustained,
+        Corruption = spec.TryGetProperty("corruption", out var corr) ? corr.GetInt32() : 0,
+        Insanity = spec.TryGetProperty("insanity", out var ins) ? ins.GetInt32() : 0,
+    };
+    Progression.EnsureProgressionState(character, data);
+    Corruption.EnsureAfflictionState(character);
+    Powers.EnsurePowersState(character);
+    var xpTotal = spec.TryGetProperty("xp_total", out var xp) ? xp.GetInt32() : baseSpec.GetProperty("xp_total").GetInt32();
+    if (xpTotal > 0)
+        Progression.AwardXp(character, xpTotal, data);
+    return character;
+}
+
+Test("powers data files load", () =>
+{
+    Eq(18, data["powers"].GetProperty("powers").GetArrayLength());
+    Eq(12, data["perils"].GetProperty("hollow_ripples").GetArrayLength());
+    Eq(12, data["perils"].GetProperty("perils_of_the_fall").GetArrayLength());
+});
+Test("generated characters have channeling defaults", () =>
+{
+    var c = Character.GenerateCharacter(data, new RandomRng(2), "Hero", "spire_city", "lawkeeper");
+    Eq(0, c.ChannelRating);
+    Eq(0, c.KnownPowers.Count);
+    Eq(0, c.SustainedPowers.Count);
+});
+Test("powers save roundtrip and legacy load", () =>
+{
+    var generated = Character.GenerateCharacter(data, new RandomRng(3), "Hero", "spire_city", "seer");
+    generated.ChannelRating = 2;
+    generated.KnownPowers.Add("wick_spark");
+    generated.SustainedPowers.Add("lantern_veil");
+    var loaded = Character.FromDictionary(data, generated.ToDictionary());
+    Eq(2, loaded.ChannelRating);
+    True(loaded.KnownPowers.SequenceEqual(new[] { "wick_spark" }));
+    True(loaded.SustainedPowers.SequenceEqual(new[] { "lantern_veil" }));
+    var payload = generated.ToDictionary();
+    payload.Remove("channel_rating");
+    payload.Remove("known_powers");
+    payload.Remove("sustained_powers");
+    var restored = Character.FromDictionary(data, payload);
+    Eq(0, restored.ChannelRating);
+    Eq(0, restored.KnownPowers.Count);
+    Eq(0, restored.SustainedPowers.Count);
+});
+Test("powers fixtures: learn", () =>
+{
+    foreach (var c in PowersFixtures().GetProperty("learn").EnumerateArray())
+    {
+        var character = FixturePowersCharacter(c);
+        var powerId = c.GetProperty("power_id").GetString()!;
+        var check = Powers.CanLearnPower(character, powerId, data);
+        var expected = c.GetProperty("expected");
+        Eq(expected.GetProperty("ok").GetBoolean(), check.Ok, c.GetProperty("id").GetString() ?? "");
+        if (expected.TryGetProperty("cost", out var cost)) Eq(cost.GetInt32(), check.Cost ?? -1);
+        if (expected.TryGetProperty("reason_contains", out var reason))
+            True(check.Reason.Contains(reason.GetString()!), check.Reason);
+        if (c.GetProperty("buy").GetBoolean())
+        {
+            var result = Powers.LearnPower(character, powerId, data);
+            True(result.Ok, result.Reason);
+            True(character.KnownPowers.SequenceEqual(expected.GetProperty("known_powers").EnumerateArray().Select(v => v.GetString()!)));
+            Eq(expected.GetProperty("xp_spent").GetInt32(), character.XpSpent);
+            Eq(expected.GetProperty("xp_available").GetInt32(), character.XpAvailable);
+        }
+        else True(!Powers.LearnPower(character, powerId, data).Ok);
+    }
+});
+Test("powers fixtures: effective rating", () =>
+{
+    foreach (var c in PowersFixtures().GetProperty("effective_rating").EnumerateArray())
+    {
+        var character = FixturePowersCharacter(c);
+        var rating = Powers.EffectiveChannelRating(
+            character, c.GetProperty("mode").GetString()!, data,
+            c.TryGetProperty("push_bonus", out var push) ? push.GetInt32() : 0);
+        Eq(c.GetProperty("expected").GetInt32(), rating, c.GetProperty("id").GetString() ?? "");
+    }
+});
+Test("powers fixtures: focus", () =>
+{
+    foreach (var c in PowersFixtures().GetProperty("focus").EnumerateArray())
+    {
+        var character = FixturePowersCharacter(c);
+        var values = c.GetProperty("values").EnumerateArray().Select(v => v.GetInt32()).ToArray();
+        var result = Powers.FocusPower(
+            new StubRng(values), character, "wick_spark", data,
+            c.TryGetProperty("mode", out var mode) ? mode.GetString()! : "unfettered",
+            c.TryGetProperty("push_bonus", out var push) ? push.GetInt32() : 0);
+        var expected = c.GetProperty("expected");
+        Eq(expected.GetProperty("ok").GetBoolean(), result.Ok, c.GetProperty("id").GetString() ?? "");
+        if (expected.TryGetProperty("reason_contains", out var reason))
+        {
+            True(result.Reason.Contains(reason.GetString()!), result.Reason);
+            continue;
+        }
+        var caseId = c.GetProperty("id").GetString() ?? "";
+        Eq(expected.GetProperty("success").GetBoolean(), result.Success, caseId);
+        Eq(expected.GetProperty("roll").GetInt32(), result.Test!.Roll, caseId);
+        if (expected.TryGetProperty("target", out var target)) Eq(target.GetInt32(), result.Test.Target, caseId);
+        if (expected.TryGetProperty("degrees_of_success", out var dos)) Eq(dos.GetInt32(), result.DegreesOfSuccess, caseId);
+        if (expected.TryGetProperty("effective_rating", out var er)) Eq(er.GetInt32(), result.EffectiveRating, caseId);
+        if (expected.TryGetProperty("damage", out var dmg)) Eq(dmg.GetInt32(), result.Damage, caseId);
+        Eq(expected.GetProperty("ripple_triggered").GetBoolean(), result.RippleTriggered, caseId);
+        Eq(expected.GetProperty("peril_triggered").GetBoolean(), result.PerilTriggered, caseId);
+        if (expected.TryGetProperty("ripple_id", out var rippleId)) Eq(rippleId.GetString(), result.Ripple!.Id, caseId);
+        if (expected.TryGetProperty("ripple_roll", out var rippleRoll)) Eq(rippleRoll.GetInt32(), result.Ripple!.Roll, caseId);
+        if (expected.TryGetProperty("ripple_total", out var rippleTotal)) Eq(rippleTotal.GetInt32(), result.Ripple!.Total, caseId);
+        if (expected.TryGetProperty("peril_id", out var perilId)) Eq(perilId.GetString(), result.Peril!.Id, caseId);
+        if (expected.TryGetProperty("corruption_gained", out var cg)) Eq(cg.GetInt32(), result.CorruptionGained, caseId);
+        if (expected.TryGetProperty("corruption", out var corr)) Eq(corr.GetInt32(), character.Corruption, caseId);
+        if (expected.TryGetProperty("insanity_gained", out var ig)) Eq(ig.GetInt32(), result.InsanityGained, caseId);
+        if (expected.TryGetProperty("insanity", out var insanity)) Eq(insanity.GetInt32(), character.Insanity, caseId);
+    }
+});
+Test("powers fixtures: tables", () =>
+{
+    foreach (var c in PowersFixtures().GetProperty("tables").EnumerateArray())
+    {
+        var values = c.GetProperty("values").EnumerateArray().Select(v => v.GetInt32()).ToArray();
+        var bonus = c.TryGetProperty("bonus", out var b) ? b.GetInt32() : 0;
+        var expected = c.GetProperty("expected");
+        if (c.GetProperty("kind").GetString() == "ripple")
+        {
+            var result = Powers.RollHollowRipples(new StubRng(values), data, bonus);
+            Eq(expected.GetProperty("escalate_to_perils").GetBoolean(), result.EscalateToPerils);
+            Eq(expected.GetProperty("roll").GetInt32(), result.Roll);
+            Eq(expected.GetProperty("id").GetString(), result.Id);
+        }
+        else
+        {
+            var result = Powers.RollPerilsOfTheFall(new StubRng(values), data, bonus);
+            Eq(expected.GetProperty("roll").GetInt32(), result.Roll);
+            Eq(expected.GetProperty("id").GetString(), result.Id);
+        }
+    }
+});
+
 var failures = 0;
 foreach (var (name, body) in tests)
 {

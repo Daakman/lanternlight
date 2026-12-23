@@ -73,6 +73,8 @@ def validate_data(data):
     _validate_progression(data, char_ids, skill_ids)
     _validate_corruption(data)
     _validate_insanity(data)
+    _validate_powers(data, char_ids)
+    _validate_perils(data)
     return data
 
 
@@ -256,6 +258,83 @@ def _validate_insanity(data):
             raise ValueError(f"insanity.json: {disorder['id']!r} needs minor/severe/acute modifiers")
 
 
+_DISCIPLINES = {"luminance", "resonance", "mending", "veilcraft", "foresight"}
+_ACTION_COSTS = {"half", "full", "reaction"}
+_POWER_REQUIRED = (
+    "id", "name", "discipline", "xp_cost", "min_channel_rating", "action_cost",
+    "range_meters_per_pr", "focus_modifier", "sustained", "damage_scales_with_pr",
+    "effects", "description",
+)
+
+
+def _validate_powers(data, char_ids):
+    payload = data["powers"]
+    disciplines = _entries(payload, "disciplines", "powers.json")
+    if {d["id"] for d in disciplines} != _DISCIPLINES:
+        raise ValueError("powers.json: disciplines must be luminance, resonance, mending, veilcraft, foresight")
+    powers = _entries(payload, "powers", "powers.json")
+    if not 15 <= len(powers) <= 20:
+        raise ValueError(f"powers.json: expected 15-20 powers, found {len(powers)}")
+    for power in powers:
+        for key in _POWER_REQUIRED:
+            if key not in power:
+                raise ValueError(f"powers.json: {power['id']!r} missing {key!r}")
+        if power["discipline"] not in _DISCIPLINES:
+            raise ValueError(f"powers.json: {power['id']!r} has unknown discipline {power['discipline']!r}")
+        if power["action_cost"] not in _ACTION_COSTS:
+            raise ValueError(f"powers.json: {power['id']!r} has unknown action_cost {power['action_cost']!r}")
+        if power["min_channel_rating"] not in range(1, 7):
+            raise ValueError(f"powers.json: {power['id']!r} min_channel_rating must be 1-6")
+        if not isinstance(power["xp_cost"], int) or power["xp_cost"] <= 0:
+            raise ValueError(f"powers.json: {power['id']!r} needs a positive integer xp_cost")
+        if not isinstance(power["range_meters_per_pr"], int) or power["range_meters_per_pr"] < 0:
+            raise ValueError(f"powers.json: {power['id']!r} range_meters_per_pr must be an integer >= 0")
+        if not isinstance(power["focus_modifier"], int):
+            raise ValueError(f"powers.json: {power['id']!r} focus_modifier must be an integer")
+        if not isinstance(power["sustained"], bool) or not isinstance(power["damage_scales_with_pr"], bool):
+            raise ValueError(f"powers.json: {power['id']!r} sustained and damage_scales_with_pr must be bools")
+        if not isinstance(power["effects"], dict):
+            raise ValueError(f"powers.json: {power['id']!r} effects must be an object")
+        if not isinstance(power["description"], str) or not power["description"].strip():
+            raise ValueError(f"powers.json: {power['id']!r} needs a description")
+        opposed = power.get("opposed_characteristic")
+        if opposed is not None and opposed not in char_ids:
+            raise ValueError(f"powers.json: {power['id']!r} uses unknown opposed characteristic {opposed!r}")
+        damage = power.get("damage_expr")
+        if damage is not None and not _DAMAGE_RE.match(str(damage)):
+            raise ValueError(f"powers.json: {power['id']!r} has bad damage expression {damage!r}")
+        heal = (power.get("effects") or {}).get("heal_expr")
+        if heal is not None and not _DAMAGE_RE.match(str(heal)):
+            raise ValueError(f"powers.json: {power['id']!r} has bad heal expression {heal!r}")
+
+
+def _validate_perils(data):
+    payload = data["perils"]
+    modes = payload.get("casting_modes")
+    if not isinstance(modes, dict) or set(modes) != {"fettered", "unfettered", "overdriven"}:
+        raise ValueError("perils.json: casting_modes must define fettered, unfettered, and overdriven")
+    if modes["fettered"].get("triggers_ripples_on_doubles") is not False:
+        raise ValueError("perils.json: fettered must not trigger Hollow Ripples on doubles")
+    if modes["unfettered"].get("triggers_ripples_on_doubles") is not True:
+        raise ValueError("perils.json: unfettered must trigger Hollow Ripples on doubles")
+    if modes["overdriven"].get("always_triggers_ripples") is not True:
+        raise ValueError("perils.json: overdriven must always trigger Hollow Ripples")
+    if modes["overdriven"].get("overdriven_perils_at") != 75:
+        raise ValueError("perils.json: overdriven must escalate to Perils at 75")
+    if payload.get("doubles") != [11, 22, 33, 44, 55, 66, 77, 88, 99, 100]:
+        raise ValueError("perils.json: doubles must list 11, 22, ..., 99, 100")
+    ripples = payload.get("hollow_ripples")
+    if not isinstance(ripples, list) or not 10 <= len(ripples) <= 12:
+        raise ValueError("perils.json: hollow_ripples must list 10-12 entries")
+    _validate_d100_table(ripples, "perils.json", "hollow_ripples", allow_over_100=True)
+    perils = payload.get("perils_of_the_fall")
+    if not isinstance(perils, list) or not 10 <= len(perils) <= 12:
+        raise ValueError("perils.json: perils_of_the_fall must list 10-12 entries")
+    _validate_d100_table(perils, "perils.json", "perils_of_the_fall", allow_over_100=True)
+    if not any(entry.get("escalate_to_perils") for entry in ripples):
+        raise ValueError("perils.json: hollow_ripples needs at least one escalating band")
+
+
 def load_all(data_dir="data"):
     d = pathlib.Path(data_dir)
     return validate_data({
@@ -270,6 +349,8 @@ def load_all(data_dir="data"):
         "progression": load_json(d / "progression.json"),
         "corruption": load_json(d / "corruption.json"),
         "insanity": load_json(d / "insanity.json"),
+        "powers": load_json(d / "powers.json"),
+        "perils": load_json(d / "perils.json"),
     })
 
 
