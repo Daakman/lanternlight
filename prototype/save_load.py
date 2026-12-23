@@ -1,0 +1,402 @@
+"""Versioned save/load serialization for Lanternfall campaigns.
+
+Python is the reference implementation. C# SaveLoad.cs must match these
+APIs and the fixtures in tests/party_save_parity_fixtures.json.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import tempfile
+from pathlib import Path
+
+from .party import CellParty, MemberSnapshot, PartyMember
+
+CURRENT_SCHEMA_VERSION = 1
+SLOT_NAME_RE = re.compile(r"^[a-zA-Z0-9_-]{1,48}$")
+REQUIRED_ENVELOPE_FIELDS = (
+    "schema_version",
+    "campaign_id",
+    "slot_name",
+    "saved_at_utc",
+    "checksum",
+    "payload",
+)
+REQUIRED_PAYLOAD_FIELDS = ("party", "investigation_state", "world_flags", "encounter_log")
+
+
+class SaveLoadError(ValueError):
+    """Structured save/load failure."""
+
+    def __init__(self, code: str, message: str, field: str | None = None):
+        super().__init__(message)
+        self.code = code
+        self.message = message
+        self.field = field
+
+    def to_dict(self) -> dict:
+        payload = {"ok": False, "code": self.code, "error": self.message}
+        if self.field:
+            payload["field"] = self.field
+        return payload
+
+
+def _canonicalize(value):
+    if value is None or isinstance(value, (str, bool)):
+        return value
+    if isinstance(value, int) and not isinstance(value, bool):
+        return int(value)
+    if isinstance(value, float):
+        raise SaveLoadError("invalid_payload", "canonical payload numbers must be integers")
+    if isinstance(value, dict):
+        return {str(key): _canonicalize(value[key]) for key in value}
+    if isinstance(value, (list, tuple)):
+        return [_canonicalize(item) for item in value]
+    raise SaveLoadError("invalid_payload", f"unsupported canonical value type {type(value).__name__}")
+
+
+def canonical_json(value) -> str:
+    """Deterministic JSON: sorted keys, no extra whitespace, UTF-8 text."""
+    return json.dumps(
+        _canonicalize(value),
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+    )
+
+
+def payload_checksum(payload) -> str:
+    encoded = canonical_json(payload).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def default_investigation_state() -> dict:
+    return {
+        "subtlety": 50,
+        "influence": {},
+        "clues": [],
+        "leads": [],
+        "heat_events": [],
+        "heat": 0,
+        "clock": 0,
+        "case_id": "",
+        "conclusion_lead_id": "",
+        "required_lead_ids": [],
+    }
+
+
+def _slug_id(name: str, index: int) -> str:
+    slug = "".join(ch.lower() if ch.isalnum() else "_" for ch in str(name or "")).strip("_")
+    return slug or f"member_{index + 1}"
+
+
+def _legacy_member(entry, index: int) -> dict:
+    if isinstance(entry, dict) and entry.get("id") and entry.get("snapshot"):
+        return PartyMember.from_dict(entry).to_dict()
+    snapshot_src = entry.get("snapshot") if isinstance(entry, dict) and "snapshot" in entry else entry
+    snapshot = MemberSnapshot.from_dict(snapshot_src if isinstance(snapshot_src, dict) else {})
+    member_id = ""
+    if isinstance(entry, dict):
+        member_id = str(entry.get("id") or "")
+    if not member_id:
+        member_id = _slug_id(snapshot.name, index)
+    return PartyMember(
+        id=member_id,
+        name=snapshot.name or member_id,
+        role=str((entry or {}).get("role") or "acolyte") if isinstance(entry, dict) else "acolyte",
+        formation_slot=str((entry or {}).get("formation_slot") or "mid") if isinstance(entry, dict) else "mid",
+        active=bool((entry or {}).get("active", True)) if isinstance(entry, dict) else True,
+        snapshot=snapshot,
+    ).to_dict()
+
+
+def _migrate_v0_to_v1(data: dict) -> dict:
+    source = dict(data)
+    payload_src = source.get("payload") if isinstance(source.get("payload"), dict) else {}
+    characters = (
+        source.get("characters")
+        or source.get("party")
+        or payload_src.get("characters")
+        or payload_src.get("party")
+        or []
+    )
+    if isinstance(characters, dict) and "members" in characters:
+        party = CellParty.from_dict(characters)
+    else:
+        if not isinstance(characters, list):
+            raise SaveLoadError("missing_field", "legacy save needs a characters or party list", "characters")
+        members = [_legacy_member(entry, index) for index, entry in enumerate(characters)]
+        seals = source.get("currency", source.get("seals", payload_src.get("seals", 0)))
+        party = CellParty.from_dict({
+            "max_size": source.get("max_size", max(4, len(members) or 4)),
+            "members": members,
+            "leader_id": source.get("leader_id") or (members[0]["id"] if members else None),
+            "seals": int(seals or 0),
+            "shared_stash": source.get("shared_stash") or payload_src.get("shared_stash") or [],
+            "notes": source.get("notes") or "",
+            "flags": source.get("flags") or [],
+        })
+        if party.max_size < len(party.members):
+            party.max_size = min(6, max(len(party.members), 1))
+    investigation = (
+        source.get("investigation_state")
+        or payload_src.get("investigation_state")
+        or default_investigation_state()
+    )
+    if isinstance(investigation, dict):
+        merged = default_investigation_state()
+        merged.update(investigation)
+        investigation = merged
+    world_flags = source.get("world_flags") or payload_src.get("world_flags") or source.get("flags") or []
+    encounter_log = source.get("encounter_log") or payload_src.get("encounter_log") or []
+    campaign_id = str(source.get("campaign_id") or payload_src.get("campaign_id") or "legacy")
+    slot_name = str(source.get("slot_name") or "legacy")
+    saved_at = str(source.get("saved_at_utc") or "1970-01-01T00:00:00Z")
+    migrated_payload = {
+        "party": party.to_dict(),
+        "investigation_state": investigation,
+        "world_flags": list(world_flags),
+        "encounter_log": list(encounter_log),
+    }
+    return {
+        "schema_version": CURRENT_SCHEMA_VERSION,
+        "campaign_id": campaign_id,
+        "slot_name": slot_name,
+        "saved_at_utc": saved_at,
+        "checksum": payload_checksum(migrated_payload),
+        "payload": migrated_payload,
+        "migrated_from": 0,
+    }
+
+
+def migrate_save_data(data) -> dict:
+    if isinstance(data, str):
+        try:
+            data = json.loads(data)
+        except json.JSONDecodeError as exc:
+            raise SaveLoadError("malformed_json", f"save text is not valid JSON: {exc}") from exc
+    if not isinstance(data, dict):
+        raise SaveLoadError("malformed_json", "save data must be a JSON object")
+    version = data.get("schema_version", 0)
+    try:
+        version = int(version)
+    except (TypeError, ValueError) as exc:
+        raise SaveLoadError("unsupported_schema", "schema_version must be an integer") from exc
+    if version > CURRENT_SCHEMA_VERSION:
+        raise SaveLoadError("unsupported_schema", f"schema version {version} is newer than {CURRENT_SCHEMA_VERSION}")
+    if version == CURRENT_SCHEMA_VERSION:
+        return dict(data)
+    if version <= 0:
+        return _migrate_v0_to_v1(data)
+    raise SaveLoadError("unsupported_schema", f"no migration path from schema version {version}")
+
+
+def _require_fields(payload: dict, fields, prefix: str = "") -> None:
+    for field in fields:
+        if field not in payload:
+            name = f"{prefix}{field}" if not prefix else f"{prefix}.{field}"
+            raise SaveLoadError("missing_field", f"missing required field {name}", name)
+
+
+def build_payload(party, investigation_state=None, world_flags=None, encounter_log=None) -> dict:
+    if isinstance(party, CellParty):
+        party_dict = party.to_dict()
+    elif isinstance(party, dict):
+        party_dict = CellParty.from_dict(party).to_dict()
+    else:
+        raise SaveLoadError("invalid_payload", "party must be a CellParty or dict")
+    investigation = default_investigation_state()
+    if investigation_state:
+        investigation.update(dict(investigation_state))
+    return {
+        "party": party_dict,
+        "investigation_state": investigation,
+        "world_flags": list(world_flags or []),
+        "encounter_log": list(encounter_log or []),
+    }
+
+
+def serialize_save(campaign_id: str, slot_name: str, saved_at_utc: str, payload=None, *,
+                   party=None, investigation_state=None, world_flags=None, encounter_log=None) -> dict:
+    if payload is None:
+        payload = build_payload(party, investigation_state, world_flags, encounter_log)
+    elif not isinstance(payload, dict):
+        raise SaveLoadError("invalid_payload", "payload must be an object")
+    _require_fields(payload, REQUIRED_PAYLOAD_FIELDS)
+    envelope = {
+        "schema_version": CURRENT_SCHEMA_VERSION,
+        "campaign_id": str(campaign_id),
+        "slot_name": str(slot_name),
+        "saved_at_utc": str(saved_at_utc),
+        "checksum": payload_checksum(payload),
+        "payload": _canonicalize(payload),
+    }
+    return envelope
+
+
+def serialize_save_text(campaign_id: str, slot_name: str, saved_at_utc: str, payload=None, **kwargs) -> str:
+    return canonical_json(serialize_save(campaign_id, slot_name, saved_at_utc, payload, **kwargs))
+
+
+def deserialize_save(data) -> dict:
+    if isinstance(data, (bytes, bytearray)):
+        data = data.decode("utf-8")
+    if isinstance(data, str):
+        try:
+            parsed = json.loads(data)
+        except json.JSONDecodeError as exc:
+            raise SaveLoadError("malformed_json", f"save text is not valid JSON: {exc}") from exc
+    else:
+        parsed = data
+    if not isinstance(parsed, dict):
+        raise SaveLoadError("malformed_json", "save data must be a JSON object")
+    migrated = migrate_save_data(parsed)
+    _require_fields(migrated, REQUIRED_ENVELOPE_FIELDS)
+    payload = migrated["payload"]
+    if not isinstance(payload, dict):
+        raise SaveLoadError("missing_field", "payload must be an object", "payload")
+    _require_fields(payload, REQUIRED_PAYLOAD_FIELDS, "payload")
+    expected = payload_checksum(payload)
+    actual = str(migrated.get("checksum") or "")
+    if actual != expected:
+        raise SaveLoadError("checksum_mismatch", "save checksum does not match payload")
+    party = CellParty.from_dict(payload["party"])
+    return {
+        "schema_version": int(migrated["schema_version"]),
+        "campaign_id": str(migrated["campaign_id"]),
+        "slot_name": str(migrated["slot_name"]),
+        "saved_at_utc": str(migrated["saved_at_utc"]),
+        "checksum": expected,
+        "payload": {
+            "party": party.to_dict(),
+            "investigation_state": dict(payload["investigation_state"]),
+            "world_flags": list(payload["world_flags"]),
+            "encounter_log": list(payload["encounter_log"]),
+        },
+        "party": party,
+    }
+
+
+def validate_slot_name(slot_name: str) -> str:
+    name = str(slot_name or "")
+    if not SLOT_NAME_RE.fullmatch(name):
+        raise SaveLoadError("invalid_slot", "slot name must match ^[a-zA-Z0-9_-]{1,48}$", "slot_name")
+    return name
+
+
+def _slot_path(directory, slot_name: str) -> Path:
+    slot = validate_slot_name(slot_name)
+    root = Path(directory).resolve()
+    path = (root / f"{slot}.json").resolve()
+    if path.parent != root:
+        raise SaveLoadError("invalid_slot", "slot path escaped the save directory", "slot_name")
+    return path
+
+
+def _fail(exc: Exception) -> dict:
+    if isinstance(exc, SaveLoadError):
+        return exc.to_dict()
+    return {"ok": False, "code": "io_error", "error": str(exc)}
+
+
+def save_slot(directory, slot_name: str, envelope) -> dict:
+    try:
+        path = _slot_path(directory, slot_name)
+        Path(directory).mkdir(parents=True, exist_ok=True)
+        if isinstance(envelope, str):
+            loaded = deserialize_save(envelope)
+            text = canonical_json({
+                "schema_version": loaded["schema_version"],
+                "campaign_id": loaded["campaign_id"],
+                "slot_name": loaded["slot_name"],
+                "saved_at_utc": loaded["saved_at_utc"],
+                "checksum": loaded["checksum"],
+                "payload": loaded["payload"],
+            })
+        else:
+            loaded = deserialize_save(envelope)
+            text = canonical_json({
+                "schema_version": loaded["schema_version"],
+                "campaign_id": loaded["campaign_id"],
+                "slot_name": slot_name,
+                "saved_at_utc": loaded["saved_at_utc"],
+                "checksum": loaded["checksum"],
+                "payload": loaded["payload"],
+            })
+        fd, tmp_name = tempfile.mkstemp(prefix=f".{slot_name}.", suffix=".tmp", dir=str(Path(directory)))
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
+                handle.write(text)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(tmp_name, path)
+        except Exception:
+            try:
+                os.unlink(tmp_name)
+            except OSError:
+                pass
+            raise
+        return {"ok": True, "slot_name": slot_name, "path": str(path), "checksum": loaded["checksum"]}
+    except Exception as exc:
+        return _fail(exc)
+
+
+def load_slot(directory, slot_name: str) -> dict:
+    try:
+        path = _slot_path(directory, slot_name)
+        if not path.is_file():
+            return {"ok": False, "code": "missing_slot", "error": f"slot {slot_name} does not exist"}
+        text = path.read_text(encoding="utf-8")
+        loaded = deserialize_save(text)
+        loaded["ok"] = True
+        loaded["path"] = str(path)
+        return loaded
+    except Exception as exc:
+        return _fail(exc)
+
+
+def list_slots(directory) -> dict:
+    try:
+        root = Path(directory)
+        if not root.exists():
+            return {"ok": True, "slots": []}
+        slots = []
+        for path in sorted(root.glob("*.json")):
+            name = path.stem
+            if not SLOT_NAME_RE.fullmatch(name):
+                continue
+            slots.append(name)
+        return {"ok": True, "slots": slots}
+    except Exception as exc:
+        return _fail(exc)
+
+
+def delete_slot(directory, slot_name: str) -> dict:
+    try:
+        path = _slot_path(directory, slot_name)
+        if not path.is_file():
+            return {"ok": False, "code": "missing_slot", "error": f"slot {slot_name} does not exist"}
+        path.unlink()
+        return {"ok": True, "slot_name": slot_name}
+    except Exception as exc:
+        return _fail(exc)
+
+
+# Re-export party constructor for callers that build a save from a blank cell.
+__all__ = [
+    "CURRENT_SCHEMA_VERSION",
+    "SaveLoadError",
+    "canonical_json",
+    "payload_checksum",
+    "migrate_save_data",
+    "serialize_save",
+    "serialize_save_text",
+    "deserialize_save",
+    "save_slot",
+    "load_slot",
+    "list_slots",
+    "delete_slot",
+    "validate_slot_name",
+]

@@ -2,6 +2,19 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-23 — Party / squad management and versioned save/load
+- **Cell parties** hold 1–6 members (default 4) with leader, formation
+  slots (`front` / `mid` / `rear`), shared seals, and a shared stash.
+- **Assist tests** grant +10 per qualified assistant, capped at two
+  assistants / +20. **Group tests** succeed when at least `ceil(n / 2)`
+  members pass a standard d100 roll-under.
+- **Rest**: short rest clears 1 Fatigue; long rest clears Fatigue, heals
+  lightly wounded members, and refills spent Lantern-Sparks without
+  restoring burned Sparks.
+- **Saves** use schema v1 with a SHA-256 checksum of canonical payload
+  JSON, a v0→v1 migration path, and validated disk slots. Details:
+  `design/10-party-and-save-load-spec.md`.
+
 ## 2026-12-23 — Investigation, Influence, and Requisition
 - **Subtlety** is a cell score 0–100 (default 50) with bands Compromised
   through Invisible. Covert modifiers and standard shift events live in
