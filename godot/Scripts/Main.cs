@@ -55,6 +55,8 @@ public partial class Main : Node2D
         _hotspots = WorldBuilder.Build(this);
         _player = new Player();
         AddChild(_player);
+        // Camera as a sibling, pinned to the active room (see Player).
+        _player.AttachCamera(this);
         BuildUi();
         NewGame();
     }
@@ -63,12 +65,27 @@ public partial class Main : Node2D
     {
         var layer = new CanvasLayer();
         AddChild(layer);
-        var root = new VBoxContainer { AnchorsPreset = (int)Control.LayoutPreset.FullRect, MouseFilter = Control.MouseFilterEnum.Ignore };
+        var root = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        // SetAnchorsPreset(..., keepOffsets: false) so the root really
+        // fills the viewport; assigning AnchorsPreset alone keeps the
+        // zero-size default offsets and collapses the layout to the top.
+        root.SetAnchorsPreset(Control.LayoutPreset.FullRect, false);
         root.AddThemeConstantOverride("separation", 6);
         layer.AddChild(root);
 
         var topBar = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-        _status = new Label { HorizontalAlignment = HorizontalAlignment.Left, Text = "Lanternfall", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        _status = new Label
+        {
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Text = "Lanternfall",
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            // The status line is longer than the viewport; without
+            // wrapping its minimum width pushes the top-bar buttons
+            // off the right edge of the window. Wrapping needs two
+            // lines of minimum height, or the wrapped text clips away.
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            CustomMinimumSize = new Vector2(0, 44),
+        };
         topBar.AddChild(_status);
         var saveButton = new Button { Text = "Save" };
         saveButton.Pressed += () => { _engine.Save(); Log("Game saved."); };
@@ -93,7 +110,8 @@ public partial class Main : Node2D
         _prompt = new Label { HorizontalAlignment = HorizontalAlignment.Center, Text = "WASD move  -  E interact  -  Tab journal  -  Esc menu" };
         root.AddChild(_prompt);
 
-        var center = new CenterContainer { AnchorsPreset = (int)Control.LayoutPreset.FullRect };
+        var center = new CenterContainer();
+        center.SetAnchorsPreset(Control.LayoutPreset.FullRect, false);
         layer.AddChild(center);
         _panel = new PanelContainer { Visible = false, CustomMinimumSize = new Vector2(640, 0) };
         center.AddChild(_panel);
@@ -125,10 +143,13 @@ public partial class Main : Node2D
     // while open; the game state is untouched until a button is chosen.
     private void BuildPauseMenu(CanvasLayer layer)
     {
-        _pauseMenu = new Control { Visible = false, AnchorsPreset = (int)Control.LayoutPreset.FullRect };
-        var dim = new ColorRect { Color = new Color(0, 0, 0, 0.6f), AnchorsPreset = (int)Control.LayoutPreset.FullRect };
+        _pauseMenu = new Control { Visible = false };
+        _pauseMenu.SetAnchorsPreset(Control.LayoutPreset.FullRect, false);
+        var dim = new ColorRect { Color = new Color(0, 0, 0, 0.6f) };
+        dim.SetAnchorsPreset(Control.LayoutPreset.FullRect, false);
         _pauseMenu.AddChild(dim);
-        var center = new CenterContainer { AnchorsPreset = (int)Control.LayoutPreset.FullRect };
+        var center = new CenterContainer();
+        center.SetAnchorsPreset(Control.LayoutPreset.FullRect, false);
         _pauseMenu.AddChild(center);
         var box = new PanelContainer { CustomMinimumSize = new Vector2(320, 0) };
         center.AddChild(box);
@@ -195,7 +216,14 @@ public partial class Main : Node2D
     private void TeleportToScene(string sceneId)
     {
         if (ZoneSpawn.TryGetValue(sceneId, out var spawn))
+        {
+            // Every spawn is its room centre + (0, 48), so spawn.X is
+            // the centre: chapel -640, docks -320, safehouse 0,
+            // archive 320, viaduct 640, all at y 0. Pin the camera
+            // there before moving the player, so only this room shows.
+            _player.SetRoomCentre(new Vector2(spawn.X, 0f));
             _player.TeleportTo(spawn);
+        }
         _player.SetOutfitColor(OutfitColor(_engine.State.Outfit));
     }
 
@@ -260,7 +288,17 @@ public partial class Main : Node2D
             .Where(HotspotActive)
             .OrderBy(h => _player.GlobalPosition.DistanceSquaredTo(h.GlobalPosition))
             .FirstOrDefault();
-        if (nearest is not null && _player.GlobalPosition.DistanceTo(nearest.GlobalPosition) <= nearest.Radius)
+        var inRange = nearest is not null
+            && _player.GlobalPosition.DistanceTo(nearest.GlobalPosition) <= nearest.Radius;
+        // World-space markers only for hotspots live in the current
+        // scene, and the prompt label only for the one in range --
+        // otherwise every zone's prompts stack on top of each other.
+        foreach (var h in _hotspots)
+        {
+            h.SetMarkerVisible(HotspotActive(h));
+            h.SetPromptVisible(inRange && h == nearest);
+        }
+        if (inRange && nearest is not null)
         {
             _prompt.Text = nearest.Prompt;
             if (eDown && !_eWasDown) ActivateHotspot(nearest);

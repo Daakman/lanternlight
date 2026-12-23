@@ -19,21 +19,43 @@ public partial class Hotspot : Node2D
     public float Radius { get; set; } = 38f; // 2.4 world units at 16 px/unit
 
     private float _pulse;
+    private Label _label = null!;
+    private bool _markerVisible = true;
 
     public override void _Ready()
     {
-        var label = new Label
+        _label = new Label
         {
+            // Hidden until Main marks this hotspot as the nearest
+            // active one in range; showing every prompt at once
+            // stacks dozens of overlapping labels across the zones.
+            Visible = false,
             Text = Prompt,
             HorizontalAlignment = HorizontalAlignment.Center,
             Position = new Vector2(-110, -52),
             CustomMinimumSize = new Vector2(220, 0),
             MouseFilter = Control.MouseFilterEnum.Ignore,
         };
-        label.AddThemeColorOverride("font_color", new Color(1f, 0.9f, 0.55f));
-        label.AddThemeColorOverride("font_outline_color", new Color(0f, 0f, 0f, 0.85f));
-        label.AddThemeConstantOverride("outline_size", 6);
-        AddChild(label);
+        _label.AddThemeColorOverride("font_color", new Color(1f, 0.9f, 0.55f));
+        _label.AddThemeColorOverride("font_outline_color", new Color(0f, 0f, 0f, 0.85f));
+        _label.AddThemeConstantOverride("outline_size", 6);
+        AddChild(_label);
+    }
+
+    /// <summary>Show/hide the world-space prompt label. Main shows it
+    /// only for the single nearest active hotspot in range.</summary>
+    public void SetPromptVisible(bool visible)
+    {
+        if (IsInstanceValid(_label) && _label.Visible != visible) _label.Visible = visible;
+    }
+
+    /// <summary>Show/hide the pulsing marker diamond. Main hides it
+    /// for hotspots that are not live in the current scene.</summary>
+    public void SetMarkerVisible(bool visible)
+    {
+        if (_markerVisible == visible) return;
+        _markerVisible = visible;
+        QueueRedraw();
     }
 
     public override void _Process(double delta)
@@ -44,6 +66,7 @@ public partial class Hotspot : Node2D
 
     public override void _Draw()
     {
+        if (!_markerVisible) return;
         // Pulsing golden diamond marking the interaction point.
         var r = 7f + MathF.Sin(_pulse) * 2f;
         DrawColoredPolygon(new[]

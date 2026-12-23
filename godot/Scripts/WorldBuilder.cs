@@ -32,10 +32,6 @@ public static partial class WorldBuilder
         Informant(parent);
         Chapel(parent);
 
-        // Distant set dressing between zones (visual only).
-        Box(parent, -10, 0.5f, 6, 1.2f, 1f, 1.2f, Stone);
-        Box(parent, 10, 0.75f, -6, 1.5f, 1.5f, 1.5f, Stone);
-        Box(parent, 30, 0.4f, 7, 0.8f, 0.8f, 0.8f, Rust);
         return Hotspots;
     }
 
@@ -78,7 +74,7 @@ public static partial class WorldBuilder
         Box(parent, originX, 1.5f, 6.2f, 12.8f, 3f, 0.4f, Stone);
         Box(parent, originX - 6.2f, 1.5f, 0, 0.4f, 3f, 12.4f, Stone);
         Box(parent, originX + 6.2f, 1.5f, 0, 0.4f, 3f, 12.4f, Stone);
-        Sign(parent, name, P(originX, -5.9f));
+        Sign(parent, name, P(originX, -5.4f));
     }
 
     private static void Gate(Node2D parent, float originX, float localX, float localZ, string choiceId, string prompt)
@@ -140,7 +136,11 @@ public static partial class WorldBuilder
         {
             Text = text,
             HorizontalAlignment = HorizontalAlignment.Center,
-            Position = pos + new Vector2(-160, -78),
+            // Label top lands at y ~ -108, on the north wall face and
+            // inside the zoom-3.0 visible band (y -120..120 at 1280x720);
+            // the old -78 offset put it at y ~ -172, off the top of the
+            // screen entirely.
+            Position = pos + new Vector2(-160, -22),
             CustomMinimumSize = new Vector2(320, 0),
             MouseFilter = Control.MouseFilterEnum.Ignore,
         };
@@ -175,11 +175,14 @@ public static partial class WorldBuilder
         // Wardrobe (and the outfits inside it).
         Box(parent, -3.6f, 1.2f, -3.8f, 1.4f, 2.4f, 0.8f, WoodDark);
         Hotspot(parent, P(-3.6f, -2.9f), choiceId: "open_wardrobe", prompt: "E — Open the wardrobe");
-        Hotspot(parent, P(-4.3f, -2.9f), choiceId: "wear_dockhand", prompt: "E — Put on the dockhand's clothes");
-        Hotspot(parent, P(-3.6f, -2.9f), choiceId: "wear_uniform", prompt: "E — Put on the Lanternate dress");
-        Hotspot(parent, P(-2.9f, -2.9f), choiceId: "wear_armour", prompt: "E — Put on the combat armour");
-        Hotspot(parent, P(-3.6f, -2.2f), choiceId: "wear_pilgrim", prompt: "E — Put on the pilgrim's robes");
-        Hotspot(parent, P(3.1f, 0), choiceId: "close_wardrobe", prompt: "E — Close the wardrobe and leave");
+        // Outfit hotspots are spread in an arc in front of the wardrobe
+        // (only one group is live at a time: open_wardrobe in the
+        // safehouse scene, the outfits in the wardrobe scene).
+        Hotspot(parent, P(-4.7f, -2.6f), choiceId: "wear_dockhand", prompt: "E — Put on the dockhand's clothes");
+        Hotspot(parent, P(-3.6f, -2.6f), choiceId: "wear_uniform", prompt: "E — Put on the Lanternate dress");
+        Hotspot(parent, P(-2.5f, -2.6f), choiceId: "wear_armour", prompt: "E — Put on the combat armour");
+        Hotspot(parent, P(-4.1f, -1.9f), choiceId: "wear_pilgrim", prompt: "E — Put on the pilgrim's robes");
+        Hotspot(parent, P(-3.1f, -1.9f), choiceId: "close_wardrobe", prompt: "E — Close the wardrobe and leave");
 
         // Notebook desk, retinue board, confrontation map table.
         Box(parent, 2, 0.5f, -2, 1.6f, 1f, 0.9f, Wood);
