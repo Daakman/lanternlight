@@ -10,11 +10,21 @@
     "fnv_prime": 16777619
   },
   "hub_copy": {
-    "place": "The Emberreach cell keeps a rented coal cellar under a shuttered lighter-house two streets back from Pier Nine. The grate sticks, the cot is borrowed, and the only honest light is a hooded lamp on a crate. Magisters use the room to brief, bind wounds, hide names, and wait out heat. It is a workplace, not a barracks.",
-    "influence_earn": "Influence is the cell's standing with the Lanternate and the people who keep its doors open. Earn it by closing cases, taking Magister commendations, uncovering key leads, flashing the Lanternate Seal when the warrant requires it, and succeeding at Cultivate Contacts during downtime. Influence pays Safe House upkeep and upgrade installs. It is not coin.",
+    "place": "The Emberreach retinue keeps a rented coal cellar under a shuttered lighter-house two streets back from Pier Nine. The grate sticks, the cot is borrowed, and the only honest light is a hooded lamp on a crate. Magisters use the room to brief, bind wounds, hide names, and wait out heat. It is a workplace, not a barracks.",
+    "influence_earn": "Influence is the retinue's standing with the Lanternate and the people who keep its doors open. Earn it by closing cases, taking Magister commendations, uncovering key leads, flashing the Lanternate Seal when the warrant requires it, and succeeding at Cultivate Contacts during downtime. Influence pays Safe House upkeep and upgrade installs. It is not coin.",
     "leave_case": "Leave the Safe House and return to the case",
     "leave_next": "Leave the Safe House and begin the next case",
-    "leave_epilogue": "Leave the Safe House"
+    "leave_epilogue": "Leave the Safe House",
+    "leave_case_detail": "Returns you to the exact case scene you left, including the Magister's Study. Downtime assignments stay as you set them until a cycle is resolved.",
+    "leave_next_detail": "Resolves the current downtime week if needed, then opens the next Emberreach case from the Safe House.",
+    "inspect_loadout": "Opens the loadout screen so you can inspect and swap weapons, armour, and usable gear. Consumable uses are shown before you spend them.",
+    "assign_remaining": "Assigns every unassigned living acolyte who is accompanying the retinue to Recuperate. Recuperate heals wounds, clears Fatigue, and can ease critical damage. A failed Resistance test still heals a little.",
+    "resolve_cycle": "Spends the week's downtime assignments, pays Safe House upkeep, applies healing, study, contacts, and heat decay, then advances the campaign. Unassigned acolytes Recuperate.",
+    "save_game": "Writes the current retinue, case, and Safe House state to the emberreach save slot.",
+    "return_title": "Leaves the Safe House and returns to the title screen. Unsaved progress since the last save is not kept.",
+    "upgrade_detail": "Spends Influence to raise the Safe House one tier. A higher tier raises capacity and improves recuperation, Fatigue, Taint, Fracture, heat, and Subtlety recovery.",
+    "bren_leave": "Acolyte Bren stays at the Safe House and does not walk the case with the retinue.",
+    "bren_take": "Acolyte Bren checks his field kit and accompanies the retinue onto the case."
   },
   "hub_defaults": {
     "starting_tier": "cellar_bolt_hole",
@@ -161,7 +171,7 @@
         "fatigue_clear": 1,
         "recuperate_test": 10
       },
-      "description": "Costs 6 Influence to install and 1 Influence each week. Recuperate healing +2, Fatigue clear +1, and Recuperate tests +10, so the cell knits wounds faster between cases."
+      "description": "Costs 6 Influence to install and 1 Influence each week. Recuperate healing +2, Fatigue clear +1, and Recuperate tests +10, so the retinue knits wounds faster between cases."
     },
     {
       "id": "warded_hearth",
@@ -282,7 +292,7 @@
       "subtlety_gain": 3,
       "subtlety_fail_loss": 1,
       "stack_cap": 2,
-      "description": "Stay off the streets, change routes, and let cell heat cool.",
+      "description": "Stay off the streets, change routes, and let retinue heat cool.",
       "benefits": "Extra heat decay and Subtlety recovery. A Watch Post improves the test and the Subtlety gain.",
       "costs": "Uses this week's downtime slot. Does not earn Influence. A failed Awareness test can cost a little Subtlety."
     },
@@ -324,7 +334,7 @@
       "influence_success": 2,
       "influence_fail": 0,
       "description": "Spend the week with a faction, trading favours for standing and Influence.",
-      "benefits": "On a successful Diplomacy test, raises that faction's standing and earns Influence for the cell. A Whisper Relay improves the test and the gains.",
+      "benefits": "On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains.",
       "costs": "Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence."
     },
     {

@@ -148,7 +148,7 @@
           "xp_reward": 500,
           "influence_reward": 8,
           "ending_tier": "clean",
-          "summary": "The cell silenced St. Vael without a parish riot. The choir cipher and the ossuary brand reached Magister Ivelle intact."
+          "summary": "The retinue silenced St. Vael without a parish riot. The choir cipher and the ossuary brand reached Magister Ivelle intact."
         },
         "step_count": 13
       }
@@ -233,7 +233,7 @@
           "xp_reward": 320,
           "influence_reward": 4,
           "ending_tier": "compromised",
-          "summary": "The ash-choir of St. Vael is broken for a season. The cell's cover is thinner, and the parish will remember the noise."
+          "summary": "The ash-choir of St. Vael is broken for a season. The retinue's cover is thinner, and the parish will remember the noise."
         },
         "step_count": 10
       }
@@ -279,7 +279,7 @@
           "xp_reward": 140,
           "influence_reward": 0,
           "ending_tier": "exposed",
-          "summary": "St. Vael kept its hymn, or finished it. The cell is exposed, and the last investigation will start from a colder room."
+          "summary": "St. Vael kept its hymn, or finished it. The retinue is exposed, and the last investigation will start from a colder room."
         },
         "step_count": 3
       }
@@ -363,7 +363,7 @@
           "xp_reward": 600,
           "influence_reward": 10,
           "ending_tier": "clean",
-          "summary": "The cell sealed the Lantern Vault without a Curia riot. The conspiracy ledger and the vault cipher reached Magister Ivelle intact."
+          "summary": "The retinue sealed the Lantern Vault without a Curia riot. The conspiracy ledger and the vault cipher reached Magister Ivelle intact."
         },
         "step_count": 10
       }
@@ -442,7 +442,7 @@
           "xp_reward": 380,
           "influence_reward": 5,
           "ending_tier": "compromised",
-          "summary": "The vault trade is broken for a season. The cell's cover is thinner, and the Curia will remember the noise."
+          "summary": "The vault trade is broken for a season. The retinue's cover is thinner, and the Curia will remember the noise."
         },
         "step_count": 8
       }
@@ -488,7 +488,7 @@
           "xp_reward": 160,
           "influence_reward": 0,
           "ending_tier": "exposed",
-          "summary": "The Lantern Vault kept its book, or destroyed it. The cell is exposed, and the Emberreach Arc closes on a colder room."
+          "summary": "The Lantern Vault kept its book, or destroyed it. The retinue is exposed, and the Emberreach Arc closes on a colder room."
         },
         "step_count": 3
       }
@@ -573,7 +573,7 @@
           "xp_reward": 600,
           "influence_reward": 10,
           "ending_tier": "clean",
-          "summary": "The cell sealed the Lantern Vault without a Curia riot. The conspiracy ledger and the vault cipher reached Magister Ivelle intact."
+          "summary": "The retinue sealed the Lantern Vault without a Curia riot. The conspiracy ledger and the vault cipher reached Magister Ivelle intact."
         },
         "step_count": 9
       }
@@ -1041,7 +1041,7 @@
           "hollow_watchers": -12
         },
         "epilogue_id": "cell_burned",
-        "epilogue_title": "The Cell Is Burned",
+        "epilogue_title": "The Retinue Is Burned",
         "step_count": 6,
         "downtime_cycles": [
           1,
@@ -1141,7 +1141,7 @@
           "hollow_watchers": -12
         },
         "epilogue_id": "hollow_collapse",
-        "epilogue_title": "The Hollow Takes the Cell",
+        "epilogue_title": "The Hollow Takes the Retinue",
         "step_count": 6,
         "downtime_cycles": [
           1,

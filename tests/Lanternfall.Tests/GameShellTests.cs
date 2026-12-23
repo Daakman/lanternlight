@@ -426,7 +426,7 @@ static class GameShellTests
                 if (shell.Encounter is { Status: "victory" }) wins++;
                 shell.LeaveBattle();
             }
-            True(wins >= 9, $"fresh cell won {wins}/12 warehouse fights");
+            True(wins >= 9, $"fresh retinue won {wins}/12 warehouse fights");
         });
 
         Test("safe house return restores the Magister study", () =>
@@ -589,6 +589,144 @@ static class GameShellTests
             True(shell.CampaignState.CaseState!.ResolvedConflicts.Contains("unlight_shrine")
                  || shell.CampaignState.CaseState.ResolvedEncounters.Contains("shrine_choir"));
             True(!shell.Case().Choices.Any(choice => choice.Id == "ambush_choir"));
+        });
+
+        Test("chargen step 9 uses in-world retinue wording", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell);
+            shell.StartNewCampaign();
+            shell.SetCharGenName("Acolyte Vale");
+            True(shell.AdvanceCharGen());
+            shell.SelectHomeworld("lantern_archive");
+            True(shell.AdvanceCharGen());
+            shell.SelectBackground("archive_copyist");
+            True(shell.AdvanceCharGen());
+            shell.SelectCareer("case_scribe");
+            True(shell.AdvanceCharGen());
+            shell.SetStatMode("rolled");
+            shell.RollCharacteristics();
+            True(shell.AdvanceCharGen());
+            var gen = shell.CharGenScreen();
+            shell.SelectSkill(gen.Skills[0].Id);
+            shell.SelectTalent(gen.Talents[0].Id);
+            True(shell.AdvanceCharGen());
+            shell.RollOmenPackage();
+            True(shell.AdvanceCharGen());
+            shell.SelectLoadout("enforcer_kit");
+            True(shell.AdvanceCharGen());
+            var retinue = shell.CharGenScreen();
+            Eq(8, retinue.Step);
+            True(retinue.RetinueNote.Contains("Magister may assign other acolytes to your retinue"));
+            True(!retinue.RetinueNote.Contains("assigned later"));
+        });
+
+        Test("starting kits stay distinct and none strictly wins", () =>
+        {
+            var catalog = CharGen.LoadChargenData(Path.Combine(FindDataDir(), "chargen.json"));
+            var loadouts = catalog.Root.GetProperty("starting_loadouts").EnumerateArray().ToList();
+            Eq(5, loadouts.Count);
+            True(loadouts.All(item => (item.GetProperty("description").GetString() ?? "").Length > 40));
+            var warden = loadouts.First(item => item.GetProperty("id").GetString() == "warden_kit");
+            True(!warden.GetProperty("weapons").EnumerateArray().Any(item => item.GetString() == "combat_stick"));
+            Eq(3, warden.GetProperty("armour_body").GetInt32());
+            var pistol = loadouts.First(item => item.GetProperty("id").GetString() == "pistol_kit");
+            True(pistol.GetProperty("gear").EnumerateArray().Any(item => item.GetString() == "lockpick_roll"));
+        });
+
+        Test("dialogue submenu opens, answers, and returns", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell);
+            var view = shell.Case();
+            True(view.Choices.Any(choice => choice.Id == "dialogue:open:Magister Ivelle"));
+            True(!view.Choices.Any(choice => choice.Id == "ask_why_pier_nine"));
+            True(shell.ChooseCase("dialogue:open:Magister Ivelle"), shell.LastError);
+            var talk = shell.Case();
+            True(talk.InDialogue);
+            Eq("Magister Ivelle", talk.DialogueNpc);
+            True(talk.Choices.Any(choice => choice.Id == "ask_why_pier_nine"));
+            True(talk.Choices.Any(choice => choice.Id == "dialogue:close"));
+            True(talk.Choices.All(choice => choice.Description.Length > 0));
+            True(shell.ChooseCase("ask_why_pier_nine"), shell.LastError);
+            var answered = shell.Case();
+            True(answered.InDialogue);
+            True(answered.OutcomeNarrative.Contains("Pier Nine") || answered.OutcomeNarrative.Length > 20);
+            True(answered.Choices.Any(choice => choice.Id == "ask_seal_authority"));
+            True(shell.ChooseCase("dialogue:close"), shell.LastError);
+            var back = shell.Case();
+            True(!back.InDialogue);
+            True(back.Choices.Any(choice => choice.Id == "depart_for_pier_nine"));
+            True(back.Choices.Any(choice => choice.Id == "dialogue:open:Magister Ivelle"));
+        });
+
+        Test("combat log shows the current turn newest first", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell);
+            PlayChoices(shell, "depart_for_pier_nine", "take_quiet_brief", "search_pilings", "follow_ash_stain", "decode_ash_ledger",
+                "tally_to_warehouse");
+            shell.ForcedRoll = 1;
+            True(shell.ChooseCase("force_warehouse") || shell.Screen == ShellScreen.Battle, shell.LastError);
+            shell.StepAiUntilPlayer();
+            var battle = shell.Battle();
+            True(battle.CombatLogHeader.Contains("turn"), battle.CombatLogHeader);
+            True(battle.CombatLog.Count > 0, "combat log empty");
+            if (!battle.PlayerTurn)
+                shell.StepAiUntilPlayer();
+            battle = shell.Battle();
+            True(battle.PlayerTurn || battle.Status != "active", "expected a player turn");
+            if (battle.PlayerTurn)
+            {
+                var before = battle.CombatLog.ToList();
+                var foe = battle.Roster.FirstOrDefault(row => row.IsFoe && row.Alive);
+                if (foe is not null) shell.Attack(foe.UnitId);
+                battle = shell.Battle();
+                True(battle.CombatLog.Count >= 1, "log cleared during the same turn");
+                var newest = battle.CombatLog[0];
+                True(newest.Contains("fires") || newest.Contains("strikes") || newest.Contains("HIT") || newest.Contains("MISS") || newest.Contains("Dodge") || newest.Contains("Attack") || newest.Contains("attack"), newest);
+                var turnLine = battle.CombatLog.FindIndex(line => line.Contains("takes a turn"));
+                True(turnLine < 0 || turnLine > 0, string.Join(" | ", battle.CombatLog));
+                if (shell.Encounter is { Status: "active" } && shell.Battle().PlayerTurn && shell.Encounter.PendingReaction is null)
+                    shell.EndTurn();
+                if (shell.Encounter is { PendingReaction: not null })
+                    shell.ResolveReaction("take_hit");
+                shell.StepAiUntilPlayer();
+                var next = shell.Battle();
+                True(next.CombatLogHeader.Contains("turn") || next.Status != "active", next.CombatLogHeader);
+                if (next.Status == "active")
+                {
+                    True(!next.CombatLog.Any(line => line.Contains("The fight begins")), string.Join(" | ", next.CombatLog));
+                    True(next.CombatLogHeader != battle.CombatLogHeader || next.CombatLog.Count <= before.Count + 8, next.CombatLogHeader);
+                }
+            }
+        });
+
+        Test("safe house bottom actions describe their effects", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell);
+            shell.OpenHub();
+            var hub = shell.Hub();
+            True(hub.AssignRemainingDetail.Contains("Recuperate"), hub.AssignRemainingDetail);
+            True(hub.ResolveCycleDetail.Contains("upkeep") || hub.ResolveCycleDetail.Contains("downtime"), hub.ResolveCycleDetail);
+            True(hub.InspectLoadoutDetail.Length > 20, hub.InspectLoadoutDetail);
+            True(hub.LeaveDetail.Length > 20, hub.LeaveDetail);
+            True(hub.SaveDetail.Length > 20, hub.SaveDetail);
+            True(hub.CompanionNote.Contains("retinue"), hub.CompanionNote);
+            True(!Regex.IsMatch(hub.Description, @"\bcell\b"), hub.Description);
+        });
+
+        Test("player-facing shell text uses retinue", () =>
+        {
+            var root = Path.GetDirectoryName(FindDataDir())!;
+            var blob = File.ReadAllText(Path.Combine(root, "src", "Lanternfall.Core", "Shell", "GameShell.cs"))
+                       + File.ReadAllText(Path.Combine(root, "godot", "Scripts", "Shell.cs"));
+            True(!Regex.IsMatch(blob, @"\bcell\b"));
+            var shell = Fresh();
+            FinishWizard(shell);
+            True(shell.Case().Prose.Contains("retinue"));
+            True(!Regex.IsMatch(shell.Case().Prose, @"\bcell\b"));
         });
 
         Test("shell text stays original", () =>

@@ -32,7 +32,7 @@ Or individually:
 - C# tests: `dotnet run --project tests/Lanternfall.Tests`
 - Godot headless playthrough: `godot\"Run Playthrough Test.bat"`
 
-Current counts: **368 Python tests passing (2 skipped), 291 C# tests**.
+Current counts: **373 Python tests passing (2 skipped), 297 C# tests**.
 
 ## Current Milestone
 Phases 0–3b are complete, including the tactical grid, turn-order loop, Emberreach campaign arc, and the Godot C# UI shell (`design/18-godot-ui-shell-spec.md`). Later depth work is listed under Phase 4 on `design/04-roadmap.md`.

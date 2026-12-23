@@ -13,9 +13,11 @@ unchanged. Callers copy member snapshots into the hub, resolve a cycle,
 then write snapshots back.
 
 The Safe House screen reads `hub_copy` for the place description, the
-Influence earning note, and the Leave labels. Each downtime action
-lists `description`, `benefits`, and `costs` so the UI can show what
-the week does and what it spends.
+Influence earning note, the Leave labels, and the bottom-control
+descriptions for Assign Remaining to Recuperate, Resolve Cycle, Inspect
+Loadout, Save Game, and Return to Title. Each downtime action lists
+`description`, `benefits`, and `costs` so the UI can show what the week
+does and what it spends.
 
 ## 1. Campaign hub
 

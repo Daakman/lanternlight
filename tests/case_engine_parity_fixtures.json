@@ -390,7 +390,7 @@
           "xp_reward": 450,
           "influence_reward": 8,
           "ending_tier": "clean",
-          "summary": "The cell closed Pier Nine without a harbour riot. The ash-ledger and the buyer mark reached Magister Ivelle intact."
+          "summary": "The retinue closed Pier Nine without a harbour riot. The ash-ledger and the buyer mark reached Magister Ivelle intact."
         },
         "step_count": 11
       }
@@ -469,7 +469,7 @@
           "xp_reward": 300,
           "influence_reward": 4,
           "ending_tier": "compromised",
-          "summary": "The ash trade on Pier Nine is broken for a season. The cell's cover is thinner, and the harbour will remember the noise."
+          "summary": "The ash trade on Pier Nine is broken for a season. The retinue's cover is thinner, and the harbour will remember the noise."
         },
         "step_count": 9
       }
@@ -530,7 +530,7 @@
           "xp_reward": 120,
           "influence_reward": 0,
           "ending_tier": "exposed",
-          "summary": "Pier Nine kept its book, or destroyed it. The cell is exposed, and the next investigation will start from a colder room."
+          "summary": "Pier Nine kept its book, or destroyed it. The retinue is exposed, and the next investigation will start from a colder room."
         },
         "step_count": 7
       }

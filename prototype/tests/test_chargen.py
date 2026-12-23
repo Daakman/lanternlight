@@ -150,6 +150,8 @@ class TestCharGenMechanics(unittest.TestCase):
         self.assertEqual(built["member"]["equipped_weapon"], "venom_pistol")
         self.assertIn("serrated_blade", built["member"]["inventory"])
         self.assertIn("undercity_wrap", built["member"]["equipped_armour"])
+        self.assertIn("lockpick_roll", built["member"]["inventory"])
+        self.assertIn("glow_rod", built["member"]["inventory"])
 
     def test_build_rejects_bad_choices(self):
         with self.assertRaises(CharGenError) as talent:

@@ -30,7 +30,7 @@
         "max": 69,
         "covert_modifier": 0,
         "requisition_modifier": 0,
-        "notes": "The cell moves through the Reach without a name attached."
+        "notes": "The retinue moves through the Reach without a name attached."
       },
       {
         "id": "ghost_cell",
@@ -39,7 +39,7 @@
         "max": 89,
         "covert_modifier": 10,
         "requisition_modifier": 0,
-        "notes": "Covert and ambush checks gain the cell's quiet advantage."
+        "notes": "Covert and ambush checks gain the retinue's quiet advantage."
       },
       {
         "id": "invisible",
@@ -48,7 +48,7 @@
         "max": 100,
         "covert_modifier": 20,
         "requisition_modifier": 0,
-        "notes": "The cell is a rumour. Covert and ambush checks are strongly favoured."
+        "notes": "The retinue is a rumour. Covert and ambush checks are strongly favoured."
       }
     ],
     "events": [

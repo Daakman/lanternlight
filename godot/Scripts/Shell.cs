@@ -219,7 +219,9 @@ public partial class Shell : Control
             case 8:
                 foreach (var recruit in view.Recruits)
                     _body.AddChild(MakeWrap($"{recruit.Name} · {recruit.Role} · Wounds {recruit.Wounds}/{recruit.MaxWounds}"));
-                _body.AddChild(MakeWrap("Acolyte Bren is assigned later by Magister Ivelle. Other companions appear only after they are introduced."));
+                _body.AddChild(MakeWrap(string.IsNullOrEmpty(view.RetinueNote)
+                    ? "The Magister may assign other acolytes to your retinue as deemed necessary."
+                    : view.RetinueNote));
                 _body.AddChild(MakeButton("Begin the Emberreach Arc", () => { _shell.FinishCharGen(); Render(); }, view.CanFinish || view.Recruits.Count == 0));
                 break;
         }
@@ -249,7 +251,11 @@ public partial class Shell : Control
         _body.AddChild(MakeWrap(view.Description));
         _body.AddChild(MakeWrap(view.InfluenceNote));
         _body.AddChild(MakeButton(view.LeaveLabel, () => { _shell.LeaveSafehouse(); Render(); }, view.CanLeave));
+        if (!string.IsNullOrEmpty(view.LeaveDetail))
+            _body.AddChild(MakeWrap(view.LeaveDetail));
         _body.AddChild(MakeButton("Inspect Loadout", () => { _shell.OpenLoadout(); Render(); }));
+        if (!string.IsNullOrEmpty(view.InspectLoadoutDetail))
+            _body.AddChild(MakeWrap(view.InspectLoadoutDetail));
         if (!string.IsNullOrEmpty(view.CompanionNote))
             _body.AddChild(MakeWrap(view.CompanionNote));
         foreach (var faction in view.Factions)
@@ -269,8 +275,10 @@ public partial class Shell : Control
         if (view.Party.Any(member => member.Name == "Acolyte Bren"))
         {
             var bren = view.Party.First(member => member.Name == "Acolyte Bren");
-            _body.AddChild(MakeButton(bren.Active ? "Leave Acolyte Bren at the Safe House" : "Take Acolyte Bren with the cell",
+            _body.AddChild(MakeButton(bren.Active ? "Leave Acolyte Bren at the Safe House" : "Take Acolyte Bren with the retinue",
                 () => { _shell.ToggleBrenAccompanying(); Render(); }));
+            if (!string.IsNullOrEmpty(view.BrenToggleDetail))
+                _body.AddChild(MakeWrap(view.BrenToggleDetail));
         }
         _body.AddChild(MakeLabel("Downtime action", 14, Gold));
         foreach (var action in view.Actions)
@@ -306,7 +314,11 @@ public partial class Shell : Control
             }
         }
         if (!string.IsNullOrEmpty(view.NextTierId))
+        {
             _body.AddChild(MakeButton($"Upgrade Safe House to {view.NextTierLabel}", () => { _shell.UpgradeSafehouse(); Render(); }));
+            if (!string.IsNullOrEmpty(view.UpgradeDetail))
+                _body.AddChild(MakeWrap(view.UpgradeDetail));
+        }
         _body.AddChild(MakeLabel("Install upgrade", 14, Gold));
         foreach (var upgrade in view.Upgrades)
         {
@@ -319,10 +331,20 @@ public partial class Shell : Control
                 _body.AddChild(MakeWrap(upgrade.Detail));
         }
         _body.AddChild(MakeButton("Assign remaining to Recuperate", () => { _shell.AssignAllDowntime(); Render(); }));
+        if (!string.IsNullOrEmpty(view.AssignRemainingDetail))
+            _body.AddChild(MakeWrap(view.AssignRemainingDetail));
         _body.AddChild(MakeButton("Resolve Cycle", () => { _shell.ResolveDowntime(); Render(); }));
+        if (!string.IsNullOrEmpty(view.ResolveCycleDetail))
+            _body.AddChild(MakeWrap(view.ResolveCycleDetail));
         _body.AddChild(MakeButton(view.LeaveLabel, () => { _shell.LeaveSafehouse(); Render(); }, view.CanLeave));
+        if (!string.IsNullOrEmpty(view.LeaveDetail))
+            _body.AddChild(MakeWrap(view.LeaveDetail));
         _body.AddChild(MakeButton("Save Game", () => { _shell.SaveGame(_loadSlot); Render(); }));
+        if (!string.IsNullOrEmpty(view.SaveDetail))
+            _body.AddChild(MakeWrap(view.SaveDetail));
         _body.AddChild(MakeButton("Return to Title", () => { _shell.GoTitle(); Render(); }));
+        if (!string.IsNullOrEmpty(view.ReturnTitleDetail))
+            _body.AddChild(MakeWrap(view.ReturnTitleDetail));
     }
 
     void RenderCase()
@@ -337,10 +359,16 @@ public partial class Shell : Control
         if (!string.IsNullOrEmpty(view.CompanionNote))
             _body.AddChild(MakeWrap(view.CompanionNote));
         _body.AddChild(MakeButton("Inspect Loadout", () => { _shell.OpenLoadout(); Render(); }));
+        if (view.InDialogue)
+        {
+            _body.AddChild(MakeLabel($"Conversation with {view.DialogueNpc}", 16, Gold));
+            if (!string.IsNullOrEmpty(view.DialoguePrompt))
+                _body.AddChild(MakeWrap(view.DialoguePrompt));
+        }
         var outcome = string.IsNullOrEmpty(view.OutcomeNarrative) ? view.LastResult : view.OutcomeNarrative;
         if (!string.IsNullOrEmpty(outcome))
         {
-            _body.AddChild(MakeLabel("What unfolded", 15, Gold));
+            _body.AddChild(MakeLabel(view.InDialogue ? $"{view.DialogueNpc} answers" : "What unfolded", 15, Gold));
             _body.AddChild(MakeLabel(outcome, 15, Parchment));
         }
         if (view.PendingReroll)
@@ -482,7 +510,9 @@ public partial class Shell : Control
         }
 
         right.AddChild(MakeLabel("Combat Log", 14, Gold));
-        foreach (var line in view.CombatLog.TakeLast(10))
+        if (!string.IsNullOrEmpty(view.CombatLogHeader))
+            right.AddChild(MakeLabel(view.CombatLogHeader, 12, Gold));
+        foreach (var line in view.CombatLog.Take(10))
             right.AddChild(MakeLabel(line, 11, Muted));
         battleRow.AddChild(right);
         _body.AddChild(battleRow);

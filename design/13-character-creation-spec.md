@@ -22,6 +22,7 @@ in `data/skills.json`, `data/talents.json`, and `data/gear.json`. Output
 6. Talent choice and skill choice
 7. Wounds roll (`1–5`), Lantern-Spark roll (`1–10`), omen roll (`1–100`)
 8. Starting Equipment (`starting_loadouts` in `data/chargen.json`)
+9. Retinue. The screen says: "The Magister may assign other acolytes to your retinue as deemed necessary."
 
 `build_character` validates every selection and returns
 `{ member, summary }`.
@@ -66,7 +67,7 @@ description.
 The player picks one `skill_choice` from `skill_options` (granted at
 +10) and one `talent_choice` from `talent_options`. Starting talents
 ignore later XP prerequisites. Seals are reported on `CharGenSummary`
-so a cell party can add them; they are not a `MemberSnapshot` field.
+so a retinue party can add them; they are not a `MemberSnapshot` field.
 
 ## 4. Careers / roles
 
@@ -141,6 +142,16 @@ into `gear`, `inventory`, and `equipped_gear`. The chosen starting
 loadout then adds its weapons, armour, and field gear, and sets
 `equipped_weapon` / `equipped_armour`. If no loadout is supplied,
 `field_issue` remains the default kit.
+
+The five starting kits are balanced so none is strictly better:
+
+| Kit | Identity | Tradeoff |
+|---|---|---|
+| Enforcer | Rifle 1d10+1 pen 1, clip 10, reload Half; combat stick; vest AP 2; Apothecary Kit | Modest magazine |
+| Autorifle | Rifle 1d10 pen 0, clip 30, reload Full; combat stick; vest AP 2; Apothecary Kit; Field Dressing; Far-Glass | Weaker per-shot punch |
+| Stormgun | Gun 1d10 pen 0, clip 30; serrated blade 1d10+4 pen 2; vest AP 2; Apothecary Kit | Softer gun than the Enforcer rifle |
+| Sidearm | Pistol 1d10 short range, clip 6; serrated blade; wrap AP 1; Apothecary Kit; Field Dressing; Lock-pick Roll; Glow-Rod | Light armour and short reach |
+| Warden | Enforcer rifle; greatcoat AP 3 on body and arms; Field Dressing | No melee backup and thinner medical stores |
 
 ## 9. MemberSnapshot output contract
 

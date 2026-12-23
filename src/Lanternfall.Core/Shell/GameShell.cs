@@ -54,6 +54,8 @@ public sealed class GameShell
     ShellScreen _loadoutReturn = ShellScreen.Hub;
     string? _pausedSceneId;
     readonly HashSet<string> _introducedMembers = new(StringComparer.Ordinal);
+    string _openDialogueNpc = "";
+    string _dialogueSceneId = "";
 
     public GameShell(string? dataDir = null, int seed = 42, string? saveDirectory = null)
     {
@@ -141,6 +143,7 @@ public sealed class GameShell
         view.CanAdvance = CanAdvanceCharGen();
         view.CanFinish = _recruits.Count > 0;
         view.Summary = BuildCharGenSummary();
+        view.RetinueNote = "The Magister may assign other acolytes to your retinue as deemed necessary.";
         return view;
     }
 
@@ -168,6 +171,20 @@ public sealed class GameShell
             CanLeave = true,
             LanternSparks = LeadSparksSafe(),
             PartyXp = hub.Members.Sum(member => SnapshotOf(member).Xp),
+            LeaveDetail = CampaignState?.Phase == "downtime"
+                ? HubCopy("leave_next_detail", "Resolves the current downtime week if needed, then opens the next Emberreach case.")
+                : HubCopy("leave_case_detail", "Returns you to the exact case scene you left, including the Magister's Study."),
+            InspectLoadoutDetail = HubCopy("inspect_loadout", "Opens the loadout screen so you can inspect and swap weapons, armour, and usable gear."),
+            AssignRemainingDetail = HubCopy("assign_remaining", "Assigns every unassigned accompanying acolyte to Recuperate, which heals wounds and clears Fatigue."),
+            ResolveCycleDetail = HubCopy("resolve_cycle", "Spends the week's downtime assignments, pays upkeep, and advances the campaign. Unassigned acolytes Recuperate."),
+            SaveDetail = HubCopy("save_game", "Writes the current retinue, case, and Safe House state to the save slot."),
+            ReturnTitleDetail = HubCopy("return_title", "Returns to the title screen. Unsaved progress since the last save is not kept."),
+            UpgradeDetail = HubCopy("upgrade_detail", "Spends Influence to raise the Safe House one tier and improve recovery between cases."),
+            BrenToggleDetail = Party?.Members.FirstOrDefault(member => member.Name == "Acolyte Bren") is { } brenMember
+                ? (brenMember.Active
+                    ? HubCopy("bren_leave", "Acolyte Bren stays at the Safe House and does not walk the case with the retinue.")
+                    : HubCopy("bren_take", "Acolyte Bren checks his field kit and accompanies the retinue onto the case."))
+                : "",
         };
         view.ResourceLine = $"Influence {view.Influence}  ·  Subtlety {view.Subtlety}  ·  Heat {view.Heat}  ·  Lantern-Sparks {view.LanternSparks}  ·  XP {view.PartyXp}  ·  Cycle {view.Cycle}";
         view.CompanionNote = CompanionNote();
@@ -262,24 +279,43 @@ public sealed class GameShell
         };
         if (state.CaseState.Debrief is { } debrief)
             view.EndingTitle = debrief.Summary;
-        foreach (var choice in CaseEngine.GetAvailableChoices(caseDef, state.CaseState))
+        if (!string.IsNullOrEmpty(_openDialogueNpc) && _dialogueSceneId != state.CaseState.CurrentSceneId)
         {
-            var entry = new ShellCaseChoice
+            _openDialogueNpc = "";
+            _dialogueSceneId = "";
+        }
+        var available = CaseEngine.GetAvailableChoices(caseDef, state.CaseState).ToList();
+        if (!string.IsNullOrEmpty(_openDialogueNpc))
+        {
+            view.InDialogue = true;
+            view.DialogueNpc = _openDialogueNpc;
+            view.DialoguePrompt = $"Speaking with {_openDialogueNpc}. Ask another question, or step back to the scene.";
+            foreach (var choice in available.Where(choice => DialogueNpc(choice) == _openDialogueNpc))
+                view.Choices.Add(BuildCaseChoice(choice, state.CaseState.CurrentSceneId, caseDef));
+            view.Choices.Add(new ShellCaseChoice
             {
-                Id = choice.GetProperty("id").GetString()!,
-                Label = ChoiceLabel(choice, state.CaseState.CurrentSceneId, caseDef),
-                Description = choice.TryGetProperty("description", out var choiceDesc) ? choiceDesc.GetString() ?? "" : "",
-                Travels = ChoiceTravels(choice, state.CaseState.CurrentSceneId),
-                Destination = ChoiceDestination(choice, state.CaseState.CurrentSceneId, caseDef),
-            };
-            if (choice.TryGetProperty("skill_check", out var skill) && skill.ValueKind == JsonValueKind.Object)
+                Id = "dialogue:close",
+                Label = "Finish speaking / Step back",
+                Description = $"End the conversation with {_openDialogueNpc} and return to the scene's main actions.",
+            });
+            return view;
+        }
+        var openedNpcs = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var choice in available)
+        {
+            var npc = DialogueNpc(choice);
+            if (!string.IsNullOrEmpty(npc))
             {
-                entry.NeedsTest = true;
-                var skillId = skill.TryGetProperty("skill", out var skillEl) ? skillEl.GetString() ?? "" : "";
-                var characteristic = skill.TryGetProperty("characteristic", out var charEl) ? charEl.GetString() ?? "" : "";
-                entry.Requirement = SkillLabel(skillId, characteristic);
+                if (!openedNpcs.Add(npc)) continue;
+                view.Choices.Add(new ShellCaseChoice
+                {
+                    Id = $"dialogue:open:{npc}",
+                    Label = npc == "Magister Ivelle" ? "Speak with Magister Ivelle" : $"Question {npc}",
+                    Description = $"Open a conversation with {npc} and choose a question to ask.",
+                });
+                continue;
             }
-            view.Choices.Add(entry);
+            view.Choices.Add(BuildCaseChoice(choice, state.CaseState.CurrentSceneId, caseDef));
         }
         if (state.CaseState.PendingReroll is { } pending && LeadSparks() >= 1)
         {
@@ -303,11 +339,36 @@ public sealed class GameShell
                     ? "Leave Acolyte Bren at the Safe House"
                     : "Take Acolyte Bren onto the case as field acolyte",
                 Description = accompanying
-                    ? "Acolyte Bren stays at the Safe House and does not walk the case with the cell."
-                    : "Acolyte Bren checks his field kit and accompanies the cell onto the case.",
+                    ? "Acolyte Bren stays at the Safe House and does not walk the case with the retinue."
+                    : "Acolyte Bren checks his field kit and accompanies the retinue onto the case.",
             });
         }
         return view;
+    }
+
+    static string DialogueNpc(JsonElement choice) =>
+        choice.TryGetProperty("dialogue_npc", out var npc) && npc.ValueKind == JsonValueKind.String
+            ? npc.GetString() ?? ""
+            : "";
+
+    ShellCaseChoice BuildCaseChoice(JsonElement choice, string sceneId, JsonElement caseDef)
+    {
+        var entry = new ShellCaseChoice
+        {
+            Id = choice.GetProperty("id").GetString()!,
+            Label = ChoiceLabel(choice, sceneId, caseDef),
+            Description = choice.TryGetProperty("description", out var choiceDesc) ? choiceDesc.GetString() ?? "" : "",
+            Travels = ChoiceTravels(choice, sceneId),
+            Destination = ChoiceDestination(choice, sceneId, caseDef),
+        };
+        if (choice.TryGetProperty("skill_check", out var skill) && skill.ValueKind == JsonValueKind.Object)
+        {
+            entry.NeedsTest = true;
+            var skillId = skill.TryGetProperty("skill", out var skillEl) ? skillEl.GetString() ?? "" : "";
+            var characteristic = skill.TryGetProperty("characteristic", out var charEl) ? charEl.GetString() ?? "" : "";
+            entry.Requirement = SkillLabel(skillId, characteristic);
+        }
+        return entry;
     }
 
     public BattleView Battle()
@@ -345,7 +406,10 @@ public sealed class GameShell
                 "Terrain: # Wall  ·  H High Cover  ·  c Low Cover  ·  , Difficult  ·  ! Hazard  ·  · Open",
                 "Units: ★ Active Turn  ·  Green = You/Allies  ·  Red = Hostiles  ·  ◎ Target",
             ],
-            CombatLog = encounter.CombatLog.Select(entry => FormatLog(encounter, callsigns, entry)).Concat(_shellLog).TakeLast(40).ToList(),
+            CombatLogHeader = current is null
+                ? (encounter.Status == "active" ? "Waiting for the next combatant." : encounter.Status == "victory" ? "VICTORY — All hostiles neutralized!" : "DEFEAT — Fall back to regroup")
+                : $"{callsigns.GetValueOrDefault(current.Id, current.Id)} ({UnitName(current)})'s turn",
+            CombatLog = CurrentTurnLog(encounter, callsigns),
         };
         view.Objective = encounter.Status == "active"
             ? $"Defeat all hostile combatants ({enemiesRemaining} remaining)"
@@ -677,6 +741,25 @@ public sealed class GameShell
                 return RerollCase(choiceId["reroll:".Length..]);
             if (choiceId is "take_bren_along" or "leave_bren_at_safehouse")
                 return SetBrenAccompanying(choiceId == "take_bren_along");
+            if (choiceId.StartsWith("dialogue:open:", StringComparison.Ordinal))
+            {
+                _openDialogueNpc = choiceId["dialogue:open:".Length..];
+                _dialogueSceneId = state.CaseState.CurrentSceneId;
+                LastMessage = $"You speak with {_openDialogueNpc}.";
+                LastError = "";
+                Screen = ShellScreen.Case;
+                return true;
+            }
+            if (choiceId == "dialogue:close")
+            {
+                var npc = _openDialogueNpc;
+                _openDialogueNpc = "";
+                _dialogueSceneId = "";
+                LastMessage = string.IsNullOrEmpty(npc) ? "You step back from the conversation." : $"You finish speaking with {npc} and step back.";
+                LastError = "";
+                Screen = ShellScreen.Case;
+                return true;
+            }
 
             JsonElement choice = default;
             if (state.CaseState.PendingReroll is null)
@@ -713,9 +796,20 @@ public sealed class GameShell
             ForcedRoll = null;
             ForcedTarget = null;
             var cluesBefore = state.CaseState.CluesFound.ToList();
+            var askedNpc = DialogueNpc(choice);
             var result = Campaign.ApplyCampaignChoice(_campaign, state, choiceId, roll, target, assistants, LeadSparks());
             SyncPartySeals();
             LastMessage = FormatCaseOutcome(caseDef, state, cluesBefore, result);
+            if (!string.IsNullOrEmpty(askedNpc) && state.CaseState is { Completed: false })
+            {
+                _openDialogueNpc = askedNpc;
+                _dialogueSceneId = state.CaseState.CurrentSceneId;
+            }
+            else
+            {
+                _openDialogueNpc = "";
+                _dialogueSceneId = "";
+            }
             if (result.GetValueOrDefault("settled") is Dictionary<string, object?>)
             {
                 Screen = state.Phase == "epilogue" || state.Completed ? ShellScreen.Epilogue : ShellScreen.Hub;
@@ -868,7 +962,7 @@ public sealed class GameShell
         try
         {
             var state = RequireCampaign();
-            if (state.Phase != "downtime") { Fail("the cell is not in downtime"); return false; }
+            if (state.Phase != "downtime") { Fail("the retinue is not in downtime"); return false; }
             foreach (var member in state.Hub.Members)
             {
                 var snapshot = SnapshotOf(member);
@@ -1392,7 +1486,7 @@ public sealed class GameShell
 
     CellParty BuildParty(List<CharGenResult> recruits)
     {
-        var party = Lanternfall.Core.Party.NewParty(Math.Max(4, recruits.Count), 0, "Emberreach cell");
+        var party = Lanternfall.Core.Party.NewParty(Math.Max(4, recruits.Count), 0, "Emberreach retinue");
         for (var i = 0; i < recruits.Count; i++)
         {
             var snap = recruits[i].Member;
@@ -1682,6 +1776,24 @@ public sealed class GameShell
         return head;
     }
 
+    List<string> CurrentTurnLog(TacticalEncounterState encounter, Dictionary<string, string> callsigns)
+    {
+        var start = 0;
+        for (var i = encounter.CombatLog.Count - 1; i >= 0; i--)
+        {
+            if (Convert.ToString(encounter.CombatLog[i].GetValueOrDefault("type")) == "begin_turn")
+            {
+                start = i;
+                break;
+            }
+        }
+        var lines = encounter.CombatLog.Skip(start).Select(entry => FormatLog(encounter, callsigns, entry)).ToList();
+        if (start == 0)
+            lines.InsertRange(0, _shellLog);
+        lines.Reverse();
+        return lines;
+    }
+
     string FormatLog(TacticalEncounterState encounter, Dictionary<string, string> callsigns, Dictionary<string, object?> entry)
     {
         string Tag(string? unitId)
@@ -1780,7 +1892,7 @@ public sealed class GameShell
                     ? "VICTORY — All hostiles neutralized!"
                     : "DEFEAT — Fall back to regroup";
             case "retreated":
-                return "The cell falls back from the grid.";
+                return "The retinue falls back from the grid.";
             default:
                 return Pretty(type);
         }
@@ -1980,8 +2092,8 @@ public sealed class GameShell
     {
         var bren = Party?.Members.FirstOrDefault(member => member.Name == "Acolyte Bren");
         if (bren is null) return "";
-        var duty = bren.Active ? "accompanying the cell" : "keeping the Safe House";
-        return $"Acolyte Bren is the field acolyte Magister Ivelle assigned to this cell. Specialty: {bren.Snapshot.CareerRankTitle}. Currently {duty}.";
+        var duty = bren.Active ? "accompanying the retinue" : "keeping the Safe House";
+        return $"Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: {bren.Snapshot.CareerRankTitle}. Currently {duty}.";
     }
 
     static string SealStatusLabel(int seals) =>
@@ -2007,19 +2119,19 @@ public sealed class GameShell
         _introducedMembers.Add(Party.Members.Last().Id);
         if (CampaignState is not null)
             CampaignState.Hub.Members = Party.Members.Select(Downtime.MemberRecord).ToList();
-        LastMessage = "Magister Ivelle assigns Acolyte Bren as the cell's field acolyte. Choose whether he walks with you or keeps the Safe House.";
+        LastMessage = "Magister Ivelle assigns Acolyte Bren as the retinue's field acolyte. Choose whether he walks with you or keeps the Safe House.";
     }
 
     bool SetBrenAccompanying(bool accompany)
     {
         OfferBren();
         var bren = Party?.Members.FirstOrDefault(member => member.Name == "Acolyte Bren");
-        if (bren is null) { Fail("Acolyte Bren is not assigned to this cell"); return false; }
+        if (bren is null) { Fail("Acolyte Bren is not assigned to this retinue"); return false; }
         bren.Active = accompany;
         if (CampaignState?.Hub.MemberById(bren.Id) is { } hubMember)
             hubMember["active"] = accompany;
         LastMessage = accompany
-            ? "Acolyte Bren checks his field kit and falls in with the cell."
+            ? "Acolyte Bren checks his field kit and falls in with the retinue."
             : "Acolyte Bren stays at the Safe House to keep the grate and the lamp.";
         LastError = "";
         Screen = ShellScreen.Case;
@@ -2029,7 +2141,7 @@ public sealed class GameShell
     public bool ToggleBrenAccompanying()
     {
         var bren = Party?.Members.FirstOrDefault(member => member.Name == "Acolyte Bren");
-        if (bren is null) { Fail("Acolyte Bren is not assigned to this cell"); return false; }
+        if (bren is null) { Fail("Acolyte Bren is not assigned to this retinue"); return false; }
         return SetBrenAccompanying(!bren.Active);
     }
 

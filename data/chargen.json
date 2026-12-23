@@ -31,7 +31,7 @@
     {
       "id": "enforcer_kit",
       "name": "Enforcer kit",
-      "description": "Dockside issue: Enforcer rifle (1d10+1, pen 1, range normal, clip 10, reload Half), combat stick (1d10+2 melee), padded hab-vest (Body AP 2), and a Field Apothecary Kit.",
+      "description": "Precision issue: Enforcer rifle (1d10+1, pen 1, range normal, clip 10, reload Half), combat stick (1d10+2 melee), padded hab-vest (Body AP 2), and a Field Apothecary Kit (3 uses, heal 3). Reliable armour-piercing fire, modest magazine.",
       "weapons": ["enforcer_rifle", "combat_stick"],
       "equipped_weapon": "enforcer_rifle",
       "armour": ["padded_hab_vest"],
@@ -42,18 +42,18 @@
     {
       "id": "autorifle_kit",
       "name": "Autorifle kit",
-      "description": "Street-issue automatic: Autorifle (1d10, range normal, clip 30, reload Full), combat stick (1d10+2 melee), padded hab-vest (Body AP 2), and a Field Apothecary Kit.",
+      "description": "Sustained fire: Autorifle (1d10, pen 0, range normal, clip 30, reload Full), combat stick (1d10+2 melee), padded hab-vest (Body AP 2), Field Apothecary Kit (3 uses), Field Dressing (1 use, heal 1), and a Far-Glass. Deep magazine and extra field care, weaker per-shot punch.",
       "weapons": ["autorifle", "combat_stick"],
       "equipped_weapon": "autorifle",
       "armour": ["padded_hab_vest"],
       "equipped_armour": ["padded_hab_vest"],
-      "gear": ["field_apothecary_kit"],
+      "gear": ["field_apothecary_kit", "field_dressing", "far_glass"],
       "armour_body": 2
     },
     {
       "id": "stormgun_kit",
       "name": "Stormgun kit",
-      "description": "Close-quarters automatic: Stormgun (1d10, range normal, clip 30, reload Full), serrated blade (1d10+4, pen 2 melee), padded hab-vest (Body AP 2), and a Field Apothecary Kit.",
+      "description": "Close-quarters stopping power: Stormgun (1d10, pen 0, range normal, clip 30, reload Full), serrated blade (1d10+4, pen 2, rending melee), padded hab-vest (Body AP 2), and a Field Apothecary Kit (3 uses). Best melee of the five kits; the gun hits softer than an Enforcer rifle.",
       "weapons": ["stormgun", "serrated_blade"],
       "equipped_weapon": "stormgun",
       "armour": ["padded_hab_vest"],
@@ -64,23 +64,23 @@
     {
       "id": "pistol_kit",
       "name": "Sidearm kit",
-      "description": "Quiet carry: Venom pistol (1d10, range short, clip 6, reload Half), serrated blade (1d10+4, pen 2 melee), undercity wrap (Body AP 1), and a Field Apothecary Kit.",
+      "description": "Quiet field utility: Venom pistol (1d10, pen 0, range short, clip 6, reload Half), serrated blade (1d10+4, pen 2 melee), undercity wrap (Body AP 1), Field Apothecary Kit (3 uses), Field Dressing (1 use), Lock-pick Roll, and Glow-Rod. Light armour and short reach, strongest investigation kit.",
       "weapons": ["venom_pistol", "serrated_blade"],
       "equipped_weapon": "venom_pistol",
       "armour": ["undercity_wrap"],
       "equipped_armour": ["undercity_wrap"],
-      "gear": ["field_apothecary_kit"],
+      "gear": ["field_apothecary_kit", "field_dressing", "lockpick_roll", "glow_rod"],
       "armour_body": 1
     },
     {
       "id": "warden_kit",
       "name": "Warden kit",
-      "description": "Heavier issue: Enforcer rifle (1d10+1, pen 1, range normal, clip 10, reload Half), combat stick (1d10+2 melee), warden greatcoat (AP 3 on body and arms), and a Field Apothecary Kit.",
-      "weapons": ["enforcer_rifle", "combat_stick"],
+      "description": "Heavy armour: Enforcer rifle (1d10+1, pen 1, range normal, clip 10, reload Half), warden greatcoat (AP 3 on body and arms), and a Field Dressing (1 use, heal 1). Best protection, no melee backup and thinner medical stores.",
+      "weapons": ["enforcer_rifle"],
       "equipped_weapon": "enforcer_rifle",
       "armour": ["warden_greatcoat"],
       "equipped_armour": ["warden_greatcoat"],
-      "gear": ["field_apothecary_kit"],
+      "gear": ["field_dressing"],
       "armour_body": 3
     }
   ],
@@ -303,7 +303,7 @@
     {
       "id": "tunnel_scout",
       "name": "Tunnel-Scout",
-      "description": "A scout of shafts and crawlways who maps the dark so the cell does not walk into it blind.",
+      "description": "A scout of shafts and crawlways who maps the dark so the retinue does not walk into it blind.",
       "psychic": false,
       "channel_rating": 0,
       "aptitudes": ["agil", "per", "bs"],

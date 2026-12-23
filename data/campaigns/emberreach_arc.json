@@ -2,7 +2,7 @@
   "$comment": "Original Lanternfall three-case campaign arc. Engines read chapters, ending outcomes, entry modifiers, and epilogue tiers from here.",
   "id": "emberreach_arc",
   "title": "The Emberreach Arc",
-  "briefing": "Magister Ivelle binds three warrants into one arc: the ash-ledger of Pier Nine, the cinder choir of St. Vael, and the sealed Lantern Vault. What the cell carries out of each case walks into the next.",
+  "briefing": "Magister Ivelle binds three warrants into one arc: the ash-ledger of Pier Nine, the cinder choir of St. Vael, and the sealed Lantern Vault. What the retinue carries out of each case walks into the next.",
   "chapters": [
     {
       "id": "case_ash_ledger",
@@ -197,8 +197,8 @@
     {
       "id": "hollow_collapse",
       "priority": 100,
-      "title": "The Hollow Takes the Cell",
-      "summary": "Hollow-Taint or Mental Fracture has gone too far. The Emberreach Arc ends with a cell that can no longer be trusted with a lantern.",
+      "title": "The Hollow Takes the Retinue",
+      "summary": "Hollow-Taint or Mental Fracture has gone too far. The Emberreach Arc ends with a retinue that can no longer be trusted with a lantern.",
       "requires": {
         "min_cell_corruption": 50
       }
@@ -206,8 +206,8 @@
     {
       "id": "hollow_collapse_fracture",
       "priority": 99,
-      "title": "The Hollow Takes the Cell",
-      "summary": "Hollow-Taint or Mental Fracture has gone too far. The Emberreach Arc ends with a cell that can no longer be trusted with a lantern.",
+      "title": "The Hollow Takes the Retinue",
+      "summary": "Hollow-Taint or Mental Fracture has gone too far. The Emberreach Arc ends with a retinue that can no longer be trusted with a lantern.",
       "requires": {
         "min_cell_insanity": 50
       }
@@ -215,8 +215,8 @@
     {
       "id": "cell_burned",
       "priority": 80,
-      "title": "The Cell Is Burned",
-      "summary": "Subtlety is gone, or the vault closed on an exposed cell. Magister Ivelle pulls the warrant and does not send this retinue back into Emberreach.",
+      "title": "The Retinue Is Burned",
+      "summary": "Subtlety is gone, or the vault closed on an exposed retinue. Magister Ivelle pulls the warrant and does not send this retinue back into Emberreach.",
       "requires": {
         "max_subtlety": 24
       }
@@ -224,8 +224,8 @@
     {
       "id": "cell_burned_vault",
       "priority": 79,
-      "title": "The Cell Is Burned",
-      "summary": "Subtlety is gone, or the vault closed on an exposed cell. Magister Ivelle pulls the warrant and does not send this retinue back into Emberreach.",
+      "title": "The Retinue Is Burned",
+      "summary": "Subtlety is gone, or the vault closed on an exposed retinue. Magister Ivelle pulls the warrant and does not send this retinue back into Emberreach.",
       "requires": {
         "endings": { "lantern_vault": "lantern_unmade" }
       }
@@ -234,7 +234,7 @@
       "id": "quiet_lantern",
       "priority": 60,
       "title": "A Quiet Lantern",
-      "summary": "All three cases closed cleanly. The Curia keeps its silence, the parishes keep their dead, and the cell still has a lantern that does not need to be flashed.",
+      "summary": "All three cases closed cleanly. The Curia keeps its silence, the parishes keep their dead, and the retinue still has a lantern that does not need to be flashed.",
       "requires": {
         "endings": {
           "ash_ledger": "clean_purge",
@@ -251,7 +251,7 @@
       "id": "curia_reckoning",
       "priority": 50,
       "title": "A Curia Reckoning",
-      "summary": "The vault is sealed and the Curia still answers the cell. The reckoning is quiet, official, and expensive for whoever signed the second book.",
+      "summary": "The vault is sealed and the Curia still answers the retinue. The reckoning is quiet, official, and expensive for whoever signed the second book.",
       "requires": {
         "endings": { "lantern_vault": "vault_sealed" },
         "min_subtlety": 35,
@@ -262,7 +262,7 @@
       "id": "parish_watch",
       "priority": 40,
       "title": "The Parish Watch",
-      "summary": "St. Vael was silenced cleanly, and the Cinder Parishes still open their crypts to the cell. The vault may be loud, but the parishes keep a lantern lit.",
+      "summary": "St. Vael was silenced cleanly, and the Cinder Parishes still open their crypts to the retinue. The vault may be loud, but the parishes keep a lantern lit.",
       "requires": {
         "endings": { "cinder_choir": "clean_silence" },
         "forbid_endings": { "lantern_vault": "lantern_unmade" },
@@ -273,7 +273,7 @@
       "id": "ash_bargain",
       "priority": 30,
       "title": "An Ash Bargain",
-      "summary": "The vault closed on a compromised pact, and the ash-brokers still trade with the cell. The Lanternate has the book, and the brokers have a quieter name for you.",
+      "summary": "The vault closed on a compromised pact, and the ash-brokers still trade with the retinue. The Lanternate has the book, and the brokers have a quieter name for you.",
       "requires": {
         "endings": { "lantern_vault": "fractured_pact" },
         "min_standing": { "ash_brokers": -20 }
@@ -284,7 +284,7 @@
       "priority": 0,
       "fallback": true,
       "title": "A Compromised Watch",
-      "summary": "The arc closes without a clean seal and without a burned cell. Emberreach keeps its ash, and the Lanternate keeps a thinner watch.",
+      "summary": "The arc closes without a clean seal and without a burned retinue. Emberreach keeps its ash, and the Lanternate keeps a thinner watch.",
       "requires": {}
     }
   ]

@@ -143,6 +143,7 @@ public sealed class CharGenView
     public string? LoadoutId { get; set; }
     public List<ShellPartyRow> Recruits { get; set; } = [];
     public string Summary { get; set; } = "";
+    public string RetinueNote { get; set; } = "";
     public bool CanAdvance { get; set; }
     public bool CanFinish { get; set; }
 }
@@ -172,6 +173,14 @@ public sealed class HubView
     public int PartyXp { get; set; }
     public string ResourceLine { get; set; } = "";
     public string CompanionNote { get; set; } = "";
+    public string LeaveDetail { get; set; } = "";
+    public string InspectLoadoutDetail { get; set; } = "";
+    public string AssignRemainingDetail { get; set; } = "";
+    public string ResolveCycleDetail { get; set; } = "";
+    public string SaveDetail { get; set; } = "";
+    public string ReturnTitleDetail { get; set; } = "";
+    public string UpgradeDetail { get; set; } = "";
+    public string BrenToggleDetail { get; set; } = "";
 }
 
 public sealed class CaseView
@@ -195,6 +204,9 @@ public sealed class CaseView
     public string SealLabel { get; set; } = "";
     public string LoadoutSummary { get; set; } = "";
     public string CompanionNote { get; set; } = "";
+    public bool InDialogue { get; set; }
+    public string DialogueNpc { get; set; } = "";
+    public string DialoguePrompt { get; set; } = "";
 }
 
 public sealed class BattleView
@@ -224,6 +236,7 @@ public sealed class BattleView
     public List<ShellTile> Tiles { get; set; } = [];
     public List<ShellInitiativeRow> Initiative { get; set; } = [];
     public List<ShellRosterRow> Roster { get; set; } = [];
+    public string CombatLogHeader { get; set; } = "";
     public List<string> CombatLog { get; set; } = [];
     public bool ReactionAvailable { get; set; }
     public string ActionBudget { get; set; } = "";

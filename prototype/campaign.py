@@ -591,7 +591,7 @@ def evaluate_epilogue(campaign_def: dict, state: CampaignRunState) -> dict:
         if forced is None:
             forced = {
                 "id": "hollow_collapse",
-                "title": "The Hollow Takes the Cell",
+                "title": "The Hollow Takes the Retinue",
                 "summary": "Hollow-Taint or Mental Fracture has gone too far.",
             }
         chosen = {

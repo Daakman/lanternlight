@@ -2,6 +2,23 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-23 — Playtest kit balance, retinue wording, dialogue, and combat log
+- **Starting kits** each keep a tactical identity: Enforcer precision,
+  Autorifle sustained fire, Stormgun close-quarters, Sidearm field
+  utility, Warden heavy armour. No kit is strictly better than another.
+- **Character creation step 9** tells the player the Magister may assign
+  other acolytes to the retinue as deemed necessary.
+- **Player-facing party language** uses `retinue`. Grid cells, the
+  choir-master's room, and internal ids such as `cell_exposed` stay.
+- **Case choices** describe the action, mark travel as
+  `[Travel → Destination]`, and hide results, target numbers, and odds.
+- **NPC questions** open a dialogue submenu. Answers stay on screen
+  until the player asks another question or steps back.
+- **Combat log** shows the current unit's turn, newest line first, and
+  clears when the next unit's turn begins.
+- **Safe House bottom controls** describe what Resolve Cycle, Assign
+  Remaining to Recuperate, Leave, Loadout, Save, and Return to Title do.
+
 ## 2026-12-23 — Playtest Safe House descriptions, chargen kits, travel labels, ammo, and encounter locks
 - **Safe House upgrades** show Influence cost and a concrete mechanical
   description from `data/downtime.json`. Returning to the case restores

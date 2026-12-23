@@ -170,7 +170,8 @@ Nine scenes: `magister_briefing`, `pier_nine`, `tally_office`,
 `cinder_warehouse`, `unlight_shrine`, `confrontation`, and three
 endings — `clean_purge`, `compromised_victory`, and `cell_exposed`.
 The case opens in the Magister's Study. Optional briefing questions
-resolve once, then `Depart for Pier Nine` sends the cell to the harbour.
+sit in a Speak with Magister Ivelle dialogue submenu, then
+`Depart for Pier Nine` sends the retinue to the harbour.
 Quiet work, a flashed seal, and a Lawkeeper escort are pier choices.
 
 The case exercises every gate, assisted and unassisted skill checks,
