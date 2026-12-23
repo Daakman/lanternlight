@@ -1,0 +1,460 @@
+using System.Text.Json;
+
+namespace Lanternfall.Core;
+
+public sealed class Clue
+{
+    public required string Id { get; set; }
+    public string Title { get; set; } = "";
+    public string Category { get; set; } = "physical";
+    public string Source { get; set; } = "";
+    public List<string> LinkedLeadIds { get; set; } = [];
+}
+
+public sealed class Lead
+{
+    public required string Id { get; set; }
+    public string Title { get; set; } = "";
+    public string Status { get; set; } = "uninvestigated";
+    public int RequiredClueCount { get; set; } = 1;
+    public List<string> PrerequisiteClueIds { get; set; } = [];
+    public bool Covert { get; set; }
+    public string SkillId { get; set; } = "awareness";
+    public string? ClueOnSuccess { get; set; }
+    public string? InsightClueId { get; set; }
+}
+
+public sealed class HeatEvent
+{
+    public string EventId { get; set; } = "";
+    public int Delta { get; set; }
+    public string Reason { get; set; } = "";
+    public int Heat { get; set; }
+    public int Clock { get; set; }
+    public int Subtlety { get; set; }
+}
+
+/// <summary>Acolyte cell cover plus the Magister's case board.</summary>
+public sealed class CellState
+{
+    public int Subtlety { get; set; } = 50;
+    public List<Clue> Clues { get; set; } = [];
+    public List<Lead> Leads { get; set; } = [];
+    public List<HeatEvent> HeatEvents { get; set; } = [];
+    public int Heat { get; set; }
+    public int Clock { get; set; }
+    public string CaseId { get; set; } = "";
+    public string ConclusionLeadId { get; set; } = "";
+    public List<string> RequiredLeadIds { get; set; } = [];
+    public List<Clue> ClueCatalog { get; set; } = [];
+}
+
+public sealed record SubtletyBand(
+    string Id,
+    string Label,
+    int Min,
+    int Max,
+    int CovertModifier,
+    int RequisitionModifier,
+    int Subtlety);
+
+public sealed record SubtletyAdjustResult(
+    int Old,
+    int Subtlety,
+    int Delta,
+    string BandId,
+    string BandLabel,
+    int CovertModifier,
+    int RequisitionModifier,
+    string Reason,
+    string? EventId = null,
+    int Heat = 0,
+    int Clock = 0);
+
+public sealed record RequisitionResult(
+    bool Success,
+    int Roll,
+    int Target,
+    int Dos,
+    int Dof,
+    string ItemId,
+    int SubtletyDelta,
+    int PeerBonus,
+    int StreetwiseBonus,
+    string Availability,
+    int AvailabilityModifier,
+    int SealBonus,
+    int ScrutinyModifier,
+    int CraftsmanshipModifier,
+    int QuantityModifier,
+    IReadOnlyList<string> Inventory);
+
+public sealed record CaseProgress(
+    int ClueCount,
+    IReadOnlyList<string> ClueIds,
+    IReadOnlyList<string> ResolvedLeads,
+    IReadOnlyList<string> ActiveLeads,
+    IReadOnlyList<string> UninvestigatedLeads,
+    IReadOnlyList<string> DeadEndLeads,
+    bool RequiredResolved,
+    bool ConclusionUnlocked,
+    bool CaseComplete,
+    int Heat,
+    int Clock,
+    int Subtlety);
+
+public sealed record InvestigationResult(
+    bool Success,
+    int Roll,
+    int Target,
+    int Dos,
+    int Dof,
+    string LeadId,
+    string SkillId,
+    string LeadStatus,
+    string? ClueId,
+    string? InsightClueId,
+    int CovertModifier,
+    int ConditionModifier,
+    CaseProgress Progress);
+
+/// <summary>Cell Subtlety, Influence requisition, and Magister case boards.
+/// Ported from prototype/investigation.py.</summary>
+public static class Investigation
+{
+    public static string Norm(string value) =>
+        new string(value.ToLowerInvariant().Where(char.IsLetterOrDigit).ToArray());
+
+    public static void EnsureInvestigationState(Character character, GameData? data = null)
+    {
+        var lo = 0;
+        var hi = 100;
+        if (data is not null)
+        {
+            var cfg = data["investigation"].GetProperty("influence");
+            lo = JsonHelpers.IntOr(cfg, "min", 0);
+            hi = JsonHelpers.IntOr(cfg, "max", 100);
+        }
+        character.Influence = Math.Clamp(character.Influence, lo, hi);
+        character.Inventory ??= [];
+    }
+
+    public static bool OwnedTalent(Character character, string talentId, string talentName)
+    {
+        if (character.TalentCounts.GetValueOrDefault(talentId) > 0)
+            return true;
+        var names = character.Talents.Select(Norm).ToHashSet();
+        return names.Contains(Norm(talentId)) || names.Contains(Norm(talentName));
+    }
+
+    public static CellState NewCell(GameData data, JsonElement? caseTemplate = null, int? subtlety = null)
+    {
+        var payload = data["investigation"];
+        var subtletyCfg = payload.GetProperty("subtlety");
+        var inv = payload.GetProperty("investigation");
+        var cell = new CellState
+        {
+            Subtlety = Math.Clamp(subtlety ?? subtletyCfg.GetProperty("default").GetInt32(),
+                subtletyCfg.GetProperty("min").GetInt32(), subtletyCfg.GetProperty("max").GetInt32()),
+            Heat = JsonHelpers.IntOr(inv, "default_heat", 0),
+            Clock = JsonHelpers.IntOr(inv, "default_clock", 0),
+        };
+        var template = caseTemplate ?? payload.GetProperty("sample_case");
+        cell.CaseId = template.GetProperty("id").GetString() ?? "";
+        cell.ConclusionLeadId = template.TryGetProperty("conclusion_lead_id", out var conclusion)
+            ? conclusion.GetString() ?? "" : "";
+        cell.RequiredLeadIds = JsonHelpers.StringList(template, "required_lead_ids");
+        cell.ClueCatalog = template.GetProperty("clues").EnumerateArray().Select(ReadClue).ToList();
+        cell.Leads = template.GetProperty("leads").EnumerateArray().Select(ReadLead).ToList();
+        return cell;
+    }
+
+    public static SubtletyBand GetSubtletyBand(int subtlety, GameData data)
+    {
+        var cfg = data["investigation"].GetProperty("subtlety");
+        var score = Math.Clamp(subtlety, cfg.GetProperty("min").GetInt32(), cfg.GetProperty("max").GetInt32());
+        foreach (var band in cfg.GetProperty("bands").EnumerateArray())
+        {
+            var min = band.GetProperty("min").GetInt32();
+            var max = band.GetProperty("max").GetInt32();
+            if (min <= score && score <= max)
+            {
+                return new SubtletyBand(
+                    band.GetProperty("id").GetString()!,
+                    band.GetProperty("label").GetString()!,
+                    min, max,
+                    band.GetProperty("covert_modifier").GetInt32(),
+                    JsonHelpers.IntOr(band, "requisition_modifier", 0),
+                    score);
+            }
+        }
+        throw new InvalidOperationException($"no Subtlety band covers {score}");
+    }
+
+    public static SubtletyAdjustResult AdjustSubtlety(CellState cell, int delta, GameData data, string reason = "")
+    {
+        var cfg = data["investigation"].GetProperty("subtlety");
+        var old = cell.Subtlety;
+        cell.Subtlety = Math.Clamp(old + delta, cfg.GetProperty("min").GetInt32(), cfg.GetProperty("max").GetInt32());
+        var band = GetSubtletyBand(cell.Subtlety, data);
+        LogHeat(cell, "adjust_subtlety", cell.Subtlety - old, string.IsNullOrEmpty(reason) ? "adjust_subtlety" : reason, 0, data);
+        return new SubtletyAdjustResult(old, cell.Subtlety, cell.Subtlety - old, band.Id, band.Label,
+            band.CovertModifier, band.RequisitionModifier, reason);
+    }
+
+    public static SubtletyAdjustResult ApplySubtletyEvent(CellState cell, string eventId, GameData data)
+    {
+        var events = data["investigation"].GetProperty("subtlety").GetProperty("events");
+        var ev = GameData.ById(events, eventId, "subtlety event");
+        var result = AdjustSubtlety(cell, ev.GetProperty("delta").GetInt32(), data,
+            ev.TryGetProperty("label", out var label) ? label.GetString() ?? eventId : eventId);
+        var heatDelta = JsonHelpers.IntOr(ev, "heat", 0);
+        if (heatDelta != 0)
+            LogHeat(cell, eventId, ev.GetProperty("delta").GetInt32(),
+                ev.TryGetProperty("label", out var heatLabel) ? heatLabel.GetString() ?? eventId : eventId,
+                heatDelta, data);
+        return result with { EventId = eventId, Heat = cell.Heat, Clock = cell.Clock };
+    }
+
+    public static RequisitionResult RequisitionItem(IRng rng, Character character, string itemId, GameData data,
+        CellState? cell = null, bool flashSeal = false, int modifier = 0,
+        string? craftsmanship = null, string? quantity = null, string channel = "official")
+    {
+        EnsureInvestigationState(character, data);
+        var payload = data["investigation"];
+        var req = payload.GetProperty("requisition");
+        var (item, _) = LookupItem(itemId, data);
+        var availability = AvailabilityOf(item, itemId, data);
+        var availabilityModifier = payload.GetProperty("availability_modifiers").GetProperty(availability).GetInt32();
+        var craftKey = craftsmanship ?? JsonHelpers.StringOr(req, "default_craftsmanship", "common");
+        var qtyKey = quantity ?? JsonHelpers.StringOr(req, "default_quantity", "single");
+        var craftsmanshipModifier = req.GetProperty("craftsmanship").GetProperty(craftKey).GetInt32();
+        var quantityModifier = req.GetProperty("quantity").GetProperty(qtyKey).GetInt32();
+        var (talentTotal, peerBonus, streetwiseBonus) = TalentBonus(character, data, channel);
+        var sealBonus = flashSeal ? req.GetProperty("seal_trade").GetProperty("influence_bonus").GetInt32() : 0;
+        var scrutiny = 0;
+        var subtletyDelta = 0;
+        if (cell is not null)
+        {
+            scrutiny = GetSubtletyBand(cell.Subtlety, data).RequisitionModifier;
+            if (flashSeal)
+            {
+                var trade = req.GetProperty("seal_trade");
+                var before = cell.Subtlety;
+                AdjustSubtlety(cell, trade.GetProperty("subtlety_delta").GetInt32(), data,
+                    trade.TryGetProperty("label", out var tradeLabel) ? tradeLabel.GetString() ?? "flash seal" : "flash seal");
+                subtletyDelta = cell.Subtlety - before;
+            }
+        }
+        var target = character.Influence + availabilityModifier + talentTotal + sealBonus
+                     + scrutiny + craftsmanshipModifier + quantityModifier + modifier;
+        var result = Dice.RollTest(rng, target);
+        if (result.Success && !character.Inventory.Contains(itemId))
+            character.Inventory.Add(itemId);
+        return new RequisitionResult(
+            result.Success, result.Roll, target, result.DegreesOfSuccess, result.DegreesOfFailure,
+            itemId, subtletyDelta, peerBonus, streetwiseBonus, availability, availabilityModifier,
+            sealBonus, scrutiny, craftsmanshipModifier, quantityModifier, character.Inventory.ToList());
+    }
+
+    public static CaseProgress AddClue(CellState cell, Clue clue)
+    {
+        if (cell.Clues.All(c => c.Id != clue.Id))
+            cell.Clues.Add(CloneClue(clue));
+        return CheckCaseProgress(cell);
+    }
+
+    public static CaseProgress CheckCaseProgress(CellState cell)
+    {
+        var discovered = cell.Clues.Select(c => c.Id).ToHashSet();
+        var resolved = new List<string>();
+        var active = new List<string>();
+        var uninvestigated = new List<string>();
+        var deadEnd = new List<string>();
+        foreach (var lead in cell.Leads)
+        {
+            var linkedFound = discovered.Where(cid => CatalogClue(cell, cid).LinkedLeadIds.Contains(lead.Id)).ToList();
+            var prereqsMet = lead.PrerequisiteClueIds.All(discovered.Contains);
+            var successClueFound = !string.IsNullOrEmpty(lead.ClueOnSuccess) && discovered.Contains(lead.ClueOnSuccess);
+            if (lead.Status != "dead_end" && prereqsMet &&
+                (linkedFound.Count >= lead.RequiredClueCount || (successClueFound && lead.RequiredClueCount <= 1)))
+                lead.Status = "resolved";
+            switch (lead.Status)
+            {
+                case "resolved": resolved.Add(lead.Id); break;
+                case "dead_end": deadEnd.Add(lead.Id); break;
+                case "active": active.Add(lead.Id); break;
+                default: uninvestigated.Add(lead.Id); break;
+            }
+        }
+        var required = cell.RequiredLeadIds.Count > 0
+            ? cell.RequiredLeadIds
+            : cell.Leads.Where(l => l.Id != cell.ConclusionLeadId).Select(l => l.Id).ToList();
+        var requiredResolved = required.Count > 0 && required.All(resolved.Contains);
+        var conclusionUnlocked = !string.IsNullOrEmpty(cell.ConclusionLeadId) && requiredResolved;
+        var conclusionResolved = string.IsNullOrEmpty(cell.ConclusionLeadId)
+            ? requiredResolved
+            : resolved.Contains(cell.ConclusionLeadId);
+        return new CaseProgress(
+            discovered.Count, discovered.OrderBy(id => id).ToList(), resolved, active, uninvestigated, deadEnd,
+            requiredResolved, conclusionUnlocked, conclusionResolved && requiredResolved,
+            cell.Heat, cell.Clock, cell.Subtlety);
+    }
+
+    public static InvestigationResult InvestigateLead(IRng rng, Character character, CellState cell, string leadId,
+        string skillId, string difficulty, GameData data, object? clueOnSuccess = null, int modifier = 0)
+    {
+        EnsureInvestigationState(character, data);
+        var lead = cell.Leads.FirstOrDefault(l => l.Id == leadId)
+                   ?? throw new KeyNotFoundException($"unknown lead: '{leadId}'");
+        var discovered = cell.Clues.Select(c => c.Id).ToHashSet();
+        if (lead.Status == "dead_end")
+            throw new InvalidOperationException($"lead '{leadId}' is a dead end");
+        if (lead.PrerequisiteClueIds.Any(prereq => !discovered.Contains(prereq)))
+            throw new InvalidOperationException($"lead '{leadId}' is missing prerequisite clues");
+        if (lead.Status == "uninvestigated")
+            lead.Status = "active";
+        var skill = GameData.ById(data["skills"].GetProperty("skills"), skillId, "skill");
+        var conditionModifier = Lanternfall.Core.Conditions.GetConditionTestModifier(character, data);
+        var covertModifier = lead.Covert ? GetSubtletyBand(cell.Subtlety, data).CovertModifier : 0;
+        var target = character.Characteristics[skill.GetProperty("characteristic").GetString()!]
+                     + character.Skills.GetValueOrDefault(skillId)
+                     - data.DifficultyPenalty(difficulty)
+                     + conditionModifier
+                     + covertModifier
+                     + modifier;
+        var result = Dice.RollTest(rng, target);
+        string? clueId = null;
+        string? insightId = null;
+        var extraDos = JsonHelpers.IntOr(data["investigation"].GetProperty("investigation"), "extra_insight_dos", 2);
+        if (result.Success)
+        {
+            if (clueOnSuccess is Clue clueObj)
+            {
+                AddClue(cell, clueObj);
+                clueId = clueObj.Id;
+            }
+            else
+            {
+                var chosen = clueOnSuccess as string ?? lead.ClueOnSuccess;
+                if (!string.IsNullOrEmpty(chosen))
+                {
+                    AddClue(cell, CatalogClue(cell, chosen, leadId));
+                    clueId = chosen;
+                }
+            }
+            if (result.DegreesOfSuccess >= extraDos && !string.IsNullOrEmpty(lead.InsightClueId))
+            {
+                AddClue(cell, CatalogClue(cell, lead.InsightClueId, leadId));
+                insightId = lead.InsightClueId;
+            }
+        }
+        else
+        {
+            if (lead.Covert)
+            {
+                var heatDelta = JsonHelpers.IntOr(data["investigation"].GetProperty("investigation"), "failed_covert_heat", 1);
+                LogHeat(cell, "failed_covert", 0, $"failed covert lead {leadId}", heatDelta, data);
+            }
+            if (result.DegreesOfFailure >= 3)
+                lead.Status = "dead_end";
+        }
+        var progress = CheckCaseProgress(cell);
+        lead = cell.Leads.First(l => l.Id == leadId);
+        return new InvestigationResult(
+            result.Success, result.Roll, target, result.DegreesOfSuccess, result.DegreesOfFailure,
+            leadId, skillId, lead.Status, clueId, insightId, covertModifier, conditionModifier, progress);
+    }
+
+    private static void LogHeat(CellState cell, string eventId, int delta, string reason, int heatDelta, GameData data)
+    {
+        var clockMax = JsonHelpers.IntOr(data["investigation"].GetProperty("investigation"), "clock_max", 6);
+        cell.Heat = Math.Max(0, cell.Heat + heatDelta);
+        if (heatDelta != 0)
+            cell.Clock = Math.Clamp(cell.Clock + heatDelta, 0, clockMax);
+        cell.HeatEvents.Add(new HeatEvent
+        {
+            EventId = eventId, Delta = delta, Reason = reason,
+            Heat = cell.Heat, Clock = cell.Clock, Subtlety = cell.Subtlety,
+        });
+    }
+
+    private static (JsonElement Item, string Source) LookupItem(string itemId, GameData data)
+    {
+        foreach (var piece in data["armour"].GetProperty("armour").EnumerateArray())
+            if (piece.GetProperty("id").GetString() == itemId)
+                return (piece, "armour");
+        foreach (var item in data["gear"].GetProperty("gear").EnumerateArray())
+            if (item.GetProperty("id").GetString() == itemId)
+                return (item, "gear");
+        throw new KeyNotFoundException($"unknown item: '{itemId}'");
+    }
+
+    private static string AvailabilityOf(JsonElement item, string itemId, GameData data)
+    {
+        if (item.TryGetProperty("availability", out var avail) && avail.ValueKind == JsonValueKind.String)
+            return avail.GetString()!;
+        var mapped = data["investigation"].GetProperty("item_availability");
+        if (mapped.TryGetProperty(itemId, out var fallback))
+            return fallback.GetString()!;
+        return JsonHelpers.StringOr(data["investigation"].GetProperty("requisition"), "default_availability", "common");
+    }
+
+    private static (int Total, int Peer, int Street) TalentBonus(Character character, GameData data, string channel)
+    {
+        var peer = 0;
+        var street = 0;
+        foreach (var entry in data["investigation"].GetProperty("requisition").GetProperty("talent_bonuses").EnumerateArray())
+        {
+            var talentId = entry.GetProperty("talent_id").GetString()!;
+            var talentName = entry.TryGetProperty("talent_name", out var name) ? name.GetString() ?? talentId : talentId;
+            if (!OwnedTalent(character, talentId, talentName))
+                continue;
+            var bonus = JsonHelpers.IntOr(entry, "bonus", 0);
+            var entryChannel = entry.TryGetProperty("channel", out var ch) ? ch.GetString() : "";
+            if (entryChannel == "official") peer += bonus;
+            else if (entryChannel == "street") street += bonus;
+        }
+        return channel == "street" ? (street, peer, street) : (peer + street, peer, street);
+    }
+
+    private static Clue CatalogClue(CellState cell, string clueId, string leadId = "")
+    {
+        var found = cell.ClueCatalog.FirstOrDefault(c => c.Id == clueId) ?? cell.Clues.FirstOrDefault(c => c.Id == clueId);
+        if (found is not null)
+            return CloneClue(found);
+        return new Clue
+        {
+            Id = clueId, Title = clueId, Category = "physical", Source = leadId,
+            LinkedLeadIds = string.IsNullOrEmpty(leadId) ? [] : [leadId],
+        };
+    }
+
+    private static Clue ReadClue(JsonElement entry) => new()
+    {
+        Id = entry.GetProperty("id").GetString()!,
+        Title = entry.TryGetProperty("title", out var title) ? title.GetString() ?? entry.GetProperty("id").GetString()! : entry.GetProperty("id").GetString()!,
+        Category = entry.TryGetProperty("category", out var cat) ? cat.GetString() ?? "physical" : "physical",
+        Source = entry.TryGetProperty("source", out var source) ? source.GetString() ?? "" : "",
+        LinkedLeadIds = JsonHelpers.StringList(entry, "linked_lead_ids"),
+    };
+
+    private static Lead ReadLead(JsonElement entry) => new()
+    {
+        Id = entry.GetProperty("id").GetString()!,
+        Title = entry.TryGetProperty("title", out var title) ? title.GetString() ?? entry.GetProperty("id").GetString()! : entry.GetProperty("id").GetString()!,
+        Status = entry.TryGetProperty("status", out var status) ? status.GetString() ?? "uninvestigated" : "uninvestigated",
+        RequiredClueCount = JsonHelpers.IntOr(entry, "required_clue_count", 1),
+        PrerequisiteClueIds = JsonHelpers.StringList(entry, "prerequisite_clue_ids"),
+        Covert = JsonHelpers.BoolOr(entry, "covert", false),
+        SkillId = entry.TryGetProperty("skill_id", out var skill) ? skill.GetString() ?? "awareness" : "awareness",
+        ClueOnSuccess = entry.TryGetProperty("clue_on_success", out var clue) && clue.ValueKind == JsonValueKind.String ? clue.GetString() : null,
+        InsightClueId = entry.TryGetProperty("insight_clue_id", out var insight) && insight.ValueKind == JsonValueKind.String ? insight.GetString() : null,
+    };
+
+    private static Clue CloneClue(Clue clue) => new()
+    {
+        Id = clue.Id, Title = clue.Title, Category = clue.Category, Source = clue.Source,
+        LinkedLeadIds = clue.LinkedLeadIds.ToList(),
+    };
+}

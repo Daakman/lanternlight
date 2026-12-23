@@ -1,0 +1,229 @@
+{
+  "$comment": "Cell Subtlety, Influence requisition, and Magister case boards. Engines never hard-code these numbers.",
+  "subtlety": {
+    "min": 0,
+    "max": 100,
+    "default": 50,
+    "bands": [
+      {
+        "id": "compromised",
+        "label": "Compromised",
+        "min": 0,
+        "max": 19,
+        "covert_modifier": -20,
+        "requisition_modifier": -10,
+        "notes": "Enemies are alerted. Covert checks suffer, and requisition draws scrutiny."
+      },
+      {
+        "id": "watched",
+        "label": "Watched",
+        "min": 20,
+        "max": 39,
+        "covert_modifier": -10,
+        "requisition_modifier": 0,
+        "notes": "Someone is paying attention. Covert work is harder."
+      },
+      {
+        "id": "unnoticed",
+        "label": "Unnoticed",
+        "min": 40,
+        "max": 69,
+        "covert_modifier": 0,
+        "requisition_modifier": 0,
+        "notes": "The cell moves through the Reach without a name attached."
+      },
+      {
+        "id": "ghost_cell",
+        "label": "Ghost Cell",
+        "min": 70,
+        "max": 89,
+        "covert_modifier": 10,
+        "requisition_modifier": 0,
+        "notes": "Covert and ambush checks gain the cell's quiet advantage."
+      },
+      {
+        "id": "invisible",
+        "label": "Invisible",
+        "min": 90,
+        "max": 100,
+        "covert_modifier": 20,
+        "requisition_modifier": 0,
+        "notes": "The cell is a rumour. Covert and ambush checks are strongly favoured."
+      }
+    ],
+    "events": [
+      { "id": "loud_firefight", "delta": -10, "heat": 2, "label": "Loud firefight" },
+      { "id": "flash_lanternate_seal", "delta": -15, "heat": 1, "label": "Flash the Lanternate seal" },
+      { "id": "quiet_bribe", "delta": 5, "heat": 0, "label": "Quiet bribe" },
+      { "id": "clean_extraction", "delta": 10, "heat": 0, "label": "Clean extraction" },
+      { "id": "burn_cover", "delta": -25, "heat": 3, "label": "Burn a cover identity" },
+      { "id": "false_identity_check_pass", "delta": 5, "heat": 0, "label": "False identity holds" }
+    ]
+  },
+  "influence": {
+    "default": 25,
+    "min": 0,
+    "max": 100
+  },
+  "availability_modifiers": {
+    "ubiquitous": 30,
+    "abundant": 20,
+    "plentiful": 10,
+    "common": 0,
+    "average": -10,
+    "scarce": -20,
+    "rare": -30,
+    "very_rare": -40,
+    "near_unique": -60
+  },
+  "item_availability": {
+    "filter_plugs": "ubiquitous",
+    "glow_rod": "abundant",
+    "field_dressing": "plentiful",
+    "case_ledger": "common",
+    "hooded_lantern": "average",
+    "climbing_rig": "scarce",
+    "lockpick_roll": "scarce",
+    "signal_lens": "rare",
+    "rebreather_mask": "rare",
+    "far_glass": "very_rare",
+    "vigil_chrono": "near_unique",
+    "field_apothecary_kit": "scarce",
+    "vigil_draught": "average",
+    "evidence_satchel": "common"
+  },
+  "requisition": {
+    "default_availability": "common",
+    "craftsmanship": {
+      "poor": -10,
+      "common": 0,
+      "good": 10,
+      "best": 20
+    },
+    "quantity": {
+      "single": 0,
+      "lot": -10,
+      "bulk": -20
+    },
+    "default_craftsmanship": "common",
+    "default_quantity": "single",
+    "seal_trade": {
+      "subtlety_delta": -10,
+      "influence_bonus": 10,
+      "event_id": "requisition_flash_seal",
+      "label": "Flash the Lanternate seal for stores"
+    },
+    "talent_bonuses": [
+      {
+        "talent_id": "peer_lanternate",
+        "talent_name": "Peer (Lanternate)",
+        "bonus": 10,
+        "channel": "official"
+      },
+      {
+        "talent_id": "streetwise",
+        "talent_name": "Streetwise",
+        "bonus": 10,
+        "channel": "street"
+      }
+    ]
+  },
+  "investigation": {
+    "clue_categories": ["physical", "testimony", "ledger", "hollow_trace"],
+    "lead_statuses": ["uninvestigated", "active", "resolved", "dead_end"],
+    "extra_insight_dos": 2,
+    "failed_covert_heat": 1,
+    "default_heat": 0,
+    "default_clock": 0,
+    "clock_max": 6
+  },
+  "sample_case": {
+    "id": "unrung_watch",
+    "title": "The Unrung Watch",
+    "conclusion_lead_id": "name_the_hand",
+    "required_lead_ids": ["trace_the_silence", "read_the_ledger", "follow_the_hollow"],
+    "clues": [
+      {
+        "id": "cold_bell_token",
+        "title": "Cold bell-token",
+        "category": "physical",
+        "source": "dock_crates",
+        "linked_lead_ids": ["trace_the_silence"]
+      },
+      {
+        "id": "foreman_pause",
+        "title": "The foreman's pause",
+        "category": "testimony",
+        "source": "dock_interview",
+        "linked_lead_ids": ["trace_the_silence"]
+      },
+      {
+        "id": "false_cargo_line",
+        "title": "False cargo line",
+        "category": "ledger",
+        "source": "harbour_office",
+        "linked_lead_ids": ["read_the_ledger"]
+      },
+      {
+        "id": "ash_circle",
+        "title": "Ash circle under the stair",
+        "category": "hollow_trace",
+        "source": "chapel_store",
+        "linked_lead_ids": ["follow_the_hollow"]
+      },
+      {
+        "id": "keeper_name",
+        "title": "The keeper's name",
+        "category": "testimony",
+        "source": "quiet_witness",
+        "linked_lead_ids": ["name_the_hand"]
+      }
+    ],
+    "leads": [
+      {
+        "id": "trace_the_silence",
+        "title": "Trace the silence on the docks",
+        "status": "uninvestigated",
+        "required_clue_count": 2,
+        "prerequisite_clue_ids": [],
+        "covert": true,
+        "skill_id": "awareness",
+        "clue_on_success": "cold_bell_token",
+        "insight_clue_id": "foreman_pause"
+      },
+      {
+        "id": "read_the_ledger",
+        "title": "Read the harbour ledger",
+        "status": "uninvestigated",
+        "required_clue_count": 1,
+        "prerequisite_clue_ids": ["cold_bell_token"],
+        "covert": false,
+        "skill_id": "wits",
+        "clue_on_success": "false_cargo_line",
+        "insight_clue_id": null
+      },
+      {
+        "id": "follow_the_hollow",
+        "title": "Follow the Hollow trace",
+        "status": "uninvestigated",
+        "required_clue_count": 1,
+        "prerequisite_clue_ids": ["false_cargo_line"],
+        "covert": true,
+        "skill_id": "lore_hollow",
+        "clue_on_success": "ash_circle",
+        "insight_clue_id": null
+      },
+      {
+        "id": "name_the_hand",
+        "title": "Name the hand behind the watch",
+        "status": "uninvestigated",
+        "required_clue_count": 1,
+        "prerequisite_clue_ids": ["ash_circle"],
+        "covert": false,
+        "skill_id": "interrogation",
+        "clue_on_success": "keeper_name",
+        "insight_clue_id": null
+      }
+    ]
+  }
+}

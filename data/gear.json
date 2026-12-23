@@ -31,6 +31,7 @@
     {
       "id": "hooded_lantern",
       "name": "Hooded Lantern",
+      "availability": "average",
       "weight_kg": 1.5,
       "slot": "hand",
       "skill_bonuses": { "awareness": 10 },
@@ -42,6 +43,7 @@
     {
       "id": "rebreather_mask",
       "name": "Rebreather Mask",
+      "availability": "rare",
       "weight_kg": 0.8,
       "slot": "head",
       "skill_bonuses": { "resistance": 10 },
@@ -53,6 +55,7 @@
     {
       "id": "field_apothecary_kit",
       "name": "Field Apothecary Kit",
+      "availability": "scarce",
       "weight_kg": 2.0,
       "slot": "pack",
       "skill_bonuses": {},
@@ -68,6 +71,7 @@
     {
       "id": "signal_lens",
       "name": "Signal-Lens",
+      "availability": "rare",
       "weight_kg": 0.4,
       "slot": "head",
       "skill_bonuses": { "awareness": 10 },
@@ -79,6 +83,7 @@
     {
       "id": "vigil_chrono",
       "name": "Vigil-Chrono",
+      "availability": "near_unique",
       "weight_kg": 0.1,
       "slot": "wrist",
       "skill_bonuses": {},
@@ -90,6 +95,7 @@
     {
       "id": "climbing_rig",
       "name": "Climbing Rig",
+      "availability": "scarce",
       "weight_kg": 3.5,
       "slot": "pack",
       "skill_bonuses": { "athletics": 10 },
@@ -101,6 +107,7 @@
     {
       "id": "lockpick_roll",
       "name": "Lock-pick Roll",
+      "availability": "scarce",
       "weight_kg": 0.3,
       "slot": "belt",
       "skill_bonuses": { "sleight_of_hand": 10 },
@@ -112,6 +119,7 @@
     {
       "id": "vigil_draught",
       "name": "Vigil Draught",
+      "availability": "average",
       "weight_kg": 0.1,
       "slot": "belt",
       "skill_bonuses": {},
@@ -127,6 +135,7 @@
     {
       "id": "field_dressing",
       "name": "Field Dressing",
+      "availability": "plentiful",
       "weight_kg": 0.2,
       "slot": "belt",
       "skill_bonuses": {},
@@ -142,6 +151,7 @@
     {
       "id": "far_glass",
       "name": "Far-Glass",
+      "availability": "very_rare",
       "weight_kg": 0.7,
       "slot": "hand",
       "skill_bonuses": { "awareness": 10 },
@@ -153,6 +163,7 @@
     {
       "id": "case_ledger",
       "name": "Case Ledger",
+      "availability": "common",
       "weight_kg": 0.5,
       "slot": "pack",
       "skill_bonuses": { "wits": 10 },
@@ -164,6 +175,7 @@
     {
       "id": "glow_rod",
       "name": "Glow-Rod",
+      "availability": "abundant",
       "weight_kg": 0.4,
       "slot": "belt",
       "skill_bonuses": {},
@@ -175,6 +187,7 @@
     {
       "id": "evidence_satchel",
       "name": "Evidence Satchel",
+      "availability": "common",
       "weight_kg": 0.6,
       "slot": "pack",
       "skill_bonuses": {},
@@ -186,6 +199,7 @@
     {
       "id": "filter_plugs",
       "name": "Filter Plugs",
+      "availability": "ubiquitous",
       "weight_kg": 0.1,
       "slot": "head",
       "skill_bonuses": { "resistance": 0 },

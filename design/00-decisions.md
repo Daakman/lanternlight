@@ -2,6 +2,18 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-23 — Investigation, Influence, and Requisition
+- **Subtlety** is a cell score 0–100 (default 50) with bands Compromised
+  through Invisible. Covert modifiers and standard shift events live in
+  `data/investigation.json`.
+- **Influence** is an additive character field (default 25). Requisition
+  is a d100 Influence test modified by item availability, Peer
+  (Lanternate), Streetwise, and an optional Lanternate-seal trade
+  (−10 Subtlety for +10 on the test).
+- **Case boards** track clues (`physical`, `testimony`, `ledger`,
+  `hollow_trace`), lead status, heat, and a clock. Details:
+  `design/09-investigation-and-requisition-spec.md`.
+
 ## 2026-12-23 — Lantern-Sparks, Conditions, Fatigue, and Gear
 - **Lantern-Sparks** use additive `fate_max` / `fate_current` (default 2).
   Spend options and Burn live in `data/fate.json`. Legacy `fate_points`

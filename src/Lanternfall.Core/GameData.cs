@@ -16,7 +16,7 @@ public sealed class GameData
     public static GameData LoadFromDirectory(string dataDir)
     {
         var files = new Dictionary<string, JsonElement>(StringComparer.OrdinalIgnoreCase);
-        foreach (var key in new[] { "characteristics", "skills", "homeworlds", "careers", "weapons", "enemies", "combat", "talents", "progression", "corruption", "insanity", "powers", "perils", "fate", "conditions", "armour", "gear" })
+        foreach (var key in new[] { "characteristics", "skills", "homeworlds", "careers", "weapons", "enemies", "combat", "talents", "progression", "corruption", "insanity", "powers", "perils", "fate", "conditions", "armour", "gear", "investigation" })
         {
             using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(dataDir, key + ".json")));
             files[key] = doc.RootElement.Clone();
@@ -26,7 +26,56 @@ public sealed class GameData
         data.ValidateAfflictionData();
         data.ValidatePowersData();
         data.ValidateFateGearData();
+        data.ValidateInvestigationData();
         return data;
+    }
+
+    /// <summary>Strict checks for Subtlety, Influence requisition, and case boards.</summary>
+    public void ValidateInvestigationData()
+    {
+        var payload = _files["investigation"];
+        var subtlety = payload.GetProperty("subtlety");
+        if (subtlety.GetProperty("min").GetInt32() != 0 || subtlety.GetProperty("max").GetInt32() != 100
+            || subtlety.GetProperty("default").GetInt32() != 50)
+            throw new InvalidDataException("investigation.json: subtlety must be 0-100 with default 50");
+        var bands = subtlety.GetProperty("bands").EnumerateArray().ToList();
+        var expectedIds = new[] { "compromised", "watched", "unnoticed", "ghost_cell", "invisible" };
+        if (!bands.Select(b => b.GetProperty("id").GetString()).SequenceEqual(expectedIds))
+            throw new InvalidDataException("investigation.json: subtlety bands must be compromised through invisible");
+        var expectedMods = new Dictionary<string, int>
+        {
+            ["compromised"] = -20, ["watched"] = -10, ["unnoticed"] = 0, ["ghost_cell"] = 10, ["invisible"] = 20,
+        };
+        var covered = new HashSet<int>();
+        foreach (var band in bands)
+        {
+            var id = band.GetProperty("id").GetString()!;
+            if (band.GetProperty("covert_modifier").GetInt32() != expectedMods[id])
+                throw new InvalidDataException($"investigation.json: band '{id}' has the wrong covert modifier");
+            for (var n = band.GetProperty("min").GetInt32(); n <= band.GetProperty("max").GetInt32(); n++)
+                if (!covered.Add(n))
+                    throw new InvalidDataException($"investigation.json: subtlety bands overlap at {n}");
+        }
+        if (!covered.SetEquals(Enumerable.Range(0, 101)))
+            throw new InvalidDataException("investigation.json: subtlety bands must cover 0-100");
+        var eventIds = subtlety.GetProperty("events").EnumerateArray().Select(e => e.GetProperty("id").GetString()!).ToHashSet();
+        foreach (var required in new[] { "loud_firefight", "flash_lanternate_seal", "quiet_bribe", "clean_extraction", "burn_cover", "false_identity_check_pass" })
+            if (!eventIds.Contains(required))
+                throw new InvalidDataException($"investigation.json: missing subtlety event '{required}'");
+        var mods = payload.GetProperty("availability_modifiers");
+        var expectedAvail = new Dictionary<string, int>
+        {
+            ["ubiquitous"] = 30, ["abundant"] = 20, ["plentiful"] = 10, ["common"] = 0, ["average"] = -10,
+            ["scarce"] = -20, ["rare"] = -30, ["very_rare"] = -40, ["near_unique"] = -60,
+        };
+        foreach (var (key, value) in expectedAvail)
+            if (!mods.TryGetProperty(key, out var got) || got.GetInt32() != value)
+                throw new InvalidDataException("investigation.json: availability modifiers do not match the requisition table");
+        var trade = payload.GetProperty("requisition").GetProperty("seal_trade");
+        if (trade.GetProperty("subtlety_delta").GetInt32() != -10 || trade.GetProperty("influence_bonus").GetInt32() != 10)
+            throw new InvalidDataException("investigation.json: seal trade must be -10 Subtlety for +10 Influence");
+        if (payload.GetProperty("influence").GetProperty("default").GetInt32() != 25)
+            throw new InvalidDataException("investigation.json: influence.default must be 25");
     }
 
     /// <summary>Strict checks for Lantern-Sparks, conditions, armour, and gear.</summary>
@@ -276,6 +325,9 @@ public static class JsonHelpers
 
     public static int IntOr(JsonElement entry, string property, int fallback)
         => entry.TryGetProperty(property, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetInt32() : fallback;
+
+    public static string StringOr(JsonElement entry, string property, string fallback)
+        => entry.TryGetProperty(property, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() ?? fallback : fallback;
 
     public static bool BoolOr(JsonElement entry, string property, bool fallback)
         => entry.TryGetProperty(property, out var v) ? v.GetBoolean() : fallback;

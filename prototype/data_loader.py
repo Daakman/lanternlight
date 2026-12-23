@@ -76,6 +76,7 @@ def validate_data(data):
     _validate_powers(data, char_ids)
     _validate_perils(data)
     _validate_fate_gear(data)
+    _validate_investigation(data)
     return data
 
 
@@ -384,6 +385,83 @@ def _validate_fate_gear(data):
                 raise ValueError(f"gear.json: {item['id']!r} missing {key!r}")
 
 
+_SUBTLETY_BANDS = ("compromised", "watched", "unnoticed", "ghost_cell", "invisible")
+_AVAILABILITY_IDS = (
+    "ubiquitous", "abundant", "plentiful", "common", "average",
+    "scarce", "rare", "very_rare", "near_unique",
+)
+_CLUE_CATEGORIES = {"physical", "testimony", "ledger", "hollow_trace"}
+_LEAD_STATUSES = {"uninvestigated", "active", "resolved", "dead_end"}
+
+
+def _validate_investigation(data):
+    payload = data["investigation"]
+    subtlety = payload.get("subtlety")
+    if not isinstance(subtlety, dict):
+        raise ValueError("investigation.json: missing subtlety object")
+    if subtlety.get("min") != 0 or subtlety.get("max") != 100 or subtlety.get("default") != 50:
+        raise ValueError("investigation.json: subtlety must be 0-100 with default 50")
+    bands = subtlety.get("bands")
+    if not isinstance(bands, list) or [b.get("id") for b in bands] != list(_SUBTLETY_BANDS):
+        raise ValueError("investigation.json: subtlety bands must be compromised through invisible")
+    covered = set()
+    expected_mods = {"compromised": -20, "watched": -10, "unnoticed": 0, "ghost_cell": 10, "invisible": 20}
+    for band in bands:
+        lo, hi = band.get("min"), band.get("max")
+        if not isinstance(lo, int) or not isinstance(hi, int) or lo > hi:
+            raise ValueError(f"investigation.json: band {band.get('id')!r} has a bad range")
+        if band.get("covert_modifier") != expected_mods[band["id"]]:
+            raise ValueError(f"investigation.json: band {band['id']!r} has the wrong covert modifier")
+        for n in range(lo, hi + 1):
+            if n in covered:
+                raise ValueError(f"investigation.json: subtlety bands overlap at {n}")
+            covered.add(n)
+    if covered != set(range(0, 101)):
+        raise ValueError("investigation.json: subtlety bands must cover 0-100")
+    events = _entries(subtlety, "events", "investigation.json")
+    event_ids = {e["id"] for e in events}
+    for required in ("loud_firefight", "flash_lanternate_seal", "quiet_bribe",
+                     "clean_extraction", "burn_cover", "false_identity_check_pass"):
+        if required not in event_ids:
+            raise ValueError(f"investigation.json: missing subtlety event {required!r}")
+        event = next(e for e in events if e["id"] == required)
+        if not isinstance(event.get("delta"), int):
+            raise ValueError(f"investigation.json: event {required!r} needs an integer delta")
+    mods = payload.get("availability_modifiers")
+    if not isinstance(mods, dict) or set(mods) != set(_AVAILABILITY_IDS):
+        raise ValueError("investigation.json: availability_modifiers must list every rarity tier")
+    expected_avail = {
+        "ubiquitous": 30, "abundant": 20, "plentiful": 10, "common": 0, "average": -10,
+        "scarce": -20, "rare": -30, "very_rare": -40, "near_unique": -60,
+    }
+    if mods != expected_avail:
+        raise ValueError("investigation.json: availability modifiers do not match the requisition table")
+    req = payload.get("requisition")
+    if not isinstance(req, dict) or not isinstance(req.get("seal_trade"), dict):
+        raise ValueError("investigation.json: missing requisition.seal_trade")
+    if req["seal_trade"].get("subtlety_delta") != -10 or req["seal_trade"].get("influence_bonus") != 10:
+        raise ValueError("investigation.json: seal trade must be -10 Subtlety for +10 Influence")
+    inv = payload.get("investigation")
+    if not isinstance(inv, dict):
+        raise ValueError("investigation.json: missing investigation object")
+    if set(inv.get("clue_categories") or []) != _CLUE_CATEGORIES:
+        raise ValueError("investigation.json: clue categories must be physical, testimony, ledger, hollow_trace")
+    if set(inv.get("lead_statuses") or []) != _LEAD_STATUSES:
+        raise ValueError("investigation.json: lead statuses are incomplete")
+    sample = payload.get("sample_case")
+    if not isinstance(sample, dict):
+        raise ValueError("investigation.json: missing sample_case")
+    for clue in _entries(sample, "clues", "investigation.json"):
+        if clue.get("category") not in _CLUE_CATEGORIES:
+            raise ValueError(f"investigation.json: clue {clue['id']!r} has unknown category")
+    for lead in _entries(sample, "leads", "investigation.json"):
+        if lead.get("status") not in _LEAD_STATUSES:
+            raise ValueError(f"investigation.json: lead {lead['id']!r} has unknown status")
+    influence = payload.get("influence")
+    if not isinstance(influence, dict) or influence.get("default") != 25:
+        raise ValueError("investigation.json: influence.default must be 25")
+
+
 def load_all(data_dir="data"):
     d = pathlib.Path(data_dir)
     return validate_data({
@@ -404,6 +482,7 @@ def load_all(data_dir="data"):
         "conditions": load_json(d / "conditions.json"),
         "armour": load_json(d / "armour.json"),
         "gear": load_json(d / "gear.json"),
+        "investigation": load_json(d / "investigation.json"),
     })
 
 

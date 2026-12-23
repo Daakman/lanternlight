@@ -71,6 +71,7 @@ class Character:
     equipped_gear: list = field(default_factory=list)
     crowns: int = 0
     consumable_uses: dict = field(default_factory=dict)
+    influence: int = 25
 
     @property
     def xp_available(self) -> int:
@@ -166,6 +167,7 @@ def character_to_dict(character: Character) -> dict:
         "equipped_gear": list(getattr(character, "equipped_gear", []) or []),
         "crowns": int(getattr(character, "crowns", 0) or 0),
         "consumable_uses": dict(getattr(character, "consumable_uses", {}) or {}),
+        "influence": int(getattr(character, "influence", 25) or 0),
     }
 
 
@@ -180,12 +182,14 @@ def character_from_dict(data, payload: dict) -> Character:
     from .fate import ensure_fate_state
     from .conditions import ensure_condition_state
     from .equipment import ensure_equipment_state
+    from .investigation import ensure_investigation_state
     ensure_progression_state(character, data)
     ensure_affliction_state(character)
     ensure_powers_state(character)
     ensure_fate_state(character, data)
     ensure_condition_state(character)
     ensure_equipment_state(character)
+    ensure_investigation_state(character, data)
     return character
 
 
@@ -258,10 +262,12 @@ def generate_character(data, rng, name, homeworld_id, career_id, allocations=Non
     from .fate import ensure_fate_state
     from .conditions import ensure_condition_state
     from .equipment import ensure_equipment_state
+    from .investigation import ensure_investigation_state
     ensure_progression_state(character, data)
     ensure_affliction_state(character)
     ensure_powers_state(character)
     ensure_fate_state(character, data)
     ensure_condition_state(character)
     ensure_equipment_state(character)
+    ensure_investigation_state(character, data)
     return character

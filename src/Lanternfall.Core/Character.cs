@@ -65,6 +65,7 @@ public sealed class Character
     public List<string> EquippedGear { get; set; } = [];
     public int Crowns { get; set; }
     public Dictionary<string, int> ConsumableUses { get; set; } = [];
+    public int Influence { get; set; } = 25;
 
     public int XpAvailable => Math.Max(0, XpTotal - XpSpent);
 
@@ -202,6 +203,7 @@ public sealed class Character
         Fate.EnsureFateState(character, data);
         Lanternfall.Core.Conditions.EnsureConditionState(character);
         Equipment.EnsureEquipmentState(character);
+        Investigation.EnsureInvestigationState(character, data);
         return character;
     }
 
@@ -239,6 +241,7 @@ public sealed class Character
         ["equipped_gear"] = EquippedGear.ToList(),
         ["crowns"] = Crowns,
         ["consumable_uses"] = new Dictionary<string, int>(ConsumableUses),
+        ["influence"] = Influence,
     };
 
     /// <summary>Save-file counterpart of <see cref="ToDictionary"/>, reading
@@ -291,6 +294,7 @@ public sealed class Character
             EquippedGear = payload.TryGetProperty("equipped_gear", out var equippedGear) ? StringList(equippedGear) : [],
             Crowns = JsonHelpers.IntOr(payload, "crowns", 0),
             ConsumableUses = payload.TryGetProperty("consumable_uses", out var consumableUses) ? IntMap(consumableUses) : [],
+            Influence = JsonHelpers.IntOr(payload, "influence", 25),
         };
         Progression.EnsureProgressionState(character, data);
         Lanternfall.Core.Corruption.EnsureAfflictionState(character);
@@ -298,6 +302,7 @@ public sealed class Character
         Fate.EnsureFateState(character, data);
         Lanternfall.Core.Conditions.EnsureConditionState(character);
         Equipment.EnsureEquipmentState(character);
+        Investigation.EnsureInvestigationState(character, data);
         return character;
     }
 
@@ -366,6 +371,7 @@ public sealed class Character
             EquippedGear = payload.TryGetValue("equipped_gear", out var equippedGear) ? StrList(equippedGear) : [],
             Crowns = IntOr("crowns", 0),
             ConsumableUses = MapOr("consumable_uses"),
+            Influence = IntOr("influence", 25),
         };
         Progression.EnsureProgressionState(character, data);
         Lanternfall.Core.Corruption.EnsureAfflictionState(character);
@@ -373,6 +379,7 @@ public sealed class Character
         Fate.EnsureFateState(character, data);
         Lanternfall.Core.Conditions.EnsureConditionState(character);
         Equipment.EnsureEquipmentState(character);
+        Investigation.EnsureInvestigationState(character, data);
         return character;
     }
 

@@ -1,0 +1,258 @@
+{
+  "$comment": "Deterministic Python/C# parity cases for Subtlety, Influence requisition, and Magister case boards. Combat fixtures stay in tests/parity_fixtures.json.",
+  "base_character": {
+    "name": "Fixture Acolyte",
+    "homeworld_id": "spire_city",
+    "career_id": "lawkeeper",
+    "characteristics": {
+      "ws": 40, "bs": 35, "str": 35, "tgh": 40, "agil": 35, "int": 40, "per": 40, "wp": 40, "fel": 40
+    },
+    "skills": {
+      "awareness": 10, "wits": 10, "lore_hollow": 0, "interrogation": 10
+    },
+    "talents": [],
+    "influence": 25,
+    "max_wounds": 12,
+    "wounds": 12
+  },
+  "subtlety_bands": [
+    { "subtlety": 0, "id": "compromised", "label": "Compromised", "covert_modifier": -20, "requisition_modifier": -10 },
+    { "subtlety": 19, "id": "compromised", "label": "Compromised", "covert_modifier": -20, "requisition_modifier": -10 },
+    { "subtlety": 20, "id": "watched", "label": "Watched", "covert_modifier": -10, "requisition_modifier": 0 },
+    { "subtlety": 39, "id": "watched", "label": "Watched", "covert_modifier": -10, "requisition_modifier": 0 },
+    { "subtlety": 40, "id": "unnoticed", "label": "Unnoticed", "covert_modifier": 0, "requisition_modifier": 0 },
+    { "subtlety": 50, "id": "unnoticed", "label": "Unnoticed", "covert_modifier": 0, "requisition_modifier": 0 },
+    { "subtlety": 69, "id": "unnoticed", "label": "Unnoticed", "covert_modifier": 0, "requisition_modifier": 0 },
+    { "subtlety": 70, "id": "ghost_cell", "label": "Ghost Cell", "covert_modifier": 10, "requisition_modifier": 0 },
+    { "subtlety": 89, "id": "ghost_cell", "label": "Ghost Cell", "covert_modifier": 10, "requisition_modifier": 0 },
+    { "subtlety": 90, "id": "invisible", "label": "Invisible", "covert_modifier": 20, "requisition_modifier": 0 },
+    { "subtlety": 100, "id": "invisible", "label": "Invisible", "covert_modifier": 20, "requisition_modifier": 0 }
+  ],
+  "adjust_subtlety": [
+    {
+      "id": "clamp_high",
+      "subtlety": 50,
+      "delta": 80,
+      "reason": "up",
+      "expected": { "subtlety": 100, "delta": 50, "band_id": "invisible", "covert_modifier": 20 }
+    },
+    {
+      "id": "clamp_low",
+      "subtlety": 10,
+      "delta": -40,
+      "reason": "down",
+      "expected": { "subtlety": 0, "delta": -10, "band_id": "compromised", "covert_modifier": -20 }
+    },
+    {
+      "id": "cross_into_watched",
+      "subtlety": 40,
+      "delta": -5,
+      "reason": "slip",
+      "expected": { "subtlety": 35, "delta": -5, "band_id": "watched", "covert_modifier": -10 }
+    }
+  ],
+  "subtlety_events": [
+    { "id": "loud_firefight", "start": 50, "expected": { "subtlety": 40, "delta": -10, "band_id": "unnoticed", "heat": 2, "clock": 2 } },
+    { "id": "flash_lanternate_seal", "start": 50, "expected": { "subtlety": 35, "delta": -15, "band_id": "watched", "heat": 1, "clock": 1 } },
+    { "id": "quiet_bribe", "start": 50, "expected": { "subtlety": 55, "delta": 5, "band_id": "unnoticed", "heat": 0, "clock": 0 } },
+    { "id": "clean_extraction", "start": 50, "expected": { "subtlety": 60, "delta": 10, "band_id": "unnoticed", "heat": 0, "clock": 0 } },
+    { "id": "burn_cover", "start": 50, "expected": { "subtlety": 25, "delta": -25, "band_id": "watched", "heat": 3, "clock": 3 } },
+    { "id": "false_identity_check_pass", "start": 50, "expected": { "subtlety": 55, "delta": 5, "band_id": "unnoticed", "heat": 0, "clock": 0 } }
+  ],
+  "requisition": [
+    {
+      "id": "common_success",
+      "item_id": "padded_hab_vest",
+      "influence": 25,
+      "values": [1, 10],
+      "expected": { "success": true, "roll": 20, "target": 25, "dos": 0, "dof": 0, "availability": "common", "peer_bonus": 0, "subtlety_delta": 0, "inventory_contains": true }
+    },
+    {
+      "id": "rare_failure",
+      "item_id": "riveted_plate_cuirass",
+      "influence": 25,
+      "values": [5, 5],
+      "expected": { "success": false, "roll": 55, "target": -5, "dos": 0, "dof": 6, "availability": "rare", "peer_bonus": 0, "subtlety_delta": 0, "inventory_contains": false }
+    },
+    {
+      "id": "peer_bonus_average_armour",
+      "item_id": "warden_greatcoat",
+      "influence": 25,
+      "talents": ["peer_lanternate"],
+      "values": [2, 5],
+      "expected": { "success": true, "roll": 25, "target": 25, "dos": 0, "dof": 0, "availability": "average", "peer_bonus": 10, "subtlety_delta": 0, "inventory_contains": true }
+    },
+    {
+      "id": "streetwise_ubiquitous_gear",
+      "item_id": "filter_plugs",
+      "influence": 25,
+      "talents": ["Streetwise"],
+      "values": [1, 5],
+      "expected": { "success": true, "roll": 15, "target": 65, "dos": 5, "dof": 0, "availability": "ubiquitous", "peer_bonus": 0, "streetwise_bonus": 10, "subtlety_delta": 0, "inventory_contains": true }
+    },
+    {
+      "id": "flash_seal_trades_subtlety",
+      "item_id": "hooded_lantern",
+      "influence": 25,
+      "flash_seal": true,
+      "subtlety": 50,
+      "values": [1, 10],
+      "expected": { "success": true, "roll": 20, "target": 25, "dos": 0, "dof": 0, "availability": "average", "seal_bonus": 10, "subtlety_delta": -10, "subtlety": 40, "inventory_contains": true }
+    },
+    {
+      "id": "availability_ubiquitous",
+      "item_id": "filter_plugs",
+      "influence": 50,
+      "values": [4, 5],
+      "expected": { "success": true, "roll": 45, "target": 80, "availability": "ubiquitous", "inventory_contains": true }
+    },
+    {
+      "id": "availability_abundant",
+      "item_id": "glow_rod",
+      "influence": 50,
+      "values": [4, 5],
+      "expected": { "success": true, "roll": 45, "target": 70, "availability": "abundant", "inventory_contains": true }
+    },
+    {
+      "id": "availability_plentiful",
+      "item_id": "field_dressing",
+      "influence": 50,
+      "values": [4, 5],
+      "expected": { "success": true, "roll": 45, "target": 60, "availability": "plentiful", "inventory_contains": true }
+    },
+    {
+      "id": "availability_common_gear",
+      "item_id": "case_ledger",
+      "influence": 50,
+      "values": [4, 5],
+      "expected": { "success": true, "roll": 45, "target": 50, "availability": "common", "inventory_contains": true }
+    },
+    {
+      "id": "availability_average_fail",
+      "item_id": "hooded_lantern",
+      "influence": 50,
+      "values": [4, 5],
+      "expected": { "success": false, "roll": 45, "target": 40, "availability": "average", "inventory_contains": false }
+    },
+    {
+      "id": "availability_scarce_fail",
+      "item_id": "climbing_rig",
+      "influence": 50,
+      "values": [4, 5],
+      "expected": { "success": false, "roll": 45, "target": 30, "availability": "scarce", "inventory_contains": false }
+    },
+    {
+      "id": "availability_rare_fail",
+      "item_id": "signal_lens",
+      "influence": 50,
+      "values": [4, 5],
+      "expected": { "success": false, "roll": 45, "target": 20, "availability": "rare", "inventory_contains": false }
+    },
+    {
+      "id": "availability_very_rare_fail",
+      "item_id": "far_glass",
+      "influence": 50,
+      "values": [4, 5],
+      "expected": { "success": false, "roll": 45, "target": 10, "availability": "very_rare", "inventory_contains": false }
+    },
+    {
+      "id": "availability_near_unique_fail",
+      "item_id": "vigil_chrono",
+      "influence": 50,
+      "values": [4, 5],
+      "expected": { "success": false, "roll": 45, "target": -10, "availability": "near_unique", "inventory_contains": false }
+    },
+    {
+      "id": "compromised_scrutiny",
+      "item_id": "padded_hab_vest",
+      "influence": 25,
+      "subtlety": 10,
+      "values": [1, 10],
+      "expected": { "success": false, "roll": 20, "target": 15, "scrutiny_modifier": -10, "subtlety_delta": 0, "inventory_contains": false }
+    }
+  ],
+  "investigation": [
+    {
+      "id": "covert_success_two_dos_resolves_lead",
+      "lead_id": "trace_the_silence",
+      "skill_id": "awareness",
+      "difficulty": "normal",
+      "subtlety": 50,
+      "values": [2, 10],
+      "expected": {
+        "success": true, "roll": 30, "target": 50, "dos": 2, "dof": 0,
+        "clue_id": "cold_bell_token", "insight_clue_id": "foreman_pause",
+        "lead_status": "resolved", "covert_modifier": 0, "clue_count": 2,
+        "resolved_leads": ["trace_the_silence"], "case_complete": false
+      }
+    },
+    {
+      "id": "covert_success_one_clue_stays_active",
+      "lead_id": "trace_the_silence",
+      "skill_id": "awareness",
+      "difficulty": "normal",
+      "subtlety": 50,
+      "values": [4, 5],
+      "expected": {
+        "success": true, "roll": 45, "target": 50, "dos": 0, "dof": 0,
+        "clue_id": "cold_bell_token", "insight_clue_id": null,
+        "lead_status": "active", "covert_modifier": 0, "clue_count": 1,
+        "resolved_leads": [], "case_complete": false
+      }
+    },
+    {
+      "id": "failed_covert_raises_heat_and_dead_end",
+      "lead_id": "trace_the_silence",
+      "skill_id": "awareness",
+      "difficulty": "normal",
+      "subtlety": 50,
+      "values": [8, 10],
+      "expected": {
+        "success": false, "roll": 90, "target": 50, "dos": 0, "dof": 4,
+        "clue_id": null, "insight_clue_id": null,
+        "lead_status": "dead_end", "covert_modifier": 0, "clue_count": 0,
+        "heat": 1, "case_complete": false
+      }
+    },
+    {
+      "id": "ghost_cell_covert_bonus",
+      "lead_id": "trace_the_silence",
+      "skill_id": "awareness",
+      "difficulty": "normal",
+      "subtlety": 75,
+      "values": [5, 5],
+      "expected": {
+        "success": true, "roll": 55, "target": 60, "dos": 0,
+        "clue_id": "cold_bell_token", "lead_status": "active",
+        "covert_modifier": 10, "clue_count": 1
+      }
+    },
+    {
+      "id": "fatigue_penalises_investigation",
+      "lead_id": "trace_the_silence",
+      "skill_id": "awareness",
+      "difficulty": "normal",
+      "subtlety": 50,
+      "fatigue": 1,
+      "values": [3, 5],
+      "expected": {
+        "success": true, "roll": 35, "target": 40, "condition_modifier": -10,
+        "clue_id": "cold_bell_token", "lead_status": "active"
+      }
+    }
+  ],
+  "case_completion": {
+    "steps": [
+      { "lead_id": "trace_the_silence", "skill_id": "awareness", "values": [2, 10] },
+      { "lead_id": "read_the_ledger", "skill_id": "wits", "values": [3, 10] },
+      { "lead_id": "follow_the_hollow", "skill_id": "lore_hollow", "values": [2, 10] },
+      { "lead_id": "name_the_hand", "skill_id": "interrogation", "values": [2, 10] }
+    ],
+    "expected": {
+      "clue_count": 5,
+      "resolved_leads": ["trace_the_silence", "read_the_ledger", "follow_the_hollow", "name_the_hand"],
+      "conclusion_unlocked": true,
+      "case_complete": true
+    }
+  }
+}
