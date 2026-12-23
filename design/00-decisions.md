@@ -2,6 +2,15 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-23 — Cases 2–3 and the Emberreach campaign arc
+- **Case 2** `data/cases/cinder_choir.json` and **Case 3**
+  `data/cases/lantern_vault.json` follow the CaseEngine schema, each with
+  12 scenes and three endings.
+- **Campaign runner** chains Ash-Ledger → downtime → Cinder Choir →
+  downtime → Lantern Vault → epilogue, carrying hub Subtlety, Influence,
+  seals, faction standing, and ending flags. Details:
+  `design/15-campaign-arc-spec.md`.
+
 ## 2026-12-23 — Between-case downtime, safe houses, and campaign hub
 - **Downtime data** lives in `data/downtime.json`: four safe-house tiers,
   six modular upgrades, eight weekly actions, five original factions, and

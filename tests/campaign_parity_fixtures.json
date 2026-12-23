@@ -1,0 +1,1664 @@
+{
+  "$comment": "Deterministic Python/C# parity cases for the Emberreach Arc, Cases 2 and 3, and the campaign runner.",
+  "load_campaign": {
+    "id": "emberreach_arc",
+    "title": "The Emberreach Arc",
+    "chapter_ids": [
+      "case_ash_ledger",
+      "downtime_after_ash",
+      "case_cinder_choir",
+      "downtime_after_choir",
+      "case_lantern_vault",
+      "epilogue"
+    ],
+    "chapter_types": [
+      "case",
+      "downtime",
+      "case",
+      "downtime",
+      "case",
+      "epilogue"
+    ],
+    "case_ids": [
+      "ash_ledger",
+      "cinder_choir",
+      "lantern_vault"
+    ],
+    "epilogue_count": 9
+  },
+  "load_cases": {
+    "cinder_choir": {
+      "id": "cinder_choir",
+      "title": "The Cinder Choir of St. Vael",
+      "start_scene": "start_scene",
+      "scene_count": 12,
+      "ending_ids": [
+        "clean_silence",
+        "fractured_silence",
+        "parish_consumed"
+      ]
+    },
+    "lantern_vault": {
+      "id": "lantern_vault",
+      "title": "The Sealed Lantern Vault",
+      "start_scene": "start_scene",
+      "scene_count": 12,
+      "ending_ids": [
+        "vault_sealed",
+        "fractured_pact",
+        "lantern_unmade"
+      ]
+    }
+  },
+  "case_playthroughs": [
+    {
+      "id": "choir_clean",
+      "case_id": "cinder_choir",
+      "path": "data/cases/cinder_choir.json",
+      "subtlety": 55,
+      "seals": 2,
+      "steps": [
+        {
+          "choice_id": "take_cordon_brief"
+        },
+        {
+          "choice_id": "inspect_cordon_seal",
+          "roll": 20,
+          "target": 50
+        },
+        {
+          "choice_id": "enter_chapel_quiet"
+        },
+        {
+          "choice_id": "listen_hymn",
+          "roll": 20,
+          "target": 50
+        },
+        {
+          "choice_id": "climb_loft"
+        },
+        {
+          "choice_id": "copy_cipher",
+          "roll": 20,
+          "target": 50
+        },
+        {
+          "choice_id": "loft_to_ossuary"
+        },
+        {
+          "choice_id": "find_ossuary_brand",
+          "roll": 20,
+          "target": 50
+        },
+        {
+          "choice_id": "ossuary_to_choir_master"
+        },
+        {
+          "choice_id": "break_master",
+          "roll": 20,
+          "target": 50
+        },
+        {
+          "choice_id": "master_to_confrontation"
+        },
+        {
+          "choice_id": "quiet_silence"
+        }
+      ],
+      "expected": {
+        "current_scene_id": "clean_silence",
+        "visited_scenes": [
+          "start_scene",
+          "cordon_gate",
+          "ash_chapel",
+          "hymn_loft",
+          "cinder_ossuary",
+          "choir_master",
+          "confrontation",
+          "clean_silence"
+        ],
+        "flags": [
+          "quiet_cordon",
+          "seal_read",
+          "hymn_heard",
+          "cipher_copied",
+          "brand_found",
+          "master_broken",
+          "quiet_silence_done"
+        ],
+        "clues_found": [
+          "quarantine_seal",
+          "hymn_fragment",
+          "choir_cipher",
+          "ossuary_brand",
+          "fracture_notes"
+        ],
+        "subtlety": 70,
+        "seals": 2,
+        "influence_delta": 3,
+        "corruption_delta": 0,
+        "insanity_delta": 1,
+        "pending_encounter": null,
+        "completed": true,
+        "ending_id": "clean_silence",
+        "debrief": {
+          "xp_reward": 500,
+          "influence_reward": 8,
+          "ending_tier": "clean",
+          "summary": "The cell silenced St. Vael without a parish riot. The choir cipher and the ossuary brand reached Magister Ivelle intact."
+        },
+        "step_count": 12
+      }
+    },
+    {
+      "id": "choir_compromised",
+      "case_id": "cinder_choir",
+      "path": "data/cases/cinder_choir.json",
+      "subtlety": 50,
+      "seals": 0,
+      "steps": [
+        {
+          "choice_id": "take_watch_escort"
+        },
+        {
+          "choice_id": "enter_chapel_blind"
+        },
+        {
+          "choice_id": "climb_loft"
+        },
+        {
+          "choice_id": "loft_to_chapel"
+        },
+        {
+          "choice_id": "chapel_to_scriptorium"
+        },
+        {
+          "choice_id": "read_parish_roll",
+          "roll": 10,
+          "target": 50
+        },
+        {
+          "choice_id": "scriptorium_to_ossuary"
+        },
+        {
+          "choice_id": "ossuary_to_confrontation"
+        },
+        {
+          "choice_id": "loud_silence"
+        }
+      ],
+      "expected": {
+        "current_scene_id": "fractured_silence",
+        "visited_scenes": [
+          "start_scene",
+          "cordon_gate",
+          "ash_chapel",
+          "hymn_loft",
+          "parish_scriptorium",
+          "cinder_ossuary",
+          "confrontation",
+          "fractured_silence"
+        ],
+        "flags": [
+          "watcher_escort",
+          "roll_read",
+          "loud_silence_done"
+        ],
+        "clues_found": [
+          "parish_roll"
+        ],
+        "subtlety": 15,
+        "seals": 0,
+        "influence_delta": 0,
+        "corruption_delta": 1,
+        "insanity_delta": 0,
+        "pending_encounter": {
+          "encounter_id": "loft_purge",
+          "adversary_ids": [
+            "choir_of_cinders",
+            "hollow_channeler"
+          ],
+          "difficulty": "perilous"
+        },
+        "completed": true,
+        "ending_id": "fractured_silence",
+        "debrief": {
+          "xp_reward": 320,
+          "influence_reward": 4,
+          "ending_tier": "compromised",
+          "summary": "The ash-choir of St. Vael is broken for a season. The cell's cover is thinner, and the parish will remember the noise."
+        },
+        "step_count": 9
+      }
+    },
+    {
+      "id": "choir_exposed",
+      "case_id": "cinder_choir",
+      "path": "data/cases/cinder_choir.json",
+      "subtlety": 50,
+      "seals": 0,
+      "steps": [
+        {
+          "choice_id": "take_cordon_brief"
+        },
+        {
+          "choice_id": "abandon_parish"
+        }
+      ],
+      "expected": {
+        "current_scene_id": "parish_consumed",
+        "visited_scenes": [
+          "start_scene",
+          "cordon_gate",
+          "parish_consumed"
+        ],
+        "flags": [
+          "quiet_cordon",
+          "withdrew_parish"
+        ],
+        "clues_found": [],
+        "subtlety": 40,
+        "seals": 0,
+        "influence_delta": 0,
+        "corruption_delta": 0,
+        "insanity_delta": 0,
+        "pending_encounter": null,
+        "completed": true,
+        "ending_id": "parish_consumed",
+        "debrief": {
+          "xp_reward": 140,
+          "influence_reward": 0,
+          "ending_tier": "exposed",
+          "summary": "St. Vael kept its hymn, or finished it. The cell is exposed, and the last investigation will start from a colder room."
+        },
+        "step_count": 2
+      }
+    },
+    {
+      "id": "vault_clean",
+      "case_id": "lantern_vault",
+      "path": "data/cases/lantern_vault.json",
+      "subtlety": 55,
+      "seals": 2,
+      "steps": [
+        {
+          "choice_id": "take_vault_brief"
+        },
+        {
+          "choice_id": "read_curia_docket",
+          "roll": 20,
+          "target": 50
+        },
+        {
+          "choice_id": "annex_to_vault"
+        },
+        {
+          "choice_id": "read_vault_lock",
+          "roll": 20,
+          "target": 50
+        },
+        {
+          "choice_id": "open_with_cipher"
+        },
+        {
+          "choice_id": "stacks_to_chamber"
+        },
+        {
+          "choice_id": "read_conspiracy_ledger",
+          "roll": 20,
+          "target": 50
+        },
+        {
+          "choice_id": "chamber_to_confrontation"
+        },
+        {
+          "choice_id": "quiet_seal"
+        }
+      ],
+      "expected": {
+        "current_scene_id": "vault_sealed",
+        "visited_scenes": [
+          "start_scene",
+          "curia_annex",
+          "vault_approach",
+          "vault_stacks",
+          "conspiracy_chamber",
+          "confrontation",
+          "vault_sealed"
+        ],
+        "flags": [
+          "quiet_vault_brief",
+          "docket_read",
+          "lock_read",
+          "ledger_read",
+          "quiet_seal_done"
+        ],
+        "clues_found": [
+          "curia_docket",
+          "vault_cipher",
+          "conspiracy_ledger"
+        ],
+        "subtlety": 70,
+        "seals": 2,
+        "influence_delta": 3,
+        "corruption_delta": 0,
+        "insanity_delta": 0,
+        "pending_encounter": null,
+        "completed": true,
+        "ending_id": "vault_sealed",
+        "debrief": {
+          "xp_reward": 600,
+          "influence_reward": 10,
+          "ending_tier": "clean",
+          "summary": "The cell sealed the Lantern Vault without a Curia riot. The conspiracy ledger and the vault cipher reached Magister Ivelle intact."
+        },
+        "step_count": 9
+      }
+    },
+    {
+      "id": "vault_compromised",
+      "case_id": "lantern_vault",
+      "path": "data/cases/lantern_vault.json",
+      "subtlety": 50,
+      "seals": 0,
+      "steps": [
+        {
+          "choice_id": "take_vault_brief"
+        },
+        {
+          "choice_id": "annex_blind_vault"
+        },
+        {
+          "choice_id": "force_vault_door"
+        },
+        {
+          "choice_id": "stacks_to_chamber"
+        },
+        {
+          "choice_id": "copy_conspiracy_ledger",
+          "roll": 10,
+          "target": 50
+        },
+        {
+          "choice_id": "chamber_to_confrontation"
+        },
+        {
+          "choice_id": "loud_seal"
+        }
+      ],
+      "expected": {
+        "current_scene_id": "fractured_pact",
+        "visited_scenes": [
+          "start_scene",
+          "curia_annex",
+          "vault_approach",
+          "vault_stacks",
+          "conspiracy_chamber",
+          "confrontation",
+          "fractured_pact"
+        ],
+        "flags": [
+          "quiet_vault_brief",
+          "door_forced",
+          "ledger_copied",
+          "loud_seal_done"
+        ],
+        "clues_found": [
+          "conspiracy_ledger"
+        ],
+        "subtlety": 10,
+        "seals": 0,
+        "influence_delta": 0,
+        "corruption_delta": 1,
+        "insanity_delta": 0,
+        "pending_encounter": {
+          "encounter_id": "vault_purge",
+          "adversary_ids": [
+            "hollow_channeler",
+            "siege_construct"
+          ],
+          "difficulty": "perilous"
+        },
+        "completed": true,
+        "ending_id": "fractured_pact",
+        "debrief": {
+          "xp_reward": 380,
+          "influence_reward": 5,
+          "ending_tier": "compromised",
+          "summary": "The vault trade is broken for a season. The cell's cover is thinner, and the Curia will remember the noise."
+        },
+        "step_count": 7
+      }
+    },
+    {
+      "id": "vault_exposed",
+      "case_id": "lantern_vault",
+      "path": "data/cases/lantern_vault.json",
+      "subtlety": 50,
+      "seals": 0,
+      "steps": [
+        {
+          "choice_id": "take_vault_brief"
+        },
+        {
+          "choice_id": "abandon_vault"
+        }
+      ],
+      "expected": {
+        "current_scene_id": "lantern_unmade",
+        "visited_scenes": [
+          "start_scene",
+          "curia_annex",
+          "lantern_unmade"
+        ],
+        "flags": [
+          "quiet_vault_brief",
+          "withdrew_vault"
+        ],
+        "clues_found": [],
+        "subtlety": 40,
+        "seals": 0,
+        "influence_delta": 0,
+        "corruption_delta": 0,
+        "insanity_delta": 0,
+        "pending_encounter": null,
+        "completed": true,
+        "ending_id": "lantern_unmade",
+        "debrief": {
+          "xp_reward": 160,
+          "influence_reward": 0,
+          "ending_tier": "exposed",
+          "summary": "The Lantern Vault kept its book, or destroyed it. The cell is exposed, and the Emberreach Arc closes on a colder room."
+        },
+        "step_count": 2
+      }
+    },
+    {
+      "id": "vault_curia_branch",
+      "case_id": "lantern_vault",
+      "path": "data/cases/lantern_vault.json",
+      "subtlety": 50,
+      "seals": 2,
+      "flags": [
+        "ash_ledger_clean"
+      ],
+      "steps": [
+        {
+          "choice_id": "trust_curia_path"
+        },
+        {
+          "choice_id": "read_curia_docket",
+          "roll": 20,
+          "target": 50
+        },
+        {
+          "choice_id": "annex_to_vault"
+        },
+        {
+          "choice_id": "read_vault_lock",
+          "roll": 20,
+          "target": 50
+        },
+        {
+          "choice_id": "open_with_cipher"
+        },
+        {
+          "choice_id": "stacks_to_chamber"
+        },
+        {
+          "choice_id": "read_conspiracy_ledger",
+          "roll": 20,
+          "target": 50
+        },
+        {
+          "choice_id": "chamber_to_confrontation"
+        },
+        {
+          "choice_id": "curia_quiet_seal"
+        }
+      ],
+      "expected": {
+        "current_scene_id": "vault_sealed",
+        "visited_scenes": [
+          "start_scene",
+          "curia_annex",
+          "vault_approach",
+          "vault_stacks",
+          "conspiracy_chamber",
+          "confrontation",
+          "vault_sealed"
+        ],
+        "flags": [
+          "ash_ledger_clean",
+          "curia_escort",
+          "docket_read",
+          "lock_read",
+          "ledger_read",
+          "curia_seal_done"
+        ],
+        "clues_found": [
+          "curia_docket",
+          "vault_cipher",
+          "conspiracy_ledger"
+        ],
+        "subtlety": 50,
+        "seals": 2,
+        "influence_delta": 3,
+        "corruption_delta": 0,
+        "insanity_delta": 0,
+        "pending_encounter": null,
+        "completed": true,
+        "ending_id": "vault_sealed",
+        "debrief": {
+          "xp_reward": 600,
+          "influence_reward": 10,
+          "ending_tier": "clean",
+          "summary": "The cell sealed the Lantern Vault without a Curia riot. The conspiracy ledger and the vault cipher reached Magister Ivelle intact."
+        },
+        "step_count": 9
+      }
+    }
+  ],
+  "party_members": [
+    {
+      "id": "vess",
+      "name": "Vess",
+      "role": "acolyte",
+      "formation_slot": "mid",
+      "active": true,
+      "snapshot": {
+        "name": "Vess",
+        "max_wounds": 12,
+        "wounds": 7,
+        "fatigue": 2,
+        "critical_damage": 1,
+        "corruption": 18,
+        "insanity": 9,
+        "influence": 28,
+        "xp": 0,
+        "xp_total": 0,
+        "characteristics": {
+          "ws": 40,
+          "bs": 40,
+          "str": 35,
+          "tgh": 42,
+          "agil": 38,
+          "int": 40,
+          "per": 41,
+          "wp": 44,
+          "fel": 36
+        },
+        "skills": {
+          "resistance": 10,
+          "mettle": 10,
+          "awareness": 10,
+          "lore_fall": 10,
+          "tech_use": 10,
+          "diplomacy": 10
+        },
+        "inventory": []
+      }
+    },
+    {
+      "id": "anael",
+      "name": "Anael",
+      "role": "acolyte",
+      "formation_slot": "mid",
+      "active": true,
+      "snapshot": {
+        "name": "Anael",
+        "max_wounds": 12,
+        "wounds": 11,
+        "fatigue": 1,
+        "critical_damage": 1,
+        "corruption": 4,
+        "insanity": 2,
+        "influence": 28,
+        "xp": 0,
+        "xp_total": 0,
+        "characteristics": {
+          "ws": 35,
+          "bs": 38,
+          "str": 30,
+          "tgh": 36,
+          "agil": 40,
+          "int": 45,
+          "per": 39,
+          "wp": 40,
+          "fel": 42
+        },
+        "skills": {
+          "resistance": 0,
+          "mettle": 10,
+          "awareness": 10,
+          "lore_fall": 20,
+          "tech_use": 10,
+          "diplomacy": 10
+        },
+        "inventory": []
+      }
+    }
+  ],
+  "downtime_assignments": [
+    {
+      "member_id": "vess",
+      "action_id": "lay_low"
+    },
+    {
+      "member_id": "anael",
+      "action_id": "recuperate"
+    }
+  ],
+  "campaign_start": {
+    "subtlety": 50,
+    "seals": 2,
+    "seed": 42,
+    "influence": 40,
+    "expected": {
+      "phase": "case",
+      "chapter_index": 0,
+      "current_case_id": "ash_ledger",
+      "scene": "start_scene"
+    }
+  },
+  "after_case1_clean": {
+    "phase": "downtime",
+    "chapter_index": 1,
+    "completed": false,
+    "campaign_flags": [
+      "ash_ledger_clean"
+    ],
+    "completed_endings": [
+      {
+        "case_id": "ash_ledger",
+        "ending_id": "clean_purge",
+        "ending_tier": "clean"
+      }
+    ],
+    "subtlety": 65,
+    "influence": 51,
+    "heat": 0,
+    "cycle": 0,
+    "seals": 2,
+    "corruption_total": 0,
+    "insanity_total": 1,
+    "cell_corruption": 18,
+    "cell_insanity": 10,
+    "faction_standing": {
+      "lanternate_curia": 8,
+      "dock_guilds": 6,
+      "cinder_parishes": 2,
+      "ash_brokers": -8,
+      "hollow_watchers": 4
+    },
+    "faction_standing_deltas": {
+      "lanternate_curia": 8,
+      "dock_guilds": 6,
+      "cinder_parishes": 2,
+      "ash_brokers": -8,
+      "hollow_watchers": 4
+    },
+    "epilogue_id": null,
+    "epilogue_title": null,
+    "step_count": 1
+  },
+  "after_downtime1_clean": {
+    "phase": "case",
+    "chapter_index": 2,
+    "completed": false,
+    "campaign_flags": [
+      "ash_ledger_clean"
+    ],
+    "completed_endings": [
+      {
+        "case_id": "ash_ledger",
+        "ending_id": "clean_purge",
+        "ending_tier": "clean"
+      }
+    ],
+    "subtlety": 69,
+    "influence": 52,
+    "heat": 0,
+    "cycle": 1,
+    "seals": 2,
+    "corruption_total": 0,
+    "insanity_total": 1,
+    "cell_corruption": 18,
+    "cell_insanity": 10,
+    "faction_standing": {
+      "lanternate_curia": 8,
+      "dock_guilds": 6,
+      "cinder_parishes": 2,
+      "ash_brokers": -8,
+      "hollow_watchers": 4
+    },
+    "faction_standing_deltas": {
+      "lanternate_curia": 8,
+      "dock_guilds": 6,
+      "cinder_parishes": 2,
+      "ash_brokers": -8,
+      "hollow_watchers": 4
+    },
+    "epilogue_id": null,
+    "epilogue_title": null,
+    "step_count": 2,
+    "current_case_id": "cinder_choir",
+    "case_clues": [
+      "pier_nine_mark"
+    ],
+    "case_flags": [
+      "ash_ledger_clean",
+      "pier_nine_closed_quietly"
+    ],
+    "case_subtlety": 69
+  },
+  "campaign_playthroughs": [
+    {
+      "id": "quiet_lantern",
+      "subtlety": 50,
+      "seals": 2,
+      "seed": 42,
+      "influence": 40,
+      "tainted": false,
+      "cases": [
+        [
+          {
+            "choice_id": "take_quiet_brief"
+          },
+          {
+            "choice_id": "search_pilings",
+            "roll": 20,
+            "target": 50
+          },
+          {
+            "choice_id": "follow_ash_stain"
+          },
+          {
+            "choice_id": "decode_ash_ledger",
+            "roll": 48,
+            "target": 40,
+            "qualified_assistants": 1
+          },
+          {
+            "choice_id": "tally_to_warehouse"
+          },
+          {
+            "choice_id": "infiltrate_stacks",
+            "roll": 25,
+            "target": 45
+          },
+          {
+            "choice_id": "warehouse_to_shrine"
+          },
+          {
+            "choice_id": "read_rite",
+            "roll": 30,
+            "target": 45
+          },
+          {
+            "choice_id": "shrine_to_confrontation"
+          },
+          {
+            "choice_id": "quiet_purge"
+          }
+        ],
+        [
+          {
+            "choice_id": "use_pier_nine_mark"
+          },
+          {
+            "choice_id": "enter_chapel_quiet"
+          },
+          {
+            "choice_id": "listen_hymn",
+            "roll": 20,
+            "target": 50
+          },
+          {
+            "choice_id": "climb_loft"
+          },
+          {
+            "choice_id": "copy_cipher",
+            "roll": 20,
+            "target": 50
+          },
+          {
+            "choice_id": "loft_to_ossuary"
+          },
+          {
+            "choice_id": "find_ossuary_brand",
+            "roll": 20,
+            "target": 50
+          },
+          {
+            "choice_id": "ossuary_to_choir_master"
+          },
+          {
+            "choice_id": "break_master",
+            "roll": 20,
+            "target": 50
+          },
+          {
+            "choice_id": "master_to_confrontation"
+          },
+          {
+            "choice_id": "quiet_silence"
+          }
+        ],
+        [
+          {
+            "choice_id": "use_choir_cipher_lead"
+          },
+          {
+            "choice_id": "open_with_cipher"
+          },
+          {
+            "choice_id": "stacks_to_chamber"
+          },
+          {
+            "choice_id": "read_conspiracy_ledger",
+            "roll": 20,
+            "target": 50
+          },
+          {
+            "choice_id": "chamber_to_confrontation"
+          },
+          {
+            "choice_id": "quiet_seal"
+          }
+        ]
+      ],
+      "expected": {
+        "phase": "complete",
+        "chapter_index": 5,
+        "completed": true,
+        "campaign_flags": [
+          "ash_ledger_clean",
+          "choir_clean",
+          "vault_clean"
+        ],
+        "completed_endings": [
+          {
+            "case_id": "ash_ledger",
+            "ending_id": "clean_purge",
+            "ending_tier": "clean"
+          },
+          {
+            "case_id": "cinder_choir",
+            "ending_id": "clean_silence",
+            "ending_tier": "clean"
+          },
+          {
+            "case_id": "lantern_vault",
+            "ending_id": "vault_sealed",
+            "ending_tier": "clean"
+          }
+        ],
+        "subtlety": 100,
+        "influence": 77,
+        "heat": 0,
+        "cycle": 2,
+        "seals": 2,
+        "corruption_total": 0,
+        "insanity_total": 2,
+        "cell_corruption": 18,
+        "cell_insanity": 11,
+        "faction_standing": {
+          "lanternate_curia": 24,
+          "dock_guilds": 9,
+          "cinder_parishes": 16,
+          "ash_brokers": -24,
+          "hollow_watchers": 18
+        },
+        "faction_standing_deltas": {
+          "lanternate_curia": 24,
+          "dock_guilds": 9,
+          "cinder_parishes": 16,
+          "ash_brokers": -24,
+          "hollow_watchers": 18
+        },
+        "epilogue_id": "quiet_lantern",
+        "epilogue_title": "A Quiet Lantern",
+        "step_count": 6,
+        "downtime_cycles": [
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "id": "cell_burned",
+      "subtlety": 50,
+      "seals": 0,
+      "seed": 1,
+      "influence": 25,
+      "tainted": false,
+      "cases": [
+        [
+          {
+            "choice_id": "demand_escort"
+          },
+          {
+            "choice_id": "abandon_case"
+          }
+        ],
+        [
+          {
+            "choice_id": "take_cordon_brief"
+          },
+          {
+            "choice_id": "abandon_parish"
+          }
+        ],
+        [
+          {
+            "choice_id": "take_vault_brief"
+          },
+          {
+            "choice_id": "abandon_vault"
+          }
+        ]
+      ],
+      "expected": {
+        "phase": "complete",
+        "chapter_index": 5,
+        "completed": true,
+        "campaign_flags": [
+          "ash_ledger_exposed",
+          "choir_exposed",
+          "vault_exposed"
+        ],
+        "completed_endings": [
+          {
+            "case_id": "ash_ledger",
+            "ending_id": "cell_exposed",
+            "ending_tier": "exposed"
+          },
+          {
+            "case_id": "cinder_choir",
+            "ending_id": "parish_consumed",
+            "ending_tier": "exposed"
+          },
+          {
+            "case_id": "lantern_vault",
+            "ending_id": "lantern_unmade",
+            "ending_tier": "exposed"
+          }
+        ],
+        "subtlety": 0,
+        "influence": 21,
+        "heat": 9,
+        "cycle": 2,
+        "seals": 0,
+        "corruption_total": 0,
+        "insanity_total": 0,
+        "cell_corruption": 18,
+        "cell_insanity": 9,
+        "faction_standing": {
+          "lanternate_curia": -23,
+          "dock_guilds": -14,
+          "cinder_parishes": -16,
+          "ash_brokers": 13,
+          "hollow_watchers": -12
+        },
+        "faction_standing_deltas": {
+          "lanternate_curia": -23,
+          "dock_guilds": -14,
+          "cinder_parishes": -16,
+          "ash_brokers": 13,
+          "hollow_watchers": -12
+        },
+        "epilogue_id": "cell_burned",
+        "epilogue_title": "The Cell Is Burned",
+        "step_count": 6,
+        "downtime_cycles": [
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "id": "hollow_collapse",
+      "subtlety": 50,
+      "seals": 0,
+      "seed": 1,
+      "influence": 40,
+      "tainted": true,
+      "cases": [
+        [
+          {
+            "choice_id": "demand_escort"
+          },
+          {
+            "choice_id": "abandon_case"
+          }
+        ],
+        [
+          {
+            "choice_id": "take_cordon_brief"
+          },
+          {
+            "choice_id": "abandon_parish"
+          }
+        ],
+        [
+          {
+            "choice_id": "take_vault_brief"
+          },
+          {
+            "choice_id": "abandon_vault"
+          }
+        ]
+      ],
+      "expected": {
+        "phase": "complete",
+        "chapter_index": 5,
+        "completed": true,
+        "campaign_flags": [
+          "ash_ledger_exposed",
+          "choir_exposed",
+          "vault_exposed"
+        ],
+        "completed_endings": [
+          {
+            "case_id": "ash_ledger",
+            "ending_id": "cell_exposed",
+            "ending_tier": "exposed"
+          },
+          {
+            "case_id": "cinder_choir",
+            "ending_id": "parish_consumed",
+            "ending_tier": "exposed"
+          },
+          {
+            "case_id": "lantern_vault",
+            "ending_id": "lantern_unmade",
+            "ending_tier": "exposed"
+          }
+        ],
+        "subtlety": 0,
+        "influence": 36,
+        "heat": 9,
+        "cycle": 2,
+        "seals": 0,
+        "corruption_total": 0,
+        "insanity_total": 0,
+        "cell_corruption": 55,
+        "cell_insanity": 9,
+        "faction_standing": {
+          "lanternate_curia": -23,
+          "dock_guilds": -14,
+          "cinder_parishes": -16,
+          "ash_brokers": 13,
+          "hollow_watchers": -12
+        },
+        "faction_standing_deltas": {
+          "lanternate_curia": -23,
+          "dock_guilds": -14,
+          "cinder_parishes": -16,
+          "ash_brokers": 13,
+          "hollow_watchers": -12
+        },
+        "epilogue_id": "hollow_collapse",
+        "epilogue_title": "The Hollow Takes the Cell",
+        "step_count": 6,
+        "downtime_cycles": [
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "id": "ash_bargain",
+      "subtlety": 50,
+      "seals": 2,
+      "seed": 42,
+      "influence": 40,
+      "tainted": false,
+      "cases": [
+        [
+          {
+            "choice_id": "take_quiet_brief"
+          },
+          {
+            "choice_id": "search_pilings",
+            "roll": 20,
+            "target": 50
+          },
+          {
+            "choice_id": "follow_ash_stain"
+          },
+          {
+            "choice_id": "decode_ash_ledger",
+            "roll": 48,
+            "target": 40,
+            "qualified_assistants": 1
+          },
+          {
+            "choice_id": "tally_to_warehouse"
+          },
+          {
+            "choice_id": "infiltrate_stacks",
+            "roll": 25,
+            "target": 45
+          },
+          {
+            "choice_id": "warehouse_to_shrine"
+          },
+          {
+            "choice_id": "read_rite",
+            "roll": 30,
+            "target": 45
+          },
+          {
+            "choice_id": "shrine_to_confrontation"
+          },
+          {
+            "choice_id": "bargain_with_broker",
+            "roll": 10,
+            "target": 50
+          }
+        ],
+        [
+          {
+            "choice_id": "take_cordon_brief"
+          },
+          {
+            "choice_id": "inspect_cordon_seal",
+            "roll": 20,
+            "target": 50
+          },
+          {
+            "choice_id": "enter_chapel_quiet"
+          },
+          {
+            "choice_id": "climb_loft"
+          },
+          {
+            "choice_id": "copy_cipher",
+            "roll": 20,
+            "target": 50
+          },
+          {
+            "choice_id": "loft_to_ossuary"
+          },
+          {
+            "choice_id": "find_ossuary_brand",
+            "roll": 20,
+            "target": 50
+          },
+          {
+            "choice_id": "ossuary_to_confrontation"
+          },
+          {
+            "choice_id": "bargain_with_choir",
+            "roll": 10,
+            "target": 50
+          }
+        ],
+        [
+          {
+            "choice_id": "take_vault_brief"
+          },
+          {
+            "choice_id": "read_curia_docket",
+            "roll": 20,
+            "target": 50
+          },
+          {
+            "choice_id": "annex_to_vault"
+          },
+          {
+            "choice_id": "read_vault_lock",
+            "roll": 20,
+            "target": 50
+          },
+          {
+            "choice_id": "open_with_cipher"
+          },
+          {
+            "choice_id": "stacks_to_chamber"
+          },
+          {
+            "choice_id": "read_conspiracy_ledger",
+            "roll": 20,
+            "target": 50
+          },
+          {
+            "choice_id": "chamber_to_confrontation"
+          },
+          {
+            "choice_id": "bargain_with_curia",
+            "roll": 10,
+            "target": 50
+          }
+        ]
+      ],
+      "expected": {
+        "phase": "complete",
+        "chapter_index": 5,
+        "completed": true,
+        "campaign_flags": [
+          "ash_ledger_compromised",
+          "choir_compromised",
+          "vault_compromised"
+        ],
+        "completed_endings": [
+          {
+            "case_id": "ash_ledger",
+            "ending_id": "compromised_victory",
+            "ending_tier": "compromised"
+          },
+          {
+            "case_id": "cinder_choir",
+            "ending_id": "fractured_silence",
+            "ending_tier": "compromised"
+          },
+          {
+            "case_id": "lantern_vault",
+            "ending_id": "fractured_pact",
+            "ending_tier": "compromised"
+          }
+        ],
+        "subtlety": 42,
+        "influence": 54,
+        "heat": 2,
+        "cycle": 2,
+        "seals": 2,
+        "corruption_total": 0,
+        "insanity_total": 1,
+        "cell_corruption": 18,
+        "cell_insanity": 10,
+        "faction_standing": {
+          "lanternate_curia": 3,
+          "dock_guilds": -4,
+          "cinder_parishes": -3,
+          "ash_brokers": -1,
+          "hollow_watchers": 5
+        },
+        "faction_standing_deltas": {
+          "lanternate_curia": 3,
+          "dock_guilds": -4,
+          "cinder_parishes": -3,
+          "ash_brokers": -1,
+          "hollow_watchers": 5
+        },
+        "epilogue_id": "ash_bargain",
+        "epilogue_title": "An Ash Bargain",
+        "step_count": 6,
+        "downtime_cycles": [
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "id": "parish_watch",
+      "subtlety": 50,
+      "seals": 2,
+      "seed": 42,
+      "influence": 40,
+      "tainted": false,
+      "cases": [
+        [
+          {
+            "choice_id": "take_quiet_brief"
+          },
+          {
+            "choice_id": "search_pilings",
+            "roll": 20,
+            "target": 50
+          },
+          {
+            "choice_id": "follow_ash_stain"
+          },
+          {
+            "choice_id": "decode_ash_ledger",
+            "roll": 48,
+            "target": 40,
+            "qualified_assistants": 1
+          },
+          {
+            "choice_id": "tally_to_warehouse"
+          },
+          {
+            "choice_id": "infiltrate_stacks",
+            "roll": 25,
+            "target": 45
+          },
+          {
+            "choice_id": "warehouse_to_shrine"
+          },
+          {
+            "choice_id": "read_rite",
+            "roll": 30,
+            "target": 45
+          },
+          {
+            "choice_id": "shrine_to_confrontation"
+          },
+          {
+            "choice_id": "quiet_purge"
+          }
+        ],
+        [
+          {
+            "choice_id": "use_pier_nine_mark"
+          },
+          {
+            "choice_id": "enter_chapel_quiet"
+          },
+          {
+            "choice_id": "listen_hymn",
+            "roll": 20,
+            "target": 50
+          },
+          {
+            "choice_id": "climb_loft"
+          },
+          {
+            "choice_id": "copy_cipher",
+            "roll": 20,
+            "target": 50
+          },
+          {
+            "choice_id": "loft_to_ossuary"
+          },
+          {
+            "choice_id": "find_ossuary_brand",
+            "roll": 20,
+            "target": 50
+          },
+          {
+            "choice_id": "ossuary_to_choir_master"
+          },
+          {
+            "choice_id": "break_master",
+            "roll": 20,
+            "target": 50
+          },
+          {
+            "choice_id": "master_to_confrontation"
+          },
+          {
+            "choice_id": "quiet_silence"
+          }
+        ],
+        [
+          {
+            "choice_id": "take_vault_brief"
+          },
+          {
+            "choice_id": "annex_blind_vault"
+          },
+          {
+            "choice_id": "force_vault_door"
+          },
+          {
+            "choice_id": "stacks_to_chamber"
+          },
+          {
+            "choice_id": "copy_conspiracy_ledger",
+            "roll": 10,
+            "target": 50
+          },
+          {
+            "choice_id": "chamber_to_confrontation"
+          },
+          {
+            "choice_id": "loud_seal"
+          }
+        ]
+      ],
+      "expected": {
+        "phase": "complete",
+        "chapter_index": 5,
+        "completed": true,
+        "campaign_flags": [
+          "ash_ledger_clean",
+          "choir_clean",
+          "vault_compromised"
+        ],
+        "completed_endings": [
+          {
+            "case_id": "ash_ledger",
+            "ending_id": "clean_purge",
+            "ending_tier": "clean"
+          },
+          {
+            "case_id": "cinder_choir",
+            "ending_id": "clean_silence",
+            "ending_tier": "clean"
+          },
+          {
+            "case_id": "lantern_vault",
+            "ending_id": "fractured_pact",
+            "ending_tier": "compromised"
+          }
+        ],
+        "subtlety": 52,
+        "influence": 69,
+        "heat": 2,
+        "cycle": 2,
+        "seals": 2,
+        "corruption_total": 1,
+        "insanity_total": 2,
+        "cell_corruption": 19,
+        "cell_insanity": 11,
+        "faction_standing": {
+          "lanternate_curia": 12,
+          "dock_guilds": 7,
+          "cinder_parishes": 13,
+          "ash_brokers": -10,
+          "hollow_watchers": 12
+        },
+        "faction_standing_deltas": {
+          "lanternate_curia": 12,
+          "dock_guilds": 7,
+          "cinder_parishes": 13,
+          "ash_brokers": -10,
+          "hollow_watchers": 12
+        },
+        "epilogue_id": "parish_watch",
+        "epilogue_title": "The Parish Watch",
+        "step_count": 6,
+        "downtime_cycles": [
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "id": "curia_reckoning",
+      "subtlety": 50,
+      "seals": 2,
+      "seed": 42,
+      "influence": 40,
+      "tainted": false,
+      "cases": [
+        [
+          {
+            "choice_id": "take_quiet_brief"
+          },
+          {
+            "choice_id": "search_pilings",
+            "roll": 20,
+            "target": 50
+          },
+          {
+            "choice_id": "follow_ash_stain"
+          },
+          {
+            "choice_id": "decode_ash_ledger",
+            "roll": 48,
+            "target": 40,
+            "qualified_assistants": 1
+          },
+          {
+            "choice_id": "tally_to_warehouse"
+          },
+          {
+            "choice_id": "infiltrate_stacks",
+            "roll": 25,
+            "target": 45
+          },
+          {
+            "choice_id": "warehouse_to_shrine"
+          },
+          {
+            "choice_id": "read_rite",
+            "roll": 30,
+            "target": 45
+          },
+          {
+            "choice_id": "shrine_to_confrontation"
+          },
+          {
+            "choice_id": "quiet_purge"
+          }
+        ],
+        [
+          {
+            "choice_id": "take_cordon_brief"
+          },
+          {
+            "choice_id": "enter_chapel_quiet"
+          },
+          {
+            "choice_id": "climb_loft"
+          },
+          {
+            "choice_id": "copy_cipher",
+            "roll": 20,
+            "target": 50
+          },
+          {
+            "choice_id": "loft_to_ossuary"
+          },
+          {
+            "choice_id": "find_ossuary_brand",
+            "roll": 20,
+            "target": 50
+          },
+          {
+            "choice_id": "ossuary_to_confrontation"
+          },
+          {
+            "choice_id": "bargain_with_choir",
+            "roll": 10,
+            "target": 50
+          }
+        ],
+        [
+          {
+            "choice_id": "take_vault_brief"
+          },
+          {
+            "choice_id": "read_curia_docket",
+            "roll": 20,
+            "target": 50
+          },
+          {
+            "choice_id": "annex_to_vault"
+          },
+          {
+            "choice_id": "read_vault_lock",
+            "roll": 20,
+            "target": 50
+          },
+          {
+            "choice_id": "open_with_cipher"
+          },
+          {
+            "choice_id": "stacks_to_chamber"
+          },
+          {
+            "choice_id": "read_conspiracy_ledger",
+            "roll": 20,
+            "target": 50
+          },
+          {
+            "choice_id": "chamber_to_confrontation"
+          },
+          {
+            "choice_id": "quiet_seal"
+          }
+        ]
+      ],
+      "expected": {
+        "phase": "complete",
+        "chapter_index": 5,
+        "completed": true,
+        "campaign_flags": [
+          "ash_ledger_clean",
+          "choir_compromised",
+          "vault_clean"
+        ],
+        "completed_endings": [
+          {
+            "case_id": "ash_ledger",
+            "ending_id": "clean_purge",
+            "ending_tier": "clean"
+          },
+          {
+            "case_id": "cinder_choir",
+            "ending_id": "fractured_silence",
+            "ending_tier": "compromised"
+          },
+          {
+            "case_id": "lantern_vault",
+            "ending_id": "vault_sealed",
+            "ending_tier": "clean"
+          }
+        ],
+        "subtlety": 82,
+        "influence": 69,
+        "heat": 0,
+        "cycle": 2,
+        "seals": 2,
+        "corruption_total": 0,
+        "insanity_total": 1,
+        "cell_corruption": 18,
+        "cell_insanity": 10,
+        "faction_standing": {
+          "lanternate_curia": 20,
+          "dock_guilds": 8,
+          "cinder_parishes": 2,
+          "ash_brokers": -20,
+          "hollow_watchers": 14
+        },
+        "faction_standing_deltas": {
+          "lanternate_curia": 20,
+          "dock_guilds": 8,
+          "cinder_parishes": 2,
+          "ash_brokers": -20,
+          "hollow_watchers": 14
+        },
+        "epilogue_id": "curia_reckoning",
+        "epilogue_title": "A Curia Reckoning",
+        "step_count": 6,
+        "downtime_cycles": [
+          1,
+          2
+        ]
+      }
+    }
+  ],
+  "export_import": {
+    "after": "case1_clean",
+    "expected": {
+      "campaign_id": "emberreach_arc",
+      "chapter_index": 1,
+      "phase": "downtime",
+      "campaign_flags": [
+        "ash_ledger_clean"
+      ],
+      "completed_ending_ids": [
+        "clean_purge"
+      ],
+      "hub_subtlety": 65,
+      "hub_influence": 51,
+      "step_count": 1
+    }
+  }
+}

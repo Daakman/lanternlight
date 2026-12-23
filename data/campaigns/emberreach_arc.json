@@ -1,0 +1,291 @@
+{
+  "$comment": "Original Lanternfall three-case campaign arc. Engines read chapters, ending outcomes, entry modifiers, and epilogue tiers from here.",
+  "id": "emberreach_arc",
+  "title": "The Emberreach Arc",
+  "briefing": "Magister Ivelle binds three warrants into one arc: the ash-ledger of Pier Nine, the cinder choir of St. Vael, and the sealed Lantern Vault. What the cell carries out of each case walks into the next.",
+  "chapters": [
+    {
+      "id": "case_ash_ledger",
+      "type": "case",
+      "case_id": "ash_ledger",
+      "case_path": "cases/ash_ledger.json"
+    },
+    {
+      "id": "downtime_after_ash",
+      "type": "downtime"
+    },
+    {
+      "id": "case_cinder_choir",
+      "type": "case",
+      "case_id": "cinder_choir",
+      "case_path": "cases/cinder_choir.json"
+    },
+    {
+      "id": "downtime_after_choir",
+      "type": "downtime"
+    },
+    {
+      "id": "case_lantern_vault",
+      "type": "case",
+      "case_id": "lantern_vault",
+      "case_path": "cases/lantern_vault.json"
+    },
+    {
+      "id": "epilogue",
+      "type": "epilogue"
+    }
+  ],
+  "ending_outcomes": {
+    "ash_ledger": {
+      "clean_purge": {
+        "flags": ["ash_ledger_clean"],
+        "heat_delta": -1,
+        "faction_deltas": {
+          "lanternate_curia": 8,
+          "dock_guilds": 6,
+          "cinder_parishes": 2,
+          "ash_brokers": -8,
+          "hollow_watchers": 4
+        },
+        "next_case_modifiers": {
+          "cinder_choir": {
+            "bonus_clues": ["pier_nine_mark"],
+            "subtlety_shift": 5,
+            "influence_stipend": 3,
+            "add_flags": ["pier_nine_closed_quietly"]
+          }
+        }
+      },
+      "compromised_victory": {
+        "flags": ["ash_ledger_compromised"],
+        "heat_delta": 2,
+        "faction_deltas": {
+          "lanternate_curia": 3,
+          "dock_guilds": -4,
+          "cinder_parishes": 0,
+          "ash_brokers": -3,
+          "hollow_watchers": 1
+        },
+        "next_case_modifiers": {
+          "cinder_choir": {
+            "bonus_clues": [],
+            "subtlety_shift": -5,
+            "influence_stipend": 1,
+            "add_flags": ["pier_nine_closed_loudly"]
+          }
+        }
+      },
+      "cell_exposed": {
+        "flags": ["ash_ledger_exposed"],
+        "heat_delta": 4,
+        "faction_deltas": {
+          "lanternate_curia": -6,
+          "dock_guilds": -8,
+          "cinder_parishes": -2,
+          "ash_brokers": 4,
+          "hollow_watchers": -2
+        },
+        "next_case_modifiers": {
+          "cinder_choir": {
+            "bonus_clues": [],
+            "subtlety_shift": -10,
+            "influence_stipend": 0,
+            "add_flags": ["pier_nine_cell_named"]
+          }
+        }
+      }
+    },
+    "cinder_choir": {
+      "clean_silence": {
+        "flags": ["choir_clean"],
+        "heat_delta": -1,
+        "faction_deltas": {
+          "lanternate_curia": 6,
+          "dock_guilds": 1,
+          "cinder_parishes": 10,
+          "ash_brokers": -6,
+          "hollow_watchers": 6
+        },
+        "next_case_modifiers": {
+          "lantern_vault": {
+            "bonus_clues": ["choir_cipher_copy"],
+            "subtlety_shift": 5,
+            "influence_stipend": 3,
+            "add_flags": ["choir_silenced_quietly"]
+          }
+        }
+      },
+      "fractured_silence": {
+        "flags": ["choir_compromised"],
+        "heat_delta": 2,
+        "faction_deltas": {
+          "lanternate_curia": 2,
+          "dock_guilds": 0,
+          "cinder_parishes": -4,
+          "ash_brokers": -2,
+          "hollow_watchers": 2
+        },
+        "next_case_modifiers": {
+          "lantern_vault": {
+            "bonus_clues": [],
+            "subtlety_shift": -5,
+            "influence_stipend": 1,
+            "add_flags": ["choir_silenced_loudly"]
+          }
+        }
+      },
+      "parish_consumed": {
+        "flags": ["choir_exposed"],
+        "heat_delta": 4,
+        "faction_deltas": {
+          "lanternate_curia": -5,
+          "dock_guilds": -2,
+          "cinder_parishes": -10,
+          "ash_brokers": 3,
+          "hollow_watchers": -4
+        },
+        "next_case_modifiers": {
+          "lantern_vault": {
+            "bonus_clues": [],
+            "subtlety_shift": -10,
+            "influence_stipend": 0,
+            "add_flags": ["choir_cell_named"]
+          }
+        }
+      }
+    },
+    "lantern_vault": {
+      "vault_sealed": {
+        "flags": ["vault_clean"],
+        "heat_delta": -2,
+        "faction_deltas": {
+          "lanternate_curia": 10,
+          "dock_guilds": 2,
+          "cinder_parishes": 4,
+          "ash_brokers": -10,
+          "hollow_watchers": 8
+        },
+        "next_case_modifiers": {}
+      },
+      "fractured_pact": {
+        "flags": ["vault_compromised"],
+        "heat_delta": 2,
+        "faction_deltas": {
+          "lanternate_curia": -2,
+          "dock_guilds": 0,
+          "cinder_parishes": 1,
+          "ash_brokers": 4,
+          "hollow_watchers": 2
+        },
+        "next_case_modifiers": {}
+      },
+      "lantern_unmade": {
+        "flags": ["vault_exposed"],
+        "heat_delta": 5,
+        "faction_deltas": {
+          "lanternate_curia": -12,
+          "dock_guilds": -4,
+          "cinder_parishes": -4,
+          "ash_brokers": 6,
+          "hollow_watchers": -6
+        },
+        "next_case_modifiers": {}
+      }
+    }
+  },
+  "epilogue_tiers": [
+    {
+      "id": "hollow_collapse",
+      "priority": 100,
+      "title": "The Hollow Takes the Cell",
+      "summary": "Hollow-Taint or Mental Fracture has gone too far. The Emberreach Arc ends with a cell that can no longer be trusted with a lantern.",
+      "requires": {
+        "min_cell_corruption": 50
+      }
+    },
+    {
+      "id": "hollow_collapse_fracture",
+      "priority": 99,
+      "title": "The Hollow Takes the Cell",
+      "summary": "Hollow-Taint or Mental Fracture has gone too far. The Emberreach Arc ends with a cell that can no longer be trusted with a lantern.",
+      "requires": {
+        "min_cell_insanity": 50
+      }
+    },
+    {
+      "id": "cell_burned",
+      "priority": 80,
+      "title": "The Cell Is Burned",
+      "summary": "Subtlety is gone, or the vault closed on an exposed cell. Magister Ivelle pulls the warrant and does not send this retinue back into Emberreach.",
+      "requires": {
+        "max_subtlety": 24
+      }
+    },
+    {
+      "id": "cell_burned_vault",
+      "priority": 79,
+      "title": "The Cell Is Burned",
+      "summary": "Subtlety is gone, or the vault closed on an exposed cell. Magister Ivelle pulls the warrant and does not send this retinue back into Emberreach.",
+      "requires": {
+        "endings": { "lantern_vault": "lantern_unmade" }
+      }
+    },
+    {
+      "id": "quiet_lantern",
+      "priority": 60,
+      "title": "A Quiet Lantern",
+      "summary": "All three cases closed cleanly. The Curia keeps its silence, the parishes keep their dead, and the cell still has a lantern that does not need to be flashed.",
+      "requires": {
+        "endings": {
+          "ash_ledger": "clean_purge",
+          "cinder_choir": "clean_silence",
+          "lantern_vault": "vault_sealed"
+        },
+        "min_subtlety": 50,
+        "max_cell_corruption": 29,
+        "max_cell_insanity": 29,
+        "min_standing": { "lanternate_curia": 20 }
+      }
+    },
+    {
+      "id": "curia_reckoning",
+      "priority": 50,
+      "title": "A Curia Reckoning",
+      "summary": "The vault is sealed and the Curia still answers the cell. The reckoning is quiet, official, and expensive for whoever signed the second book.",
+      "requires": {
+        "endings": { "lantern_vault": "vault_sealed" },
+        "min_subtlety": 35,
+        "min_standing": { "lanternate_curia": 20 }
+      }
+    },
+    {
+      "id": "parish_watch",
+      "priority": 40,
+      "title": "The Parish Watch",
+      "summary": "St. Vael was silenced cleanly, and the Cinder Parishes still open their crypts to the cell. The vault may be loud, but the parishes keep a lantern lit.",
+      "requires": {
+        "endings": { "cinder_choir": "clean_silence" },
+        "forbid_endings": { "lantern_vault": "lantern_unmade" },
+        "min_standing": { "cinder_parishes": 10 }
+      }
+    },
+    {
+      "id": "ash_bargain",
+      "priority": 30,
+      "title": "An Ash Bargain",
+      "summary": "The vault closed on a compromised pact, and the ash-brokers still trade with the cell. The Lanternate has the book, and the brokers have a quieter name for you.",
+      "requires": {
+        "endings": { "lantern_vault": "fractured_pact" },
+        "min_standing": { "ash_brokers": -20 }
+      }
+    },
+    {
+      "id": "compromised_watch",
+      "priority": 0,
+      "fallback": true,
+      "title": "A Compromised Watch",
+      "summary": "The arc closes without a clean seal and without a burned cell. Emberreach keeps its ash, and the Lanternate keeps a thinner watch.",
+      "requires": {}
+    }
+  ]
+}

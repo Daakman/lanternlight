@@ -1,0 +1,735 @@
+{
+  "$comment": "Original Lanternfall narrative case. Engines read scenes, gating, checks, encounters, and debriefs from here.",
+  "id": "cinder_choir",
+  "title": "The Cinder Choir of St. Vael",
+  "briefing": "Magister Ivelle seals a second warrant. Cinder Parish of St. Vael is under quarantine. Ash-choir hymns are leaving the chapel, and the people who hear them wake with Hollow-Taint in the blood and Mental Fracture behind the eyes.",
+  "start_scene": "start_scene",
+  "clues": {
+    "quarantine_seal": {
+      "name": "Quarantine Seal",
+      "category": "physical",
+      "description": "A parish wax seal stamped over a Curia cordon mark. The wax is warm, as if the hymn never cooled."
+    },
+    "hymn_fragment": {
+      "name": "Hymn Fragment",
+      "category": "hollow_trace",
+      "description": "Three lines of ash-choir notation. The rests are longer than the notes, and the paper smells of hot iron."
+    },
+    "ward_testimony": {
+      "name": "Ward Testimony",
+      "category": "testimony",
+      "description": "A fracture patient names the midnight hymn and the loft stair that only the choir may climb."
+    },
+    "parish_roll": {
+      "name": "Parish Roll",
+      "category": "ledger",
+      "description": "A burial roll with living names struck through in cinder-ink. Several of the struck names still sing."
+    },
+    "choir_cipher": {
+      "name": "Choir Cipher",
+      "category": "ledger",
+      "description": "A loft slate that maps hymn rests to vault lots from Pier Nine. The buyer mark is a shuttered lantern."
+    },
+    "ossuary_brand": {
+      "name": "Ossuary Brand",
+      "category": "physical",
+      "description": "A branding iron cooled in the ossuary ash. The stamp matches the Pier Nine cinder brand."
+    },
+    "fracture_notes": {
+      "name": "Fracture Notes",
+      "category": "hollow_trace",
+      "description": "The choir-master's private notes: the hymn is a wick, and St. Vael is only the first parish meant to catch."
+    }
+  },
+  "scenes": {
+    "start_scene": {
+      "id": "start_scene",
+      "title": "A Sealed Parish Warrant",
+      "text": "Rain ticks on the counting-house shutters. Magister Ivelle does not sit. St. Vael's bells have been silent for six nights, and the quarantine cordon still hears singing. She wants the hymn stopped, the choir named, and no lantern flashed unless the cell is already burned.",
+      "ending": false,
+      "choices": [
+        {
+          "id": "take_cordon_brief",
+          "label": "Take the brief and approach the cordon quietly",
+          "next_scene": "cordon_gate",
+          "effects": {
+            "add_flags": ["quiet_cordon"],
+            "subtlety_delta": 5
+          }
+        },
+        {
+          "id": "flash_parish_seal",
+          "label": "Spend a Lanternate seal and demand the quarantine rolls",
+          "min_seals": 1,
+          "next_scene": "cordon_gate",
+          "effects": {
+            "add_flags": ["flashed_parish_seal"],
+            "seals_delta": -1,
+            "subtlety_delta": -10,
+            "influence_delta": 2
+          }
+        },
+        {
+          "id": "take_watch_escort",
+          "label": "Take a Hollow Watcher escort to the cordon",
+          "next_scene": "cordon_gate",
+          "effects": {
+            "add_flags": ["watcher_escort"],
+            "subtlety_delta": -5
+          }
+        },
+        {
+          "id": "use_pier_nine_mark",
+          "label": "Show the Pier Nine buyer mark from the last case",
+          "requires_clues": ["pier_nine_mark"],
+          "next_scene": "cordon_gate",
+          "effects": {
+            "add_flags": ["pier_mark_shown", "quiet_cordon"],
+            "add_clues": ["quarantine_seal"],
+            "subtlety_delta": 5
+          }
+        }
+      ]
+    },
+    "cordon_gate": {
+      "id": "cordon_gate",
+      "title": "Cinder Parish Cordon",
+      "text": "The cordon is a rope of wet chain and parish cloth. Watch-lamps burn low. Beyond the rope, ash drifts from chapel eaves, and someone is humming a rest that lasts too long.",
+      "ending": false,
+      "choices": [
+        {
+          "id": "inspect_cordon_seal",
+          "label": "Inspect the quarantine seal on the chain-post",
+          "skill_check": { "skill": "awareness", "characteristic": "per", "modifier": 0 },
+          "on_success": {
+            "next_scene": "cordon_gate",
+            "add_clues": ["quarantine_seal"],
+            "add_flags": ["seal_read"]
+          },
+          "on_failure": {
+            "next_scene": "cordon_gate",
+            "subtlety_delta": -5
+          }
+        },
+        {
+          "id": "question_cordon_watch",
+          "label": "Question the cordon watch about the midnight hymn",
+          "skill_check": { "skill": "interrogation", "characteristic": "wp", "modifier": 0 },
+          "on_success": {
+            "next_scene": "cordon_gate",
+            "add_clues": ["ward_testimony"],
+            "add_flags": ["watch_talked"]
+          },
+          "on_failure": {
+            "next_scene": "cordon_gate",
+            "add_flags": ["watch_hostile"],
+            "subtlety_delta": -5
+          }
+        },
+        {
+          "id": "bribe_cordon",
+          "label": "Buy a quiet gap in the cordon",
+          "min_subtlety": 30,
+          "skill_check": { "skill": "diplomacy", "characteristic": "fel", "modifier": 0 },
+          "on_success": {
+            "next_scene": "cordon_gate",
+            "add_flags": ["cordon_bribed"],
+            "subtlety_delta": 5
+          },
+          "on_failure": {
+            "next_scene": "cordon_gate",
+            "add_flags": ["cordon_alerted"],
+            "subtlety_delta": -10
+          }
+        },
+        {
+          "id": "enter_chapel_quiet",
+          "label": "Pass the cordon and enter the ash chapel",
+          "requires_flags": ["quiet_cordon"],
+          "next_scene": "ash_chapel"
+        },
+        {
+          "id": "enter_chapel_seal",
+          "label": "Use the flashed seal to open the cordon",
+          "requires_flags": ["flashed_parish_seal"],
+          "next_scene": "ash_chapel",
+          "effects": { "subtlety_delta": -5 }
+        },
+        {
+          "id": "enter_chapel_blind",
+          "label": "Walk the cordon without a quiet cover",
+          "next_scene": "ash_chapel",
+          "effects": { "subtlety_delta": -10 }
+        },
+        {
+          "id": "go_ward_from_watch",
+          "label": "Follow the watch's word to the fracture ward",
+          "requires_clues": ["ward_testimony"],
+          "next_scene": "quarantine_ward"
+        },
+        {
+          "id": "abandon_parish",
+          "label": "Withdraw and report the parish lost",
+          "next_scene": "parish_consumed",
+          "effects": {
+            "add_flags": ["withdrew_parish"],
+            "subtlety_delta": -15
+          }
+        }
+      ]
+    },
+    "ash_chapel": {
+      "id": "ash_chapel",
+      "title": "Chapel of St. Vael",
+      "text": "The nave is packed with empty pews and warm ash. Candles burn without smoke. From the loft, a hymn begins, stops, and begins again on the same unfinished rest.",
+      "ending": false,
+      "choices": [
+        {
+          "id": "listen_hymn",
+          "label": "Listen to the ash-choir hymn without answering it",
+          "skill_check": { "skill": "lore_hollow", "characteristic": "int", "modifier": 0 },
+          "on_success": {
+            "next_scene": "ash_chapel",
+            "add_clues": ["hymn_fragment"],
+            "add_flags": ["hymn_heard"],
+            "insanity_delta": 1
+          },
+          "on_failure": {
+            "next_scene": "ash_chapel",
+            "corruption_delta": 2,
+            "insanity_delta": 2
+          }
+        },
+        {
+          "id": "hold_chapel_nerve",
+          "label": "Hold your nerve while the hymn finds the rafters",
+          "skill_check": { "skill": "mettle", "characteristic": "wp", "modifier": 0 },
+          "on_success": {
+            "next_scene": "ash_chapel",
+            "add_flags": ["chapel_nerve_held"]
+          },
+          "on_failure": {
+            "next_scene": "ash_chapel",
+            "insanity_delta": 3
+          }
+        },
+        {
+          "id": "search_pews",
+          "label": "Search the pews for a dropped parish token",
+          "skill_check": { "skill": "awareness", "characteristic": "per", "modifier": 0 },
+          "on_success": {
+            "next_scene": "ash_chapel",
+            "add_clues": ["quarantine_seal"],
+            "add_flags": ["pews_searched"]
+          },
+          "on_failure": {
+            "next_scene": "ash_chapel",
+            "subtlety_delta": -5
+          }
+        },
+        {
+          "id": "climb_loft",
+          "label": "Climb to the ash-choir loft",
+          "next_scene": "hymn_loft"
+        },
+        {
+          "id": "chapel_to_ward",
+          "label": "Leave the nave for the fracture ward",
+          "next_scene": "quarantine_ward"
+        },
+        {
+          "id": "chapel_to_scriptorium",
+          "label": "Take the side door to the parish scriptorium",
+          "next_scene": "parish_scriptorium"
+        },
+        {
+          "id": "break_hymn",
+          "label": "Break the hymn and take whoever is singing",
+          "next_scene": "ash_chapel",
+          "effects": {
+            "add_flags": ["chapel_fight"],
+            "subtlety_delta": -10,
+            "insanity_delta": 1,
+            "encounter": {
+              "encounter_id": "chapel_choir",
+              "adversary_ids": ["unlight_initiate", "ash_preacher"],
+              "difficulty": "standard"
+            }
+          }
+        },
+        {
+          "id": "chapel_to_cordon",
+          "label": "Return to the cordon gate",
+          "next_scene": "cordon_gate"
+        }
+      ]
+    },
+    "hymn_loft": {
+      "id": "hymn_loft",
+      "title": "The Ash-Choir Loft",
+      "text": "The loft is a narrow throat of timber above the nave. Slates of notation hang from prayer-cord. The ash on the rail is packed like a fuse, and the last singer has only just left.",
+      "ending": false,
+      "choices": [
+        {
+          "id": "copy_cipher",
+          "label": "Copy the loft cipher before the ash shifts",
+          "skill_check": { "skill": "lore_fall", "characteristic": "int", "modifier": 0 },
+          "on_success": {
+            "next_scene": "hymn_loft",
+            "add_clues": ["choir_cipher"],
+            "add_flags": ["cipher_copied"]
+          },
+          "on_failure": {
+            "next_scene": "hymn_loft",
+            "insanity_delta": 1
+          }
+        },
+        {
+          "id": "lift_loft_slate",
+          "label": "Slip the cipher slate into a coat",
+          "min_subtlety": 40,
+          "skill_check": { "skill": "sleight_of_hand", "characteristic": "agil", "modifier": 0 },
+          "on_success": {
+            "next_scene": "hymn_loft",
+            "add_clues": ["choir_cipher"],
+            "add_flags": ["slate_lifted"]
+          },
+          "on_failure": {
+            "next_scene": "hymn_loft",
+            "add_flags": ["loft_spotted"],
+            "subtlety_delta": -10,
+            "encounter": {
+              "encounter_id": "loft_knives",
+              "adversary_ids": ["gutter_knife_pack"],
+              "difficulty": "routine"
+            }
+          }
+        },
+        {
+          "id": "spend_seal_slate",
+          "label": "Spend a seal for a certified copy of the loft slate",
+          "min_seals": 1,
+          "next_scene": "hymn_loft",
+          "effects": {
+            "add_clues": ["choir_cipher"],
+            "add_flags": ["slate_copied"],
+            "seals_delta": -1
+          }
+        },
+        {
+          "id": "loft_to_chapel",
+          "label": "Climb back down to the nave",
+          "next_scene": "ash_chapel"
+        },
+        {
+          "id": "loft_to_ossuary",
+          "label": "Follow the prayer-cord stair to the ossuary",
+          "requires_clues": ["choir_cipher"],
+          "next_scene": "cinder_ossuary"
+        },
+        {
+          "id": "loft_to_choir_master",
+          "label": "Take the cipher toward the choir-master's cell",
+          "requires_clues": ["hymn_fragment"],
+          "next_scene": "choir_master"
+        }
+      ]
+    },
+    "quarantine_ward": {
+      "id": "quarantine_ward",
+      "title": "Fracture Ward",
+      "text": "Cots stand in ranks under a low roof. Patients hum the same rest. A parish sister keeps a bowl of ash-water and will not meet your eyes.",
+      "ending": false,
+      "choices": [
+        {
+          "id": "question_patients",
+          "label": "Question a lucid patient about the midnight hymn",
+          "skill_check": { "skill": "interrogation", "characteristic": "wp", "modifier": 0 },
+          "on_success": {
+            "next_scene": "quarantine_ward",
+            "add_clues": ["ward_testimony"],
+            "add_flags": ["patients_talked"]
+          },
+          "on_failure": {
+            "next_scene": "quarantine_ward",
+            "insanity_delta": 2,
+            "subtlety_delta": -5
+          }
+        },
+        {
+          "id": "steady_ward",
+          "label": "Steady a fracturing patient through the hymn",
+          "skill_check": { "skill": "mettle", "characteristic": "wp", "modifier": -10 },
+          "on_success": {
+            "next_scene": "quarantine_ward",
+            "add_flags": ["ward_steadied"],
+            "influence_delta": 1
+          },
+          "on_failure": {
+            "next_scene": "quarantine_ward",
+            "corruption_delta": 1,
+            "insanity_delta": 2
+          }
+        },
+        {
+          "id": "resist_ward_taint",
+          "label": "Resist the taint hanging in the ward air",
+          "skill_check": { "skill": "resistance", "characteristic": "tgh", "modifier": 0 },
+          "on_success": {
+            "next_scene": "quarantine_ward",
+            "add_flags": ["taint_resisted"]
+          },
+          "on_failure": {
+            "next_scene": "quarantine_ward",
+            "corruption_delta": 3
+          }
+        },
+        {
+          "id": "ward_to_chapel",
+          "label": "Return to the ash chapel",
+          "next_scene": "ash_chapel"
+        },
+        {
+          "id": "ward_to_scriptorium",
+          "label": "Take the sister's key to the scriptorium",
+          "requires_flags": ["patients_talked"],
+          "next_scene": "parish_scriptorium"
+        },
+        {
+          "id": "ward_fight",
+          "label": "Put down the husks rising from the cots",
+          "next_scene": "quarantine_ward",
+          "effects": {
+            "add_flags": ["ward_fight"],
+            "subtlety_delta": -10,
+            "encounter": {
+              "encounter_id": "ward_husks",
+              "adversary_ids": ["hollow_husk", "wisp_stalker"],
+              "difficulty": "standard"
+            }
+          }
+        }
+      ]
+    },
+    "parish_scriptorium": {
+      "id": "parish_scriptorium",
+      "title": "Parish Scriptorium",
+      "text": "Ink, damp vellum, and a stove that never quite heats the room. The burial rolls sit in a locked press. Someone has been rewriting the dead as if they still owed a hymn.",
+      "ending": false,
+      "choices": [
+        {
+          "id": "read_parish_roll",
+          "label": "Reconstruct the struck names from the burial roll",
+          "skill_check": { "skill": "lore_fall", "characteristic": "int", "modifier": 0 },
+          "on_success": {
+            "next_scene": "parish_scriptorium",
+            "add_clues": ["parish_roll"],
+            "add_flags": ["roll_read"]
+          },
+          "on_failure": {
+            "next_scene": "parish_scriptorium",
+            "insanity_delta": 1
+          }
+        },
+        {
+          "id": "intimidate_sister",
+          "label": "Press the parish sister until the choir-master is named",
+          "skill_check": { "skill": "intimidation", "characteristic": "fel", "modifier": 0 },
+          "on_success": {
+            "next_scene": "parish_scriptorium",
+            "add_clues": ["ward_testimony"],
+            "add_flags": ["sister_broken"]
+          },
+          "on_failure": {
+            "next_scene": "parish_scriptorium",
+            "add_flags": ["sister_silent"],
+            "subtlety_delta": -5
+          }
+        },
+        {
+          "id": "scriptorium_to_ossuary",
+          "label": "Follow the struck names to the ossuary",
+          "requires_clues": ["parish_roll"],
+          "next_scene": "cinder_ossuary"
+        },
+        {
+          "id": "scriptorium_to_chapel",
+          "label": "Return to the ash chapel",
+          "next_scene": "ash_chapel"
+        },
+        {
+          "id": "scriptorium_to_choir_master",
+          "label": "Take the burial roll to the choir-master",
+          "requires_clues": ["parish_roll"],
+          "next_scene": "choir_master"
+        },
+        {
+          "id": "rush_midnight",
+          "label": "Call the purge on the strength of the seal alone",
+          "requires_flags": ["flashed_parish_seal"],
+          "next_scene": "confrontation",
+          "effects": { "subtlety_delta": -10 }
+        }
+      ]
+    },
+    "cinder_ossuary": {
+      "id": "cinder_ossuary",
+      "title": "Cinder Ossuary",
+      "text": "Bone-niches run into the dark. Ash has been packed into the grooves like a fuse. A branding iron cools on a stone shelf, and the air tastes of hot metal.",
+      "ending": false,
+      "choices": [
+        {
+          "id": "find_ossuary_brand",
+          "label": "Search the niches for the branding iron",
+          "skill_check": { "skill": "awareness", "characteristic": "per", "modifier": 0 },
+          "on_success": {
+            "next_scene": "cinder_ossuary",
+            "add_clues": ["ossuary_brand"],
+            "add_flags": ["brand_found"]
+          },
+          "on_failure": {
+            "next_scene": "cinder_ossuary",
+            "subtlety_delta": -5
+          }
+        },
+        {
+          "id": "read_ossuary_rite",
+          "label": "Read the ash-rite without stepping the circle",
+          "skill_check": { "skill": "lore_hollow", "characteristic": "int", "modifier": -10 },
+          "on_success": {
+            "next_scene": "cinder_ossuary",
+            "add_clues": ["hymn_fragment"],
+            "add_flags": ["ossuary_rite_read"],
+            "insanity_delta": 1
+          },
+          "on_failure": {
+            "next_scene": "cinder_ossuary",
+            "corruption_delta": 2,
+            "insanity_delta": 2
+          }
+        },
+        {
+          "id": "force_ossuary",
+          "label": "Kick the ossuary gate and take the floor",
+          "next_scene": "cinder_ossuary",
+          "effects": {
+            "add_flags": ["ossuary_fight"],
+            "subtlety_delta": -15,
+            "encounter": {
+              "encounter_id": "ossuary_floor",
+              "adversary_ids": ["candle_flayer", "ash_preacher"],
+              "difficulty": "perilous"
+            }
+          }
+        },
+        {
+          "id": "take_brand_after_fight",
+          "label": "Take the branding iron from the emptied floor",
+          "requires_flags": ["ossuary_fight"],
+          "next_scene": "cinder_ossuary",
+          "effects": {
+            "add_clues": ["ossuary_brand"],
+            "add_flags": ["brand_taken"]
+          }
+        },
+        {
+          "id": "ossuary_to_choir_master",
+          "label": "Carry the brand to the choir-master's cell",
+          "requires_clues": ["ossuary_brand"],
+          "next_scene": "choir_master"
+        },
+        {
+          "id": "ossuary_to_loft",
+          "label": "Climb back to the hymn loft",
+          "next_scene": "hymn_loft"
+        },
+        {
+          "id": "ossuary_to_confrontation",
+          "label": "Call the purge from the ossuary floor",
+          "next_scene": "confrontation"
+        }
+      ]
+    },
+    "choir_master": {
+      "id": "choir_master",
+      "title": "Choir-Master's Cell",
+      "text": "A narrow cell behind the loft. The choir-master sits with ash on the tongue and a shuttered-lantern mark burned into the desk. The midnight hymn is already written for tonight.",
+      "ending": false,
+      "choices": [
+        {
+          "id": "break_master",
+          "label": "Break the choir-master until the wick is named",
+          "skill_check": { "skill": "interrogation", "characteristic": "wp", "modifier": -10 },
+          "on_success": {
+            "next_scene": "choir_master",
+            "add_clues": ["fracture_notes"],
+            "add_flags": ["master_broken"]
+          },
+          "on_failure": {
+            "next_scene": "choir_master",
+            "subtlety_delta": -5,
+            "encounter": {
+              "encounter_id": "master_knives",
+              "adversary_ids": ["ash_broker_runner", "chem_needle_adept"],
+              "difficulty": "standard"
+            }
+          }
+        },
+        {
+          "id": "bargain_master",
+          "label": "Offer the choir-master a quiet exit for the notes",
+          "skill_check": { "skill": "diplomacy", "characteristic": "fel", "modifier": -10 },
+          "on_success": {
+            "next_scene": "choir_master",
+            "add_clues": ["fracture_notes"],
+            "add_flags": ["master_bargain"]
+          },
+          "on_failure": {
+            "next_scene": "choir_master",
+            "subtlety_delta": -10,
+            "insanity_delta": 1
+          }
+        },
+        {
+          "id": "master_to_confrontation",
+          "label": "Carry the fracture notes to the midnight hymn",
+          "requires_clues": ["fracture_notes"],
+          "next_scene": "confrontation"
+        },
+        {
+          "id": "master_to_loft",
+          "label": "Return to the hymn loft",
+          "next_scene": "hymn_loft"
+        },
+        {
+          "id": "master_to_ossuary",
+          "label": "Return to the ossuary",
+          "next_scene": "cinder_ossuary"
+        },
+        {
+          "id": "force_master_purge",
+          "label": "Drag the choir-master to the purge",
+          "next_scene": "confrontation",
+          "effects": { "subtlety_delta": -10 }
+        }
+      ]
+    },
+    "confrontation": {
+      "id": "confrontation",
+      "title": "The Midnight Hymn",
+      "text": "The loft fills. The choir takes the unfinished rest and holds it. Whoever kept the wick is close enough to hear boots on timber. The Magister's warrant is only as good as what you can put in her hand.",
+      "ending": false,
+      "choices": [
+        {
+          "id": "quiet_silence",
+          "label": "Close the hymn quietly with cipher and brand in hand",
+          "requires_clues": ["choir_cipher", "ossuary_brand"],
+          "min_subtlety": 40,
+          "next_scene": "clean_silence",
+          "effects": {
+            "add_flags": ["quiet_silence_done"],
+            "subtlety_delta": 10,
+            "influence_delta": 3
+          }
+        },
+        {
+          "id": "named_silence",
+          "label": "Name the wick and the buyer, then close the hymn",
+          "requires_clues": ["choir_cipher", "fracture_notes"],
+          "min_subtlety": 35,
+          "forbids_flags": ["cordon_alerted"],
+          "next_scene": "clean_silence",
+          "effects": {
+            "add_flags": ["named_silence_done"],
+            "subtlety_delta": 5,
+            "influence_delta": 2
+          }
+        },
+        {
+          "id": "loud_silence",
+          "label": "Storm the loft and break the choir by force",
+          "next_scene": "fractured_silence",
+          "effects": {
+            "add_flags": ["loud_silence_done"],
+            "subtlety_delta": -20,
+            "corruption_delta": 1,
+            "encounter": {
+              "encounter_id": "loft_purge",
+              "adversary_ids": ["choir_of_cinders", "hollow_channeler"],
+              "difficulty": "perilous"
+            }
+          }
+        },
+        {
+          "id": "bargain_with_choir",
+          "label": "Offer the choir a quiet exit for the cipher",
+          "skill_check": { "skill": "diplomacy", "characteristic": "fel", "modifier": -10 },
+          "on_success": {
+            "next_scene": "fractured_silence",
+            "add_flags": ["choir_bargain"],
+            "influence_delta": 1,
+            "subtlety_delta": -5
+          },
+          "on_failure": {
+            "next_scene": "parish_consumed",
+            "add_flags": ["choir_bargain_failed"],
+            "subtlety_delta": -25,
+            "encounter": {
+              "encounter_id": "consumed_parish",
+              "adversary_ids": ["choir_of_cinders", "bone_lantern_fiend"],
+              "difficulty": "deadly"
+            }
+          }
+        },
+        {
+          "id": "withdraw_parish_late",
+          "label": "Withdraw before the cell is named in the parish rolls",
+          "next_scene": "parish_consumed",
+          "effects": {
+            "add_flags": ["withdrew_parish_late"],
+            "subtlety_delta": -15
+          }
+        }
+      ]
+    },
+    "clean_silence": {
+      "id": "clean_silence",
+      "title": "A Clean Silence",
+      "text": "The hymn stops. The cipher and the brand sit in a sealed tin. St. Vael will invent a story about a stove fire, and the Lanternate will not need to correct it.",
+      "ending": true,
+      "choices": [],
+      "debrief": {
+        "xp_reward": 500,
+        "influence_reward": 8,
+        "ending_tier": "clean",
+        "summary": "The cell silenced St. Vael without a parish riot. The choir cipher and the ossuary brand reached Magister Ivelle intact."
+      }
+    },
+    "fractured_silence": {
+      "id": "fractured_silence",
+      "title": "A Fractured Silence",
+      "text": "The hymn is broken, or enough of it to hang a name. The parish is loud with witnesses. Someone in the loft now knows the shape of your cell, even if they do not yet know your Magister.",
+      "ending": true,
+      "choices": [],
+      "debrief": {
+        "xp_reward": 320,
+        "influence_reward": 4,
+        "ending_tier": "compromised",
+        "summary": "The ash-choir of St. Vael is broken for a season. The cell's cover is thinner, and the parish will remember the noise."
+      }
+    },
+    "parish_consumed": {
+      "id": "parish_consumed",
+      "title": "The Parish Is Consumed",
+      "text": "The hymn finishes. What remains is a cordon full of people who can describe your coats, and a loft that still smells of hot iron. Magister Ivelle will not send this cell back to St. Vael until the names cool.",
+      "ending": true,
+      "choices": [],
+      "debrief": {
+        "xp_reward": 140,
+        "influence_reward": 0,
+        "ending_tier": "exposed",
+        "summary": "St. Vael kept its hymn, or finished it. The cell is exposed, and the last investigation will start from a colder room."
+      }
+    }
+  }
+}
