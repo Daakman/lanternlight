@@ -2,6 +2,17 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-23 — Automated Emberreach QA layers and attack retarget
+- **Emberreach playthrough suite** runs in C# CI and as a Godot headless
+  `Shell.tscn` click-through so chargen, dialogue, Safe House, Loadout,
+  cases, and combat regressions fail before a live playtest.
+- **Blind-playtester CLI** (`src/Lanternfall.Playtester`) prints only
+  player-facing screens for `@QA Bot`, with interactive stdin and
+  `--auto-transcript` modes.
+- **Attack retargets** the nearest living hostile when the selected
+  target is already down, so Attack does not fail with a dead-target
+  error after the first kill.
+
 ## 2026-12-23 — Playtest kit balance, retinue wording, dialogue, and combat log
 - **Starting kits** each keep a tactical identity: Enforcer precision,
   Autorifle sustained fire, Stormgun close-quarters, Sidearm field

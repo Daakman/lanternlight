@@ -1,0 +1,433 @@
+using System.Text;
+using Lanternfall.Core;
+
+namespace Lanternfall.Playtester;
+
+/// <summary>Renders only what a first-time player sees, plus numbered actions.</summary>
+static class PlayerScreen
+{
+    public sealed class ActionItem
+    {
+        public string Label { get; init; } = "";
+        public string Detail { get; init; } = "";
+        public Func<bool> Apply { get; init; } = () => false;
+    }
+
+    public static string Render(GameShell shell, out List<ActionItem> actions)
+    {
+        actions = [];
+        var text = new StringBuilder();
+        switch (shell.Screen)
+        {
+            case ShellScreen.Title: RenderTitle(shell, text, actions); break;
+            case ShellScreen.CharGen: RenderCharGen(shell, text, actions); break;
+            case ShellScreen.Case: RenderCase(shell, text, actions); break;
+            case ShellScreen.Hub: RenderHub(shell, text, actions); break;
+            case ShellScreen.Loadout: RenderLoadout(shell, text, actions); break;
+            case ShellScreen.Battle: RenderBattle(shell, text, actions); break;
+            case ShellScreen.Epilogue: RenderEpilogue(shell, text, actions); break;
+            case ShellScreen.Load: RenderLoad(shell, text, actions); break;
+            default: text.AppendLine("Lanternfall"); break;
+        }
+        if (!string.IsNullOrEmpty(shell.LastError))
+            text.AppendLine().AppendLine("Note: " + shell.LastError);
+        return text.ToString().TrimEnd() + Environment.NewLine;
+    }
+
+    static void RenderTitle(GameShell shell, StringBuilder text, List<ActionItem> actions)
+    {
+        var view = shell.Title();
+        text.AppendLine(view.Title);
+        text.AppendLine(view.Subtitle);
+        text.AppendLine();
+        text.AppendLine(view.Briefing);
+        Add(actions, "Start New Emberreach Campaign", "", () => { shell.StartNewCampaign(); return true; });
+        Add(actions, "Load Saved Game", view.CanLoad ? "" : "No saved game yet.", () => { shell.OpenLoad(); return true; });
+        Add(actions, "Quick Tactical Skirmish", "", () => { shell.QuickSkirmish(); return true; });
+        WriteActions(text, actions);
+    }
+
+    static void RenderLoad(GameShell shell, StringBuilder text, List<ActionItem> actions)
+    {
+        text.AppendLine("Load Saved Game");
+        var slots = shell.ListSaveSlots();
+        text.AppendLine(slots.Count == 0 ? "No saved slots yet." : "Choose a slot:");
+        foreach (var slot in slots)
+        {
+            var name = slot;
+            Add(actions, "Load " + name, "", () => shell.LoadGame(name));
+        }
+        Add(actions, "Back", "", () => { shell.GoTitle(); return true; });
+        WriteActions(text, actions);
+    }
+
+    static void RenderCharGen(GameShell shell, StringBuilder text, List<ActionItem> actions)
+    {
+        var view = shell.CharGenScreen();
+        text.AppendLine($"Character Creation — Step {view.Step + 1}: {view.StepName}");
+        if (!string.IsNullOrEmpty(view.Summary))
+            text.AppendLine(view.Summary);
+        text.AppendLine();
+        switch (view.Step)
+        {
+            case 0:
+                text.AppendLine("Name: " + (string.IsNullOrWhiteSpace(view.Name) ? "(none)" : view.Name));
+                Add(actions, "Keep the name Acolyte Vale", "", () => { shell.SetCharGenName("Acolyte Vale"); return shell.AdvanceCharGen(); });
+                break;
+            case 1:
+                foreach (var option in view.Homeworlds)
+                {
+                    var id = option.Id;
+                    Add(actions, option.Label, option.Detail, () => { shell.SelectHomeworld(id); return shell.AdvanceCharGen(); });
+                }
+                break;
+            case 2:
+                foreach (var option in view.Backgrounds)
+                {
+                    var id = option.Id;
+                    Add(actions, option.Label, option.Detail, () => { shell.SelectBackground(id); return shell.AdvanceCharGen(); });
+                }
+                break;
+            case 3:
+                foreach (var option in view.Careers)
+                {
+                    var id = option.Id;
+                    Add(actions, option.Label, option.Detail, () => { shell.SelectCareer(id); return shell.AdvanceCharGen(); });
+                }
+                break;
+            case 4:
+                Add(actions, "Roll characteristics", "Roll 2d10 + 20 for each characteristic.", () =>
+                {
+                    shell.SetStatMode("rolled");
+                    shell.RollCharacteristics();
+                    return shell.AdvanceCharGen();
+                });
+                Add(actions, "Use point-buy characteristics", "Spend sixty points, then continue.", () =>
+                {
+                    shell.SetStatMode("point_buy");
+                    return shell.AdvanceCharGen();
+                });
+                break;
+            case 5:
+                foreach (var skill in view.Skills)
+                {
+                    foreach (var talent in view.Talents)
+                    {
+                        var skillId = skill.Id;
+                        var talentId = talent.Id;
+                        Add(actions, $"{skill.Label} and {talent.Label}", "", () =>
+                        {
+                            shell.SelectSkill(skillId);
+                            shell.SelectTalent(talentId);
+                            return shell.AdvanceCharGen();
+                        });
+                    }
+                }
+                break;
+            case 6:
+                Add(actions, "Roll wounds, Lantern-Sparks, and omen", "", () =>
+                {
+                    shell.RollOmenPackage();
+                    return shell.AdvanceCharGen();
+                });
+                break;
+            case 7:
+                text.AppendLine("Choose starting equipment. Stats are shown under each kit.");
+                foreach (var kit in view.Loadouts)
+                {
+                    var id = kit.Id;
+                    Add(actions, kit.Label, kit.Detail, () => { shell.SelectLoadout(id); return shell.AdvanceCharGen(); });
+                }
+                break;
+            case 8:
+                foreach (var recruit in view.Recruits)
+                    text.AppendLine($"{recruit.Name} · {recruit.Role} · Wounds {recruit.Wounds}/{recruit.MaxWounds}");
+                text.AppendLine(string.IsNullOrEmpty(view.RetinueNote)
+                    ? "The Magister may assign other acolytes to your retinue as deemed necessary."
+                    : view.RetinueNote);
+                Add(actions, "Begin the Emberreach Arc", "", () => shell.FinishCharGen());
+                break;
+        }
+        if (view.Step > 0)
+            Add(actions, "Back", "", () => { shell.BackCharGen(); return true; });
+        WriteActions(text, actions);
+    }
+
+    static void RenderCase(GameShell shell, StringBuilder text, List<ActionItem> actions)
+    {
+        var view = shell.Case();
+        text.AppendLine(view.CaseTitle);
+        text.AppendLine(view.SceneTitle);
+        text.AppendLine();
+        text.AppendLine(view.Prose);
+        text.AppendLine();
+        text.AppendLine($"Subtlety {view.Subtlety}  ·  {view.SealLabel}  ·  Lantern-Sparks {view.LanternSparks}  ·  Clues: {(view.Clues.Count == 0 ? "none" : string.Join(", ", view.Clues))}");
+        if (!string.IsNullOrEmpty(view.LoadoutSummary))
+            text.AppendLine(view.LoadoutSummary);
+        if (!string.IsNullOrEmpty(view.CompanionNote))
+            text.AppendLine(view.CompanionNote);
+        if (view.InDialogue)
+        {
+            text.AppendLine();
+            text.AppendLine($"Conversation with {view.DialogueNpc}");
+            if (!string.IsNullOrEmpty(view.DialoguePrompt))
+                text.AppendLine(view.DialoguePrompt);
+        }
+        var outcome = string.IsNullOrEmpty(view.OutcomeNarrative) ? view.LastResult : view.OutcomeNarrative;
+        if (!string.IsNullOrEmpty(outcome))
+        {
+            text.AppendLine();
+            text.AppendLine(view.InDialogue ? $"{view.DialogueNpc} answers" : "What unfolded");
+            text.AppendLine(outcome);
+        }
+        if (view.PendingReroll)
+            text.AppendLine("The test failed. Spend a Lantern-Spark to reroll, or choose another action.");
+        if (view.PendingEncounter)
+        {
+            text.AppendLine("A confrontation is waiting on the grid.");
+            Add(actions, "Enter the confrontation", "", () => shell.EnterPendingEncounter());
+        }
+        foreach (var choice in view.Choices)
+        {
+            var id = choice.Id;
+            var label = choice.IsReroll || string.IsNullOrEmpty(choice.Requirement)
+                ? choice.Label
+                : choice.NeedsTest ? $"{choice.Label}  [{choice.Requirement}]" : choice.Label;
+            Add(actions, label, choice.Description, () => shell.ChooseCase(id));
+        }
+        if (view.Choices.Count == 0 && !view.PendingEncounter)
+            Add(actions, "Continue", "", () => { shell.ContinueFromCase(); return true; });
+        Add(actions, "Inspect Loadout", "", () => { shell.OpenLoadout(); return true; });
+        Add(actions, "Safe House", "", () => { shell.OpenHub(); return true; });
+        Add(actions, "Save Game", "", () => shell.SaveGame());
+        WriteActions(text, actions);
+    }
+
+    static void RenderHub(GameShell shell, StringBuilder text, List<ActionItem> actions)
+    {
+        var view = shell.Hub();
+        text.AppendLine("Safe House");
+        text.AppendLine(view.SafehouseName);
+        text.AppendLine(view.ResourceLine);
+        text.AppendLine();
+        text.AppendLine(view.Description);
+        text.AppendLine(view.InfluenceNote);
+        if (!string.IsNullOrEmpty(view.CompanionNote))
+            text.AppendLine(view.CompanionNote);
+        text.AppendLine();
+        text.AppendLine("Retinue");
+        foreach (var member in view.Party)
+            text.AppendLine($"{member.Name}  {member.Role}  Wounds {member.Wounds}/{member.MaxWounds}  Taint {member.Corruption}  Fracture {member.Insanity}");
+        foreach (var faction in view.Factions)
+            text.AppendLine($"{faction.Name}: {faction.Standing} ({faction.Tier})");
+        text.AppendLine();
+        text.AppendLine("Downtime actions");
+        foreach (var action in view.Actions)
+            text.AppendLine($"- {action.Label}: {action.Detail}");
+        text.AppendLine();
+        text.AppendLine("Upgrades");
+        foreach (var upgrade in view.Upgrades)
+            text.AppendLine($"- {upgrade.Label}: {upgrade.Detail}");
+
+        Add(actions, view.LeaveLabel, view.LeaveDetail, () => { shell.LeaveSafehouse(); return true; });
+        Add(actions, "Inspect Loadout", view.InspectLoadoutDetail, () => { shell.OpenLoadout(); return true; });
+        if (view.Party.Count > 0)
+        {
+            var memberId = view.Party[0].Id;
+            foreach (var action in view.Actions.Where(item => item.Id != "cultivate_contacts"))
+            {
+                var actionId = action.Id;
+                Add(actions, "Assign " + view.Party[0].Name + " to " + action.Label, action.Detail,
+                    () => shell.AssignDowntime(memberId, actionId));
+            }
+        }
+        Add(actions, "Assign remaining to Recuperate", view.AssignRemainingDetail, () => shell.AssignAllDowntime());
+        Add(actions, "Resolve Cycle", view.ResolveCycleDetail, () => shell.ResolveDowntime());
+        if (!string.IsNullOrEmpty(view.NextTierId))
+            Add(actions, "Upgrade Safe House to " + view.NextTierLabel, view.UpgradeDetail, () => shell.UpgradeSafehouse());
+        foreach (var upgrade in view.Upgrades.Where(item => item.Enabled))
+        {
+            var upgradeId = upgrade.Id;
+            Add(actions, "Install " + upgrade.Label, upgrade.Detail, () => shell.InstallUpgrade(upgradeId));
+        }
+        Add(actions, "Save Game", view.SaveDetail, () => shell.SaveGame());
+        Add(actions, "Return to Title", view.ReturnTitleDetail, () => { shell.GoTitle(); return true; });
+        WriteActions(text, actions);
+    }
+
+    static void RenderLoadout(GameShell shell, StringBuilder text, List<ActionItem> actions)
+    {
+        var view = shell.Loadout();
+        text.AppendLine("Loadout");
+        text.AppendLine(view.MemberName);
+        text.AppendLine(view.Summary);
+        text.AppendLine();
+        text.AppendLine("Weapons");
+        foreach (var weapon in view.Weapons)
+            text.AppendLine($"- {weapon.Label}: {weapon.Detail}");
+        text.AppendLine("Armour");
+        foreach (var armour in view.Armour)
+            text.AppendLine($"- {armour.Label}: {armour.Detail}");
+        text.AppendLine("Gear");
+        foreach (var gear in view.Gear)
+            text.AppendLine($"- {gear.Label}: {gear.Detail}");
+        foreach (var weapon in view.Weapons.Where(item => item.Enabled))
+        {
+            var id = weapon.Id;
+            Add(actions, "Equip " + weapon.Label, weapon.Detail, () => shell.EquipWeapon(view.MemberId, id));
+        }
+        foreach (var armour in view.Armour.Where(item => item.Enabled))
+        {
+            var id = armour.Id;
+            Add(actions, "Equip " + armour.Label, armour.Detail, () => shell.EquipArmourPiece(view.MemberId, id));
+        }
+        foreach (var item in view.Consumables.Where(entry => entry.Enabled))
+        {
+            var id = item.Id;
+            Add(actions, item.Label, item.Detail, () => shell.UseConsumable(view.MemberId, id));
+        }
+        Add(actions, view.ReturnLabel, "", () => { shell.CloseLoadout(); return true; });
+        WriteActions(text, actions);
+    }
+
+    static void RenderBattle(GameShell shell, StringBuilder text, List<ActionItem> actions)
+    {
+        var guard = 0;
+        var view = shell.Battle();
+        while (!view.PlayerTurn && !view.PendingReaction && view.Status == "active" && guard++ < 32)
+        {
+            shell.StepAiUntilPlayer();
+            view = shell.Battle();
+        }
+        text.AppendLine("Tactical Grid");
+        if (!string.IsNullOrEmpty(view.StatusBanner))
+            text.AppendLine(view.StatusBanner);
+        if (!string.IsNullOrEmpty(view.Intro))
+            text.AppendLine(view.Intro);
+        text.AppendLine("Objective: " + view.Objective);
+        text.AppendLine($"{view.MapName}  ·  {view.TurnOrderStrip}");
+        text.AppendLine(view.TurnPrompt);
+        text.AppendLine();
+        for (var y = 0; y < view.Height; y++)
+        {
+            var row = new StringBuilder();
+            for (var x = 0; x < view.Width; x++)
+            {
+                var tile = view.Tiles.First(item => item.X == x && item.Y == y);
+                var glyph = tile.UnitLabel ?? TerrainGlyph(tile.Terrain);
+                row.Append(glyph.PadRight(4));
+            }
+            text.AppendLine(row.ToString().TrimEnd());
+        }
+        foreach (var line in view.Legend)
+            text.AppendLine(line);
+        text.AppendLine();
+        if (!string.IsNullOrEmpty(view.ActionBudget))
+            text.AppendLine(view.ActionBudget);
+        if (!string.IsNullOrEmpty(view.LoadoutSummary))
+            text.AppendLine(view.LoadoutSummary);
+        text.AppendLine("Unit Roster");
+        foreach (var row in view.Roster)
+        {
+            var ammo = string.IsNullOrEmpty(row.Ammo) || row.Ammo == "melee" ? "" : "  " + row.Ammo;
+            text.AppendLine($"{row.Callsign}  {row.Name}  {row.Wounds}/{row.MaxWounds}  {row.Cover}{ammo}{(row.Alive ? "" : "  DOWN")}");
+        }
+        text.AppendLine();
+        text.AppendLine("Combat Log");
+        if (!string.IsNullOrEmpty(view.CombatLogHeader))
+            text.AppendLine(view.CombatLogHeader);
+        foreach (var line in view.CombatLog.Take(10))
+            text.AppendLine(line);
+
+        if (view.PendingReaction)
+        {
+            text.AppendLine();
+            text.AppendLine(view.ReactionPrompt);
+            Add(actions, "Dodge [Reaction]", "", () => shell.ResolveReaction("dodge"));
+            if (view.CanParry)
+                Add(actions, "Parry [Reaction]", "", () => shell.ResolveReaction("parry"));
+            Add(actions, "Take the Hit", "", () => shell.ResolveReaction("take_hit"));
+        }
+        else if (view.Status == "active" && view.PlayerTurn)
+        {
+            foreach (var action in view.Actions)
+            {
+                var captured = action;
+                Add(actions, captured.Label + (captured.Enabled ? "" : " (unavailable)"), captured.Reason, () => ApplyBattle(shell, captured.Id));
+            }
+            foreach (var foe in view.Roster.Where(row => row.IsFoe && row.Alive))
+            {
+                var unitId = foe.UnitId;
+                Add(actions, "Target " + foe.Callsign + " " + foe.Name, "", () => shell.SelectTarget(unitId));
+            }
+        }
+        else if (view.Status == "active")
+        {
+            Add(actions, view.EnemyTurnLabel, "", () => shell.StepAiUntilPlayer());
+        }
+        if (view.Status != "active")
+            Add(actions, view.LeaveLabel, "", () => { shell.LeaveBattle(); return true; });
+        Add(actions, "Inspect Loadout", "", () => { shell.OpenLoadout(); return true; });
+        WriteActions(text, actions);
+    }
+
+    static bool ApplyBattle(GameShell shell, string actionId)
+    {
+        return actionId switch
+        {
+            "attack" => shell.Attack(),
+            "aim" => shell.Aim(),
+            "reload" => shell.Reload(),
+            "stance" => shell.DefensiveStance(),
+            "end_turn" => shell.EndTurn(),
+            "half_move" => TryMove(shell, "half_move"),
+            "full_move" => TryMove(shell, "full_move"),
+            "disengage" => TryMove(shell, "disengage"),
+            _ => false,
+        };
+    }
+
+    static bool TryMove(GameShell shell, string kind)
+    {
+        shell.BeginPendingAction(kind);
+        var tile = shell.Battle().Tiles.FirstOrDefault(item => item.Reachable);
+        if (tile is null) return false;
+        return shell.ClickTile(tile.X, tile.Y);
+    }
+
+    static void RenderEpilogue(GameShell shell, StringBuilder text, List<ActionItem> actions)
+    {
+        var view = shell.Epilogue();
+        text.AppendLine(view.Title);
+        text.AppendLine(view.Summary);
+        foreach (var ending in view.Endings)
+            text.AppendLine(ending);
+        Add(actions, "Return to Title", "", () => { shell.ReturnFromEpilogue(); return true; });
+        WriteActions(text, actions);
+    }
+
+    static void WriteActions(StringBuilder text, List<ActionItem> actions)
+    {
+        text.AppendLine();
+        text.AppendLine("Actions");
+        for (var i = 0; i < actions.Count; i++)
+        {
+            text.AppendLine($"{i + 1}. {actions[i].Label}");
+            if (!string.IsNullOrWhiteSpace(actions[i].Detail))
+                text.AppendLine("   " + actions[i].Detail);
+        }
+    }
+
+    static void Add(List<ActionItem> actions, string label, string detail, Func<bool> apply) =>
+        actions.Add(new ActionItem { Label = label, Detail = detail, Apply = apply });
+
+    static string TerrainGlyph(string terrain) => terrain switch
+    {
+        "impassable" => "#",
+        "high_cover" => "H",
+        "low_cover" => "c",
+        "difficult" => ",",
+        "hazard" => "!",
+        _ => "·",
+    };
+}

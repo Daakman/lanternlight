@@ -27,3 +27,5 @@ jobs:
         with:
           dotnet-version: "10.0.x"
       - run: dotnet run --project tests/Lanternfall.Tests
+      - run: dotnet build src/Lanternfall.Playtester/Lanternfall.Playtester.csproj -warnaserror
+      - run: dotnet run --project src/Lanternfall.Playtester -- --auto-transcript --seed 42

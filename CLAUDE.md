@@ -8,8 +8,9 @@ All names, factions, and text must stay 100% original (see `design/03-ip-and-nam
 - `prototype/` — Python reference rules engine + CLI.
 - `gui/` — Tkinter front-end over the Python engine.
 - `src/Lanternfall.Core/` — BCL-only C# core (no Godot deps). Keep in lock-step with `prototype/`. Includes `Shell/GameShell.cs`, the headless campaign controller.
-- `tests/` — C# console test harness + shared parity fixtures.
-- `godot/` — Godot 4.8 Mono project. `Shell.tscn` / `Scripts/Shell.cs` are the C# UI shell over `GameShell`; `Main.tscn` keeps the Silent Bell world.
+- `src/Lanternfall.Playtester/` — Headless blind-playtester CLI over `GameShell` for `@QA Bot` UX/prose audits.
+- `tests/` — C# console test harness + shared parity fixtures, including the Emberreach playthrough suite.
+- `godot/` — Godot 4.8 Mono project. `Shell.tscn` / `Scripts/Shell.cs` are the C# UI shell over `GameShell`; `Main.tscn` keeps the Silent Bell world. `EmberreachPlaythroughSuite.tscn` drives the real Shell UI headlessly.
 - `design/` — Design docs (`00-decisions.md` through `18-godot-ui-shell-spec.md`).
 
 ## Systems
@@ -30,9 +31,13 @@ Or individually:
 - Python tests: `uv run --with pytest pytest prototype/tests -q`
 - Python lint: `uv run --with ruff ruff check prototype gui playtest`
 - C# tests: `dotnet run --project tests/Lanternfall.Tests`
-- Godot headless playthrough: `godot\"Run Playthrough Test.bat"`
+- Godot headless playthrough: `godot\"Run Playthrough Test.bat"` (Silent Bell + Emberreach `Shell.tscn`)
+- Blind playtester (interactive): `dotnet run --project src/Lanternfall.Playtester`
+- Blind playtester (auto transcript): `dotnet run --project src/Lanternfall.Playtester -- --auto-transcript --seed 42`
 
-Current counts: **373 Python tests passing (2 skipped), 297 C# tests**.
+`@QA Bot` runs the blind-playtester CLI on any PR to audit player-facing prose, HUD, choices, Safe House, Loadout, and the tactical grid without opening Godot. Interactive mode prints only what a first-time player sees and accepts a numbered choice. `--auto-transcript --seed <N>` writes a Markdown transcript of a full Emberreach walk.
+
+Current counts: **373 Python tests passing (2 skipped), 310 C# tests**.
 
 ## Current Milestone
 Phases 0–3b are complete, including the tactical grid, turn-order loop, Emberreach campaign arc, and the Godot C# UI shell (`design/18-godot-ui-shell-spec.md`). Later depth work is listed under Phase 4 on `design/04-roadmap.md`.

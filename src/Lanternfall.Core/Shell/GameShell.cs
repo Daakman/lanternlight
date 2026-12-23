@@ -1130,7 +1130,15 @@ public sealed class GameShell
     public bool FullMove(int x, int y) => ExecuteBattle("full_move", x, y, null);
     public bool Disengage(int x, int y) => ExecuteBattle("disengage", x, y, null);
     public bool Aim() => ExecuteBattle("aim_half", null, null, null);
-    public bool Attack(string? targetId = null) => ExecuteBattle("standard_attack", null, null, targetId ?? _selectedTargetId ?? NearestEnemyId());
+    public bool Attack(string? targetId = null)
+    {
+        var id = targetId ?? _selectedTargetId ?? NearestEnemyId();
+        if (!TargetIsLivingFoe(id))
+            id = NearestEnemyId();
+        if (!string.IsNullOrEmpty(id))
+            _selectedTargetId = id;
+        return ExecuteBattle("standard_attack", null, null, id);
+    }
     public bool Reload() => ExecuteBattle("reload", null, null, null);
     public bool DefensiveStance() => ExecuteBattle("defensive_stance", null, null, null);
     public bool EndTurn() => ExecuteBattle("end_turn", null, null, null);
@@ -1623,6 +1631,15 @@ public sealed class GameShell
     };
 
     int RollD100() => _rng.Next(1, 101);
+
+    bool TargetIsLivingFoe(string? unitId)
+    {
+        if (Encounter is null || string.IsNullOrEmpty(unitId)) return false;
+        if (!Encounter.Combatants.TryGetValue(unitId, out var combatant)) return false;
+        if (!combatant.Alive || combatant.Wounds <= 0) return false;
+        var current = TacticalLoop.CurrentCombatant(Encounter);
+        return current is null || combatant.Faction != current.Faction;
+    }
 
     string? NearestEnemyId()
     {

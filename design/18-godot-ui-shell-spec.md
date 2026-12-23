@@ -36,11 +36,30 @@ Saves use `SaveLoad.SaveSlot` / `LoadSlot`. The party and investigation patch tr
 - Dark charcoal / iron panels, lantern-gold accents, parchment text.
 - No external paid assets.
 - Existing `Main.tscn` Silent Bell world and `PlaythroughSuite.tscn` stay intact.
+- `EmberreachPlaythroughSuite.tscn` drives the real `Shell.tscn` campaign UI headlessly.
 - Project main scene is the new shell so opening the Godot project starts the campaign UI.
 
 ## 5. Tests
 
 `tests/Lanternfall.Tests/GameShellTests.cs` drives Title → Character Creation → Case 1 → Downtime Hub → Tactical Skirmish → Save/Load → Cases 2–3 → Epilogue without a window.
+
+`tests/Lanternfall.Tests/EmberreachPlaythroughTests.cs` is the automated Emberreach playthrough suite. It runs in CI on every PR through `dotnet run --project tests/Lanternfall.Tests` and walks chargen kits, the Magister dialogue submenu, Safe House return, Loadout, all three cases, and tactical combat.
+
+`godot/EmberreachPlaythroughSuite.tscn` boots the real `Shell.tscn` UI headlessly and clicks the same campaign controls. `godot/Run Playthrough Test.bat` runs both the Silent Bell suite and this Emberreach suite.
+
+## 5.1 Blind-playtester CLI for `@QA Bot`
+
+`@QA Bot` can audit UX, prose, and clarity without a GUI:
+
+```
+# Interactive: prints only the player-facing screen and numbered actions
+dotnet run --project src/Lanternfall.Playtester
+
+# Full-run transcript: chargen, Magister's Study, Safe House, Loadout, a case, and a tactical battle
+dotnet run --project src/Lanternfall.Playtester -- --auto-transcript --seed 42
+```
+
+Interactive mode accepts a choice index or `q` to quit. Auto-transcript writes Markdown of every screen a first-time player would see.
 
 ## 6. Out of scope
 

@@ -1,0 +1,264 @@
+using Lanternfall.Core;
+using Lanternfall.Playtester;
+
+var seed = 42;
+var auto = false;
+var caseLimit = 1;
+for (var i = 0; i < args.Length; i++)
+{
+    switch (args[i])
+    {
+        case "--auto-transcript":
+            auto = true;
+            break;
+        case "--seed" when i + 1 < args.Length && int.TryParse(args[++i], out var parsed):
+            seed = parsed;
+            break;
+        case "--cases" when i + 1 < args.Length && int.TryParse(args[++i], out var cases):
+            caseLimit = Math.Clamp(cases, 1, 3);
+            break;
+        case "--help":
+        case "-h":
+            PrintHelp();
+            return 0;
+    }
+}
+
+var dataDir = FindDataDir();
+var saveDir = Path.Combine(Path.GetTempPath(), "lanternfall-playtester-" + Guid.NewGuid().ToString("N"));
+Directory.CreateDirectory(saveDir);
+try
+{
+    var shell = new GameShell(dataDir, seed, saveDir);
+    return auto ? RunAutoTranscript(shell, seed, caseLimit) : RunInteractive(shell);
+}
+finally
+{
+    try { Directory.Delete(saveDir, true); } catch { /* temp dir */ }
+}
+
+static int RunInteractive(GameShell shell)
+{
+    while (true)
+    {
+        var screen = PlayerScreen.Render(shell, out var actions);
+        Console.Write(screen);
+        if (actions.Count == 0)
+        {
+            Console.WriteLine("No actions remain.");
+            return 0;
+        }
+        Console.Write("Choose a number (or q to quit): ");
+        var line = Console.ReadLine();
+        if (line is null || line.Trim().Equals("q", StringComparison.OrdinalIgnoreCase))
+            return 0;
+        if (!int.TryParse(line.Trim(), out var index) || index < 1 || index > actions.Count)
+        {
+            Console.WriteLine("Enter one of the numbered actions.");
+            continue;
+        }
+        actions[index - 1].Apply();
+        Console.WriteLine();
+    }
+}
+
+static int RunAutoTranscript(GameShell shell, int seed, int caseLimit)
+{
+    var transcript = new StringWriter();
+    transcript.WriteLine("# Lanternfall blind playtest transcript");
+    transcript.WriteLine();
+    transcript.WriteLine($"Seed: {seed}");
+    transcript.WriteLine();
+
+    void Dump(string heading)
+    {
+        var screen = PlayerScreen.Render(shell, out _);
+        transcript.WriteLine("## " + heading);
+        transcript.WriteLine();
+        transcript.WriteLine("```");
+        transcript.Write(screen);
+        transcript.WriteLine("```");
+        transcript.WriteLine();
+    }
+
+    bool Pick(string heading, Func<PlayerScreen.ActionItem, bool> match, string fallbackContains = "")
+    {
+        Dump(heading);
+        PlayerScreen.Render(shell, out var actions);
+        var chosen = actions.FirstOrDefault(action => match(action))
+                     ?? actions.FirstOrDefault(action => fallbackContains.Length > 0 && action.Label.Contains(fallbackContains, StringComparison.OrdinalIgnoreCase));
+        if (chosen is null)
+            throw new InvalidOperationException($"auto-transcript could not find an action on {heading}. Available: {string.Join(" | ", actions.Select(a => a.Label))}");
+        transcript.WriteLine($"Chosen: {chosen.Label}");
+        transcript.WriteLine();
+        chosen.Apply();
+        return true;
+    }
+
+    Dump("Title");
+    Pick("Title — start campaign", action => action.Label.Contains("Start New Emberreach"));
+    Pick("Character Creation — name", action => action.Label.Contains("Acolyte Vale"));
+    Pick("Character Creation — homeworld", action => action.Label.Contains("Lantern Archive"));
+    Pick("Character Creation — background", action => action.Label.Contains("Archive Copyist"));
+    Pick("Character Creation — career", action => action.Label.Contains("Case-Scribe"));
+    Pick("Character Creation — characteristics", action => action.Label.Contains("Roll characteristics"));
+    Pick("Character Creation — skill and talent", action => action.Label.Contains(" and "));
+    Pick("Character Creation — omen", action => action.Label.Contains("Roll wounds"));
+    Pick("Character Creation — starting equipment", action => action.Label.Contains("Enforcer kit"));
+    Pick("Character Creation — retinue", action => action.Label.Contains("Begin the Emberreach"));
+
+    Dump("Magister's Study");
+    Pick("Magister's Study — speak", action => action.Label.Contains("Speak with Magister Ivelle"));
+    Pick("Dialogue — ask a question", action => action.Label.StartsWith("Ask "));
+    Dump("Dialogue — Ivelle's answer");
+    Pick("Dialogue — step back", action => action.Label.Contains("Step back"));
+
+    Pick("Case — open Safe House", action => action.Label == "Safe House");
+    Dump("Safe House");
+    Pick("Safe House — inspect loadout", action => action.Label == "Inspect Loadout");
+    Dump("Loadout from Safe House");
+    Pick("Loadout — return", action => action.Label.Contains("Return"));
+    Pick("Safe House — leave", action => action.Label.Contains("Leave the Safe House"));
+    Dump("Returned to the Magister's Study");
+
+    Pick("Case — inspect loadout", action => action.Label == "Inspect Loadout");
+    Dump("Loadout from Case");
+    Pick("Loadout — return to case", action => action.Label.Contains("Return"));
+
+    WalkCase(shell, transcript, Dump, Pick, fight: true);
+    if (shell.Screen == ShellScreen.Hub && caseLimit >= 2)
+    {
+        Dump("Downtime after case 1");
+        Pick("Safe House — assign recuperate", action => action.Label.Contains("Assign remaining"));
+        Pick("Safe House — resolve cycle", action => action.Label.Contains("Resolve Cycle"));
+        WalkCase(shell, transcript, Dump, Pick, fight: false);
+    }
+    if (shell.Screen == ShellScreen.Hub && caseLimit >= 3)
+    {
+        Dump("Downtime after case 2");
+        Pick("Safe House — assign recuperate", action => action.Label.Contains("Assign remaining"));
+        Pick("Safe House — resolve cycle", action => action.Label.Contains("Resolve Cycle"));
+        WalkCase(shell, transcript, Dump, Pick, fight: false);
+    }
+
+    Dump("Final screen");
+    Console.Write(transcript.ToString());
+    return 0;
+}
+
+static void WalkCase(GameShell shell, StringWriter transcript, Action<string> dump, Func<string, Func<PlayerScreen.ActionItem, bool>, string, bool> pick, bool fight)
+{
+    var guard = 0;
+    var fought = false;
+    while (shell.Screen is ShellScreen.Case or ShellScreen.Battle or ShellScreen.Loadout && guard++ < 80)
+    {
+        if (shell.Screen == ShellScreen.Battle)
+        {
+            dump("Tactical Grid");
+            if (shell.Battle().PendingReaction)
+            {
+                pick("Tactical Grid — reaction", action => action.Label.StartsWith("Dodge") || action.Label.StartsWith("Take the Hit"), "Take the Hit");
+                dump("Tactical Grid — after reaction");
+            }
+            if (shell.Battle().Status == "active" && shell.Battle().PlayerTurn && !shell.Battle().PendingReaction)
+            {
+                var foe = shell.Battle().Roster.FirstOrDefault(row => row.IsFoe && row.Alive);
+                if (foe is not null)
+                {
+                    shell.SelectTarget(foe.UnitId);
+                    transcript.WriteLine("Chosen: Attack [Half]");
+                    transcript.WriteLine();
+                    shell.Attack(foe.UnitId);
+                    dump("Tactical Grid — after attack");
+                }
+            }
+            if (shell.Encounter is { Status: "active" })
+            {
+                transcript.WriteLine("Chosen: fight through to a decision");
+                transcript.WriteLine();
+                shell.AutoFight();
+            }
+            dump("Tactical Grid — battle decided");
+            if (shell.Screen == ShellScreen.Battle)
+            {
+                pick("Tactical Grid — return", action => action.Label.Contains("Return"), "Return");
+                fought = true;
+            }
+            continue;
+        }
+
+        if (shell.Screen != ShellScreen.Case) break;
+        if (shell.CampaignState?.Phase != "case") break;
+        var view = shell.Case();
+        dump("Case — " + view.SceneTitle);
+        if (view.PendingReroll)
+        {
+            pick("Case — lantern-spark reroll", action => action.Label.Contains("Lantern-Spark"), "reroll");
+            continue;
+        }
+        if (view.PendingEncounter)
+        {
+            pick("Case — enter confrontation", action => action.Label.Contains("Enter the confrontation"), "confrontation");
+            continue;
+        }
+        if (view.InDialogue)
+        {
+            pick("Dialogue — step back", action => action.Label.Contains("Step back"), "Step back");
+            continue;
+        }
+
+        PlayerScreen.Render(shell, out var actions);
+        static bool Meta(PlayerScreen.ActionItem action) =>
+            action.Label is "Inspect Loadout" or "Safe House" or "Save Game"
+            || action.Label.Contains("Speak with")
+            || action.Label.Contains("Acolyte Bren")
+            || action.Label.Contains("Step back");
+        static bool Returning(PlayerScreen.ActionItem action) =>
+            action.Label.Contains("Return to") || action.Label.Contains("Climb back") || action.Label.Contains("Withdraw");
+        var story = actions.Where(action => !Meta(action)).ToList();
+        PlayerScreen.ActionItem? next = null;
+        if (fight && !fought)
+        {
+            next = story.FirstOrDefault(action =>
+                action.Label.Contains("Kick the warehouse") || action.Label.Contains("Break the hymn") || action.Label.Contains("Break the circle"));
+        }
+        next ??= story.FirstOrDefault(action => !action.Label.Contains("[Travel →") && !Returning(action));
+        next ??= story.FirstOrDefault(action => action.Label.Contains("[Travel →") && !Returning(action));
+        next ??= story.FirstOrDefault();
+        if (next is null) break;
+        transcript.WriteLine("Chosen: " + next.Label);
+        transcript.WriteLine();
+        shell.ForcedRoll = 1;
+        next.Apply();
+        if (shell.Screen == ShellScreen.Hub) break;
+        if (shell.Screen == ShellScreen.Epilogue) break;
+    }
+}
+
+static void PrintHelp()
+{
+    Console.WriteLine("Lanternfall blind playtester");
+    Console.WriteLine("  dotnet run --project src/Lanternfall.Playtester");
+    Console.WriteLine("  dotnet run --project src/Lanternfall.Playtester -- --auto-transcript --seed 42");
+    Console.WriteLine("Interactive mode prints only the player-facing screen and numbered actions.");
+    Console.WriteLine("Auto-transcript walks chargen, the Magister's Study, Safe House, Loadout, a case, and a tactical battle.");
+}
+
+static string FindDataDir()
+{
+    var dir = new DirectoryInfo(AppContext.BaseDirectory);
+    while (dir is not null)
+    {
+        if (File.Exists(Path.Combine(dir.FullName, "data", "characteristics.json")))
+            return Path.Combine(dir.FullName, "data");
+        dir = dir.Parent;
+    }
+    var cwd = new DirectoryInfo(Directory.GetCurrentDirectory());
+    while (cwd is not null)
+    {
+        if (File.Exists(Path.Combine(cwd.FullName, "data", "characteristics.json")))
+            return Path.Combine(cwd.FullName, "data");
+        cwd = cwd.Parent;
+    }
+    throw new FileNotFoundException("could not locate data/characteristics.json");
+}

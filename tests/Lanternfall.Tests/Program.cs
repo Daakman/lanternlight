@@ -1906,6 +1906,7 @@ tests.AddRange(CampaignTests.RunAll());
 tests.AddRange(TacticalGridTests.RunAll());
 tests.AddRange(TacticalLoopTests.RunAll());
 tests.AddRange(GameShellTests.RunAll());
+tests.AddRange(EmberreachPlaythroughTests.RunAll());
 tests.AddRange(AuditFixTests.RunAll());
 
 var failures = 0;
