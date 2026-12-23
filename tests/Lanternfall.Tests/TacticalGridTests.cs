@@ -31,7 +31,7 @@ static class TacticalGridTests
         {
             var catalog = Catalog();
             var ids = catalog.GetProperty("maps").EnumerateArray().Select(m => m.GetProperty("id").GetString()).ToList();
-            True(ids.SequenceEqual(new[] { "pier_nine_warehouse", "st_vael_cloister", "sealed_lantern_vault" }));
+            True(ids.SequenceEqual(new[] { "pier_nine_warehouse", "shrine_under_pier", "st_vael_cloister", "sealed_lantern_vault" }));
             Eq(1, catalog.GetProperty("terrain").GetProperty("open").GetProperty("move_cost").GetInt32());
             Eq(2, catalog.GetProperty("terrain").GetProperty("difficult").GetProperty("move_cost").GetInt32());
             Eq(2, catalog.GetProperty("terrain").GetProperty("low_cover").GetProperty("cover_ap").GetInt32());

@@ -10,9 +10,13 @@
     { "standing": -60, "id": "hunted" },
     { "standing": -59, "id": "hostile" },
     { "standing": -20, "id": "hostile" },
-    { "standing": -19, "id": "wary" },
+    { "standing": -19, "id": "cold" },
+    { "standing": -4, "id": "cold" },
+    { "standing": -1, "id": "cold" },
     { "standing": 0, "id": "wary" },
-    { "standing": 19, "id": "wary" },
+    { "standing": 2, "id": "wary" },
+    { "standing": 3, "id": "open" },
+    { "standing": 19, "id": "open" },
     { "standing": 20, "id": "tolerated" },
     { "standing": 49, "id": "tolerated" },
     { "standing": 50, "id": "trusted" },
@@ -152,7 +156,7 @@
         "anael_roll": 71,
         "anael_success": false,
         "dock_standing": -2,
-        "anael_tier": "wary"
+        "anael_tier": "cold"
       }
     },
     {
@@ -221,7 +225,7 @@
     "expected_heat": 6
   },
   "standing_adjust": [
-    { "faction_id": "ash_brokers", "start": 0, "delta": 12, "standing": 12, "tier": "wary" },
+    { "faction_id": "ash_brokers", "start": 0, "delta": 12, "standing": 12, "tier": "open" },
     { "faction_id": "lanternate_curia", "start": 0, "delta": 80, "standing": 80, "tier": "sworn_ally" },
     { "faction_id": "hollow_watchers", "start": 0, "delta": -70, "standing": -70, "tier": "hunted" },
     { "faction_id": "cinder_parishes", "start": 95, "delta": 20, "standing": 100, "tier": "sworn_ally" }

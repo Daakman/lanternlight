@@ -410,7 +410,7 @@ static class EmberreachPlaythroughTests
                     $"budget did not update: {beforeBudget} -> {after.ActionBudget}");
                 if (after.CombatLog.Count >= 2)
                 {
-                    var newest = after.CombatLog[0];
+                    var newest = after.CombatLog[^1];
                     True(newest.Contains("fires") || newest.Contains("strikes") || newest.Contains("HIT") || newest.Contains("MISS")
                          || newest.Contains("Dodge") || newest.Contains("Reload") || newest.Length > 8, newest);
                 }
@@ -647,8 +647,12 @@ static class EmberreachPlaythroughTests
             if (shell.Case().InDialogue && choiceId != "dialogue:close")
                 shell.ChooseCase("dialogue:close");
             True(shell.ChooseCase(choiceId), $"{choiceId}: {shell.LastError}");
+            if (shell.Screen == ShellScreen.Case && shell.CampaignState?.CaseState is { Completed: true })
+                shell.ContinueFromCase();
         }
         FinishFightIfNeeded(shell);
+        if (shell.Screen == ShellScreen.Case && shell.CampaignState?.CaseState is { Completed: true })
+            shell.ContinueFromCase();
     }
 
     static void WalkChargenToRetinue(GameShell shell, string kit)

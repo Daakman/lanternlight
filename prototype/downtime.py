@@ -51,7 +51,9 @@ REQUIRED_FACTION_IDS = (
 REQUIRED_REPUTATION_TIERS = (
     "hunted",
     "hostile",
+    "cold",
     "wary",
+    "open",
     "tolerated",
     "trusted",
     "sworn_ally",

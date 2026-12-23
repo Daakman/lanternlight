@@ -52,12 +52,42 @@
       }
     ],
     "events": [
-      { "id": "loud_firefight", "delta": -10, "heat": 2, "label": "Loud firefight" },
-      { "id": "flash_lanternate_seal", "delta": -15, "heat": 1, "label": "Flash the Lanternate seal" },
-      { "id": "quiet_bribe", "delta": 5, "heat": 0, "label": "Quiet bribe" },
-      { "id": "clean_extraction", "delta": 10, "heat": 0, "label": "Clean extraction" },
-      { "id": "burn_cover", "delta": -25, "heat": 3, "label": "Burn a cover identity" },
-      { "id": "false_identity_check_pass", "delta": 5, "heat": 0, "label": "False identity holds" }
+      {
+        "id": "loud_firefight",
+        "delta": -10,
+        "heat": 2,
+        "label": "Loud firefight"
+      },
+      {
+        "id": "flash_lanternate_seal",
+        "delta": -15,
+        "heat": 1,
+        "label": "Flash the Lanternate seal"
+      },
+      {
+        "id": "quiet_bribe",
+        "delta": 5,
+        "heat": 0,
+        "label": "Quiet bribe"
+      },
+      {
+        "id": "clean_extraction",
+        "delta": 10,
+        "heat": 0,
+        "label": "Clean extraction"
+      },
+      {
+        "id": "burn_cover",
+        "delta": -25,
+        "heat": 3,
+        "label": "Burn a cover identity"
+      },
+      {
+        "id": "false_identity_check_pass",
+        "delta": 5,
+        "heat": 0,
+        "label": "False identity holds"
+      }
     ]
   },
   "influence": {
@@ -115,22 +145,32 @@
     },
     "talent_bonuses": [
       {
-        "talent_id": "peer_lanternate",
-        "talent_name": "Peer (Lanternate)",
+        "talent_id": "lanternate_standing",
+        "talent_name": "Lanternate Standing",
         "bonus": 10,
         "channel": "official"
       },
       {
-        "talent_id": "streetwise",
-        "talent_name": "Streetwise",
+        "talent_id": "dock_sense",
+        "talent_name": "Dock Sense",
         "bonus": 10,
         "channel": "street"
       }
     ]
   },
   "investigation": {
-    "clue_categories": ["physical", "testimony", "ledger", "hollow_trace"],
-    "lead_statuses": ["uninvestigated", "active", "resolved", "dead_end"],
+    "clue_categories": [
+      "physical",
+      "testimony",
+      "ledger",
+      "hollow_trace"
+    ],
+    "lead_statuses": [
+      "uninvestigated",
+      "active",
+      "resolved",
+      "dead_end"
+    ],
     "extra_insight_dos": 2,
     "failed_covert_heat": 1,
     "default_heat": 0,
@@ -141,42 +181,56 @@
     "id": "unrung_watch",
     "title": "The Unrung Watch",
     "conclusion_lead_id": "name_the_hand",
-    "required_lead_ids": ["trace_the_silence", "read_the_ledger", "follow_the_hollow"],
+    "required_lead_ids": [
+      "trace_the_silence",
+      "read_the_ledger",
+      "follow_the_hollow"
+    ],
     "clues": [
       {
         "id": "cold_bell_token",
         "title": "Cold bell-token",
         "category": "physical",
         "source": "dock_crates",
-        "linked_lead_ids": ["trace_the_silence"]
+        "linked_lead_ids": [
+          "trace_the_silence"
+        ]
       },
       {
         "id": "foreman_pause",
         "title": "The foreman's pause",
         "category": "testimony",
         "source": "dock_interview",
-        "linked_lead_ids": ["trace_the_silence"]
+        "linked_lead_ids": [
+          "trace_the_silence"
+        ]
       },
       {
         "id": "false_cargo_line",
         "title": "False cargo line",
         "category": "ledger",
         "source": "harbour_office",
-        "linked_lead_ids": ["read_the_ledger"]
+        "linked_lead_ids": [
+          "read_the_ledger"
+        ]
       },
       {
         "id": "ash_circle",
         "title": "Ash circle under the stair",
         "category": "hollow_trace",
         "source": "chapel_store",
-        "linked_lead_ids": ["follow_the_hollow"]
+        "linked_lead_ids": [
+          "follow_the_hollow"
+        ]
       },
       {
         "id": "keeper_name",
         "title": "The keeper's name",
         "category": "testimony",
         "source": "quiet_witness",
-        "linked_lead_ids": ["name_the_hand"]
+        "linked_lead_ids": [
+          "name_the_hand"
+        ]
       }
     ],
     "leads": [
@@ -196,7 +250,9 @@
         "title": "Read the harbour ledger",
         "status": "uninvestigated",
         "required_clue_count": 1,
-        "prerequisite_clue_ids": ["cold_bell_token"],
+        "prerequisite_clue_ids": [
+          "cold_bell_token"
+        ],
         "covert": false,
         "skill_id": "wits",
         "clue_on_success": "false_cargo_line",
@@ -207,7 +263,9 @@
         "title": "Follow the Hollow trace",
         "status": "uninvestigated",
         "required_clue_count": 1,
-        "prerequisite_clue_ids": ["false_cargo_line"],
+        "prerequisite_clue_ids": [
+          "false_cargo_line"
+        ],
         "covert": true,
         "skill_id": "lore_hollow",
         "clue_on_success": "ash_circle",
@@ -218,7 +276,9 @@
         "title": "Name the hand behind the watch",
         "status": "uninvestigated",
         "required_clue_count": 1,
-        "prerequisite_clue_ids": ["ash_circle"],
+        "prerequisite_clue_ids": [
+          "ash_circle"
+        ],
         "covert": false,
         "skill_id": "interrogation",
         "clue_on_success": "keeper_name",

@@ -106,7 +106,7 @@ class TestRetinueTerminologyAndChoices(unittest.TestCase):
                             if dest and dest != scene["id"]:
                                 travels = True
                     if travels:
-                        self.assertIn("[Travel →", description, choice["id"])
+                        self.assertNotIn("[Travel →", description, choice["id"])
 
     def test_magister_questions_are_dialogue_topics(self):
         for case_id in ("ash_ledger", "cinder_choir", "lantern_vault"):

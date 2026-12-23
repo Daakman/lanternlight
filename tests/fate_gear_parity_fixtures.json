@@ -3,7 +3,7 @@
   "base_character": {
     "name": "Fixture Acolyte",
     "homeworld_id": "spire_city",
-    "career_id": "lawkeeper",
+    "career_id": "lanternate_watcher",
     "characteristics": {
       "ws": 40, "bs": 35, "str": 35, "tgh": 40, "agil": 35, "int": 30, "per": 35, "wp": 40, "fel": 35
     },

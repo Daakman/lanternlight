@@ -12,16 +12,49 @@
     "default_movement_points": 4,
     "diagonal_cost": "destination_tile"
   },
-  "facings": ["n", "ne", "e", "se", "s", "sw", "w", "nw"],
+  "facings": [
+    "n",
+    "ne",
+    "e",
+    "se",
+    "s",
+    "sw",
+    "w",
+    "nw"
+  ],
   "facing_vectors": {
-    "n": [0, -1],
-    "ne": [1, -1],
-    "e": [1, 0],
-    "se": [1, 1],
-    "s": [0, 1],
-    "sw": [-1, 1],
-    "w": [-1, 0],
-    "nw": [-1, -1]
+    "n": [
+      0,
+      -1
+    ],
+    "ne": [
+      1,
+      -1
+    ],
+    "e": [
+      1,
+      0
+    ],
+    "se": [
+      1,
+      1
+    ],
+    "s": [
+      0,
+      1
+    ],
+    "sw": [
+      -1,
+      1
+    ],
+    "w": [
+      -1,
+      0
+    ],
+    "nw": [
+      -1,
+      -1
+    ]
   },
   "terrain": {
     "open": {
@@ -47,7 +80,10 @@
       "cover_ap": 0,
       "bs_modifier": 0,
       "hazard": false,
-      "examples": ["rubble", "ash-drift"]
+      "examples": [
+        "rubble",
+        "ash-drift"
+      ]
     },
     "low_cover": {
       "id": "low_cover",
@@ -60,7 +96,11 @@
       "cover_ap": 2,
       "bs_modifier": -10,
       "hazard": false,
-      "examples": ["crates", "pews", "ash-sacks"]
+      "examples": [
+        "crates",
+        "pews",
+        "ash-sacks"
+      ]
     },
     "high_cover": {
       "id": "high_cover",
@@ -73,7 +113,10 @@
       "cover_ap": 4,
       "bs_modifier": -20,
       "hazard": false,
-      "examples": ["reliquary plinths", "stone barricades"]
+      "examples": [
+        "reliquary plinths",
+        "stone barricades"
+      ]
     },
     "hazard": {
       "id": "hazard",
@@ -86,7 +129,11 @@
       "cover_ap": 0,
       "bs_modifier": 0,
       "hazard": true,
-      "examples": ["ash-fire", "censer smoke", "warded floor"]
+      "examples": [
+        "ash-fire",
+        "censer smoke",
+        "warded floor"
+      ]
     },
     "impassable": {
       "id": "impassable",
@@ -99,15 +146,49 @@
       "cover_ap": 0,
       "bs_modifier": 0,
       "hazard": false,
-      "examples": ["walls", "pillars", "stone columns"]
+      "examples": [
+        "walls",
+        "pillars",
+        "stone columns"
+      ]
     }
   },
   "range_bands": [
-    { "id": "point_blank", "label": "Point-Blank", "min_distance": 1, "max_distance": 2, "bs_modifier": 30 },
-    { "id": "short", "label": "Short", "min_distance": 3, "max_distance": 6, "bs_modifier": 10 },
-    { "id": "standard", "label": "Standard", "min_distance": 7, "max_distance": 12, "bs_modifier": 0 },
-    { "id": "long", "label": "Long", "min_distance": 13, "max_distance": 24, "bs_modifier": -10 },
-    { "id": "extreme", "label": "Extreme", "min_distance": 25, "max_distance": 99, "bs_modifier": -30 }
+    {
+      "id": "point_blank",
+      "label": "Point-Blank",
+      "min_distance": 1,
+      "max_distance": 2,
+      "bs_modifier": 30
+    },
+    {
+      "id": "short",
+      "label": "Short",
+      "min_distance": 3,
+      "max_distance": 6,
+      "bs_modifier": 10
+    },
+    {
+      "id": "standard",
+      "label": "Standard",
+      "min_distance": 7,
+      "max_distance": 12,
+      "bs_modifier": 0
+    },
+    {
+      "id": "long",
+      "label": "Long",
+      "min_distance": 13,
+      "max_distance": 24,
+      "bs_modifier": -10
+    },
+    {
+      "id": "extreme",
+      "label": "Extreme",
+      "min_distance": 25,
+      "max_distance": 99,
+      "bs_modifier": -30
+    }
   ],
   "flanking": {
     "engaged_distance": 1,
@@ -158,12 +239,99 @@
       ],
       "spawns": {
         "lanternate": [
-          { "id": "acolyte_1", "x": 3, "y": 10, "movement_points": 4, "facing": "n" },
-          { "id": "acolyte_2", "x": 5, "y": 10, "movement_points": 4, "facing": "n" }
+          {
+            "id": "acolyte_1",
+            "x": 3,
+            "y": 10,
+            "movement_points": 4,
+            "facing": "n"
+          },
+          {
+            "id": "acolyte_2",
+            "x": 5,
+            "y": 10,
+            "movement_points": 4,
+            "facing": "n"
+          }
         ],
         "opposition": [
-          { "id": "knife_1", "x": 8, "y": 1, "movement_points": 4, "facing": "s" },
-          { "id": "knife_2", "x": 10, "y": 1, "movement_points": 4, "facing": "s" }
+          {
+            "id": "knife_1",
+            "x": 8,
+            "y": 1,
+            "movement_points": 4,
+            "facing": "s"
+          },
+          {
+            "id": "knife_2",
+            "x": 10,
+            "y": 1,
+            "movement_points": 4,
+            "facing": "s"
+          }
+        ]
+      }
+    },
+    {
+      "id": "shrine_under_pier",
+      "name": "Shrine Under the Pier",
+      "case_id": "ash_ledger",
+      "case_number": 1,
+      "description": "Mud and pilings under Pier Nine: wet ribs of timber, chalk circles, tide-slick lanes, and ash packed into the grooves.",
+      "width": 16,
+      "height": 12,
+      "hazard_profile": {
+        "tag": "unlight_mud",
+        "damage": "1d5",
+        "damage_type": "energy",
+        "condition": "blinded"
+      },
+      "rows": [
+        "XXXXXXXXXXXXXXXX",
+        "X..............X",
+        "X.XX........XX.X",
+        "X.XX..cccc..XX.X",
+        "X.....cccc.....X",
+        "X,,..........,,X",
+        "X,,....!!....,,X",
+        "X......!!......X",
+        "X..cc......cc..X",
+        "X..............X",
+        "X..............X",
+        "XXXXXXXXXXXXXXXX"
+      ],
+      "spawns": {
+        "lanternate": [
+          {
+            "id": "acolyte_1",
+            "x": 3,
+            "y": 10,
+            "movement_points": 4,
+            "facing": "n"
+          },
+          {
+            "id": "acolyte_2",
+            "x": 5,
+            "y": 10,
+            "movement_points": 4,
+            "facing": "n"
+          }
+        ],
+        "opposition": [
+          {
+            "id": "singer_1",
+            "x": 7,
+            "y": 2,
+            "movement_points": 4,
+            "facing": "s"
+          },
+          {
+            "id": "singer_2",
+            "x": 9,
+            "y": 2,
+            "movement_points": 4,
+            "facing": "s"
+          }
         ]
       }
     },
@@ -199,12 +367,36 @@
       ],
       "spawns": {
         "lanternate": [
-          { "id": "acolyte_1", "x": 2, "y": 12, "movement_points": 4, "facing": "n" },
-          { "id": "acolyte_2", "x": 4, "y": 12, "movement_points": 4, "facing": "n" }
+          {
+            "id": "acolyte_1",
+            "x": 2,
+            "y": 12,
+            "movement_points": 4,
+            "facing": "n"
+          },
+          {
+            "id": "acolyte_2",
+            "x": 4,
+            "y": 12,
+            "movement_points": 4,
+            "facing": "n"
+          }
         ],
         "opposition": [
-          { "id": "initiate_1", "x": 7, "y": 1, "movement_points": 4, "facing": "s" },
-          { "id": "initiate_2", "x": 9, "y": 1, "movement_points": 4, "facing": "s" }
+          {
+            "id": "initiate_1",
+            "x": 7,
+            "y": 1,
+            "movement_points": 4,
+            "facing": "s"
+          },
+          {
+            "id": "initiate_2",
+            "x": 9,
+            "y": 1,
+            "movement_points": 4,
+            "facing": "s"
+          }
         ]
       }
     },
@@ -240,12 +432,36 @@
       ],
       "spawns": {
         "lanternate": [
-          { "id": "acolyte_1", "x": 1, "y": 12, "movement_points": 4, "facing": "n" },
-          { "id": "acolyte_2", "x": 5, "y": 12, "movement_points": 4, "facing": "n" }
+          {
+            "id": "acolyte_1",
+            "x": 1,
+            "y": 12,
+            "movement_points": 4,
+            "facing": "n"
+          },
+          {
+            "id": "acolyte_2",
+            "x": 5,
+            "y": 12,
+            "movement_points": 4,
+            "facing": "n"
+          }
         ],
         "opposition": [
-          { "id": "warden_1", "x": 6, "y": 1, "movement_points": 4, "facing": "s" },
-          { "id": "warden_2", "x": 8, "y": 1, "movement_points": 4, "facing": "s" }
+          {
+            "id": "warden_1",
+            "x": 6,
+            "y": 1,
+            "movement_points": 4,
+            "facing": "s"
+          },
+          {
+            "id": "warden_2",
+            "x": 8,
+            "y": 1,
+            "movement_points": 4,
+            "facing": "s"
+          }
         ]
       }
     }

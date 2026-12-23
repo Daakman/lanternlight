@@ -1395,7 +1395,7 @@ public static class TacticalLoop
         return best;
     }
 
-    private static string ChooseIntent(TacticalEncounterState state, LoopCombatant combatant, LoopCombatant? enemy, TurnOrderCatalog catalog)
+    private static string ChooseIntent(TacticalEncounterState state, LoopCombatant combatant, LoopCombatant? enemy, TurnOrderCatalog catalog, BestiaryCatalog? bestiary = null)
     {
         if (enemy is null) return catalog.Root.GetProperty("ai").GetProperty("fallback_intent").GetString()!;
         var unit = state.Board.GetUnit(combatant.Id);
@@ -1407,7 +1407,7 @@ public static class TacticalLoop
         {
             try
             {
-                var bestiary = Bestiary.LoadBestiary();
+                bestiary ??= Bestiary.LoadBestiary();
                 var template = Bestiary.GetAdversary(combatant.TemplateId, bestiary);
                 var instance = Bestiary.SpawnAdversary(template, combatant.Id);
                 instance.CurrentWounds = combatant.Wounds;
@@ -1480,7 +1480,7 @@ public static class TacticalLoop
         return (options[0].X, options[0].Y);
     }
 
-    public static Dictionary<string, object?> RunAiTurn(TacticalEncounterState state, TurnOrderCatalog? catalog = null, JsonElement? gridCatalog = null)
+    public static Dictionary<string, object?> RunAiTurn(TacticalEncounterState state, TurnOrderCatalog? catalog = null, JsonElement? gridCatalog = null, BestiaryCatalog? bestiary = null)
     {
         var data = Catalog(catalog);
         var grid = gridCatalog ?? TacticalGrid.LoadTacticalMaps();
@@ -1496,7 +1496,7 @@ public static class TacticalLoop
         Require(!IsPlayerFaction(combatant!.Faction, data), "not_ai", $"{combatant.Id} is player-controlled");
         var actions = new List<Dictionary<string, object?>>();
         var enemy = NearestEnemy(state, combatant);
-        var intent = ChooseIntent(state, combatant, enemy, data);
+        var intent = ChooseIntent(state, combatant, enemy, data, bestiary);
         var role = MapAiRole(combatant.AiRole, data);
 
         Dictionary<string, object?>? Act(string actionId, int? destX = null, int? destY = null, string? targetId = null)

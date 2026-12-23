@@ -3,14 +3,28 @@
   "base_character": {
     "name": "Fixture Acolyte",
     "homeworld_id": "spire_city",
-    "career_id": "lawkeeper",
+    "career_id": "lanternate_watcher",
     "characteristics": {
-      "ws": 45, "bs": 30, "str": 35, "tgh": 45, "agil": 35, "int": 30, "per": 40, "wp": 35, "fel": 45
+      "ws": 45,
+      "bs": 30,
+      "str": 35,
+      "tgh": 45,
+      "agil": 35,
+      "int": 30,
+      "per": 40,
+      "wp": 35,
+      "fel": 45
     },
     "skills": {
-      "intimidation": 10, "awareness": 10, "athletics": 10, "interrogation": 10
+      "intimidation": 10,
+      "awareness": 10,
+      "athletics": 10,
+      "interrogation": 10
     },
-    "talents": ["Close-Quarters Combat", "Intimidating"],
+    "talents": [
+      "Close-Quarters Combat",
+      "Intimidating"
+    ],
     "max_wounds": 12,
     "wounds": 12,
     "xp": 0,
@@ -18,38 +32,139 @@
     "xp_spent": 0
   },
   "rank_thresholds": [
-    { "xp_total": 0, "career_id": "lawkeeper", "rank": 1, "title": "Constable" },
-    { "xp_total": 499, "career_id": "lawkeeper", "rank": 1, "title": "Constable" },
-    { "xp_total": 500, "career_id": "lawkeeper", "rank": 2, "title": "Watch Sergeant" },
-    { "xp_total": 999, "career_id": "silent_blade", "rank": 2, "title": "Knife" },
-    { "xp_total": 1000, "career_id": "scholar", "rank": 3, "title": "Archivist" },
-    { "xp_total": 1999, "career_id": "zealot", "rank": 3, "title": "Firebrand" },
-    { "xp_total": 2000, "career_id": "line_trooper", "rank": 4, "title": "Sergeant" },
-    { "xp_total": 2999, "career_id": "herald", "rank": 4, "title": "Shrine Warden" },
-    { "xp_total": 3000, "career_id": "aristocrat", "rank": 5, "title": "Magnate" },
-    { "xp_total": 5999, "career_id": "seer", "rank": 5, "title": "Seer" },
-    { "xp_total": 6000, "career_id": "undercity_runner", "rank": 6, "title": "Dock Prince" },
-    { "xp_total": 7999, "career_id": "artificer", "rank": 6, "title": "Forge Savant" },
-    { "xp_total": 8000, "career_id": "lawkeeper", "rank": 7, "title": "High Warden" },
-    { "xp_total": 9999, "career_id": "lawkeeper", "rank": 7, "title": "High Warden" },
-    { "xp_total": 10000, "career_id": "lawkeeper", "rank": 8, "title": "Lord Constable" },
-    { "xp_total": 25000, "career_id": "line_trooper", "rank": 8, "title": "Banneret" }
+    {
+      "xp_total": 0,
+      "career_id": "lanternate_watcher",
+      "rank": 1,
+      "title": "Wick-Watcher"
+    },
+    {
+      "xp_total": 499,
+      "career_id": "lanternate_watcher",
+      "rank": 1,
+      "title": "Wick-Watcher"
+    },
+    {
+      "xp_total": 500,
+      "career_id": "lanternate_watcher",
+      "rank": 2,
+      "title": "Lantern Watcher"
+    },
+    {
+      "xp_total": 999,
+      "career_id": "tunnel_scout",
+      "rank": 2,
+      "title": "Tunnel-Scout"
+    },
+    {
+      "xp_total": 1000,
+      "career_id": "case_scribe",
+      "rank": 3,
+      "title": "Field Scribe"
+    },
+    {
+      "xp_total": 1999,
+      "career_id": "pyre_warden",
+      "rank": 3,
+      "title": "Oath Speaker"
+    },
+    {
+      "xp_total": 2000,
+      "career_id": "pyre_warden",
+      "rank": 4,
+      "title": "Pyre Captain"
+    },
+    {
+      "xp_total": 2999,
+      "career_id": "seal_bearer",
+      "rank": 4,
+      "title": "Curia Seal"
+    },
+    {
+      "xp_total": 3000,
+      "career_id": "seal_bearer",
+      "rank": 5,
+      "title": "High Seal"
+    },
+    {
+      "xp_total": 5999,
+      "career_id": "wick_listener",
+      "rank": 5,
+      "title": "Hollow Listener"
+    },
+    {
+      "xp_total": 6000,
+      "career_id": "tunnel_scout",
+      "rank": 6,
+      "title": "Dark Mapper"
+    },
+    {
+      "xp_total": 7999,
+      "career_id": "case_scribe",
+      "rank": 6,
+      "title": "Vault Scribe"
+    },
+    {
+      "xp_total": 8000,
+      "career_id": "lanternate_watcher",
+      "rank": 7,
+      "title": "Curia Watcher"
+    },
+    {
+      "xp_total": 9999,
+      "career_id": "lanternate_watcher",
+      "rank": 7,
+      "title": "Curia Watcher"
+    },
+    {
+      "xp_total": 10000,
+      "career_id": "lanternate_watcher",
+      "rank": 8,
+      "title": "First Watcher"
+    },
+    {
+      "xp_total": 25000,
+      "career_id": "pyre_warden",
+      "rank": 8,
+      "title": "First Pyre"
+    }
   ],
   "award_xp": [
     {
       "id": "award_stays_rank_1",
       "amount": 499,
-      "expected": { "xp_total": 499, "xp_available": 499, "xp": 499, "career_rank": 1, "career_rank_title": "Constable" }
+      "expected": {
+        "xp_total": 499,
+        "xp_available": 499,
+        "xp": 499,
+        "career_rank": 1,
+        "career_rank_title": "Wick-Watcher"
+      }
     },
     {
       "id": "award_crosses_rank_2",
       "amount": 500,
-      "expected": { "xp_total": 500, "xp_available": 500, "xp": 500, "career_rank": 2, "career_rank_title": "Watch Sergeant" }
+      "expected": {
+        "xp_total": 500,
+        "xp_available": 500,
+        "xp": 500,
+        "career_rank": 2,
+        "career_rank_title": "Lantern Watcher"
+      }
     },
     {
       "id": "award_two_steps_to_rank_3",
-      "amounts": [400, 600],
-      "expected": { "xp_total": 1000, "xp_available": 1000, "xp": 1000, "career_rank": 3, "career_rank_title": "Enforcer" }
+      "amounts": [
+        400,
+        600
+      ],
+      "expected": {
+        "xp_total": 1000,
+        "xp_available": 1000,
+        "xp": 1000,
+        "career_rank": 3,
+        "career_rank_title": "Harbour Watcher"
+      }
     }
   ],
   "characteristic_advances": [
@@ -59,8 +174,14 @@
       "char_id": "ws",
       "buy": true,
       "expected": {
-        "ok": true, "cost": 100, "aptitude": "primary", "tier": "simple",
-        "characteristic": 50, "advances": 1, "xp_spent": 100, "xp_available": 100
+        "ok": true,
+        "cost": 100,
+        "aptitude": "primary",
+        "tier": "simple",
+        "characteristic": 50,
+        "advances": 1,
+        "xp_spent": 100,
+        "xp_available": 100
       }
     },
     {
@@ -69,8 +190,14 @@
       "char_id": "per",
       "buy": true,
       "expected": {
-        "ok": true, "cost": 250, "aptitude": "secondary", "tier": "simple",
-        "characteristic": 45, "advances": 1, "xp_spent": 250, "xp_available": 50
+        "ok": true,
+        "cost": 250,
+        "aptitude": "secondary",
+        "tier": "simple",
+        "characteristic": 45,
+        "advances": 1,
+        "xp_spent": 250,
+        "xp_available": 50
       }
     },
     {
@@ -79,8 +206,14 @@
       "char_id": "agil",
       "buy": true,
       "expected": {
-        "ok": true, "cost": 500, "aptitude": "unaligned", "tier": "simple",
-        "characteristic": 40, "advances": 1, "xp_spent": 500, "xp_available": 1500
+        "ok": true,
+        "cost": 500,
+        "aptitude": "unaligned",
+        "tier": "simple",
+        "characteristic": 40,
+        "advances": 1,
+        "xp_spent": 500,
+        "xp_available": 1500
       }
     },
     {
@@ -88,34 +221,58 @@
       "xp_total": 400,
       "char_id": "int",
       "buy": false,
-      "expected": { "ok": false, "reason_contains": "not unlocked" }
+      "expected": {
+        "ok": false,
+        "reason_contains": "not unlocked"
+      }
     },
     {
       "id": "insufficient_xp_rejected",
       "xp_total": 50,
       "char_id": "ws",
       "buy": false,
-      "expected": { "ok": false, "reason_contains": "insufficient XP", "cost": 100 }
+      "expected": {
+        "ok": false,
+        "reason_contains": "insufficient XP",
+        "cost": 100
+      }
     },
     {
       "id": "max_four_advances_rejected",
       "xp_total": 5000,
       "char_id": "ws",
-      "characteristic_advances": { "ws": 4 },
-      "characteristics": { "ws": 65 },
+      "characteristic_advances": {
+        "ws": 4
+      },
+      "characteristics": {
+        "ws": 65
+      },
       "buy": false,
-      "expected": { "ok": false, "reason_contains": "maximum 4 advances" }
+      "expected": {
+        "ok": false,
+        "reason_contains": "maximum 4 advances"
+      }
     },
     {
       "id": "primary_intermediate_costs_250",
       "xp_total": 400,
       "char_id": "ws",
-      "characteristic_advances": { "ws": 1 },
-      "characteristics": { "ws": 50 },
+      "characteristic_advances": {
+        "ws": 1
+      },
+      "characteristics": {
+        "ws": 50
+      },
       "buy": true,
       "expected": {
-        "ok": true, "cost": 250, "aptitude": "primary", "tier": "intermediate",
-        "characteristic": 55, "advances": 2, "xp_spent": 250, "xp_available": 150
+        "ok": true,
+        "cost": 250,
+        "aptitude": "primary",
+        "tier": "intermediate",
+        "characteristic": 55,
+        "advances": 2,
+        "xp_spent": 250,
+        "xp_available": 150
       }
     }
   ],
@@ -126,20 +283,36 @@
       "skill_id": "wits",
       "buy": true,
       "expected": {
-        "ok": true, "cost": 100, "next_tier": 1, "tier_name": "Trained",
-        "skill_bonus": 0, "skill_tier": 1, "xp_spent": 100, "xp_available": 50
+        "ok": true,
+        "cost": 100,
+        "next_tier": 1,
+        "tier_name": "Trained",
+        "skill_bonus": 0,
+        "skill_tier": 1,
+        "xp_spent": 100,
+        "xp_available": 50
       }
     },
     {
       "id": "buy_plus_10_after_trained",
       "xp_total": 400,
       "skill_id": "wits",
-      "skills": { "wits": 0 },
-      "skill_tiers": { "wits": 1 },
+      "skills": {
+        "wits": 0
+      },
+      "skill_tiers": {
+        "wits": 1
+      },
       "buy": true,
       "expected": {
-        "ok": true, "cost": 200, "next_tier": 2, "tier_name": "+10",
-        "skill_bonus": 10, "skill_tier": 2, "xp_spent": 200, "xp_available": 200
+        "ok": true,
+        "cost": 200,
+        "next_tier": 2,
+        "tier_name": "+10",
+        "skill_bonus": 10,
+        "skill_tier": 2,
+        "xp_spent": 200,
+        "xp_available": 200
       }
     },
     {
@@ -148,8 +321,14 @@
       "skill_id": "awareness",
       "buy": true,
       "expected": {
-        "ok": true, "cost": 300, "next_tier": 3, "tier_name": "+20",
-        "skill_bonus": 20, "skill_tier": 3, "xp_spent": 300, "xp_available": 100
+        "ok": true,
+        "cost": 300,
+        "next_tier": 3,
+        "tier_name": "+20",
+        "skill_bonus": 20,
+        "skill_tier": 3,
+        "xp_spent": 300,
+        "xp_available": 100
       }
     },
     {
@@ -158,101 +337,158 @@
       "skill_id": "wits",
       "tier": 2,
       "buy": false,
-      "expected": { "ok": false, "reason_contains": "must buy skill tiers in order" }
+      "expected": {
+        "ok": false,
+        "reason_contains": "must buy skill tiers in order"
+      }
     },
     {
       "id": "skill_not_on_scheme_rejected",
       "xp_total": 400,
       "skill_id": "piloting",
       "buy": false,
-      "expected": { "ok": false, "reason_contains": "not unlocked" }
+      "expected": {
+        "ok": false,
+        "reason_contains": "not unlocked"
+      }
     },
     {
       "id": "skill_insufficient_xp_rejected",
       "xp_total": 50,
       "skill_id": "wits",
       "buy": false,
-      "expected": { "ok": false, "reason_contains": "insufficient XP", "cost": 100 }
+      "expected": {
+        "ok": false,
+        "reason_contains": "insufficient XP",
+        "cost": 100
+      }
     }
   ],
   "talents": [
     {
       "id": "buy_streetwise",
       "xp_total": 150,
-      "talent_id": "streetwise",
+      "talent_id": "dock_sense",
       "buy": true,
       "expected": {
-        "ok": true, "cost": 100, "owned": 1, "xp_spent": 100, "xp_available": 50,
+        "ok": true,
+        "cost": 100,
+        "owned": 1,
+        "xp_spent": 100,
+        "xp_available": 50,
         "wits_bonus": 10
       }
     },
     {
       "id": "iron_jaw_prereq_met",
       "xp_total": 150,
-      "talent_id": "iron_jaw",
+      "talent_id": "ash_jaw",
       "buy": true,
-      "expected": { "ok": true, "cost": 100, "owned": 1, "xp_available": 50 }
+      "expected": {
+        "ok": true,
+        "cost": 100,
+        "owned": 1,
+        "xp_available": 50
+      }
     },
     {
       "id": "deadeye_prereq_unmet",
       "xp_total": 3000,
-      "talent_id": "deadeye_shot",
+      "talent_id": "lantern_gap",
       "buy": false,
-      "expected": { "ok": false, "reason_contains": "requires bs 40" }
+      "expected": {
+        "ok": false,
+        "reason_contains": "requires bs 40"
+      }
     },
     {
       "id": "peer_requires_rank_2",
       "xp_total": 400,
-      "talent_id": "peer_lanternate",
+      "talent_id": "lanternate_standing",
       "buy": false,
-      "expected": { "ok": false, "reason_contains": "not unlocked" }
+      "expected": {
+        "ok": false,
+        "reason_contains": "not unlocked"
+      }
     },
     {
       "id": "peer_available_at_rank_2",
       "xp_total": 700,
-      "talent_id": "peer_lanternate",
+      "talent_id": "lanternate_standing",
       "buy": true,
-      "expected": { "ok": true, "cost": 200, "owned": 1, "career_rank": 2 }
+      "expected": {
+        "ok": true,
+        "cost": 200,
+        "owned": 1,
+        "career_rank": 2
+      }
     },
     {
       "id": "duplicate_nonrepeatable_rejected",
       "xp_total": 300,
-      "talent_id": "streetwise",
-      "talents": ["Close-Quarters Combat", "Intimidating", "streetwise"],
-      "talent_counts": { "streetwise": 1 },
+      "talent_id": "dock_sense",
+      "talents": [
+        "Close-Quarters Combat",
+        "Intimidating",
+        "dock_sense"
+      ],
+      "talent_counts": {
+        "dock_sense": 1
+      },
       "buy": false,
-      "expected": { "ok": false, "reason_contains": "already owned" }
+      "expected": {
+        "ok": false,
+        "reason_contains": "already owned"
+      }
     },
     {
       "id": "sound_constitution_adds_wound",
       "xp_total": 150,
-      "talent_id": "sound_constitution",
+      "talent_id": "thick_hide",
       "buy": true,
       "expected": {
-        "ok": true, "cost": 100, "owned": 1,
-        "max_wounds": 13, "wounds": 13, "xp_available": 50
+        "ok": true,
+        "cost": 100,
+        "owned": 1,
+        "max_wounds": 13,
+        "wounds": 13,
+        "xp_available": 50
       }
     },
     {
       "id": "sound_constitution_repeatable",
       "xp_total": 250,
-      "talent_id": "sound_constitution",
-      "talents": ["Close-Quarters Combat", "Intimidating", "sound_constitution"],
-      "talent_counts": { "sound_constitution": 1 },
+      "talent_id": "thick_hide",
+      "talents": [
+        "Close-Quarters Combat",
+        "Intimidating",
+        "thick_hide"
+      ],
+      "talent_counts": {
+        "thick_hide": 1
+      },
       "max_wounds": 13,
       "wounds": 13,
       "buy": true,
       "expected": {
-        "ok": true, "cost": 100, "owned": 2,
-        "max_wounds": 14, "wounds": 14, "xp_available": 150
+        "ok": true,
+        "cost": 100,
+        "owned": 2,
+        "max_wounds": 14,
+        "wounds": 14,
+        "xp_available": 150
       }
     },
     {
       "id": "talent_insufficient_xp_rejected",
       "xp_total": 50,
-      "talent_id": "quick_draw",
+      "talent_id": "snap_draw",
       "buy": false,
-      "expected": { "ok": false, "reason_contains": "insufficient XP", "cost": 100 }
+      "expected": {
+        "ok": false,
+        "reason_contains": "insufficient XP",
+        "cost": 100
+      }
     }
   ],
   "list_available": [
@@ -261,9 +497,14 @@
       "xp_total": 200,
       "expected": {
         "career_rank": 1,
-        "career_rank_title": "Constable",
+        "career_rank_title": "Wick-Watcher",
         "xp_available": 200,
-        "characteristic_ids": ["ws", "fel", "tgh", "per"],
+        "characteristic_ids": [
+          "ws",
+          "fel",
+          "tgh",
+          "per"
+        ],
         "ws_eligible": true,
         "ws_cost": 100,
         "int_listed": false,

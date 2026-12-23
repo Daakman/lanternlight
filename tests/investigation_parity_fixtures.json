@@ -3,7 +3,7 @@
   "base_character": {
     "name": "Fixture Acolyte",
     "homeworld_id": "spire_city",
-    "career_id": "lawkeeper",
+    "career_id": "lanternate_watcher",
     "characteristics": {
       "ws": 40, "bs": 35, "str": 35, "tgh": 40, "agil": 35, "int": 40, "per": 40, "wp": 40, "fel": 40
     },
@@ -78,7 +78,7 @@
       "id": "peer_bonus_average_armour",
       "item_id": "warden_greatcoat",
       "influence": 25,
-      "talents": ["peer_lanternate"],
+      "talents": ["lanternate_standing"],
       "values": [2, 5],
       "expected": { "success": true, "roll": 25, "target": 25, "dos": 0, "dof": 0, "availability": "average", "peer_bonus": 10, "subtlety_delta": 0, "inventory_contains": true }
     },
@@ -86,7 +86,7 @@
       "id": "streetwise_ubiquitous_gear",
       "item_id": "filter_plugs",
       "influence": 25,
-      "talents": ["Streetwise"],
+      "talents": ["dock_sense"],
       "values": [1, 5],
       "expected": { "success": true, "roll": 15, "target": 65, "dos": 5, "dof": 0, "availability": "ubiquitous", "peer_bonus": 0, "streetwise_bonus": 10, "subtlety_delta": 0, "inventory_contains": true }
     },

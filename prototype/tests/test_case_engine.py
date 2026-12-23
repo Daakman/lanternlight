@@ -8,7 +8,7 @@ from prototype.bestiary import load_bestiary
 from prototype.case_engine import (
     CaseEngineError, apply_choice, assist_bonus, choice_narrative, decline_reroll, export_case_progress,
     get_available_choices, get_pending_reroll, import_case_progress, load_case, reroll_choice,
-    resolve_case_test, resolve_pending_encounter, start_case, validate_case, validate_case_against_bestiary,
+    resolve_case_test, resolve_pending_encounter, scene_text, start_case, validate_case, validate_case_against_bestiary,
 )
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -381,5 +381,23 @@ class TestCaseParityFixtures(unittest.TestCase):
         self.assertIn("cinder_warehouse", state.resolved_conflicts)
         ids = [choice["id"] for choice in get_available_choices(case, state)]
         self.assertNotIn("force_warehouse", ids)
-        apply_choice(case, state, "infiltrate_stacks", roll=100, target=10)
+        self.assertNotIn("infiltrate_stacks", ids)
         self.assertIsNone(state.pending_encounter)
+
+    def test_warehouse_prose_updates_after_the_fight(self):
+        case = load_case()
+        state = start_case(case)
+        for choice_id, roll in (
+            ("depart_for_pier_nine", None),
+            ("take_quiet_brief", None),
+            ("search_pilings", 1),
+            ("follow_ash_stain", None),
+            ("decode_ash_ledger", 1),
+            ("tally_to_warehouse", None),
+            ("force_warehouse", None),
+        ):
+            apply_choice(case, state, choice_id, roll=roll, target=80)
+        resolve_pending_encounter(state, "victory")
+        text = scene_text(case["scenes"]["cinder_warehouse"], state)
+        self.assertIn("emptied of knives", text)
+        self.assertNotIn("runner moves between the stacks", text)

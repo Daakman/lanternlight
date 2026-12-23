@@ -56,11 +56,16 @@ python -m gui.app
 ## Tests
 
 ```
-python -m pytest prototype/tests -q          # 139 tests
+python -m pytest prototype/tests -q
 # C# (requires .NET 10 SDK):
-dotnet run --project tests/Lanternfall.Tests  # 66 tests, incl. parity fixtures
+dotnet run --project tests/Lanternfall.Tests
 ```
-Both suites run in CI on every push (`.github/workflows/ci.yml`).
+Both suites run in CI on every push (`.github/workflows/ci.yml`). Run the
+suites rather than relying on a hardcoded count; the numbers change as tests
+are added.
+
+Exported Godot builds need the repo `data/` folder next to the executable or
+copied to `godot/data` (`res://data`).
 
 ## How to work in this project
 

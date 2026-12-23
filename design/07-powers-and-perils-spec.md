@@ -33,7 +33,7 @@ Five original disciplines:
 | `resonance` | Resonance | Sound, pressure, silence |
 | `mending` | Mending | Closing flesh, quieting fever |
 | `veilcraft` | Veilcraft | Concealment, decoys, borrowed faces |
-| `foresight` | Foresight | The next breath of a fight or a lie |
+| `read_the_room` | Read the Room | The next breath of a fight or a lie |
 
 Each power lists `id`, `name`, `discipline`, `xp_cost`,
 `min_channel_rating` (1–6), `action_cost` (`half` / `full` /

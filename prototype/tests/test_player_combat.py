@@ -26,7 +26,7 @@ def make_engine(rng=None):
 class TestPlayerCombat(unittest.TestCase):
     def _fight(self, decisions):
         data = load_all(); rng = random.Random(3)
-        player = generate_character(data, rng, "Hero", "blight_world", "line_trooper")
+        player = generate_character(data, rng, "Hero", "blight_world", "pyre_warden")
         enemies = [make_enemy(data, rng, "Thug", "cultist_thug")]
         seen = []
         def decider(state):
@@ -42,7 +42,7 @@ class TestPlayerCombat(unittest.TestCase):
     def test_defensive_and_skill_actions_are_accepted(self):
         # brace, dodge, feint, then fall back -> fight ends without the player being hit repeatedly
         data = load_all(); rng = random.Random(3)
-        player = generate_character(data, rng, "Hero", "blight_world", "line_trooper")
+        player = generate_character(data, rng, "Hero", "blight_world", "pyre_warden")
         enemies = [make_enemy(data, rng, "Thug", "cultist_thug")]
         acts = iter([{"action": "brace"}, {"action": "dodge"}, {"action": "feint"}, {"action": "fallback"}])
         with contextlib.redirect_stdout(io.StringIO()):
@@ -50,7 +50,7 @@ class TestPlayerCombat(unittest.TestCase):
         self.assertGreaterEqual(rounds, 1)
     def test_surprise_skips_enemies_first_round(self):
         data = load_all(); rng = random.Random(3)
-        player = generate_character(data, rng, "Hero", "blight_world", "line_trooper")
+        player = generate_character(data, rng, "Hero", "blight_world", "pyre_warden")
         player.wounds = player.max_wounds = 50
         enemies = [make_enemy(data, rng, "Thug", "cultist_thug")]
         # player falls back immediately; enemy must not have attacked in round 1

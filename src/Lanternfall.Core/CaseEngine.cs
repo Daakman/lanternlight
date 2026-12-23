@@ -14,6 +14,7 @@ public sealed class CaseEncounter
     public List<string> AdversaryIds { get; set; } = [];
     public string Difficulty { get; set; } = "standard";
     public string ConflictId { get; set; } = "";
+    public string MapId { get; set; } = "";
 }
 
 public sealed class CaseDebrief
@@ -280,7 +281,7 @@ public static class CaseEngine
         var choiceId = AsStr(choice.TryGetProperty("id", out var idEl) ? idEl : default, "missing_choice_id", $"{path} needs an id");
         Require(seenChoices.Add(choiceId), "duplicate_choice", $"duplicate choice id '{choiceId}'");
         AsStr(choice.TryGetProperty("label", out var labelEl) ? labelEl : default, "missing_choice_label", $"choice '{choiceId}' needs a label");
-        foreach (var key in new[] { "requires_flags", "forbids_flags", "requires_clues" })
+        foreach (var key in new[] { "requires_flags", "forbids_flags", "requires_clues", "forbids_clues" })
             AsStrList(choice, key, "invalid_gating", $"choice '{choiceId}'.{key} must be a string list");
         foreach (var key in new[] { "min_subtlety", "min_seals" })
         {
@@ -453,6 +454,28 @@ public static class CaseEngine
         return scene;
     }
 
+    public static string SceneText(JsonElement scene, CaseRunState state)
+    {
+        var flags = state.Flags.ToHashSet();
+        var clues = state.CluesFound.ToHashSet();
+        if (scene.TryGetProperty("text_variants", out var variants) && variants.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var variant in variants.EnumerateArray())
+            {
+                if (variant.ValueKind != JsonValueKind.Object) continue;
+                if (!AsStrList(variant, "requires_flags", "invalid_gating", "requires_flags").All(flags.Contains))
+                    continue;
+                if (AsStrList(variant, "forbids_flags", "invalid_gating", "forbids_flags").Any(flags.Contains))
+                    continue;
+                if (!AsStrList(variant, "requires_clues", "invalid_gating", "requires_clues").All(clues.Contains))
+                    continue;
+                if (variant.TryGetProperty("text", out var text) && text.ValueKind == JsonValueKind.String)
+                    return text.GetString() ?? "";
+            }
+        }
+        return scene.TryGetProperty("text", out var baseText) ? baseText.GetString() ?? "" : "";
+    }
+
     static bool ChoiceAvailable(JsonElement choice, CaseRunState state)
     {
         var flags = state.Flags.ToHashSet();
@@ -462,6 +485,8 @@ public static class CaseEngine
         if (AsStrList(choice, "forbids_flags", "invalid_gating", "forbids_flags").Any(flags.Contains))
             return false;
         if (!AsStrList(choice, "requires_clues", "invalid_gating", "requires_clues").All(clues.Contains))
+            return false;
+        if (AsStrList(choice, "forbids_clues", "invalid_gating", "forbids_clues").Any(clues.Contains))
             return false;
         var minSubtlety = choice.TryGetProperty("min_subtlety", out var ms) ? ms.GetInt32() : 0;
         var minSeals = choice.TryGetProperty("min_seals", out var mse) ? mse.GetInt32() : 0;
@@ -580,6 +605,8 @@ public static class CaseEngine
                 ? diff.GetString()! : "standard",
             ConflictId = encounter.TryGetProperty("conflict_id", out var conflict) && conflict.ValueKind == JsonValueKind.String
                 ? conflict.GetString()! : encounter.GetProperty("encounter_id").GetString()!,
+            MapId = encounter.TryGetProperty("map_id", out var mapId) && mapId.ValueKind == JsonValueKind.String
+                ? mapId.GetString() ?? "" : "",
         };
     }
 
@@ -861,14 +888,20 @@ public static class CaseEngine
         };
     }
 
-    static Dictionary<string, object?>? EncounterDict(CaseEncounter? encounter) =>
-        encounter is null ? null : new Dictionary<string, object?>
+    static Dictionary<string, object?>? EncounterDict(CaseEncounter? encounter)
+    {
+        if (encounter is null) return null;
+        var dict = new Dictionary<string, object?>
         {
             ["encounter_id"] = encounter.EncounterId,
             ["adversary_ids"] = encounter.AdversaryIds.ToList(),
             ["difficulty"] = encounter.Difficulty,
             ["conflict_id"] = string.IsNullOrEmpty(encounter.ConflictId) ? encounter.EncounterId : encounter.ConflictId,
         };
+        if (!string.IsNullOrEmpty(encounter.MapId))
+            dict["map_id"] = encounter.MapId;
+        return dict;
+    }
 
     static Dictionary<string, object?>? DebriefDict(CaseDebrief? debrief) =>
         debrief is null ? null : new Dictionary<string, object?>
@@ -964,6 +997,8 @@ public static class CaseEngine
                 Difficulty = pendingEl.TryGetProperty("difficulty", out var diff) ? diff.GetString() ?? "standard" : "standard",
                 ConflictId = pendingEl.TryGetProperty("conflict_id", out var conflict) && conflict.ValueKind == JsonValueKind.String
                     ? conflict.GetString() ?? "" : pendingEl.GetProperty("encounter_id").GetString() ?? "",
+                MapId = pendingEl.TryGetProperty("map_id", out var pendingMap) && pendingMap.ValueKind == JsonValueKind.String
+                    ? pendingMap.GetString() ?? "" : "",
             };
         }
         CaseDebrief? debrief = null;
@@ -992,6 +1027,8 @@ public static class CaseEngine
                         Difficulty = pe.TryGetProperty("difficulty", out var d) ? d.GetString() ?? "standard" : "standard",
                         ConflictId = pe.TryGetProperty("conflict_id", out var stepConflict) && stepConflict.ValueKind == JsonValueKind.String
                             ? stepConflict.GetString() ?? "" : pe.GetProperty("encounter_id").GetString() ?? "",
+                        MapId = pe.TryGetProperty("map_id", out var stepMap) && stepMap.ValueKind == JsonValueKind.String
+                            ? stepMap.GetString() ?? "" : "",
                     };
                 }
                 stepLog.Add(new CaseStepLogEntry

@@ -22,8 +22,8 @@
       "description": "Hiding, misdirecting, and borrowing faces under a thin lantern-veil."
     },
     {
-      "id": "foresight",
-      "name": "Foresight",
+      "id": "read_the_room",
+      "name": "Read the Room",
       "description": "Reading the next breath of a fight, a lie, or a closing door."
     }
   ],
@@ -271,7 +271,7 @@
     {
       "id": "omen_flicker",
       "name": "Omen Flicker",
-      "discipline": "foresight",
+      "discipline": "read_the_room",
       "xp_cost": 100,
       "min_channel_rating": 1,
       "action_cost": "reaction",
@@ -287,7 +287,7 @@
     {
       "id": "read_the_thread",
       "name": "Read the Thread",
-      "discipline": "foresight",
+      "discipline": "read_the_room",
       "xp_cost": 200,
       "min_channel_rating": 2,
       "action_cost": "full",
@@ -303,7 +303,7 @@
     {
       "id": "unseen_warning",
       "name": "Unseen Warning",
-      "discipline": "foresight",
+      "discipline": "read_the_room",
       "xp_cost": 300,
       "min_channel_rating": 3,
       "action_cost": "reaction",

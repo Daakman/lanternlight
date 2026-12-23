@@ -3,7 +3,7 @@
   "base_character": {
     "name": "Fixture Seer",
     "homeworld_id": "spire_city",
-    "career_id": "seer",
+    "career_id": "wick_listener",
     "characteristics": {
       "ws": 30, "bs": 30, "str": 30, "tgh": 30, "agil": 30, "int": 40, "per": 40, "wp": 45, "fel": 30
     },

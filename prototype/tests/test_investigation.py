@@ -58,11 +58,11 @@ class TestInvestigationData(unittest.TestCase):
         self.assertEqual(payload["requisition"]["seal_trade"]["influence_bonus"], 10)
 
     def test_generated_character_has_influence_default(self):
-        character = generate_character(self.data, random.Random(2), "Hero", "foundry_world", "scholar")
+        character = generate_character(self.data, random.Random(2), "Hero", "foundry_world", "case_scribe")
         self.assertEqual(character.influence, 25)
 
     def test_save_roundtrip_and_legacy_load(self):
-        character = generate_character(self.data, random.Random(3), "Hero", "spire_city", "lawkeeper")
+        character = generate_character(self.data, random.Random(3), "Hero", "spire_city", "lanternate_watcher")
         character.influence = 41
         loaded = character_from_dict(self.data, character_to_dict(character))
         self.assertEqual(loaded.influence, 41)

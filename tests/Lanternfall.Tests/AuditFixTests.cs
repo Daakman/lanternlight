@@ -105,10 +105,22 @@ static class AuditFixTests
             }
             Eq("defeat", TacticalLoop.RefreshStatus(shell.Encounter));
             shell.LeaveBattle();
-            True(shell.CampaignState!.CaseState!.PendingEncounter is not null);
+            True(shell.CampaignState!.CaseState!.PendingEncounter is not null, "pending encounter cleared after defeat");
             Eq(0, shell.Case().Choices.Count);
-            True(!shell.ChooseCase("take_brand_after_fight"));
-            True(shell.EnterPendingEncounter());
+            True(!shell.ChooseCase("take_brand_after_fight"), "brand pickup stayed available during pending fight");
+            True(!shell.EnterPendingEncounter(), "retry succeeded while the retinue was down: " + shell.LastError + " wounds " + string.Join(",", shell.Party!.Members.Select(m => m.Name + "=" + m.Snapshot.Wounds + "/" + m.Active)));
+            True(shell.LastError.Contains("Recuperate") || shell.LastError.Contains("fallen"), shell.LastError);
+            foreach (var member in shell.Party!.Members)
+            {
+                member.Snapshot.Wounds = Math.Max(1, member.Snapshot.MaxWounds);
+                member.Snapshot.CriticalDamage = 0;
+                if (shell.CampaignState?.Hub.MemberById(member.Id) is { } hubMember)
+                {
+                    hubMember["wounds"] = member.Snapshot.Wounds;
+                    hubMember["snapshot"] = member.Snapshot.ToDict();
+                }
+            }
+            True(shell.EnterPendingEncounter(), shell.LastError + " " + string.Join(",", shell.Party.Members.Select(m => $"{m.Name} active={m.Active} wounds={m.Snapshot.Wounds} crit={m.Snapshot.CriticalDamage}/{m.Snapshot.MaxCriticalDamage} dead={m.Snapshot.Dead} down={m.Snapshot.Incapacitated}")));
             foreach (var unit in shell.Encounter!.Combatants.Values.Where(c => !TacticalLoop.IsPlayerFaction(c.Faction)))
             {
                 unit.Wounds = 0;
@@ -116,8 +128,8 @@ static class AuditFixTests
             }
             Eq("victory", TacticalLoop.RefreshStatus(shell.Encounter));
             shell.LeaveBattle();
-            True(shell.CampaignState.CaseState!.PendingEncounter is null);
-            True(shell.Case().Choices.Any(c => c.Id == "take_brand_after_fight"));
+            True(shell.CampaignState.CaseState!.PendingEncounter is null, "pending encounter remained after victory");
+            True(shell.Case().Choices.Any(c => c.Id == "take_brand_after_fight"), "brand pickup missing after victory");
         });
 
         Test("H2 save and load restore a pending encounter and a mid-battle grid", () =>
@@ -404,6 +416,231 @@ static class AuditFixTests
             Eq(ShellScreen.CharGen, shell.Screen);
         });
 
+        Test("failed LoadGame leaves live party and campaign unchanged", () =>
+        {
+            var dir = SaveDir();
+            var shell = Fresh(dir);
+            FinishWizard(shell);
+            True(shell.SaveGame("emberreach"));
+            var beforeName = shell.Party!.Members[0].Name;
+            var beforeScene = shell.CampaignState!.CaseState!.CurrentSceneId;
+            File.WriteAllText(Path.Combine(dir, "emberreach.json"), "{not a save}");
+            True(!shell.LoadGame("emberreach"));
+            Eq(beforeName, shell.Party!.Members[0].Name);
+            Eq(beforeScene, shell.CampaignState!.CaseState!.CurrentSceneId);
+        });
+
+        Test("mid-battle save keeps wound mapping regardless of initiative order", () =>
+        {
+            var dir = SaveDir();
+            var shell = Fresh(dir);
+            FinishWizard(shell);
+            Choose(shell, "depart_for_pier_nine");
+            Choose(shell, "take_quiet_brief");
+            Choose(shell, "search_pilings");
+            Choose(shell, "follow_ash_stain");
+            Choose(shell, "decode_ash_ledger");
+            Choose(shell, "tally_to_warehouse");
+            shell.ForcedRoll = 1;
+            True(shell.ChooseCase("force_warehouse") || shell.Screen == ShellScreen.Battle, shell.LastError);
+            True(shell.Encounter is not null);
+            var players = shell.Encounter!.Combatants.Values.Where(c => c.Faction == "lanternate").ToList();
+            True(players.Count >= 1);
+            players[0].Wounds = 3;
+            if (players.Count > 1) players[1].Wounds = 7;
+            True(shell.SaveGame("midmap"));
+            var loaded = Fresh(dir);
+            True(loaded.LoadGame("midmap"));
+            Eq(ShellScreen.Battle, loaded.Screen);
+            var remapped = loaded.Encounter!.Combatants.Values.Where(c => c.Faction == "lanternate").ToList();
+            True(remapped.Any(c => c.Wounds == 3));
+            if (players.Count > 1) True(remapped.Any(c => c.Wounds == 7));
+        });
+
+        Test("0-wound members stay off the next grid", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell);
+            foreach (var member in shell.Party!.Members)
+                member.Snapshot.Wounds = 0;
+            Choose(shell, "depart_for_pier_nine");
+            Choose(shell, "take_quiet_brief");
+            Choose(shell, "search_pilings");
+            Choose(shell, "follow_ash_stain");
+            Choose(shell, "decode_ash_ledger");
+            Choose(shell, "tally_to_warehouse");
+            shell.ForcedRoll = 1;
+            True(!shell.ChooseCase("force_warehouse"));
+            True(shell.Screen != ShellScreen.Battle);
+            True(shell.LastError.Contains("Recuperate") || shell.LastError.Contains("fallen"), shell.LastError);
+        });
+
+        Test("ChooseIntent uses the configured bestiary path", () =>
+        {
+            var custom = Path.Combine(Path.GetTempPath(), "lanternfall-bestiary-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(custom);
+            foreach (var file in Directory.GetFiles(FindDataDir()))
+                File.Copy(file, Path.Combine(custom, Path.GetFileName(file)));
+            var catalog = TacticalLoop.LoadTurnOrder(Path.Combine(custom, "turn_order.json"));
+            var maps = TacticalGrid.LoadTacticalMaps(Path.Combine(custom, "tactical_maps.json"));
+            var bestiary = Bestiary.LoadBestiary(Path.Combine(custom, "bestiary.json"));
+            var combatants = new List<LoopCombatant>
+            {
+                new() { Id = "acolyte_1", Faction = "lanternate", Agility = 35, Ws = 35, Bs = 35, Tgh = 35, Wp = 35, Wounds = 10, WoundsMax = 10, X = 3, Y = 10 },
+                new() { Id = "knife_1", Faction = "opposition", Agility = 30, Ws = 30, Bs = 25, Tgh = 30, Wp = 25, Wounds = 6, WoundsMax = 6, TemplateId = "gutter_knife_pack", AiRole = "skirmisher", X = 8, Y = 1 },
+            };
+            var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", combatants, 42, catalog, maps);
+            var guard = 0;
+            while (state.Status == "active" && TacticalLoop.CurrentCombatant(state) is { } current && current.Faction == "lanternate" && guard++ < 8)
+                TacticalLoop.ExecuteAction(state, "end_turn", catalog, maps);
+            if (state.Status == "active" && TacticalLoop.CurrentCombatant(state) is { Faction: "opposition" })
+            {
+                var result = TacticalLoop.RunAiTurn(state, catalog, maps, bestiary);
+                True(result.GetValueOrDefault("ok") is true);
+            }
+        });
+
+        Test("save loader rejects negative crowns and huge parties", () =>
+        {
+            var data = GameData.LoadFromDirectory(FindDataDir());
+            var character = Character.GenerateCharacter(data, new RandomRng(2), "Hero", "foundry_world", "case_scribe");
+            var party = Party.NewParty();
+            Party.AddMember(party, new PartyMember
+            {
+                Id = "hero",
+                Name = character.Name,
+                Role = "acolyte",
+                FormationSlot = "front",
+                Snapshot = MemberSnapshot.FromCharacter(character),
+            });
+            var partyDict = party.ToDict();
+            var members = (List<object?>)partyDict["members"]!;
+            var first = (Dictionary<string, object?>)members[0]!;
+            var snap = (Dictionary<string, object?>)first["snapshot"]!;
+            snap["crowns"] = -4;
+            first["snapshot"] = snap;
+            partyDict["members"] = members;
+            ThrowsSave(() => SaveLoad.DeserializeSave(SaveLoad.SerializeSave("test", "slot_a", "2026-12-23T00:00:00Z", payload: new Dictionary<string, object?>
+            {
+                ["party"] = partyDict,
+                ["investigation_state"] = SaveLoad.DefaultInvestigationState(),
+                ["world_flags"] = new List<object?>(),
+                ["encounter_log"] = new List<object?>(),
+            })), "invalid_party");
+        });
+
+        Test("case ending stays on a debrief screen with resource deltas", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell);
+            Choose(shell, "depart_for_pier_nine");
+            Choose(shell, "take_quiet_brief");
+            Choose(shell, "search_pilings");
+            Choose(shell, "follow_ash_stain");
+            Choose(shell, "decode_ash_ledger");
+            Choose(shell, "tally_to_warehouse");
+            Choose(shell, "force_warehouse");
+            Choose(shell, "take_brand_after_fight");
+            Choose(shell, "warehouse_to_shrine");
+            Choose(shell, "ambush_choir");
+            Choose(shell, "shrine_fight_to_confrontation");
+            foreach (var member in shell.Party!.Members)
+            {
+                member.Snapshot.Wounds = Math.Max(1, member.Snapshot.MaxWounds);
+                member.Snapshot.CriticalDamage = 0;
+            }
+            Choose(shell, "loud_purge");
+            if (shell.Screen == ShellScreen.Battle)
+            {
+                foreach (var unit in shell.Encounter!.Combatants.Values.Where(c => !TacticalLoop.IsPlayerFaction(c.Faction)))
+                {
+                    unit.Wounds = 0;
+                    unit.Alive = false;
+                }
+                Eq("victory", TacticalLoop.RefreshStatus(shell.Encounter));
+                shell.LeaveBattle();
+            }
+            True(shell.Screen == ShellScreen.Case, "ending jumped away from the case: " + shell.Screen + " " + shell.LastError);
+            True(shell.CampaignState!.CaseState!.Completed, "case not completed: " + shell.CampaignState.CaseState.CurrentSceneId);
+            True(shell.CampaignState.CaseState.PendingEncounter is null, "pending encounter still open after barge fight");
+            True(shell.CampaignState.Phase == "case", "settlement ran before the debrief");
+            var view = shell.Case();
+            True(view.EndingTitle.Contains("Compromised") || view.Prose.Contains("ledger"), view.EndingTitle + " / " + view.Prose);
+            True(view.DebriefSummary.Contains("Influence"), view.DebriefSummary);
+            True(view.DebriefSummary.Contains("Subtlety"), view.DebriefSummary);
+            True(view.DebriefSummary.Contains("Heat"), view.DebriefSummary);
+            True(view.DebriefSummary.Contains("XP"), view.DebriefSummary);
+            True(view.Choices.Any(choice => choice.Id == "continue_from_ending"), string.Join(" | ", view.Choices.Select(c => c.Id)));
+            True(shell.ChooseCase("continue_from_ending"), "continue failed: " + shell.LastError + " screen=" + shell.Screen);
+            True(shell.Screen == ShellScreen.Hub, "did not return to hub: " + shell.Screen);
+        });
+
+        Test("clip ammo carries between fights", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell);
+            Choose(shell, "depart_for_pier_nine");
+            Choose(shell, "take_quiet_brief");
+            Choose(shell, "search_pilings");
+            Choose(shell, "follow_ash_stain");
+            Choose(shell, "decode_ash_ledger");
+            Choose(shell, "tally_to_warehouse");
+            shell.ForcedRoll = 1;
+            True(shell.ChooseCase("force_warehouse") || shell.Screen == ShellScreen.Battle, shell.LastError);
+            True(shell.AutoFight());
+            var actor = shell.Encounter!.Combatants.Values.First(c => TacticalLoop.IsPlayerFaction(c.Faction) && c.WeaponClip > 0);
+            actor.Ammo = 3;
+            True(shell.SaveGame("ammo"));
+            True(shell.LoadGame("ammo"));
+            shell.LeaveBattle();
+            Choose(shell, "take_brand_after_fight");
+            Choose(shell, "warehouse_to_shrine");
+            True(shell.ChooseCase("ambush_choir") || shell.Screen == ShellScreen.Battle, shell.LastError);
+            True(shell.Battle().MapName.Contains("Shrine Under the Pier"), shell.Battle().MapName);
+            var carried = shell.Encounter!.Combatants.Values.First(c => TacticalLoop.IsPlayerFaction(c.Faction) && c.WeaponClip > 0);
+            Eq(3, carried.Ammo, "clip ammo");
+        });
+
+        Test("three save slots do not clobber each other", () =>
+        {
+            var dir = SaveDir();
+            var shell = Fresh(dir);
+            FinishWizard(shell);
+            True(shell.SaveGame("slot_1"));
+            Choose(shell, "depart_for_pier_nine");
+            True(shell.SaveGame("slot_2"));
+            True(!shell.SaveGame("slot_1", overwrite: false));
+            True(shell.LastError.Contains("overwrite"));
+            var loaded = Fresh(dir);
+            True(loaded.LoadGame("slot_1"));
+            Eq("magister_briefing", loaded.CampaignState!.CaseState!.CurrentSceneId);
+            True(loaded.LoadGame("slot_2"));
+            Eq("pier_nine", loaded.CampaignState!.CaseState!.CurrentSceneId);
+        });
+
+        Test("mid-battle load restores introduced companions", () =>
+        {
+            var dir = SaveDir();
+            var shell = Fresh(dir);
+            FinishWizard(shell);
+            True(shell.Party!.Members.Any(member => member.Name == "Acolyte Bren"));
+            Choose(shell, "depart_for_pier_nine");
+            Choose(shell, "take_quiet_brief");
+            Choose(shell, "search_pilings");
+            Choose(shell, "follow_ash_stain");
+            Choose(shell, "decode_ash_ledger");
+            Choose(shell, "tally_to_warehouse");
+            shell.ForcedRoll = 1;
+            True(shell.ChooseCase("force_warehouse") || shell.Screen == ShellScreen.Battle, shell.LastError);
+            True(shell.SaveGame("midbren"));
+            var loaded = Fresh(dir);
+            True(loaded.LoadGame("midbren"));
+            Eq(ShellScreen.Battle, loaded.Screen);
+            True(loaded.Party!.Members.Any(member => member.Name == "Acolyte Bren"));
+            loaded.LeaveBattle();
+            True(loaded.Case().CompanionNote.Contains("Acolyte Bren"));
+        });
+
         return tests;
     }
 
@@ -430,6 +667,13 @@ static class AuditFixTests
         try { body(); }
         catch (TacticalLoopException ex) when (ex.Code == code) { return; }
         throw new InvalidOperationException($"expected TacticalLoopException {code}");
+    }
+
+    static void ThrowsSave(Action body, string code)
+    {
+        try { body(); }
+        catch (SaveLoadException ex) when (ex.Code == code) { return; }
+        throw new InvalidOperationException($"expected SaveLoadException {code}");
     }
 
     static string FindDataDir()

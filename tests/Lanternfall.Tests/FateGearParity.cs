@@ -65,7 +65,7 @@ static class FateGearParity
         });
         Test("generated character has survival defaults", () =>
         {
-            var character = Character.GenerateCharacter(data, new RandomRng(2), "Hero", "foundry_world", "scholar");
+            var character = Character.GenerateCharacter(data, new RandomRng(2), "Hero", "foundry_world", "case_scribe");
             Eq(2, character.FateMax);
             Eq(2, character.FateCurrent);
             Eq(0, character.Fatigue);
@@ -75,7 +75,7 @@ static class FateGearParity
         });
         Test("legacy saves hydrate empty survival fields", () =>
         {
-            var generated = Character.GenerateCharacter(data, new RandomRng(3), "Hero", "spire_city", "lawkeeper");
+            var generated = Character.GenerateCharacter(data, new RandomRng(3), "Hero", "spire_city", "lanternate_watcher");
             var payload = generated.ToDictionary();
             foreach (var key in new[] { "fate_max", "fate_current", "fatigue", "conditions", "inventory", "equipped_armour", "equipped_gear", "crowns", "consumable_uses" })
                 payload.Remove(key);

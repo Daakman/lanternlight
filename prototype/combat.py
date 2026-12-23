@@ -44,20 +44,20 @@ _DEFAULT_TACTICAL = {
 # tokens ("arm"/"leg" resolve to the starting side, else the right side).
 # Mirrors data/combat.json; used only when that data is missing.
 _DEFAULT_HIT_LOCATIONS = [
-    {"min": 1, "max": 10, "location": "head"},
-    {"min": 11, "max": 20, "location": "right_arm"},
-    {"min": 21, "max": 30, "location": "left_arm"},
-    {"min": 31, "max": 70, "location": "body"},
-    {"min": 71, "max": 85, "location": "right_leg"},
-    {"min": 86, "max": 100, "location": "left_leg"},
+    {"min": 1, "max": 6, "location": "head"},
+    {"min": 7, "max": 18, "location": "right_arm"},
+    {"min": 19, "max": 30, "location": "left_arm"},
+    {"min": 31, "max": 64, "location": "body"},
+    {"min": 65, "max": 82, "location": "right_leg"},
+    {"min": 83, "max": 100, "location": "left_leg"},
 ]
 _DEFAULT_BURST_PROGRESSION = {
-    "head": ["head", "head", "arm", "body", "arm", "body"],
-    "right_arm": ["arm", "arm", "body", "head", "body", "arm"],
-    "left_arm": ["arm", "arm", "body", "head", "body", "arm"],
-    "body": ["body", "body", "arm", "head", "arm", "body"],
-    "right_leg": ["leg", "leg", "body", "arm", "head", "body"],
-    "left_leg": ["leg", "leg", "body", "arm", "head", "body"],
+    "head": ["head", "body", "arm", "body", "leg", "body"],
+    "right_arm": ["arm", "body", "head", "body", "arm", "leg"],
+    "left_arm": ["arm", "body", "head", "body", "arm", "leg"],
+    "body": ["body", "arm", "body", "leg", "head", "body"],
+    "right_leg": ["leg", "body", "arm", "body", "head", "leg"],
+    "left_leg": ["leg", "body", "arm", "body", "head", "leg"],
 }
 
 

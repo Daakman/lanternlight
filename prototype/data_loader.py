@@ -283,7 +283,7 @@ def _validate_insanity(data):
             raise ValueError(f"insanity.json: {disorder['id']!r} needs minor/severe/acute modifiers")
 
 
-_DISCIPLINES = {"luminance", "resonance", "mending", "veilcraft", "foresight"}
+_DISCIPLINES = {"luminance", "resonance", "mending", "veilcraft", "read_the_room"}
 _ACTION_COSTS = {"half", "full", "reaction"}
 _POWER_REQUIRED = (
     "id", "name", "discipline", "xp_cost", "min_channel_rating", "action_cost",
@@ -296,7 +296,7 @@ def _validate_powers(data, char_ids):
     payload = data["powers"]
     disciplines = _entries(payload, "disciplines", "powers.json")
     if {d["id"] for d in disciplines} != _DISCIPLINES:
-        raise ValueError("powers.json: disciplines must be luminance, resonance, mending, veilcraft, foresight")
+        raise ValueError("powers.json: disciplines must be luminance, resonance, mending, veilcraft, read_the_room")
     powers = _entries(payload, "powers", "powers.json")
     if not 15 <= len(powers) <= 20:
         raise ValueError(f"powers.json: expected 15-20 powers, found {len(powers)}")

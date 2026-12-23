@@ -9,6 +9,7 @@ public enum ShellScreen
     Battle,
     Epilogue,
     Load,
+    Save,
     Loadout,
 }
 
@@ -32,6 +33,9 @@ public sealed class ShellPartyRow
     public string Assignment { get; set; } = "";
     public bool Active { get; set; } = true;
     public string Specialty { get; set; } = "";
+    public bool LostToHollow { get; set; }
+    public bool MindShattered { get; set; }
+    public bool TaggedGear { get; set; }
 }
 
 public sealed class ShellFactionRow
@@ -52,6 +56,7 @@ public sealed class ShellCaseChoice
     public bool IsReroll { get; set; }
     public bool Travels { get; set; }
     public string Destination { get; set; } = "";
+    public bool Enabled { get; set; } = true;
 }
 
 public sealed class ShellTile
@@ -181,6 +186,11 @@ public sealed class HubView
     public string ReturnTitleDetail { get; set; } = "";
     public string UpgradeDetail { get; set; } = "";
     public string BrenToggleDetail { get; set; } = "";
+    public string ResourceHelp { get; set; } = "";
+    public string TermHelp { get; set; } = "";
+    public int Upkeep { get; set; }
+    public int Capacity { get; set; }
+    public int NextTierCost { get; set; }
 }
 
 public sealed class CaseView
@@ -198,6 +208,7 @@ public sealed class CaseView
     public string OutcomeNarrative { get; set; } = "";
     public bool Completed { get; set; }
     public string EndingTitle { get; set; } = "";
+    public string DebriefSummary { get; set; } = "";
     public bool PendingEncounter { get; set; }
     public int LanternSparks { get; set; }
     public bool PendingReroll { get; set; }
@@ -246,6 +257,7 @@ public sealed class BattleView
     public bool CanParry { get; set; }
     public string LoadoutSummary { get; set; } = "";
     public List<ShellBattleAction> Actions { get; set; } = [];
+    public string CombatHelp { get; set; } = "";
 }
 
 public sealed class ShellBattleAction

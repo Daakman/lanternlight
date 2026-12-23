@@ -109,9 +109,9 @@ public sealed class GameData
     {
         var disciplines = _files["powers"].GetProperty("disciplines");
         var disciplineIds = disciplines.EnumerateArray().Select(d => d.GetProperty("id").GetString()!).ToHashSet();
-        var expected = new HashSet<string> { "luminance", "resonance", "mending", "veilcraft", "foresight" };
+        var expected = new HashSet<string> { "luminance", "resonance", "mending", "veilcraft", "read_the_room" };
         if (!disciplineIds.SetEquals(expected))
-            throw new InvalidDataException("powers.json: disciplines must be luminance, resonance, mending, veilcraft, foresight");
+            throw new InvalidDataException("powers.json: disciplines must be luminance, resonance, mending, veilcraft, read_the_room");
         var powers = _files["powers"].GetProperty("powers");
         if (powers.GetArrayLength() is < 15 or > 20)
             throw new InvalidDataException($"powers.json: expected 15-20 powers, found {powers.GetArrayLength()}");

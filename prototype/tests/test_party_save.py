@@ -77,7 +77,7 @@ class TestPartyRoster(unittest.TestCase):
 
     def test_snapshot_reads_character_without_editing_character_module(self):
         data = load_all()
-        character = generate_character(data, __import__("random").Random(2), "Hero", "foundry_world", "scholar")
+        character = generate_character(data, __import__("random").Random(2), "Hero", "foundry_world", "case_scribe")
         character.fatigue = 2
         character.fate_current = 1
         snap = MemberSnapshot.from_character(character)
@@ -242,6 +242,41 @@ class TestSaveLoad(unittest.TestCase):
             deleted = delete_slot(tmp, "slot_a")
             self.assertTrue(deleted["ok"])
             self.assertEqual(list_slots(tmp)["slots"], [])
+
+    def test_rejects_negative_crowns_and_huge_party(self):
+        envelope = serialize_save("test", "slot_a", "2026-12-23T00:00:00Z", party={
+            "max_size": 4,
+            "members": [_member("vess", "Vess", crowns=-3)],
+            "leader_id": "vess",
+            "seals": 0,
+        })
+        with self.assertRaises(SaveLoadError) as ctx:
+            deserialize_save(envelope)
+        self.assertEqual(ctx.exception.code, "invalid_party")
+        huge = serialize_save("test", "slot_a", "2026-12-23T00:00:00Z", party={
+            "max_size": 4,
+            "members": [_member(f"m{i}", f"M{i}") for i in range(12)],
+            "leader_id": "m0",
+            "seals": 0,
+        })
+        with self.assertRaises(SaveLoadError) as ctx:
+            deserialize_save(huge)
+        self.assertEqual(ctx.exception.code, "invalid_party")
+
+    def test_string_save_slot_uses_requested_slot_name(self):
+        envelope = serialize_save("test", "slot_a", "2026-12-23T00:00:00Z", party={
+            "max_size": 4,
+            "members": [_member("vess", "Vess")],
+            "leader_id": "vess",
+            "seals": 0,
+        })
+        text = canonical_json(envelope)
+        with tempfile.TemporaryDirectory() as tmp:
+            written = save_slot(tmp, "slot_b", text)
+            self.assertTrue(written["ok"], written)
+            loaded = load_slot(tmp, "slot_b")
+            self.assertTrue(loaded["ok"], loaded)
+            self.assertEqual(loaded["slot_name"], "slot_b")
 
     def test_default_investigation_state_has_subtlety_and_influence(self):
         state = default_investigation_state()

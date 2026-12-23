@@ -27,7 +27,7 @@ class TestPhase11(unittest.TestCase):
 
     def test_generated_character_has_buffered_wounds(self):
         # Spire City (-10 TGH) + Lawkeeper (+10 TGH) + default allocations; d5 forced to 5.
-        c = generate_character(self.data, FixedRng(5), "Test", "spire_city", "lawkeeper")
+        c = generate_character(self.data, FixedRng(5), "Test", "spire_city", "lanternate_watcher")
         from prototype.dice import characteristic_bonus
         expected = 6 + characteristic_bonus(c.characteristics["tgh"]) + 5
         self.assertEqual(c.max_wounds, expected)
@@ -39,7 +39,7 @@ class TestPhase11(unittest.TestCase):
         self.assertEqual(e.max_wounds, 6 + 2 + 3)
 
     def test_overkill_spills_into_critical_pool(self):
-        c = generate_character(self.data, random.Random(1), "Test", "spire_city", "lawkeeper")
+        c = generate_character(self.data, random.Random(1), "Test", "spire_city", "lanternate_watcher")
         c.wounds = 3; c.critical_damage = 0
         out = c.take_damage(11)
         self.assertEqual((out.wounds_lost, out.critical_gained), (3, 8))
@@ -49,13 +49,13 @@ class TestPhase11(unittest.TestCase):
         self.assertEqual(c.condition, "down")
 
     def test_damage_within_wounds_touches_no_critical(self):
-        c = generate_character(self.data, random.Random(1), "Test", "spire_city", "lawkeeper")
+        c = generate_character(self.data, random.Random(1), "Test", "spire_city", "lanternate_watcher")
         out = c.take_damage(4)
         self.assertEqual((out.wounds_lost, out.critical_gained), (4, 0))
         self.assertEqual(c.condition, "wounded")
 
     def test_critical_pool_caps_and_kills(self):
-        c = generate_character(self.data, random.Random(1), "Test", "spire_city", "lawkeeper")
+        c = generate_character(self.data, random.Random(1), "Test", "spire_city", "lanternate_watcher")
         c.wounds = 1; c.critical_damage = 0
         out = c.take_damage(25)
         self.assertEqual(out.critical_gained, 10)   # capped, not 24
@@ -64,7 +64,7 @@ class TestPhase11(unittest.TestCase):
         self.assertEqual(c.condition, "dead")
 
     def test_severe_threshold(self):
-        c = generate_character(self.data, random.Random(1), "Test", "spire_city", "lawkeeper")
+        c = generate_character(self.data, random.Random(1), "Test", "spire_city", "lanternate_watcher")
         c.wounds = 20; c.max_wounds = 20; c.critical_damage = 4
         c.take_damage(1)  # wounds 19, crit still 4
         self.assertEqual(c.condition, "wounded")

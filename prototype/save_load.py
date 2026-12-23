@@ -263,6 +263,7 @@ def deserialize_save(data) -> dict:
     if actual != expected:
         raise SaveLoadError("checksum_mismatch", "save checksum does not match payload")
     party = CellParty.from_dict(payload["party"])
+    _validate_party_ranges(party)
     return {
         "schema_version": int(migrated["schema_version"]),
         "campaign_id": str(migrated["campaign_id"]),
@@ -277,6 +278,29 @@ def deserialize_save(data) -> dict:
         },
         "party": party,
     }
+
+
+def _validate_party_ranges(party: CellParty) -> None:
+    from .party import MAX_PARTY_SIZE, MIN_PARTY_SIZE
+    if party.max_size < MIN_PARTY_SIZE or party.max_size > MAX_PARTY_SIZE:
+        raise SaveLoadError("invalid_party", f"max_size must be {MIN_PARTY_SIZE}..{MAX_PARTY_SIZE}", "payload.party.max_size")
+    if len(party.members) < 1 or len(party.members) > MAX_PARTY_SIZE:
+        raise SaveLoadError("invalid_party", f"party size must be 1..{MAX_PARTY_SIZE}", "payload.party.members")
+    if int(party.seals) < 0:
+        raise SaveLoadError("invalid_party", "seals must be >= 0", "payload.party.seals")
+    for member in party.members:
+        snap = member.snapshot
+        if int(snap.crowns) < 0:
+            raise SaveLoadError("invalid_party", "crowns must be >= 0", "payload.party.members.snapshot.crowns")
+        if int(snap.max_wounds) < 1 or int(snap.max_wounds) > 100:
+            raise SaveLoadError("invalid_party", "max_wounds must be 1..100", "payload.party.members.snapshot.max_wounds")
+        if int(snap.wounds) < 0 or int(snap.wounds) > int(snap.max_wounds):
+            raise SaveLoadError("invalid_party", "wounds must be 0..max_wounds", "payload.party.members.snapshot.wounds")
+        if int(snap.influence) < 0 or int(snap.influence) > 100:
+            raise SaveLoadError("invalid_party", "influence must be 0..100", "payload.party.members.snapshot.influence")
+        for key, value in dict(snap.characteristics or {}).items():
+            if int(value) < 1 or int(value) > 100:
+                raise SaveLoadError("invalid_party", "characteristics must be 1..100", "payload.party.members.snapshot.characteristics")
 
 
 def validate_slot_name(slot_name: str) -> str:
@@ -310,7 +334,7 @@ def save_slot(directory, slot_name: str, envelope) -> dict:
             text = canonical_json({
                 "schema_version": loaded["schema_version"],
                 "campaign_id": loaded["campaign_id"],
-                "slot_name": loaded["slot_name"],
+                "slot_name": slot_name,
                 "saved_at_utc": loaded["saved_at_utc"],
                 "checksum": loaded["checksum"],
                 "payload": loaded["payload"],

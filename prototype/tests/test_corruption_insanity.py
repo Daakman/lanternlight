@@ -59,20 +59,20 @@ class TestCorruptionInsanityData(unittest.TestCase):
         self.assertEqual(len(self.data["insanity"]["disorders"]), 12)
 
     def test_legacy_meter_helpers_still_work(self):
-        character = generate_character(self.data, random.Random(1), "Hero", "spire_city", "lawkeeper")
+        character = generate_character(self.data, random.Random(1), "Hero", "spire_city", "lanternate_watcher")
         self.assertEqual(legacy_gain_corruption(character, 12), [10])
         self.assertEqual(character.corruption, 12)
         self.assertEqual(character.blights, [])
 
     def test_generated_character_has_affliction_defaults(self):
-        character = generate_character(self.data, random.Random(2), "Hero", "foundry_world", "scholar")
+        character = generate_character(self.data, random.Random(2), "Hero", "foundry_world", "case_scribe")
         self.assertEqual(character.blights, [])
         self.assertEqual(character.disorders, [])
         self.assertFalse(character.lost_to_hollow)
         self.assertFalse(character.mind_shattered)
 
     def test_save_roundtrip_and_legacy_load(self):
-        character = generate_character(self.data, random.Random(3), "Hero", "spire_city", "lawkeeper")
+        character = generate_character(self.data, random.Random(3), "Hero", "spire_city", "lanternate_watcher")
         character.corruption = 33
         character.blights = ["hollow_chill"]
         character.disorders = [{"id": "night_terrors", "severity": "severe"}]

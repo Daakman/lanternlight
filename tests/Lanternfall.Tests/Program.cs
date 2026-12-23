@@ -72,41 +72,41 @@ Test("invalid die and bonus", () =>
 var data = GameData.LoadFromDirectory(FindDataDir());
 Test("generation applies homeworld and career", () =>
 {
-    var c = Character.GenerateCharacter(data, new RandomRng(1), "Test", "blight_world", "line_trooper");
+    var c = Character.GenerateCharacter(data, new RandomRng(1), "Test", "blight_world", "pyre_warden");
     True(c.Characteristics["tgh"] >= 30 + 20);
     True(c.Skills.ContainsKey("resistance"));
-    True(c.Gear.Contains("sunlance_rifle"));
+    True(c.Gear.Contains("stormgun"));
     Eq(3, c.FatePoints); True(c.MaxWounds >= 1);
 });
 Test("explicit allocations", () =>
 {
-    var c = Character.GenerateCharacter(data, new RandomRng(2), "Test", "spire_city", "lawkeeper",
+    var c = Character.GenerateCharacter(data, new RandomRng(2), "Test", "spire_city", "lanternate_watcher",
         new[] { "ws", "ws", "bs", "bs", "agil", "per" });
-    Eq(30 + 10 + 10, c.Characteristics["ws"]); // base + career + 2x5
+    Eq(30 + 10, c.Characteristics["ws"]); // base + 2x5; watcher has no WS career bonus
 });
 Test("allocation validation", () =>
 {
-    Throws<ArgumentException>(() => Character.GenerateCharacter(data, new RandomRng(3), "Test", "spire_city", "lawkeeper",
+    Throws<ArgumentException>(() => Character.GenerateCharacter(data, new RandomRng(3), "Test", "spire_city", "lanternate_watcher",
         new[] { "ws", "ws", "ws", "bs", "bs", "agil" }));
-    Throws<ArgumentException>(() => Character.GenerateCharacter(data, new RandomRng(3), "Test", "spire_city", "lawkeeper",
+    Throws<ArgumentException>(() => Character.GenerateCharacter(data, new RandomRng(3), "Test", "spire_city", "lanternate_watcher",
         new[] { "ws", "bs" }));
 });
 Test("default allocation is six and valid", () =>
 {
     var hw = GameData.ById(data["homeworlds"].GetProperty("homeworlds"), "foundry_world");
-    var car = GameData.ById(data["careers"].GetProperty("careers"), "scholar");
+    var car = GameData.ById(data["careers"].GetProperty("careers"), "case_scribe");
     var alloc = Character.DefaultAllocation(data, hw, car);
     Eq(6, alloc.Count);
     True(alloc.GroupBy(cid => cid).All(g => g.Count() <= 2));
 });
 Test("unknown ids raise", () =>
 {
-    Throws<KeyNotFoundException>(() => Character.GenerateCharacter(data, new RandomRng(1), "X", "nope", "lawkeeper"));
+    Throws<KeyNotFoundException>(() => Character.GenerateCharacter(data, new RandomRng(1), "X", "nope", "lanternate_watcher"));
     Throws<KeyNotFoundException>(() => Character.GenerateCharacter(data, new RandomRng(1), "X", "spire_city", "nope"));
 });
 Test("skill test uses difficulty penalty", () =>
 {
-    var c = Character.GenerateCharacter(data, new RandomRng(4), "Test", "spire_city", "scholar");
+    var c = Character.GenerateCharacter(data, new RandomRng(4), "Test", "spire_city", "case_scribe");
     c.Characteristics["int"] = 30; c.Skills["lore_fall"] = 10; // target = 40 at Normal
     var result = c.SkillTest(data, new StubRng([5, 5]), "lore_fall", "normal");
     Eq(55, result.Roll); True(!result.Success);
@@ -118,7 +118,7 @@ Test("starting wounds uses data-driven config", () =>
 });
 Test("take damage spills into critical pool", () =>
 {
-    var c = Character.GenerateCharacter(data, new RandomRng(5), "Test", "spire_city", "lawkeeper");
+    var c = Character.GenerateCharacter(data, new RandomRng(5), "Test", "spire_city", "lanternate_watcher");
     var outcome = c.TakeDamage(c.MaxWounds + 3);
     Eq(c.MaxWounds, outcome.WoundsLost); Eq(3, outcome.CriticalGained);
     True(outcome.Incapacitated && !outcome.Dead);
@@ -126,7 +126,7 @@ Test("take damage spills into critical pool", () =>
 });
 Test("dictionary round trip", () =>
 {
-    var c = Character.GenerateCharacter(data, new RandomRng(6), "Test", "foundry_world", "scholar");
+    var c = Character.GenerateCharacter(data, new RandomRng(6), "Test", "foundry_world", "case_scribe");
     var restored = Character.FromDictionary(data, c.ToDictionary());
     Eq(c.Name, restored.Name); Eq(c.MaxWounds, restored.MaxWounds);
     Eq(c.Characteristics["int"], restored.Characteristics["int"]);
@@ -139,7 +139,7 @@ Test("data loads all seven files", () =>
 });
 
 // -- combat (ported from test_combat.py) -----------------------------------
-Character Player(int seed = 1) => Character.GenerateCharacter(data, new RandomRng(seed), "Hero", "blight_world", "line_trooper");
+Character Player(int seed = 1) => Character.GenerateCharacter(data, new RandomRng(seed), "Hero", "blight_world", "pyre_warden");
 Test("damage expression", () =>
 {
     Eq(10, Combat.RollDamage(new StubRng([7]), "1d10+3"));
@@ -398,16 +398,16 @@ Test("lanterns wrath spillover applies per burst hit", () =>
 // -- hit locations and critical injuries (mirrors prototype/tests/test_hit_locations.py) --
 Test("hit location reverses d100 digits", () =>
 {
-    Eq("head", Combat.HitLocation(data, 1));       // 01 -> 10
+    Eq("right_arm", Combat.HitLocation(data, 1));  // 01 -> 10
     Eq("head", Combat.HitLocation(data, 10));      // 10 -> 01
     Eq("body", Combat.HitLocation(data, 4));       // 04 -> 40
     Eq("right_leg", Combat.HitLocation(data, 27)); // 27 -> 72
     Eq("left_leg", Combat.HitLocation(data, 100)); // 100 counts as 00 -> 100
     foreach (var (roll, location) in new (int, string)[]
-             { (2, "right_arm"), (11, "right_arm"), (12, "left_arm"), (21, "right_arm"),
-               (13, "body"), (31, "right_arm"), (58, "right_leg"), (85, "body"),
-               (68, "left_leg"), (69, "left_leg"), (70, "head"), (71, "right_arm"),
-               (86, "body"), (87, "right_leg"), (99, "left_leg"), (20, "head") })
+             { (2, "left_arm"), (11, "right_arm"), (12, "left_arm"), (21, "right_arm"),
+               (13, "body"), (31, "right_arm"), (58, "left_leg"), (85, "body"),
+               (68, "left_leg"), (69, "left_leg"), (70, "right_arm"), (71, "right_arm"),
+               (86, "right_leg"), (87, "right_leg"), (99, "left_leg"), (20, "head") })
         Eq(location, Combat.HitLocation(data, roll), $"roll {roll}");
     Throws<ArgumentOutOfRangeException>(() => Combat.HitLocation(data, 0));
     Throws<ArgumentOutOfRangeException>(() => Combat.HitLocation(data, 101));
@@ -416,19 +416,19 @@ Test("burst hit locations follow progression and overflow", () =>
 {
     var expected = new Dictionary<string, string[]>
     {
-        ["head"] = ["head", "head", "right_arm", "body", "right_arm", "body"],
-        ["right_arm"] = ["right_arm", "right_arm", "body", "head", "body", "right_arm"],
-        ["left_arm"] = ["left_arm", "left_arm", "body", "head", "body", "left_arm"],
-        ["body"] = ["body", "body", "right_arm", "head", "right_arm", "body"],
-        ["right_leg"] = ["right_leg", "right_leg", "body", "right_arm", "head", "body"],
-        ["left_leg"] = ["left_leg", "left_leg", "body", "right_arm", "head", "body"],
+        ["head"] = ["head", "body", "right_arm", "body", "right_leg", "body"],
+        ["right_arm"] = ["right_arm", "body", "head", "body", "right_arm", "right_leg"],
+        ["left_arm"] = ["left_arm", "body", "head", "body", "left_arm", "right_leg"],
+        ["body"] = ["body", "right_arm", "body", "right_leg", "head", "body"],
+        ["right_leg"] = ["right_leg", "body", "right_arm", "body", "head", "right_leg"],
+        ["left_leg"] = ["left_leg", "body", "right_arm", "body", "head", "left_leg"],
     };
     foreach (var (start, locations) in expected)
         True(Combat.BurstHitLocations(data, start, 6).SequenceEqual(locations), start);
     True(Combat.BurstHitLocations(data, "head", 8)
-        .SequenceEqual(new[] { "head", "head", "right_arm", "body", "right_arm", "body", "body", "body" }));
+        .SequenceEqual(new[] { "head", "body", "right_arm", "body", "right_leg", "body", "body", "body" }));
     True(Combat.BurstHitLocations(data, "left_leg", 8)
-        .SequenceEqual(new[] { "left_leg", "left_leg", "body", "right_arm", "head", "body", "body", "body" }));
+        .SequenceEqual(new[] { "left_leg", "body", "right_arm", "body", "head", "left_leg", "left_leg", "left_leg" }));
     Eq(0, Combat.BurstHitLocations(data, "head", 0).Count);
     Eq(1, Combat.BurstHitLocations(data, "body", 1).Count);
 });
@@ -491,7 +491,7 @@ Test("full burst reports progression and critical injuries", () =>
         attacker, FixtureCharacter("D", null), "sunlance_rifle", fireMode: "full");
     Eq(7, burst.Hits); Eq("head", burst.HitLocation);
     True(burst.HitLocations.SequenceEqual(
-        new[] { "head", "head", "right_arm", "body", "right_arm", "body", "body" }));
+        new[] { "head", "body", "right_arm", "body", "right_leg", "body", "body" }));
     Eq(42, burst.DamageDealt);
     var wounded = FixtureCharacter("D", null); wounded.Wounds = wounded.MaxWounds = 1;
     var crit = Combat.RangedAttack(data, new StubRng([0, 10, 5]),
@@ -531,7 +531,7 @@ Test("miss and dodge report no location", () =>
 });
 
 // -- progression (ported from test_progression.py) --------------------------
-Character Hero() => Character.GenerateCharacter(data, new RandomRng(1), "Hero", "spire_city", "lawkeeper");
+Character Hero() => Character.GenerateCharacter(data, new RandomRng(1), "Hero", "spire_city", "lanternate_watcher");
 Test("advance costs xp and adds 10", () =>
 {
     var c = Hero(); var before = c.Characteristics["ws"];
@@ -552,7 +552,7 @@ Test("skill advance", () =>
 {
     var c = Hero(); Progression.AwardXp(c, 100);
     True(Progression.AdvanceSkill(data, c, "awareness"));
-    Eq(20, c.Skills["awareness"]); // lawkeeper starts with awareness 10
+    Eq(20, c.Skills["awareness"]); // lanternate_watcher starts with awareness 10
 });
 Test("skill advance validates skill id", () =>
     Throws<KeyNotFoundException>(() => Progression.AdvanceSkill(data, Hero(), "nope")));
@@ -1178,7 +1178,7 @@ Test("empty burst progression list uses the default progression", () =>
         File.WriteAllText(combatPath, combat.ToJsonString());
         var mutated = GameData.LoadFromDirectory(tmp);
         True(Combat.BurstHitLocations(mutated, "head", 6).SequenceEqual(
-            new[] { "head", "head", "right_arm", "body", "right_arm", "body" }));
+            new[] { "head", "body", "right_arm", "body", "right_leg", "body" }));
     }
     finally
     {
@@ -1537,10 +1537,10 @@ Test("progression fixtures: list available advances", () =>
         Eq(expected.GetProperty("awareness_next_tier").GetInt32(), (int)awareness["next_tier"]!);
         var talents = (List<Dictionary<string, object?>>)listing["talents"];
         var talentIds = talents.Select(r => (string)r["id"]!).ToList();
-        var streetwise = talents.Single(r => (string)r["id"]! == "streetwise");
-        Eq(expected.GetProperty("streetwise_eligible").GetBoolean(), (bool)streetwise["eligible"]!);
-        Eq(expected.GetProperty("peer_listed").GetBoolean(), talentIds.Contains("peer_lanternate"));
-        Eq(expected.GetProperty("deadeye_listed").GetBoolean(), talentIds.Contains("deadeye_shot"));
+        var dock_sense = talents.Single(r => (string)r["id"]! == "dock_sense");
+        Eq(expected.GetProperty("streetwise_eligible").GetBoolean(), (bool)dock_sense["eligible"]!);
+        Eq(expected.GetProperty("peer_listed").GetBoolean(), talentIds.Contains("lanternate_standing"));
+        Eq(expected.GetProperty("deadeye_listed").GetBoolean(), talentIds.Contains("lantern_gap"));
     }
 });
 Test("progression data files load", () =>
@@ -1698,7 +1698,7 @@ Test("affliction fixtures: fear and shock", () =>
         }
         else if (expected.TryGetProperty("shock_id", out var none) && none.ValueKind == JsonValueKind.Null)
             True(result.ShockId is null, id);
-        if (expected.TryGetProperty("jaded_reduction", out var jaded)) Eq(jaded.GetInt32(), result.JadedReduction, id);
+        if (expected.TryGetProperty("jaded_reduction", out var case_hardened)) Eq(case_hardened.GetInt32(), result.JadedReduction, id);
     }
 });
 Test("affliction data files load", () =>
@@ -1710,7 +1710,7 @@ Test("affliction data files load", () =>
 });
 Test("legacy saves hydrate empty affliction fields", () =>
 {
-    var generated = Character.GenerateCharacter(data, new RandomRng(6), "Test", "foundry_world", "scholar");
+    var generated = Character.GenerateCharacter(data, new RandomRng(6), "Test", "foundry_world", "case_scribe");
     var payload = generated.ToDictionary();
     payload.Remove("blights");
     payload.Remove("disorders");
@@ -1776,14 +1776,14 @@ Test("powers data files load", () =>
 });
 Test("generated characters have channeling defaults", () =>
 {
-    var c = Character.GenerateCharacter(data, new RandomRng(2), "Hero", "spire_city", "lawkeeper");
+    var c = Character.GenerateCharacter(data, new RandomRng(2), "Hero", "spire_city", "lanternate_watcher");
     Eq(0, c.ChannelRating);
     Eq(0, c.KnownPowers.Count);
     Eq(0, c.SustainedPowers.Count);
 });
 Test("powers save roundtrip and legacy load", () =>
 {
-    var generated = Character.GenerateCharacter(data, new RandomRng(3), "Hero", "spire_city", "seer");
+    var generated = Character.GenerateCharacter(data, new RandomRng(3), "Hero", "spire_city", "wick_listener");
     generated.ChannelRating = 2;
     generated.KnownPowers.Add("wick_spark");
     generated.SustainedPowers.Add("lantern_veil");

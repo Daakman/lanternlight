@@ -73,18 +73,18 @@ public static partial class Combat
     // Mirrors data/combat.json; used only when that data is missing.
     private static readonly (int Min, int Max, string Location)[] DefaultHitLocations =
     [
-        (1, 10, "head"), (11, 20, "right_arm"), (21, 30, "left_arm"),
-        (31, 70, "body"), (71, 85, "right_leg"), (86, 100, "left_leg"),
+        (1, 6, "head"), (7, 18, "right_arm"), (19, 30, "left_arm"),
+        (31, 64, "body"), (65, 82, "right_leg"), (83, 100, "left_leg"),
     ];
 
     private static readonly Dictionary<string, string[]> DefaultBurstProgression = new()
     {
-        ["head"] = ["head", "head", "arm", "body", "arm", "body"],
-        ["right_arm"] = ["arm", "arm", "body", "head", "body", "arm"],
-        ["left_arm"] = ["arm", "arm", "body", "head", "body", "arm"],
-        ["body"] = ["body", "body", "arm", "head", "arm", "body"],
-        ["right_leg"] = ["leg", "leg", "body", "arm", "head", "body"],
-        ["left_leg"] = ["leg", "leg", "body", "arm", "head", "body"],
+        ["head"] = ["head", "body", "arm", "body", "leg", "body"],
+        ["right_arm"] = ["arm", "body", "head", "body", "arm", "leg"],
+        ["left_arm"] = ["arm", "body", "head", "body", "arm", "leg"],
+        ["body"] = ["body", "arm", "body", "leg", "head", "body"],
+        ["right_leg"] = ["leg", "body", "arm", "body", "head", "leg"],
+        ["left_leg"] = ["leg", "body", "arm", "body", "head", "leg"],
     };
 
     public static int RollDamage(IRng rng, string expression)

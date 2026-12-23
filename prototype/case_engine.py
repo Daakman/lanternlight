@@ -213,7 +213,7 @@ def _validate_choice(choice, scene_ids, seen_choices, path):
     _require(choice_id not in seen_choices, "duplicate_choice", f"duplicate choice id {choice_id!r}")
     seen_choices.add(choice_id)
     _as_str(choice.get("label"), "missing_choice_label", f"choice {choice_id!r} needs a label")
-    for key in ("requires_flags", "forbids_flags", "requires_clues"):
+    for key in ("requires_flags", "forbids_flags", "requires_clues", "forbids_clues"):
         if key in choice:
             _as_str_list(choice[key], "invalid_gating", f"choice {choice_id!r}.{key} must be a string list")
     for key in ("min_subtlety", "min_seals"):
@@ -367,6 +367,25 @@ def _scene(case_def, scene_id):
     return scene
 
 
+def scene_text(scene: dict, state: CaseRunState) -> str:
+    """Return the live scene prose, including post-combat text variants."""
+    flags = set(state.flags)
+    clues = set(state.clues_found)
+    for variant in scene.get("text_variants") or []:
+        if not isinstance(variant, dict):
+            continue
+        if not set(variant.get("requires_flags") or []) <= flags:
+            continue
+        if set(variant.get("forbids_flags") or []) & flags:
+            continue
+        if not set(variant.get("requires_clues") or []) <= clues:
+            continue
+        text = variant.get("text")
+        if isinstance(text, str) and text.strip():
+            return text
+    return str(scene.get("text") or "")
+
+
 def _choice_available(choice: dict, state: CaseRunState) -> bool:
     flags = set(state.flags)
     clues = set(state.clues_found)
@@ -375,6 +394,8 @@ def _choice_available(choice: dict, state: CaseRunState) -> bool:
     if set(choice.get("forbids_flags") or []) & flags:
         return False
     if not set(choice.get("requires_clues") or []) <= clues:
+        return False
+    if set(choice.get("forbids_clues") or []) & clues:
         return False
     if state.subtlety < int(choice.get("min_subtlety") or 0):
         return False
@@ -508,6 +529,8 @@ def _apply_effects(state: CaseRunState, effects: dict | None):
             "difficulty": encounter.get("difficulty", "standard"),
             "conflict_id": encounter.get("conflict_id") or encounter["encounter_id"],
         }
+        if encounter.get("map_id"):
+            state.pending_encounter["map_id"] = encounter["map_id"]
 
 
 def _enter_scene(case_def, state: CaseRunState, scene_id: str):

@@ -20,11 +20,15 @@
     "inspect_loadout": "Opens the loadout screen so you can inspect and swap weapons, armour, and usable gear. Consumable uses are shown before you spend them.",
     "assign_remaining": "Assigns every unassigned living acolyte who is accompanying the retinue to Recuperate. Recuperate heals wounds, clears Fatigue, and can ease critical damage. A failed Resistance test still heals a little.",
     "resolve_cycle": "Spends the week's downtime assignments, pays Safe House upkeep, applies healing, study, contacts, and heat decay, then advances the campaign. Unassigned acolytes Recuperate.",
-    "save_game": "Writes the current retinue, case, and Safe House state to the emberreach save slot.",
+    "save_game": "Opens three save slots. Occupied slots ask you to confirm overwrite before they are replaced.",
     "return_title": "Leaves the Safe House and returns to the title screen. Unsaved progress since the last save is not kept.",
-    "upgrade_detail": "Spends Influence to raise the Safe House one tier. A higher tier raises capacity and improves recuperation, Fatigue, Taint, Fracture, heat, and Subtlety recovery.",
+    "upgrade_detail": "Spends Influence to raise the Safe House one tier. Capacity is how many accompanying acolytes can recover at full rate; a higher tier also improves recuperation, Fatigue, Taint, Fracture, heat, and Subtlety recovery.",
     "bren_leave": "Acolyte Bren stays at the Safe House and does not walk the case with the retinue.",
-    "bren_take": "Acolyte Bren checks his field kit and accompanies the retinue onto the case."
+    "bren_take": "Acolyte Bren checks his field kit and accompanies the retinue onto the case.",
+    "resource_help": "Heat is how loudly the harbour is watching the retinue. Cycle is the current downtime week. XP is experience spent on advances. Lantern-Sparks reroll one failed investigation test.",
+    "lost_to_hollow": "Lost-to-Hollow means Hollow-Taint has taken the acolyte past recovery; they cannot Purge Hollow-Taint.",
+    "mind_shattered": "Mind-shattered means Mental Fracture has broken the acolyte's nerve; they cannot Steady the Mind.",
+    "tagged_gear": "Tagged gear is kit marked damaged or spent in the field; Field Maintenance repairs it."
   },
   "hub_defaults": {
     "starting_tier": "cellar_bolt_hole",
@@ -46,12 +50,54 @@
     "max": 100,
     "default": 0,
     "tiers": [
-      { "id": "hunted", "label": "Hunted", "min": -100, "max": -60 },
-      { "id": "hostile", "label": "Hostile", "min": -59, "max": -20 },
-      { "id": "wary", "label": "Wary", "min": -19, "max": 19 },
-      { "id": "tolerated", "label": "Tolerated", "min": 20, "max": 49 },
-      { "id": "trusted", "label": "Trusted", "min": 50, "max": 79 },
-      { "id": "sworn_ally", "label": "Sworn Ally", "min": 80, "max": 100 }
+      {
+        "id": "hunted",
+        "label": "Hunted",
+        "min": -100,
+        "max": -60
+      },
+      {
+        "id": "hostile",
+        "label": "Hostile",
+        "min": -59,
+        "max": -20
+      },
+      {
+        "id": "cold",
+        "label": "Cold",
+        "min": -19,
+        "max": -1
+      },
+      {
+        "id": "wary",
+        "label": "Wary",
+        "min": 0,
+        "max": 2
+      },
+      {
+        "id": "open",
+        "label": "Open",
+        "min": 3,
+        "max": 19
+      },
+      {
+        "id": "tolerated",
+        "label": "Tolerated",
+        "min": 20,
+        "max": 49
+      },
+      {
+        "id": "trusted",
+        "label": "Trusted",
+        "min": 50,
+        "max": 79
+      },
+      {
+        "id": "sworn_ally",
+        "label": "Sworn Ally",
+        "min": 80,
+        "max": 100
+      }
     ]
   },
   "factions": [
@@ -350,7 +396,11 @@
       "costs": "Uses this week's downtime slot. Does not earn Influence. Failure costs Subtlety and can draw attention."
     }
   ],
-  "consumable_restock": ["field_dressing", "vigil_draught", "field_apothecary_kit"],
+  "consumable_restock": [
+    "field_dressing",
+    "vigil_draught",
+    "field_apothecary_kit"
+  ],
   "rumors": [
     {
       "id": "ash_ledger_gap",

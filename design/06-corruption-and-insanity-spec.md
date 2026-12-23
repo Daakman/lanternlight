@@ -116,9 +116,9 @@ Fear ratings:
 
 `resolve_fear_test(rng, character, fear_rating, data, modifier=0)` rolls
 Willpower against `WP + rating modifier + modifier`, plus **Resistance
-(Fear)** and **Unshakeable Faith** when those talents are present. On
+(Fear)** and **Lantern Oath** when those talents are present. On
 failure, Shock is `d100 + 10 × Degrees of Failure`. Severe Shock awards
-Insanity; **Jaded** reduces that award by 1, to a minimum of 0. Awarded
+Insanity; **Case-Hardened** reduces that award by 1, to a minimum of 0. Awarded
 Insanity is applied through `gain_insanity`.
 
 ## 7. RNG order

@@ -1,86 +1,206 @@
 {
   "$comment": "Original Lanternfall character-creation wizard data. Engines read homeworlds, backgrounds, careers, omen bands, and LCG constants from here; never hard-code them.",
-  "characteristic_ids": ["ws", "bs", "str", "tgh", "agil", "int", "per", "wp", "fel"],
+  "characteristic_ids": [
+    "ws",
+    "bs",
+    "str",
+    "tgh",
+    "agil",
+    "int",
+    "per",
+    "wp",
+    "fel"
+  ],
   "skill_ids": [
-    "athletics", "tenacity", "resistance", "demolition", "mobility", "reflexes",
-    "sleight_of_hand", "lore_fall", "lore_otherkin", "lore_hollow", "awareness",
-    "wits", "interrogation", "mettle", "intimidation", "diplomacy", "piloting", "survey"
+    "athletics",
+    "tenacity",
+    "resistance",
+    "demolition",
+    "mobility",
+    "reflexes",
+    "sleight_of_hand",
+    "lore_fall",
+    "lore_otherkin",
+    "lore_hollow",
+    "awareness",
+    "wits",
+    "interrogation",
+    "mettle",
+    "intimidation",
+    "diplomacy",
+    "piloting",
+    "survey"
   ],
   "talent_ids": [
-    "quick_draw", "deadeye_shot", "lightning_reflexes", "iron_jaw", "sound_constitution",
-    "streetwise", "peer_lanternate", "rapid_reload", "two_weapon_wielder", "step_aside",
-    "nerves_of_steel", "true_grit", "resistance_fear", "hard_target", "foresight",
-    "jaded", "unshakeable_faith", "mighty_shot", "keen_senses", "shadow_step",
-    "silvered_tongue", "catfall", "die_hard", "whisper_network"
+    "snap_draw",
+    "lantern_gap",
+    "wick_reflex",
+    "ash_jaw",
+    "thick_hide",
+    "dock_sense",
+    "lanternate_standing",
+    "swift_chamber",
+    "twin_steel",
+    "leave_the_line",
+    "unflinching_watch",
+    "last_wick",
+    "fear_ward",
+    "moving_mark",
+    "read_the_room",
+    "case_hardened",
+    "lantern_oath",
+    "measured_shot",
+    "sharp_watch",
+    "unlit_seam",
+    "quiet_bargain",
+    "roof_landing",
+    "refuse_the_warrant",
+    "whisper_network"
   ],
   "gear_ids": [
-    "hooded_lantern", "rebreather_mask", "field_apothecary_kit", "signal_lens",
-    "vigil_chrono", "climbing_rig", "lockpick_roll", "vigil_draught", "field_dressing",
-    "far_glass", "case_ledger", "glow_rod", "evidence_satchel", "filter_plugs",
-    "enforcer_rifle", "combat_stick", "padded_hab_vest",
-    "autorifle", "stormgun", "venom_pistol", "serrated_blade", "undercity_wrap", "warden_greatcoat"
+    "hooded_lantern",
+    "rebreather_mask",
+    "field_apothecary_kit",
+    "signal_lens",
+    "vigil_chrono",
+    "climbing_rig",
+    "lockpick_roll",
+    "vigil_draught",
+    "field_dressing",
+    "far_glass",
+    "case_ledger",
+    "glow_rod",
+    "evidence_satchel",
+    "filter_plugs",
+    "enforcer_rifle",
+    "combat_stick",
+    "padded_hab_vest",
+    "autorifle",
+    "stormgun",
+    "venom_pistol",
+    "serrated_blade",
+    "undercity_wrap",
+    "warden_greatcoat"
   ],
   "field_issue": {
-    "weapons": ["enforcer_rifle", "combat_stick"],
+    "weapons": [
+      "enforcer_rifle",
+      "combat_stick"
+    ],
     "equipped_weapon": "enforcer_rifle",
-    "armour": ["padded_hab_vest"],
-    "equipped_armour": ["padded_hab_vest"],
-    "gear": ["field_apothecary_kit"]
+    "armour": [
+      "padded_hab_vest"
+    ],
+    "equipped_armour": [
+      "padded_hab_vest"
+    ],
+    "gear": [
+      "field_apothecary_kit"
+    ]
   },
   "starting_loadouts": [
     {
       "id": "enforcer_kit",
       "name": "Enforcer kit",
       "description": "Precision issue: Enforcer rifle (1d10+1, pen 1, range normal, clip 10, reload Half), combat stick (1d10+2 melee), padded hab-vest (Body AP 2), and a Field Apothecary Kit (3 uses, heal 3). Reliable armour-piercing fire, modest magazine.",
-      "weapons": ["enforcer_rifle", "combat_stick"],
+      "weapons": [
+        "enforcer_rifle",
+        "combat_stick"
+      ],
       "equipped_weapon": "enforcer_rifle",
-      "armour": ["padded_hab_vest"],
-      "equipped_armour": ["padded_hab_vest"],
-      "gear": ["field_apothecary_kit"],
+      "armour": [
+        "padded_hab_vest"
+      ],
+      "equipped_armour": [
+        "padded_hab_vest"
+      ],
+      "gear": [
+        "field_apothecary_kit"
+      ],
       "armour_body": 2
     },
     {
       "id": "autorifle_kit",
       "name": "Autorifle kit",
       "description": "Sustained fire: Autorifle (1d10, pen 0, range normal, clip 30, reload Full), combat stick (1d10+2 melee), padded hab-vest (Body AP 2), Field Apothecary Kit (3 uses), Field Dressing (1 use, heal 1), and a Far-Glass. Deep magazine and extra field care, weaker per-shot punch.",
-      "weapons": ["autorifle", "combat_stick"],
+      "weapons": [
+        "autorifle",
+        "combat_stick"
+      ],
       "equipped_weapon": "autorifle",
-      "armour": ["padded_hab_vest"],
-      "equipped_armour": ["padded_hab_vest"],
-      "gear": ["field_apothecary_kit", "field_dressing", "far_glass"],
+      "armour": [
+        "padded_hab_vest"
+      ],
+      "equipped_armour": [
+        "padded_hab_vest"
+      ],
+      "gear": [
+        "field_apothecary_kit",
+        "field_dressing",
+        "far_glass"
+      ],
       "armour_body": 2
     },
     {
       "id": "stormgun_kit",
       "name": "Stormgun kit",
       "description": "Close-quarters stopping power: Stormgun (1d10, pen 0, range normal, clip 30, reload Full), serrated blade (1d10+4, pen 2, rending melee), padded hab-vest (Body AP 2), and a Field Apothecary Kit (3 uses). Best melee of the five kits; the gun hits softer than an Enforcer rifle.",
-      "weapons": ["stormgun", "serrated_blade"],
+      "weapons": [
+        "stormgun",
+        "serrated_blade"
+      ],
       "equipped_weapon": "stormgun",
-      "armour": ["padded_hab_vest"],
-      "equipped_armour": ["padded_hab_vest"],
-      "gear": ["field_apothecary_kit"],
+      "armour": [
+        "padded_hab_vest"
+      ],
+      "equipped_armour": [
+        "padded_hab_vest"
+      ],
+      "gear": [
+        "field_apothecary_kit"
+      ],
       "armour_body": 2
     },
     {
       "id": "pistol_kit",
       "name": "Sidearm kit",
       "description": "Quiet field utility: Venom pistol (1d10, pen 0, range short, clip 6, reload Half), serrated blade (1d10+4, pen 2 melee), undercity wrap (Body AP 1), Field Apothecary Kit (3 uses), Field Dressing (1 use), Lock-pick Roll, and Glow-Rod. Light armour and short reach, strongest investigation kit.",
-      "weapons": ["venom_pistol", "serrated_blade"],
+      "weapons": [
+        "venom_pistol",
+        "serrated_blade"
+      ],
       "equipped_weapon": "venom_pistol",
-      "armour": ["undercity_wrap"],
-      "equipped_armour": ["undercity_wrap"],
-      "gear": ["field_apothecary_kit", "field_dressing", "lockpick_roll", "glow_rod"],
+      "armour": [
+        "undercity_wrap"
+      ],
+      "equipped_armour": [
+        "undercity_wrap"
+      ],
+      "gear": [
+        "field_apothecary_kit",
+        "field_dressing",
+        "lockpick_roll",
+        "glow_rod"
+      ],
       "armour_body": 1
     },
     {
       "id": "warden_kit",
       "name": "Warden kit",
       "description": "Heavy armour: Enforcer rifle (1d10+1, pen 1, range normal, clip 10, reload Half), warden greatcoat (AP 3 on body and arms), and a Field Dressing (1 use, heal 1). Best protection, no melee backup and thinner medical stores.",
-      "weapons": ["enforcer_rifle"],
+      "weapons": [
+        "enforcer_rifle"
+      ],
       "equipped_weapon": "enforcer_rifle",
-      "armour": ["warden_greatcoat"],
-      "equipped_armour": ["warden_greatcoat"],
-      "gear": ["field_dressing"],
+      "armour": [
+        "warden_greatcoat"
+      ],
+      "equipped_armour": [
+        "warden_greatcoat"
+      ],
+      "gear": [
+        "field_dressing"
+      ],
       "armour_body": 3
     }
   ],
@@ -116,72 +236,120 @@
       "id": "ash_hab_stacks",
       "name": "Ash-Hab Stacks",
       "description": "Stacked hab-blocks over old ash pits. Neighbours watch, and the stairwells never sleep.",
-      "characteristic_modifiers": { "per": 5, "tgh": -5 },
+      "characteristic_modifiers": {
+        "per": 5,
+        "tgh": -5
+      },
       "wounds_base": 8,
       "sparks_base": 2,
       "sparks_threshold": 8,
-      "starting_skills": { "awareness": 10, "wits": 10 },
-      "traits": ["Stack-Born"],
+      "starting_skills": {
+        "awareness": 10,
+        "wits": 10
+      },
+      "traits": [
+        "Stack-Born"
+      ],
       "starting_gear": []
     },
     {
       "id": "cinder_parish",
       "name": "Cinder Parish",
       "description": "Ash-field parishes where the harvest is thin and the Lanternlight is kept behind locked chapel doors.",
-      "characteristic_modifiers": { "wp": 5, "agil": -5 },
+      "characteristic_modifiers": {
+        "wp": 5,
+        "agil": -5
+      },
       "wounds_base": 9,
       "sparks_base": 2,
       "sparks_threshold": 7,
-      "starting_skills": { "lore_fall": 10, "awareness": 10 },
-      "traits": ["Parish Oath"],
+      "starting_skills": {
+        "lore_fall": 10,
+        "awareness": 10
+      },
+      "traits": [
+        "Parish Oath"
+      ],
       "starting_gear": []
     },
     {
       "id": "keel_hold",
       "name": "Keel-Hold",
       "description": "A ship-born holdfast of gantries, pressure doors, and watches counted in bells rather than dawns.",
-      "characteristic_modifiers": { "agil": 5, "fel": -5 },
+      "characteristic_modifiers": {
+        "agil": 5,
+        "fel": -5
+      },
       "wounds_base": 7,
       "sparks_base": 2,
       "sparks_threshold": 9,
-      "starting_skills": { "piloting": 10, "awareness": 10 },
-      "traits": ["Keel-Bred"],
+      "starting_skills": {
+        "piloting": 10,
+        "awareness": 10
+      },
+      "traits": [
+        "Keel-Bred"
+      ],
       "starting_gear": []
     },
     {
       "id": "glass_waste",
       "name": "Glass-Waste",
       "description": "A fused desert of broken kiln-glass. Those who walk it learn to breathe through cloth and keep moving.",
-      "characteristic_modifiers": { "tgh": 5, "int": -5 },
+      "characteristic_modifiers": {
+        "tgh": 5,
+        "int": -5
+      },
       "wounds_base": 10,
       "sparks_base": 1,
       "sparks_threshold": 6,
-      "starting_skills": { "resistance": 10, "athletics": 10 },
-      "traits": ["Waste-Hardened"],
+      "starting_skills": {
+        "resistance": 10,
+        "athletics": 10
+      },
+      "traits": [
+        "Waste-Hardened"
+      ],
       "starting_gear": []
     },
     {
       "id": "lantern_archive",
       "name": "Lantern Archive",
       "description": "Ink-stained archive towers where forbidden ledgers are copied by candle and locked again before dawn.",
-      "characteristic_modifiers": { "int": 5, "str": -5 },
+      "characteristic_modifiers": {
+        "int": 5,
+        "str": -5
+      },
       "wounds_base": 7,
       "sparks_base": 2,
       "sparks_threshold": 8,
-      "starting_skills": { "lore_hollow": 10, "survey": 10 },
-      "traits": ["Archive Ink"],
+      "starting_skills": {
+        "lore_hollow": 10,
+        "survey": 10
+      },
+      "traits": [
+        "Archive Ink"
+      ],
       "starting_gear": []
     },
     {
       "id": "undercroft_warrens",
       "name": "Undercroft Warrens",
       "description": "Tunnel warrens beneath the spires. Maps are rumours, and every quiet junction has a price.",
-      "characteristic_modifiers": { "agil": 5, "wp": -5 },
+      "characteristic_modifiers": {
+        "agil": 5,
+        "wp": -5
+      },
       "wounds_base": 8,
       "sparks_base": 2,
       "sparks_threshold": 7,
-      "starting_skills": { "mobility": 10, "sleight_of_hand": 10 },
-      "traits": ["Warren-Runner"],
+      "starting_skills": {
+        "mobility": 10,
+        "sleight_of_hand": 10
+      },
+      "traits": [
+        "Warren-Runner"
+      ],
       "starting_gear": []
     }
   ],
@@ -190,60 +358,132 @@
       "id": "dock_clerk",
       "name": "Dock Clerk",
       "description": "You kept tallies, bribes, and missing crates for a pier that never closed.",
-      "starting_skills": { "wits": 10, "diplomacy": 10 },
-      "skill_options": ["survey", "interrogation"],
-      "talent_options": ["streetwise", "silvered_tongue"],
-      "starting_gear": ["case_ledger", "glow_rod"],
+      "starting_skills": {
+        "wits": 10,
+        "diplomacy": 10
+      },
+      "skill_options": [
+        "survey",
+        "interrogation"
+      ],
+      "talent_options": [
+        "dock_sense",
+        "quiet_bargain"
+      ],
+      "starting_gear": [
+        "case_ledger",
+        "glow_rod"
+      ],
       "starting_seals": 1
     },
     {
       "id": "chapel_candle",
       "name": "Chapel Candle-Bearer",
       "description": "You trimmed wicks, copied litanies, and learned which prayers the Fall likes to answer.",
-      "starting_skills": { "lore_fall": 10, "mettle": 10 },
-      "skill_options": ["diplomacy", "lore_hollow"],
-      "talent_options": ["unshakeable_faith", "resistance_fear"],
-      "starting_gear": ["hooded_lantern", "field_dressing"],
+      "starting_skills": {
+        "lore_fall": 10,
+        "mettle": 10
+      },
+      "skill_options": [
+        "diplomacy",
+        "lore_hollow"
+      ],
+      "talent_options": [
+        "lantern_oath",
+        "fear_ward"
+      ],
+      "starting_gear": [
+        "hooded_lantern",
+        "field_dressing"
+      ],
       "starting_seals": 0
     },
     {
       "id": "gutter_courier",
       "name": "Gutter Courier",
       "description": "You ran sealed notes through gutters, roofs, and locked courts for whoever paid in silence.",
-      "starting_skills": { "mobility": 10, "wits": 10 },
-      "skill_options": ["sleight_of_hand", "awareness"],
-      "talent_options": ["catfall", "streetwise"],
-      "starting_gear": ["lockpick_roll", "glow_rod"],
+      "starting_skills": {
+        "mobility": 10,
+        "wits": 10
+      },
+      "skill_options": [
+        "sleight_of_hand",
+        "awareness"
+      ],
+      "talent_options": [
+        "roof_landing",
+        "dock_sense"
+      ],
+      "starting_gear": [
+        "lockpick_roll",
+        "glow_rod"
+      ],
       "starting_seals": 0
     },
     {
       "id": "parish_watch",
       "name": "Parish Watch",
       "description": "You stood night posts at parish gates and learned which footsteps meant trouble.",
-      "starting_skills": { "awareness": 10, "intimidation": 10 },
-      "skill_options": ["athletics", "interrogation"],
-      "talent_options": ["quick_draw", "iron_jaw"],
-      "starting_gear": ["hooded_lantern", "field_dressing"],
+      "starting_skills": {
+        "awareness": 10,
+        "intimidation": 10
+      },
+      "skill_options": [
+        "athletics",
+        "interrogation"
+      ],
+      "talent_options": [
+        "snap_draw",
+        "ash_jaw"
+      ],
+      "starting_gear": [
+        "hooded_lantern",
+        "field_dressing"
+      ],
       "starting_seals": 1
     },
     {
       "id": "archive_copyist",
       "name": "Archive Copyist",
       "description": "You copied names the Lanternate would rather keep unbound, and remembered more than you wrote.",
-      "starting_skills": { "lore_otherkin": 10, "survey": 10 },
-      "skill_options": ["lore_hollow", "wits"],
-      "talent_options": ["keen_senses", "foresight"],
-      "starting_gear": ["case_ledger", "far_glass"],
-      "starting_seals": 0
+      "starting_skills": {
+        "lore_otherkin": 10,
+        "survey": 10
+      },
+      "skill_options": [
+        "lore_hollow",
+        "wits"
+      ],
+      "talent_options": [
+        "sharp_watch",
+        "read_the_room"
+      ],
+      "starting_gear": [
+        "case_ledger",
+        "far_glass"
+      ],
+      "starting_seals": 1
     },
     {
       "id": "caravan_outrider",
       "name": "Caravan Outrider",
       "description": "You rode the ash roads ahead of the wagons and came back with dust, scars, and routes.",
-      "starting_skills": { "athletics": 10, "survey": 10 },
-      "skill_options": ["resistance", "awareness"],
-      "talent_options": ["sound_constitution", "jaded"],
-      "starting_gear": ["climbing_rig", "filter_plugs"],
+      "starting_skills": {
+        "athletics": 10,
+        "survey": 10
+      },
+      "skill_options": [
+        "resistance",
+        "awareness"
+      ],
+      "talent_options": [
+        "thick_hide",
+        "case_hardened"
+      ],
+      "starting_gear": [
+        "climbing_rig",
+        "filter_plugs"
+      ],
       "starting_seals": 1
     }
   ],
@@ -254,12 +494,24 @@
       "description": "A junior watcher sworn to notice what the courts prefer to miss.",
       "psychic": false,
       "channel_rating": 0,
-      "aptitudes": ["per", "fel", "wp"],
+      "aptitudes": [
+        "per",
+        "fel",
+        "wp"
+      ],
       "starting_xp": 400,
-      "starting_skills": { "awareness": 10, "interrogation": 10, "intimidation": 10 },
-      "starting_talents": ["keen_senses"],
+      "starting_skills": {
+        "awareness": 10,
+        "interrogation": 10,
+        "intimidation": 10
+      },
+      "starting_talents": [
+        "sharp_watch"
+      ],
       "rank_1_title": "Wick-Watcher",
-      "starting_gear": ["evidence_satchel"]
+      "starting_gear": [
+        "evidence_satchel"
+      ]
     },
     {
       "id": "wick_listener",
@@ -267,12 +519,24 @@
       "description": "A leashed listener who hears the Hollow in dying lantern-flame and is trusted only under seal.",
       "psychic": true,
       "channel_rating": 1,
-      "aptitudes": ["wp", "per", "int"],
+      "aptitudes": [
+        "wp",
+        "per",
+        "int"
+      ],
       "starting_xp": 400,
-      "starting_skills": { "lore_hollow": 10, "mettle": 10, "awareness": 10 },
-      "starting_talents": ["resistance_fear"],
+      "starting_skills": {
+        "lore_hollow": 10,
+        "mettle": 10,
+        "awareness": 10
+      },
+      "starting_talents": [
+        "fear_ward"
+      ],
       "rank_1_title": "Bound Listener",
-      "starting_gear": ["hooded_lantern"]
+      "starting_gear": [
+        "hooded_lantern"
+      ]
     },
     {
       "id": "case_scribe",
@@ -280,12 +544,24 @@
       "description": "A field scribe who turns rumour, ledgers, and contradictions into a case the Magister can sign.",
       "psychic": false,
       "channel_rating": 0,
-      "aptitudes": ["int", "per", "fel"],
+      "aptitudes": [
+        "int",
+        "per",
+        "fel"
+      ],
       "starting_xp": 400,
-      "starting_skills": { "lore_fall": 10, "wits": 10, "survey": 10 },
-      "starting_talents": ["foresight"],
-      "rank_1_title": "Ink-Hand",
-      "starting_gear": ["case_ledger"]
+      "starting_skills": {
+        "lore_fall": 10,
+        "wits": 10,
+        "survey": 10
+      },
+      "starting_talents": [
+        "read_the_room"
+      ],
+      "rank_1_title": "Case-Scribe",
+      "starting_gear": [
+        "case_ledger"
+      ]
     },
     {
       "id": "pyre_warden",
@@ -293,12 +569,24 @@
       "description": "A warden of ash-pits and sealed pyres, sent where faith must hold a line.",
       "psychic": false,
       "channel_rating": 0,
-      "aptitudes": ["wp", "tgh", "ws"],
+      "aptitudes": [
+        "wp",
+        "tgh",
+        "ws"
+      ],
       "starting_xp": 400,
-      "starting_skills": { "lore_fall": 10, "intimidation": 10, "athletics": 10 },
-      "starting_talents": ["unshakeable_faith"],
+      "starting_skills": {
+        "lore_fall": 10,
+        "intimidation": 10,
+        "athletics": 10
+      },
+      "starting_talents": [
+        "lantern_oath"
+      ],
       "rank_1_title": "Ash-Warden",
-      "starting_gear": ["rebreather_mask"]
+      "starting_gear": [
+        "rebreather_mask"
+      ]
     },
     {
       "id": "tunnel_scout",
@@ -306,12 +594,24 @@
       "description": "A scout of shafts and crawlways who maps the dark so the retinue does not walk into it blind.",
       "psychic": false,
       "channel_rating": 0,
-      "aptitudes": ["agil", "per", "bs"],
+      "aptitudes": [
+        "agil",
+        "per",
+        "bs"
+      ],
       "starting_xp": 400,
-      "starting_skills": { "mobility": 10, "awareness": 10, "reflexes": 10 },
-      "starting_talents": ["catfall"],
+      "starting_skills": {
+        "mobility": 10,
+        "awareness": 10,
+        "reflexes": 10
+      },
+      "starting_talents": [
+        "roof_landing"
+      ],
       "rank_1_title": "Shaft-Runner",
-      "starting_gear": ["signal_lens"]
+      "starting_gear": [
+        "signal_lens"
+      ]
     },
     {
       "id": "seal_bearer",
@@ -319,12 +619,25 @@
       "description": "A bearer of lesser Lanternate seals, useful because doors open and questions get shorter answers.",
       "psychic": false,
       "channel_rating": 0,
-      "aptitudes": ["fel", "int", "wp"],
+      "aptitudes": [
+        "fel",
+        "int",
+        "wp"
+      ],
       "starting_xp": 400,
-      "starting_skills": { "diplomacy": 10, "interrogation": 10, "wits": 10 },
-      "starting_talents": ["silvered_tongue"],
+      "starting_skills": {
+        "diplomacy": 10,
+        "interrogation": 10,
+        "wits": 10
+      },
+      "starting_talents": [
+        "quiet_bargain"
+      ],
       "rank_1_title": "Lesser Seal",
-      "starting_gear": ["vigil_chrono"]
+      "starting_gear": [
+        "vigil_chrono"
+      ],
+      "starting_seals": 1
     }
   ],
   "omens": [
@@ -334,7 +647,9 @@
       "max": 10,
       "name": "The Lantern Holds",
       "description": "The wick does not gutter. Your will arrives a heartbeat before fear.",
-      "characteristic_modifiers": { "wp": 5 },
+      "characteristic_modifiers": {
+        "wp": 5
+      },
       "wounds_delta": 0,
       "sparks_delta": 0,
       "corruption": 0,
@@ -347,12 +662,17 @@
       "max": 20,
       "name": "Glass Nerve",
       "description": "You move as if the floor might crack. Strength pays for that haste.",
-      "characteristic_modifiers": { "agil": 5, "str": -5 },
+      "characteristic_modifiers": {
+        "agil": 5,
+        "str": -5
+      },
       "wounds_delta": 0,
       "sparks_delta": 0,
       "corruption": 0,
       "insanity": 0,
-      "traits": ["Glass Nerve"]
+      "traits": [
+        "Glass Nerve"
+      ]
     },
     {
       "id": "crowded_dreams",
@@ -360,12 +680,16 @@
       "max": 30,
       "name": "Crowded Dreams",
       "description": "Sleep is a crowded room. You notice more, and rest less.",
-      "characteristic_modifiers": { "per": 5 },
+      "characteristic_modifiers": {
+        "per": 5
+      },
       "wounds_delta": 0,
       "sparks_delta": 0,
       "corruption": 0,
       "insanity": 2,
-      "traits": ["Crowded Dreams"]
+      "traits": [
+        "Crowded Dreams"
+      ]
     },
     {
       "id": "ash_in_the_veins",
@@ -373,12 +697,16 @@
       "max": 40,
       "name": "Ash in the Veins",
       "description": "Something of the waste stayed in the blood. You endure more than you should.",
-      "characteristic_modifiers": { "tgh": 5 },
+      "characteristic_modifiers": {
+        "tgh": 5
+      },
       "wounds_delta": 0,
       "sparks_delta": 0,
       "corruption": 2,
       "insanity": 0,
-      "traits": ["Ash Vein"]
+      "traits": [
+        "Ash Vein"
+      ]
     },
     {
       "id": "steady_wick",
@@ -399,12 +727,17 @@
       "max": 60,
       "name": "Uneasy Hands",
       "description": "Your fingers remember locks and ledgers better than they remember stillness.",
-      "characteristic_modifiers": { "int": 5, "agil": -5 },
+      "characteristic_modifiers": {
+        "int": 5,
+        "agil": -5
+      },
       "wounds_delta": 0,
       "sparks_delta": 0,
       "corruption": 0,
       "insanity": 0,
-      "traits": ["Uneasy Hands"]
+      "traits": [
+        "Uneasy Hands"
+      ]
     },
     {
       "id": "borrowed_courage",
@@ -412,12 +745,16 @@
       "max": 70,
       "name": "Borrowed Courage",
       "description": "You strike first and count the cost after. The cost is a quieter mind.",
-      "characteristic_modifiers": { "ws": 5 },
+      "characteristic_modifiers": {
+        "ws": 5
+      },
       "wounds_delta": 0,
       "sparks_delta": 0,
       "corruption": 0,
       "insanity": 1,
-      "traits": ["Borrowed Courage"]
+      "traits": [
+        "Borrowed Courage"
+      ]
     },
     {
       "id": "quiet_favour",
@@ -425,7 +762,9 @@
       "max": 80,
       "name": "Quiet Favour",
       "description": "Someone in a sealed office still owes you a softer answer.",
-      "characteristic_modifiers": { "fel": 5 },
+      "characteristic_modifiers": {
+        "fel": 5
+      },
       "wounds_delta": 0,
       "sparks_delta": 0,
       "corruption": 0,
@@ -438,12 +777,16 @@
       "max": 90,
       "name": "Hollow Echo",
       "description": "A voice that is not yours answers when you pray. Will hardens; sleep does not.",
-      "characteristic_modifiers": { "wp": 5 },
+      "characteristic_modifiers": {
+        "wp": 5
+      },
       "wounds_delta": 0,
       "sparks_delta": 0,
       "corruption": 0,
       "insanity": 3,
-      "traits": ["Hollow Echo"]
+      "traits": [
+        "Hollow Echo"
+      ]
     },
     {
       "id": "magister_mark",
@@ -456,7 +799,9 @@
       "sparks_delta": 0,
       "corruption": 2,
       "insanity": 0,
-      "traits": ["Magister's Mark"]
+      "traits": [
+        "Magister's Mark"
+      ]
     }
   ]
 }

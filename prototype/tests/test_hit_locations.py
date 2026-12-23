@@ -37,30 +37,30 @@ class TestHitLocation(unittest.TestCase):
     def setUpClass(cls): cls.data = load_all()
 
     def test_digit_reversal_examples(self):
-        # 01 -> 10 (head), 10 -> 01 (head), 04 -> 40 (body),
+        # 01 -> 10 (right_arm), 10 -> 01 (head), 04 -> 40 (body),
         # 27 -> 72 (right_leg), 100 -> 00 counted as 100 (left_leg).
-        self.assertEqual(hit_location(self.data, 1), "head")
+        self.assertEqual(hit_location(self.data, 1), "right_arm")
         self.assertEqual(hit_location(self.data, 10), "head")
         self.assertEqual(hit_location(self.data, 4), "body")
         self.assertEqual(hit_location(self.data, 27), "right_leg")
         self.assertEqual(hit_location(self.data, 100), "left_leg")
 
     def test_band_boundaries(self):
-        # Reversed values on each band edge: 10/11, 20/21, 30/31, 70/71, 85/86.
+        # Reversed values on each band edge: 6/7, 18/19, 30/31, 64/65, 82/83.
         expected = {
-            2: "right_arm",    # reversed 20
+            2: "left_arm",     # reversed 20
             11: "right_arm",   # reversed 11
             12: "left_arm",    # reversed 21
             21: "right_arm",   # reversed 12
             13: "body",        # reversed 31
             31: "right_arm",   # reversed 13
-            58: "right_leg",   # reversed 85
+            58: "left_leg",    # reversed 85
             85: "body",        # reversed 58
             68: "left_leg",    # reversed 86
             69: "left_leg",    # reversed 96
-            70: "head",        # reversed 07 -> 7
+            70: "right_arm",   # reversed 07 -> 7
             71: "right_arm",   # reversed 17
-            86: "body",        # reversed 68
+            86: "right_leg",   # reversed 68
             87: "right_leg",   # reversed 78
             99: "left_leg",    # reversed 99
             20: "head",        # reversed 02 -> 2
@@ -80,12 +80,12 @@ class TestBurstHitLocations(unittest.TestCase):
 
     def test_six_hit_progressions_from_every_start(self):
         expected = {
-            "head": ["head", "head", "right_arm", "body", "right_arm", "body"],
-            "right_arm": ["right_arm", "right_arm", "body", "head", "body", "right_arm"],
-            "left_arm": ["left_arm", "left_arm", "body", "head", "body", "left_arm"],
-            "body": ["body", "body", "right_arm", "head", "right_arm", "body"],
-            "right_leg": ["right_leg", "right_leg", "body", "right_arm", "head", "body"],
-            "left_leg": ["left_leg", "left_leg", "body", "right_arm", "head", "body"],
+            "head": ["head", "body", "right_arm", "body", "right_leg", "body"],
+            "right_arm": ["right_arm", "body", "head", "body", "right_arm", "right_leg"],
+            "left_arm": ["left_arm", "body", "head", "body", "left_arm", "right_leg"],
+            "body": ["body", "right_arm", "body", "right_leg", "head", "body"],
+            "right_leg": ["right_leg", "body", "right_arm", "body", "head", "right_leg"],
+            "left_leg": ["left_leg", "body", "right_arm", "body", "head", "left_leg"],
         }
         for start, locations in expected.items():
             self.assertEqual(burst_hit_locations(self.data, start, 6), locations, start)
@@ -93,10 +93,10 @@ class TestBurstHitLocations(unittest.TestCase):
     def test_more_hits_than_list_stays_on_last_location(self):
         self.assertEqual(
             burst_hit_locations(self.data, "head", 8),
-            ["head", "head", "right_arm", "body", "right_arm", "body", "body", "body"])
+            ["head", "body", "right_arm", "body", "right_leg", "body", "body", "body"])
         self.assertEqual(
             burst_hit_locations(self.data, "left_leg", 8),
-            ["left_leg", "left_leg", "body", "right_arm", "head", "body", "body", "body"])
+            ["left_leg", "body", "right_arm", "body", "head", "left_leg", "left_leg", "left_leg"])
         self.assertEqual(burst_hit_locations(self.data, "body", 9)[-3:],
                          ["body", "body", "body"])
 
@@ -109,7 +109,7 @@ class TestBurstHitLocations(unittest.TestCase):
         data["combat"]["burst_location_progression"]["head"] = []
         self.assertEqual(
             burst_hit_locations(data, "head", 6),
-            ["head", "head", "right_arm", "body", "right_arm", "body"])
+            ["head", "body", "right_arm", "body", "right_leg", "body"])
 
 
 class TestCriticalInjuryLookup(unittest.TestCase):
@@ -188,7 +188,7 @@ class TestHitLocationAttacks(unittest.TestCase):
         self.assertEqual(res.hits, 7)
         self.assertEqual(res.hit_location, "head")
         self.assertEqual(res.hit_locations,
-                         ["head", "head", "right_arm", "body", "right_arm", "body", "body"])
+                         ["head", "body", "right_arm", "body", "right_leg", "body", "body"])
         self.assertEqual(res.damage_dealt, 42)
 
     def test_critical_hit_reports_matching_injury(self):

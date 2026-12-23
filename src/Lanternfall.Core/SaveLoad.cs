@@ -448,6 +448,7 @@ public static class SaveLoad
         if (payload["party"] is not Dictionary<string, object?> partyDict)
             throw new SaveLoadException("missing_field", "payload.party must be an object", "payload.party");
         var party = CellParty.FromDict(partyDict);
+        ValidatePartyRanges(party);
         return new Dictionary<string, object?>
         {
             ["schema_version"] = Int(migrated, "schema_version"),
@@ -566,5 +567,32 @@ public static class SaveLoad
             return new() { ["ok"] = true, ["slot_name"] = slotName };
         }
         catch (Exception ex) { return Fail(ex); }
+    }
+
+    static void ValidatePartyRanges(CellParty party)
+    {
+        if (party.MaxSize < Party.MinPartySize || party.MaxSize > Party.MaxPartySize)
+            throw new SaveLoadException("invalid_party", $"max_size must be {Party.MinPartySize}..{Party.MaxPartySize}", "payload.party.max_size");
+        if (party.Members.Count < 1 || party.Members.Count > Party.MaxPartySize)
+            throw new SaveLoadException("invalid_party", $"party size must be 1..{Party.MaxPartySize}", "payload.party.members");
+        if (party.Seals < 0)
+            throw new SaveLoadException("invalid_party", "seals must be >= 0", "payload.party.seals");
+        foreach (var member in party.Members)
+        {
+            var snap = member.Snapshot;
+            if (snap.Crowns < 0)
+                throw new SaveLoadException("invalid_party", "crowns must be >= 0", "payload.party.members.snapshot.crowns");
+            if (snap.MaxWounds < 1 || snap.MaxWounds > 100)
+                throw new SaveLoadException("invalid_party", "max_wounds must be 1..100", "payload.party.members.snapshot.max_wounds");
+            if (snap.Wounds < 0 || snap.Wounds > snap.MaxWounds)
+                throw new SaveLoadException("invalid_party", "wounds must be 0..max_wounds", "payload.party.members.snapshot.wounds");
+            if (snap.Influence < 0 || snap.Influence > 100)
+                throw new SaveLoadException("invalid_party", "influence must be 0..100", "payload.party.members.snapshot.influence");
+            foreach (var pair in snap.Characteristics)
+            {
+                if (pair.Value < 1 || pair.Value > 100)
+                    throw new SaveLoadException("invalid_party", "characteristics must be 1..100", "payload.party.members.snapshot.characteristics");
+            }
+        }
     }
 }

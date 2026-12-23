@@ -442,7 +442,7 @@
           7,
           8
         ],
-        "talent_choice": "streetwise",
+        "talent_choice": "dock_sense",
         "skill_choice": "survey",
         "wounds_roll": 3,
         "sparks_roll": 8,
@@ -471,8 +471,8 @@
           "survey": 20
         },
         "talents": [
-          "foresight",
-          "streetwise"
+          "read_the_room",
+          "dock_sense"
         ],
         "traits": [
           "Stack-Born",
@@ -497,7 +497,7 @@
         "xp_total": 400,
         "xp_spent": 0,
         "career_rank": 1,
-        "career_rank_title": "Ink-Hand",
+        "career_rank_title": "Case-Scribe",
         "channel_rating": 0,
         "fate_max": 3,
         "fate_current": 3,
@@ -525,7 +525,7 @@
         "background_id": "dock_clerk",
         "career_id": "case_scribe",
         "stat_mode": "rolled",
-        "talent_choice": "streetwise",
+        "talent_choice": "dock_sense",
         "skill_choice": "survey",
         "wounds_roll": 3,
         "sparks_roll": 8,
@@ -534,7 +534,7 @@
         "omen_name": "Crowded Dreams",
         "starting_seals": 1,
         "starting_xp": 400,
-        "rank_1_title": "Ink-Hand",
+        "rank_1_title": "Case-Scribe",
         "reroll_lowest": false,
         "rerolled_characteristic": null,
         "base_rolls": {
@@ -582,7 +582,7 @@
           "wp": 6,
           "fel": 6
         },
-        "talent_choice": "jaded",
+        "talent_choice": "case_hardened",
         "skill_choice": "resistance",
         "wounds_roll": 5,
         "sparks_roll": 6,
@@ -611,8 +611,8 @@
           "intimidation": 10
         },
         "talents": [
-          "unshakeable_faith",
-          "jaded"
+          "lantern_oath",
+          "case_hardened"
         ],
         "traits": [
           "Waste-Hardened",
@@ -668,7 +668,7 @@
         "background_id": "caravan_outrider",
         "career_id": "pyre_warden",
         "stat_mode": "point_buy",
-        "talent_choice": "jaded",
+        "talent_choice": "case_hardened",
         "skill_choice": "resistance",
         "wounds_roll": 5,
         "sparks_roll": 6,
@@ -739,7 +739,7 @@
           9,
           8
         ],
-        "talent_choice": "catfall",
+        "talent_choice": "roof_landing",
         "skill_choice": "awareness",
         "wounds_roll": 1,
         "sparks_roll": 9,
@@ -768,7 +768,7 @@
           "reflexes": 10
         },
         "talents": [
-          "catfall"
+          "roof_landing"
         ],
         "traits": [
           "Keel-Bred",
@@ -824,7 +824,7 @@
         "background_id": "gutter_courier",
         "career_id": "tunnel_scout",
         "stat_mode": "rolled",
-        "talent_choice": "catfall",
+        "talent_choice": "roof_landing",
         "skill_choice": "awareness",
         "wounds_roll": 1,
         "sparks_roll": 9,
@@ -892,8 +892,8 @@
           "resistance": 10
         },
         "talents": [
-          "unshakeable_faith",
-          "jaded"
+          "lantern_oath",
+          "case_hardened"
         ],
         "traits": [
           "Stack-Born",
@@ -948,7 +948,7 @@
         "background_id": "caravan_outrider",
         "career_id": "pyre_warden",
         "stat_mode": "rolled",
-        "talent_choice": "jaded",
+        "talent_choice": "case_hardened",
         "skill_choice": "resistance",
         "wounds_roll": 4,
         "sparks_roll": 7,
@@ -1034,8 +1034,8 @@
           "resistance": 10
         },
         "talents": [
-          "unshakeable_faith",
-          "jaded"
+          "lantern_oath",
+          "case_hardened"
         ],
         "traits": [
           "Stack-Born",
@@ -1090,7 +1090,7 @@
         "background_id": "caravan_outrider",
         "career_id": "pyre_warden",
         "stat_mode": "rolled",
-        "talent_choice": "jaded",
+        "talent_choice": "case_hardened",
         "skill_choice": "resistance",
         "wounds_roll": 2,
         "sparks_roll": 7,
@@ -1175,8 +1175,8 @@
           "interrogation": 10
         },
         "talents": [
-          "silvered_tongue",
-          "catfall"
+          "quiet_bargain",
+          "roof_landing"
         ],
         "traits": [
           "Parish Oath",
@@ -1232,7 +1232,7 @@
         "background_id": "gutter_courier",
         "career_id": "seal_bearer",
         "stat_mode": "rolled",
-        "talent_choice": "catfall",
+        "talent_choice": "roof_landing",
         "skill_choice": "awareness",
         "wounds_roll": 2,
         "sparks_roll": 10,
@@ -1318,8 +1318,8 @@
           "wits": 10
         },
         "talents": [
-          "resistance_fear",
-          "keen_senses"
+          "fear_ward",
+          "sharp_watch"
         ],
         "traits": [
           "Keel-Bred",
@@ -1374,14 +1374,14 @@
         "background_id": "archive_copyist",
         "career_id": "wick_listener",
         "stat_mode": "rolled",
-        "talent_choice": "keen_senses",
+        "talent_choice": "sharp_watch",
         "skill_choice": "wits",
         "wounds_roll": 3,
         "sparks_roll": 2,
         "omen_roll": 45,
         "omen_id": "steady_wick",
         "omen_name": "Steady Wick",
-        "starting_seals": 0,
+        "starting_seals": 1,
         "starting_xp": 400,
         "rank_1_title": "Bound Listener",
         "reroll_lowest": false,

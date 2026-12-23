@@ -281,7 +281,7 @@
       ],
       "fear_rating": 1,
       "swarm_magnitude": 8,
-      "traits": ["cultist", "zealot"],
+      "traits": ["cultist", "pyre_warden"],
       "ai_role": "skirmisher",
       "loot_tags": ["ash_candle", "cult_token"],
       "description": "New sworn of the Hollow, faces grey with ash and eyes fixed on a dying taper."
@@ -310,7 +310,7 @@
       "traits": ["orator", "cultist"],
       "ai_role": "controller",
       "loot_tags": ["sermon_scroll", "censer_chain"],
-      "description": "A street herald who turns hunger into obedience with ash-smoke and a ringing chain."
+      "description": "A street seal_bearer who turns hunger into obedience with ash-smoke and a ringing chain."
     },
     {
       "id": "candle_flayer",

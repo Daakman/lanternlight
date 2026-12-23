@@ -49,6 +49,8 @@ static class GameShellTests
                 }
                 shell.ForcedRoll = 1;
                 True(shell.ChooseCase(choiceId), $"{choiceId}: {shell.LastError}");
+                if (shell.Screen == ShellScreen.Case && shell.CampaignState?.CaseState is { Completed: true })
+                    shell.ContinueFromCase();
             }
             if (shell.Screen == ShellScreen.Battle)
             {
@@ -56,6 +58,8 @@ static class GameShellTests
                 True(shell.Encounter is { Status: "victory" }, $"closing fight ended {shell.Encounter?.Status}");
                 shell.LeaveBattle();
             }
+            if (shell.Screen == ShellScreen.Case && shell.CampaignState?.CaseState is { Completed: true })
+                shell.ContinueFromCase();
         }
 
         Test("shell title offers campaign, load, and skirmish", () =>
@@ -683,10 +687,10 @@ static class GameShellTests
                 if (foe is not null) shell.Attack(foe.UnitId);
                 battle = shell.Battle();
                 True(battle.CombatLog.Count >= 1, "log cleared during the same turn");
-                var newest = battle.CombatLog[0];
+                var newest = battle.CombatLog[^1];
                 True(newest.Contains("fires") || newest.Contains("strikes") || newest.Contains("HIT") || newest.Contains("MISS") || newest.Contains("Dodge") || newest.Contains("Attack") || newest.Contains("attack"), newest);
                 var turnLine = battle.CombatLog.FindIndex(line => line.Contains("takes a turn"));
-                True(turnLine < 0 || turnLine > 0, string.Join(" | ", battle.CombatLog));
+                True(turnLine < 0 || turnLine == 0, string.Join(" | ", battle.CombatLog));
                 if (shell.Encounter is { Status: "active" } && shell.Battle().PlayerTurn && shell.Encounter.PendingReaction is null)
                     shell.EndTurn();
                 if (shell.Encounter is { PendingReaction: not null })

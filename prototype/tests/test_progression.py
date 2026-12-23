@@ -20,7 +20,7 @@ class TestProgression(unittest.TestCase):
     def setUpClass(cls): cls.data = load_all()
 
     def _char(self):
-        return generate_character(self.data, random.Random(1), "Hero", "spire_city", "lawkeeper")
+        return generate_character(self.data, random.Random(1), "Hero", "spire_city", "lanternate_watcher")
 
     def test_advance_costs_xp_and_adds_10(self):
         c = self._char(); award_xp(c, 100)
@@ -206,13 +206,13 @@ class TestProgressionParityFixtures(unittest.TestCase):
             awareness = next(row for row in listing["skills"] if row["id"] == "awareness")
             self.assertEqual(awareness["next_tier"], expected["awareness_next_tier"], case["id"])
             talent_ids = [row["id"] for row in listing["talents"]]
-            streetwise = next(row for row in listing["talents"] if row["id"] == "streetwise")
-            self.assertEqual(streetwise["eligible"], expected["streetwise_eligible"], case["id"])
-            self.assertEqual("peer_lanternate" in talent_ids, expected["peer_listed"], case["id"])
-            self.assertEqual("deadeye_shot" in talent_ids, expected["deadeye_listed"], case["id"])
+            dock_sense = next(row for row in listing["talents"] if row["id"] == "dock_sense")
+            self.assertEqual(dock_sense["eligible"], expected["streetwise_eligible"], case["id"])
+            self.assertEqual("lanternate_standing" in talent_ids, expected["peer_listed"], case["id"])
+            self.assertEqual("lantern_gap" in talent_ids, expected["deadeye_listed"], case["id"])
 
     def test_legacy_save_hydrates_xp_total(self):
-        character = generate_character(self.data, random.Random(1), "Hero", "spire_city", "lawkeeper")
+        character = generate_character(self.data, random.Random(1), "Hero", "spire_city", "lanternate_watcher")
         payload = {
             "name": character.name, "homeworld_id": character.homeworld_id, "career_id": character.career_id,
             "characteristics": dict(character.characteristics), "skills": dict(character.skills),

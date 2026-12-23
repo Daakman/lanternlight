@@ -295,7 +295,7 @@ def _talent_bonus(character, data, channel):
             street += int(entry.get("bonus", 0))
     if channel == "street":
         return street, peer, street
-    # Official Lanternate stores: Peer always; Streetwise still helps source scarce goods.
+    # Official Lanternate stores: Peer always; Dock Sense still helps source scarce goods.
     return peer + street, peer, street
 
 

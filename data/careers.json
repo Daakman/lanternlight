@@ -1,5 +1,5 @@
 {
-  "$comment": "Starting XP: 300. Placeholder advance thresholds (XP) per characteristic/skill level; refine in Phase 1.",
+  "$comment": "Legacy character-generation careers. Emberreach chargen uses data/chargen.json; this roster is the same six Lanternfall-native vocations.",
   "starting_xp": 300,
   "starting_fate_points": 3,
   "advance_thresholds_xp": [
@@ -14,315 +14,183 @@
   ],
   "careers": [
     {
-      "id": "lawkeeper",
-      "name": "Lawkeeper",
-      "description": "Enforcer of the Reach's courts and docks. Arrest first, ask questions second.",
+      "id": "lanternate_watcher",
+      "name": "Lanternate Watcher",
+      "description": "A junior watcher sworn to notice what the courts prefer to miss.",
       "psychic": false,
       "characteristic_modifiers": {
-        "ws": 10,
+        "per": 10,
         "fel": 10,
-        "tgh": 10
+        "wp": 5
       },
       "starting_skills": {
-        "intimidation": 10,
         "awareness": 10,
-        "athletics": 10,
-        "interrogation": 10
-      },
-      "starting_talents": [
-        "Close-Quarters Combat",
-        "Intimidating"
-      ],
-      "starting_gear": [
-        "stormgun",
-        "serrated_blade",
-        "light_armour"
-      ],
-      "career_path_ranks": [
-        "Constable",
-        "Enforcer",
-        "Marshal",
-        "Warden"
-      ]
-    },
-    {
-      "id": "silent_blade",
-      "name": "Silent Blade",
-      "description": "A contract killer whose employers are never the ones who pay.",
-      "psychic": false,
-      "characteristic_modifiers": {
-        "ws": 10,
-        "agil": 10,
-        "per": 10
-      },
-      "starting_skills": {
-        "reflexes": 10,
-        "sleight_of_hand": 10,
-        "awareness": 10
-      },
-      "starting_talents": [
-        "Silent Move",
-        "Ambidextrous"
-      ],
-      "starting_gear": [
-        "venom_pistol",
-        "serrated_blade",
-        "light_armour"
-      ],
-      "career_path_ranks": [
-        "Hired Blade",
-        "Guild Assassin",
-        "Master of Silence",
-        "Dread Reaper"
-      ]
-    },
-    {
-      "id": "scholar",
-      "name": "Scholar of the Archive",
-      "description": "A researcher of forbidden texts, employed by people who want them burned unread.",
-      "psychic": false,
-      "characteristic_modifiers": {
-        "int": 10,
-        "wp": 10,
-        "per": 10
-      },
-      "starting_skills": {
-        "lore_fall": 10,
-        "lore_hollow": 10,
-        "lore_otherkin": 10,
-        "artifice": 10
-      },
-      "starting_talents": [
-        "Read/Write",
-        "Photographic Memory"
-      ],
-      "starting_gear": [
-        "autorifle",
-        "combat_stick"
-      ],
-      "career_path_ranks": [
-        "Researcher",
-        "Archivist",
-        "Librarian",
-        "Grand Archivist"
-      ]
-    },
-    {
-      "id": "zealot",
-      "name": "Zealot",
-      "description": "A true believer who has seen the corruption and is here to end it, permanently.",
-      "psychic": false,
-      "characteristic_modifiers": {
-        "wp": 10,
-        "fel": 10,
-        "tgh": 10
-      },
-      "starting_skills": {
-        "diplomacy": 10,
-        "lore_fall": 10,
+        "interrogation": 10,
         "intimidation": 10
       },
       "starting_talents": [
-        "Faith",
-        "Preacher"
+        "Sharp Watch"
       ],
       "starting_gear": [
-        "stormgun",
-        "serrated_blade",
-        "light_armour"
-      ],
-      "career_path_ranks": [
-        "Devout",
-        "Firebrand",
-        "Voice of the Lanternate",
-        "Martyr"
-      ]
-    },
-    {
-      "id": "line_trooper",
-      "name": "Line Trooper",
-      "description": "Line infantry of the Reach, hardened by campaigns the history books skip.",
-      "psychic": false,
-      "characteristic_modifiers": {
-        "bs": 10,
-        "tgh": 10,
-        "str": 10
-      },
-      "starting_skills": {
-        "awareness": 10,
-        "athletics": 10,
-        "reflexes": 10,
-        "artifice": 10,
-        "lore_fall": 10
-      },
-      "starting_talents": [
-        "Rapid Reload",
-        "Steady Aim"
-      ],
-      "starting_gear": [
-        "sunlance_rifle",
+        "enforcer_rifle",
         "combat_stick",
-        "light_armour"
+        "evidence_satchel"
       ],
       "career_path_ranks": [
-        "Private",
-        "Corporal",
-        "Sergeant",
-        "Officer"
+        "Wick-Watcher",
+        "Lantern Watcher",
+        "Warrant Watcher",
+        "Magister's Eye"
       ]
     },
     {
-      "id": "herald",
-      "name": "Herald",
-      "description": "A travelling preacher of the Lanternlight who knows every port, shrine, and secret.",
-      "psychic": false,
-      "characteristic_modifiers": {
-        "fel": 10,
-        "wp": 10,
-        "per": 10
-      },
-      "starting_skills": {
-        "diplomacy": 10,
-        "lore_fall": 10,
-        "awareness": 10
-      },
-      "starting_talents": [
-        "Orator",
-        "Silver Tongue"
-      ],
-      "starting_gear": [
-        "autorifle",
-        "combat_stick"
-      ],
-      "career_path_ranks": [
-        "Itinerant Preacher",
-        "Missionary",
-        "High Herald",
-        "Voice of the Lanternlight"
-      ]
-    },
-    {
-      "id": "aristocrat",
-      "name": "Aristocrat of the Reach",
-      "description": "Born to privilege, trained in intrigue, and useful precisely because doors open for you.",
-      "psychic": false,
-      "characteristic_modifiers": {
-        "fel": 10,
-        "int": 10,
-        "bs": 10
-      },
-      "starting_skills": {
-        "diplomacy": 10,
-        "interrogation": 10,
-        "artifice": 10
-      },
-      "starting_talents": [
-        "Noble Bearing",
-        "Contacts"
-      ],
-      "starting_gear": [
-        "venom_pistol",
-        "combat_stick",
-        "light_armour"
-      ],
-      "career_path_ranks": [
-        "Heir",
-        "Scion",
-        "Magnate",
-        "Regent"
-      ]
-    },
-    {
-      "id": "seer",
-      "name": "Seer",
-      "description": "A licensed Seer \u2014 a weapon the Lanternate keeps on a very short leash.",
+      "id": "wick_listener",
+      "name": "Wick-Listener",
+      "description": "A leashed listener who hears the Hollow in dying lantern-flame and is trusted only under seal.",
       "psychic": true,
       "characteristic_modifiers": {
         "wp": 10,
         "per": 10,
-        "int": 10
+        "int": 5
       },
       "starting_skills": {
         "lore_hollow": 10,
-        "awareness": 10,
-        "mettle": 10
+        "mettle": 10,
+        "awareness": 10
       },
       "starting_talents": [
-        "Seer",
-        "Minor Seer Powers"
-      ],
-      "starting_gear": [
-        "autorifle",
-        "combat_stick"
-      ],
-      "career_path_ranks": [
-        "Licensed Seer",
-        "Adept",
-        "Seer",
-        "Voice of the Hollow"
-      ],
-      "note": "Powers and Hollow backlash arrive in Phase 4."
-    },
-    {
-      "id": "undercity_runner",
-      "name": "Undercity Runner",
-      "description": "Smuggler, thief, and fence who knows every tunnel under the spires.",
-      "psychic": false,
-      "characteristic_modifiers": {
-        "agil": 10,
-        "per": 10,
-        "fel": 10
-      },
-      "starting_skills": {
-        "sleight_of_hand": 10,
-        "awareness": 10,
-        "mobility": 10,
-        "demolition": 10
-      },
-      "starting_talents": [
-        "Light of Foot",
-        "Dodgy"
-      ],
-      "starting_gear": [
-        "venom_pistol",
-        "combat_stick"
-      ],
-      "career_path_ranks": [
-        "Runner",
-        "Smuggler",
-        "Fixer",
-        "Kingpin"
-      ]
-    },
-    {
-      "id": "artificer",
-      "name": "Artificer",
-      "description": "A machine-cult technician who keeps ancient war-tech running by faith and prayer.",
-      "psychic": false,
-      "characteristic_modifiers": {
-        "int": 10,
-        "agil": 10,
-        "tgh": 10
-      },
-      "starting_skills": {
-        "artifice": 10,
-        "demolition": 10,
-        "resistance": 10
-      },
-      "starting_talents": [
-        "Tools of the Trade",
-        "Battlefield Surgeon"
+        "Fear Ward"
       ],
       "starting_gear": [
         "autorifle",
         "combat_stick",
-        "light_armour"
+        "hooded_lantern"
       ],
       "career_path_ranks": [
-        "Apprentice",
-        "Technician",
-        "Master Technician",
-        "High Artificer"
+        "Bound Listener",
+        "Wick-Listener",
+        "Hollow Listener",
+        "Sealed Voice"
+      ]
+    },
+    {
+      "id": "case_scribe",
+      "name": "Case-Scribe",
+      "description": "A field scribe who turns rumour, ledgers, and contradictions into a case the Magister can sign.",
+      "psychic": false,
+      "characteristic_modifiers": {
+        "int": 10,
+        "per": 10,
+        "fel": 5
+      },
+      "starting_skills": {
+        "lore_fall": 10,
+        "wits": 10,
+        "survey": 10
+      },
+      "starting_talents": [
+        "Read the Room"
+      ],
+      "starting_gear": [
+        "autorifle",
+        "combat_stick",
+        "case_ledger"
+      ],
+      "career_path_ranks": [
+        "Case-Scribe",
+        "Warrant Clerk",
+        "Cipher Scribe",
+        "Closed-Stacks Hand"
+      ]
+    },
+    {
+      "id": "pyre_warden",
+      "name": "Pyre-Warden",
+      "description": "A warden of ash-pits and sealed pyres, sent where faith must hold a line.",
+      "psychic": false,
+      "characteristic_modifiers": {
+        "wp": 10,
+        "tgh": 10,
+        "ws": 5
+      },
+      "starting_skills": {
+        "lore_fall": 10,
+        "intimidation": 10,
+        "athletics": 10
+      },
+      "starting_talents": [
+        "Lantern Oath"
+      ],
+      "starting_gear": [
+        "stormgun",
+        "serrated_blade",
+        "rebreather_mask"
+      ],
+      "career_path_ranks": [
+        "Ash-Warden",
+        "Pyre-Warden",
+        "Pyre Captain",
+        "Living Brand"
+      ]
+    },
+    {
+      "id": "tunnel_scout",
+      "name": "Tunnel-Scout",
+      "description": "A scout of shafts and crawlways who maps the dark so the retinue does not walk into it blind.",
+      "psychic": false,
+      "characteristic_modifiers": {
+        "agil": 10,
+        "per": 10,
+        "bs": 5
+      },
+      "starting_skills": {
+        "mobility": 10,
+        "awareness": 10,
+        "reflexes": 10
+      },
+      "starting_talents": [
+        "Roof Landing"
+      ],
+      "starting_gear": [
+        "venom_pistol",
+        "combat_stick",
+        "signal_lens"
+      ],
+      "career_path_ranks": [
+        "Shaft-Runner",
+        "Tunnel-Scout",
+        "Crawlway Lead",
+        "Undercroft Guide"
+      ]
+    },
+    {
+      "id": "seal_bearer",
+      "name": "Seal-Bearer",
+      "description": "A bearer of lesser Lanternate seals, useful because doors open and questions get shorter answers.",
+      "psychic": false,
+      "characteristic_modifiers": {
+        "fel": 10,
+        "int": 10,
+        "wp": 5
+      },
+      "starting_skills": {
+        "diplomacy": 10,
+        "interrogation": 10,
+        "wits": 10
+      },
+      "starting_talents": [
+        "Quiet Bargain"
+      ],
+      "starting_gear": [
+        "venom_pistol",
+        "combat_stick",
+        "vigil_chrono"
+      ],
+      "career_path_ranks": [
+        "Lesser Seal",
+        "Seal-Bearer",
+        "Warrant Seal",
+        "Curia Seal"
       ]
     }
   ]

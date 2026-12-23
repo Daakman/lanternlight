@@ -36,7 +36,7 @@ class TestParty(unittest.TestCase):
         engine.state["scene"] = "archive"
         engine.state["clues"].append("bell_token")  # gate for the ledger work
         # Default active is Vess (INT 20, Artifice 10) -> target 30.
-        # Switch to Anael (scholar, INT 40+) -> target must be higher.
+        # Switch to Anael (case_scribe, INT 40+) -> target must be higher.
         first = engine.process_choice("hack_ledger")
         engine.set_active(1)
         second = engine.process_choice("hack_ledger")
@@ -52,8 +52,8 @@ class TestParty(unittest.TestCase):
         import contextlib
         import io
         rng = random.Random(9)
-        players = [generate_character(self.data, rng, "A", "blight_world", "line_trooper"),
-                   generate_character(self.data, rng, "B", "foundry_world", "scholar")]
+        players = [generate_character(self.data, rng, "A", "blight_world", "pyre_warden"),
+                   generate_character(self.data, rng, "B", "foundry_world", "case_scribe")]
         enemies = [make_enemy(self.data, rng, "Thug", "cultist_thug")]
         with contextlib.redirect_stdout(io.StringIO()):
             rounds = run_party_encounter(self.data, rng, players, enemies)
@@ -87,7 +87,7 @@ class TestParty(unittest.TestCase):
         import contextlib
         import io
         data = self.data
-        char = generate_character(data, random.Random(1), "Solo", "spire_city", "lawkeeper")
+        char = generate_character(data, random.Random(1), "Solo", "spire_city", "lanternate_watcher")
         from prototype.character import character_to_dict
         with tempfile.TemporaryDirectory() as tmp:
             path = str(Path(tmp) / "old.json")

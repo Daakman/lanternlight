@@ -15,7 +15,7 @@
     "use_agility_bonus": true,
     "surprise_modifier": -10,
     "talent_modifiers": {
-      "lightning_reflexes": 2
+      "wick_reflex": 2
     },
     "tie_break": ["initiative", "agility", "player_faction_first", "unit_id"]
   },

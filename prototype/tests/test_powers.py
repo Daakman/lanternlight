@@ -63,17 +63,17 @@ class TestPowersData(unittest.TestCase):
         self.assertEqual(len(self.data["perils"]["perils_of_the_fall"]), 12)
         self.assertEqual(
             {d["id"] for d in self.data["powers"]["disciplines"]},
-            {"luminance", "resonance", "mending", "veilcraft", "foresight"},
+            {"luminance", "resonance", "mending", "veilcraft", "read_the_room"},
         )
 
     def test_generated_character_has_channeling_defaults(self):
-        character = generate_character(self.data, random.Random(2), "Hero", "spire_city", "lawkeeper")
+        character = generate_character(self.data, random.Random(2), "Hero", "spire_city", "lanternate_watcher")
         self.assertEqual(character.channel_rating, 0)
         self.assertEqual(character.known_powers, [])
         self.assertEqual(character.sustained_powers, [])
 
     def test_save_roundtrip_and_legacy_load(self):
-        character = generate_character(self.data, random.Random(3), "Hero", "spire_city", "seer")
+        character = generate_character(self.data, random.Random(3), "Hero", "spire_city", "wick_listener")
         character.channel_rating = 2
         character.known_powers = ["wick_spark"]
         character.sustained_powers = ["lantern_veil"]

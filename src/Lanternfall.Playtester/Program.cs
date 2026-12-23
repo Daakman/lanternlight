@@ -198,13 +198,22 @@ static void WalkCase(GameShell shell, StringWriter transcript, Action<string> du
         }
         if (view.PendingEncounter)
         {
-            pick("Case — enter confrontation", action => action.Label.Contains("Enter the confrontation"), "confrontation");
+            if (!shell.EnterPendingEncounter())
+            {
+                dump("Case — confrontation blocked");
+                break;
+            }
             continue;
         }
         if (view.InDialogue)
         {
             pick("Dialogue — step back", action => action.Label.Contains("Step back"), "Step back");
             continue;
+        }
+        if (view.Completed)
+        {
+            pick("Case ending — continue", action => action.Label.Contains("Continue to the Safe House"), "Continue");
+            break;
         }
 
         PlayerScreen.Render(shell, out var actions);
@@ -215,13 +224,17 @@ static void WalkCase(GameShell shell, StringWriter transcript, Action<string> du
             || action.Label.Contains("Step back");
         static bool Returning(PlayerScreen.ActionItem action) =>
             action.Label.Contains("Return to") || action.Label.Contains("Climb back") || action.Label.Contains("Withdraw");
-        var story = actions.Where(action => !Meta(action)).ToList();
+        var story = actions.Where(action => !Meta(action) && !action.Label.Contains("(unavailable)")).ToList();
         PlayerScreen.ActionItem? next = null;
         if (fight && !fought)
         {
             next = story.FirstOrDefault(action =>
                 action.Label.Contains("Kick the warehouse") || action.Label.Contains("Break the hymn") || action.Label.Contains("Break the circle"));
         }
+        next ??= story.FirstOrDefault(action =>
+            !action.Label.Contains("[Travel →") && !Returning(action)
+            && !action.Label.Contains("Storm the barge")
+            && !action.Label.Contains("by force"));
         next ??= story.FirstOrDefault(action => !action.Label.Contains("[Travel →") && !Returning(action));
         next ??= story.FirstOrDefault(action => action.Label.Contains("[Travel →") && !Returning(action));
         next ??= story.FirstOrDefault();

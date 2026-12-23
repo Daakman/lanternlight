@@ -2,6 +2,21 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-23 — Comprehensive QA and audit fix pass
+- **Case endings** stay on a debrief screen with narrative and resource
+  deltas before the Safe House. Campaign settlement waits for Continue.
+- **Travel tags** name in-world locations only. Ending titles never appear
+  in `[Travel → ...]`, and descriptions do not repeat the tag.
+- **Shrine Under the Pier** uses its own tactical map. Clip ammo carries
+  between fights; empty clips reload with a log line.
+- **Careers** are the six Lanternfall vocations in both `chargen.json` and
+  `careers.json`. Talents, hit-location bands, burst progression, and
+  firing-mode math are original Lanternfall tables.
+- **Saves** persist the battle unit-to-member map, restore RNG progress,
+  reject out-of-range party data, and load atomically.
+- **0-wound** acolytes stay off the grid until Recuperate.
+- **License** is all rights reserved; Godot packages keep MIT notices.
+
 ## 2026-12-23 — Automated Emberreach QA layers and attack retarget
 - **Emberreach playthrough suite** runs in C# CI and as a Godot headless
   `Shell.tscn` click-through so chargen, dialogue, Safe House, Loadout,
@@ -271,7 +286,7 @@ Record every locked decision here, newest first. Format: date — decision — w
   `data/investigation.json`.
 - **Influence** is an additive character field (default 25). Requisition
   is a d100 Influence test modified by item availability, Peer
-  (Lanternate), Streetwise, and an optional Lanternate-seal trade
+  (Lanternate), Dock Sense, and an optional Lanternate-seal trade
   (−10 Subtlety for +10 on the test).
 - **Case boards** track clues (`physical`, `testimony`, `ledger`,
   `hollow_trace`), lead status, heat, and a clock. Details:
@@ -298,7 +313,7 @@ Record every locked decision here, newest first. Format: date — decision — w
   sustained powers are id lists. Each sustained power applies −1 to
   available rating.
 - **Disciplines** are Luminance, Resonance, Mending, Veilcraft, and
-  Foresight. Powers live in `data/powers.json`.
+  Read the Room. Powers live in `data/powers.json`.
 - **Fettered** uses `ceil(available / 2)` (min 1) and never triggers
   Hollow Ripples on doubles, including 100. **Unfettered** uses the full
   available rating and triggers Ripples on 11–99 doubles and 100.
@@ -317,7 +332,7 @@ Record every locked decision here, newest first. Format: date — decision — w
   Disorder. 100 sets `mind_shattered`.
 - **Fear** ratings 1–4 apply Willpower modifiers 0 / −10 / −20 / −30.
   A failed Fear test rolls Shock as `d100 + 10 × Degrees of Failure`.
-  Resistance (Fear), Unshakeable Faith, and Jaded apply from
+  Fear Ward, Lantern Oath, and Case-Hardened apply from
   `data/talents.json`.
 - Purification can reduce Corruption; Blights persist unless a named
   cleansing succeeds. Legacy `gain_corruption` / `gain_insanity` meter
@@ -332,7 +347,7 @@ Record every locked decision here, newest first. Format: date — decision — w
 - **Skill training** is a Trained → +10 → +20 chain. Starting +10
   skills count as already at the +10 tier.
 - **Talents** live in `data/talents.json` with prerequisites, optional
-  repeat ranks, and immediate effects (Sound Constitution: +1 wound).
+  repeat ranks, and immediate effects (Thick Hide: +1 wound).
 - Legacy `advance_characteristic` / `advance_skill` (+10, old XP chart)
   stay in place so existing tests and saves keep working. New purchases
   use the scheme APIs. Details: `design/05-progression-spec.md`.

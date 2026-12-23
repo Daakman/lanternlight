@@ -108,13 +108,13 @@ stores the 0–3 chain.
 
 A talent may be bought only if it is unlocked by the career scheme at
 the current or an earlier rank. Non-repeatable talents reject a second
-purchase. Repeatable talents such as **Sound Constitution** increment a
-count and apply immediate effects again (Sound Constitution: +1 maximum
+purchase. Repeatable talents such as **Thick Hide** increment a
+count and apply immediate effects again (Thick Hide: +1 maximum
 wound and +1 current wound).
 
 Starting career talents remain on `character.talents` as names. The
 purchase APIs match either catalog ids or those names, so a Line
-Trooper who already has Rapid Reload cannot buy it again.
+Trooper who already has Swift Chamber cannot buy it again.
 
 ## 6. Career advance schemes
 

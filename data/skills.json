@@ -59,7 +59,7 @@
       "id": "lore_hollow",
       "name": "Lore: The Hollow",
       "characteristic": "int",
-      "description": "Knowledge of the Hollow and psychic power."
+      "description": "What the Hollow is, how it stains people and places, and which rites wake it."
     },
     {
       "id": "artifice",

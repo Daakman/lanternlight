@@ -144,13 +144,13 @@ def main(argv=None):
     data = load_all()
 
     if args.demo:
-        homeworld_id, career_id, allocations = "blight_world", "line_trooper", None
+        homeworld_id, career_id, allocations = "blight_world", "pyre_warden", None
         name = "Acolyte Vess"
     else:
         print("Homeworlds:", ", ".join(h["id"] for h in data["homeworlds"]["homeworlds"]))
         homeworld_id = input("Homeworld: ").strip() or "blight_world"
         print("Careers:", ", ".join(c["id"] for c in data["careers"]["careers"]))
-        career_id = input("Career: ").strip() or "line_trooper"
+        career_id = input("Career: ").strip() or "pyre_warden"
         name = input("Name [Acolyte Vess]: ").strip() or "Acolyte Vess"
         allocations = None
 

@@ -45,13 +45,13 @@ static class InvestigationParity
             Eq(50, data["investigation"].GetProperty("subtlety").GetProperty("default").GetInt32());
             Eq(25, data["investigation"].GetProperty("influence").GetProperty("default").GetInt32());
             Eq(-60, data["investigation"].GetProperty("availability_modifiers").GetProperty("near_unique").GetInt32());
-            var generated = Character.GenerateCharacter(data, new RandomRng(2), "Hero", "foundry_world", "scholar");
+            var generated = Character.GenerateCharacter(data, new RandomRng(2), "Hero", "foundry_world", "case_scribe");
             Eq(25, generated.Influence);
         });
 
         Test("legacy saves hydrate default influence", () =>
         {
-            var generated = Character.GenerateCharacter(data, new RandomRng(3), "Hero", "spire_city", "lawkeeper");
+            var generated = Character.GenerateCharacter(data, new RandomRng(3), "Hero", "spire_city", "lanternate_watcher");
             generated.Influence = 41;
             var payload = generated.ToDictionary();
             Eq(41, Character.FromDictionary(data, payload).Influence);

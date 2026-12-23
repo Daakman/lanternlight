@@ -6,7 +6,7 @@
   "starting_character": {
     "name": "Acolyte Vess",
     "homeworld": "blight_world",
-    "career": "line_trooper"
+    "career": "pyre_warden"
   },
   "clues": {
     "bell_token": {
@@ -40,7 +40,7 @@
   "scenes": {
     "intro": {
       "title": "The Lanternate",
-      "text": "You are in a bare safehouse room above a habitation block — not a prison, and not quite a headquarters either. That is the Lanternate: the secret order that watches for the Fall — renegade rites, Hollow-taint, and quiet treason — inside the Radiant Reach. It fields no army, wears no public banner, and its people wear no public uniform like soldiers do. But inside its own houses it keeps operational dress and a private seal, issued only to its own and used only when it chooses to act openly — the seal is a credential, not a rank, and the uniform is a tool, not a parade. A Magister like Ostrane gives the orders; acolytes like you do the work: watching, listening, digging through ledgers and docks, and deciding when a problem must be solved quietly and when it can be solved at all. In the street you wear whatever fits the street. Your only open authority is the Lanternate seal — and spending it is a decision, once shown it cannot be un-shown.\n\nWhen Ostrane says 'your retinue', she means your team: you, Anael the scholar, and Cassian the lawkeeper. She has sent the three of you to the port world of Emberreach on a night's notice, because a cargo ship came into Dock 9 with no manifest and no crew, and the chapel bell above the port has not rung in thirty years. Someone is moving things through this port that no ledger admits to — and tonight, Ostrane's watcher says, is the transfer night. At midnight the crates go through the chapel store-room and out on the tide, and the store-room is emptied and scrubbed behind them. Miss midnight and Dock 9 goes quiet again for a month, with the cargo, the crates, and the people gone. So Ostrane wants three things before midnight: the NAME behind the shipments, PROOF that a renegade rite is behind them, and the ROUTE the crates take. This is your second night like this. The first, at Harrowgate, your retinue missed the midnight transfer too — the ship sailed, the chapel was scrubbed by dawn, and two of your people went under the Questioning and did not come back. Ostrane dissolved that retinue and kept you. She is giving you one more night, under her own eye. The safehouse door is already open.\n\nShe is already waiting in the safehouse, a ink-slate in one hand and a cup of cold coffee in the other. 'Dock 9. One night,' she says, sliding the ink-slate across the table. 'At midnight the transfer goes through the chapel store-room and out on the tide. I will be at this door when the clock strikes, to see what you brought me. Do not make a scene you cannot finish — and do not make it two nights like Harrowgate.' You can ask her questions before you take the ink-slate — she does not answer all of them, but she answers some.",
+      "text": "You are in a bare safehouse room above a habitation block — not a prison, and not quite a headquarters either. That is the Lanternate: the secret order that watches for the Fall — renegade rites, Hollow-taint, and quiet treason — inside the Radiant Reach. It fields no army, wears no public banner, and its people wear no public uniform like soldiers do. But inside its own houses it keeps operational dress and a private seal, issued only to its own and used only when it chooses to act openly — the seal is a credential, not a rank, and the uniform is a tool, not a parade. A Magister like Ostrane gives the orders; acolytes like you do the work: watching, listening, digging through ledgers and docks, and deciding when a problem must be solved quietly and when it can be solved at all. In the street you wear whatever fits the street. Your only open authority is the Lanternate seal — and spending it is a decision, once shown it cannot be un-shown.\n\nWhen Ostrane says 'your retinue', she means your team: you, Anael the case_scribe, and Cassian the lanternate_watcher. She has sent the three of you to the port world of Emberreach on a night's notice, because a cargo ship came into Dock 9 with no manifest and no crew, and the chapel bell above the port has not rung in thirty years. Someone is moving things through this port that no ledger admits to — and tonight, Ostrane's watcher says, is the transfer night. At midnight the crates go through the chapel store-room and out on the tide, and the store-room is emptied and scrubbed behind them. Miss midnight and Dock 9 goes quiet again for a month, with the cargo, the crates, and the people gone. So Ostrane wants three things before midnight: the NAME behind the shipments, PROOF that a renegade rite is behind them, and the ROUTE the crates take. This is your second night like this. The first, at Harrowgate, your retinue missed the midnight transfer too — the ship sailed, the chapel was scrubbed by dawn, and two of your people went under the Questioning and did not come back. Ostrane dissolved that retinue and kept you. She is giving you one more night, under her own eye. The safehouse door is already open.\n\nShe is already waiting in the safehouse, a ink-slate in one hand and a cup of cold coffee in the other. 'Dock 9. One night,' she says, sliding the ink-slate across the table. 'At midnight the transfer goes through the chapel store-room and out on the tide. I will be at this door when the clock strikes, to see what you brought me. Do not make a scene you cannot finish — and do not make it two nights like Harrowgate.' You can ask her questions before you take the ink-slate — she does not answer all of them, but she answers some.",
       "hint": "The Lanternate: secret, no public banner or uniform — private seal and operational dress only. 'Your retinue' means your team: you, Anael, Cassian. Ask Ostrane, then take the ink-slate. Deadline: midnight (14:00-24:00). Tonight is the transfer night — the crates leave on the tide at midnight and Ostrane waits at the door. This is your second chance after Harrowgate; ask her what failure costs.",
       "choices": [
         {
@@ -1020,22 +1020,22 @@
     {
       "name": "Acolyte Vess",
       "homeworld": "blight_world",
-      "career": "line_trooper"
+      "career": "pyre_warden"
     },
     {
       "name": "Acolyte Anael",
       "homeworld": "foundry_world",
-      "career": "scholar"
+      "career": "case_scribe"
     },
     {
       "name": "Acolyte Cassian",
       "homeworld": "stead_world",
-      "career": "lawkeeper"
+      "career": "lanternate_watcher"
     },
     {
       "name": "Acolyte Rook",
       "homeworld": "spire_city",
-      "career": "undercity_runner"
+      "career": "tunnel_scout"
     }
   ],
   "time_budget_hours": 10.0,

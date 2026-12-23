@@ -1308,7 +1308,7 @@ def _nearest_enemy(state: TacticalEncounterState, combatant: Combatant, catalog:
 
 
 def _choose_intent(state: TacticalEncounterState, combatant: Combatant, enemy: Combatant | None,
-                   catalog: dict) -> str:
+                   catalog: dict, bestiary: dict | None = None) -> str:
     if enemy is None:
         return catalog["ai"]["fallback_intent"]
     unit = state.board.get_unit(combatant.id)
@@ -1321,7 +1321,7 @@ def _choose_intent(state: TacticalEncounterState, combatant: Combatant, enemy: C
     )
     if combatant.template_id:
         try:
-            bestiary = load_bestiary()
+            bestiary = bestiary if bestiary is not None else load_bestiary()
             template = get_adversary(combatant.template_id, bestiary)
             instance = spawn_adversary(template, combatant.id)
             instance.current_wounds = combatant.wounds
@@ -1388,7 +1388,7 @@ def _adjacent_destination(state: TacticalEncounterState, combatant: Combatant, e
 
 
 def run_ai_turn(state: TacticalEncounterState, catalog: dict | None = None,
-                grid_catalog: dict | None = None) -> dict:
+                grid_catalog: dict | None = None, bestiary: dict | None = None) -> dict:
     data = _catalog(catalog)
     grid = grid_catalog if grid_catalog is not None else load_tactical_maps()
     _require(state.status == "active", "encounter_over", f"encounter status is {state.status}")
@@ -1401,7 +1401,7 @@ def run_ai_turn(state: TacticalEncounterState, catalog: dict | None = None,
     _require(not is_player_faction(combatant.faction, data), "not_ai", f"{combatant.id} is player-controlled")
     actions = []
     enemy = _nearest_enemy(state, combatant, data)
-    intent = _choose_intent(state, combatant, enemy, data)
+    intent = _choose_intent(state, combatant, enemy, data, bestiary)
     role = _map_ai_role(combatant.ai_role, data)
 
     def act(action_id, **kwargs):

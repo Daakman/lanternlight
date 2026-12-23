@@ -310,6 +310,18 @@ public static class Campaign
     static void ApplyHeat(CampaignHubState hub, int amount) =>
         hub.Heat = Clamp(hub.Heat + amount, HeatMin, HeatMax);
 
+    static void AwardCaseXp(CampaignHubState hub, int amount)
+    {
+        if (amount <= 0) return;
+        foreach (var member in hub.Members)
+        {
+            var snapshot = member["snapshot"] as Dictionary<string, object?> ?? [];
+            snapshot["xp"] = SaveLoad.Int(snapshot, "xp") + amount;
+            snapshot["xp_total"] = SaveLoad.Int(snapshot, "xp_total") + amount;
+            member["snapshot"] = snapshot;
+        }
+    }
+
     static void ApplyCaseMeters(CampaignHubState hub, int corruptionDelta, int insanityDelta)
     {
         foreach (var member in hub.Members)
@@ -462,6 +474,7 @@ public static class Campaign
         state.CorruptionTotal += caseState.CorruptionDelta;
         state.InsanityTotal += caseState.InsanityDelta;
         ApplyCaseMeters(state.Hub, caseState.CorruptionDelta, caseState.InsanityDelta);
+        AwardCaseXp(state.Hub, debrief.XpReward);
         state.Seals = caseState.Seals;
         state.StepLog.Add(new Dictionary<string, object?>
         {
@@ -475,7 +488,7 @@ public static class Campaign
     }
 
     public static Dictionary<string, object?> ApplyCampaignChoice(CampaignCatalog campaign, CampaignRunState state, string choiceId,
-        int? roll = null, int? target = null, int qualifiedAssistants = 0, int lanternSparks = 0)
+        int? roll = null, int? target = null, int qualifiedAssistants = 0, int lanternSparks = 0, bool settleOnComplete = true)
     {
         Require(!state.Completed, "campaign_completed", "campaign is already completed");
         Require(state.Phase == "case", "not_case_chapter", "current chapter is not a case");
@@ -485,7 +498,7 @@ public static class Campaign
         state.Hub.Subtlety = state.CaseState!.Subtlety;
         state.Seals = state.CaseState.Seals;
         Dictionary<string, object?>? settled = null;
-        if (state.CaseState.Completed)
+        if (settleOnComplete && state.CaseState.Completed)
             settled = SettleCompletedCase(campaign, state);
         return new Dictionary<string, object?>
         {
@@ -499,7 +512,7 @@ public static class Campaign
     }
 
     public static Dictionary<string, object?> RerollCampaignChoice(CampaignCatalog campaign, CampaignRunState state,
-        int? roll = null, int? target = null, int qualifiedAssistants = 0, int lanternSparks = 0)
+        int? roll = null, int? target = null, int qualifiedAssistants = 0, int lanternSparks = 0, bool settleOnComplete = true)
     {
         Require(!state.Completed, "campaign_completed", "campaign is already completed");
         Require(state.Phase == "case", "not_case_chapter", "current chapter is not a case");
@@ -509,7 +522,7 @@ public static class Campaign
         state.Hub.Subtlety = state.CaseState!.Subtlety;
         state.Seals = state.CaseState.Seals;
         Dictionary<string, object?>? settled = null;
-        if (state.CaseState.Completed)
+        if (settleOnComplete && state.CaseState.Completed)
             settled = SettleCompletedCase(campaign, state);
         return new Dictionary<string, object?>
         {

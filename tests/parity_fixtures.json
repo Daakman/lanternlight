@@ -1407,11 +1407,11 @@
   "hit_locations": [
     {
       "roll": 1,
-      "expected": "head"
+      "expected": "right_arm"
     },
     {
       "roll": 2,
-      "expected": "right_arm"
+      "expected": "left_arm"
     },
     {
       "roll": 4,
@@ -1463,7 +1463,7 @@
     },
     {
       "roll": 58,
-      "expected": "right_leg"
+      "expected": "left_leg"
     },
     {
       "roll": 68,
@@ -1475,7 +1475,7 @@
     },
     {
       "roll": 70,
-      "expected": "head"
+      "expected": "right_arm"
     },
     {
       "roll": 71,
@@ -1487,7 +1487,7 @@
     },
     {
       "roll": 86,
-      "expected": "body"
+      "expected": "right_leg"
     },
     {
       "roll": 87,
@@ -1508,10 +1508,10 @@
       "hit_count": 6,
       "expected": [
         "head",
-        "head",
-        "right_arm",
         "body",
         "right_arm",
+        "body",
+        "right_leg",
         "body"
       ]
     },
@@ -1520,11 +1520,11 @@
       "hit_count": 6,
       "expected": [
         "right_arm",
-        "right_arm",
         "body",
         "head",
         "body",
-        "right_arm"
+        "right_arm",
+        "right_leg"
       ]
     },
     {
@@ -1532,11 +1532,11 @@
       "hit_count": 6,
       "expected": [
         "left_arm",
-        "left_arm",
         "body",
         "head",
         "body",
-        "left_arm"
+        "left_arm",
+        "right_leg"
       ]
     },
     {
@@ -1544,10 +1544,10 @@
       "hit_count": 6,
       "expected": [
         "body",
+        "right_arm",
         "body",
-        "right_arm",
+        "right_leg",
         "head",
-        "right_arm",
         "body"
       ]
     },
@@ -1556,11 +1556,11 @@
       "hit_count": 6,
       "expected": [
         "right_leg",
-        "right_leg",
         "body",
         "right_arm",
+        "body",
         "head",
-        "body"
+        "right_leg"
       ]
     },
     {
@@ -1568,11 +1568,11 @@
       "hit_count": 6,
       "expected": [
         "left_leg",
-        "left_leg",
         "body",
         "right_arm",
+        "body",
         "head",
-        "body"
+        "left_leg"
       ]
     },
     {
@@ -1580,10 +1580,10 @@
       "hit_count": 8,
       "expected": [
         "head",
-        "head",
-        "right_arm",
         "body",
         "right_arm",
+        "body",
+        "right_leg",
         "body",
         "body",
         "body"
@@ -1594,13 +1594,13 @@
       "hit_count": 8,
       "expected": [
         "left_leg",
-        "left_leg",
         "body",
         "right_arm",
+        "body",
         "head",
-        "body",
-        "body",
-        "body"
+        "left_leg",
+        "left_leg",
+        "left_leg"
       ]
     },
     {
@@ -2384,10 +2384,10 @@
         "hit_location": "head",
         "hit_locations": [
           "head",
-          "head",
-          "right_arm",
           "body",
           "right_arm",
+          "body",
+          "right_leg",
           "body",
           "body"
         ],
@@ -2424,10 +2424,10 @@
         "hit_location": "body",
         "hit_locations": [
           "body",
+          "right_arm",
           "body",
-          "right_arm",
+          "right_leg",
           "head",
-          "right_arm",
           "body"
         ],
         "critical_injuries": []
@@ -2456,7 +2456,7 @@
         "hit_location": "right_leg",
         "hit_locations": [
           "right_leg",
-          "right_leg"
+          "body"
         ],
         "critical_injuries": []
       }
@@ -2488,19 +2488,19 @@
         "hit": true,
         "dodged": false,
         "hits": 7,
-        "damage_roll": 34,
-        "damage_dealt": 34,
-        "wounds_lost": 34,
+        "damage_roll": 38,
+        "damage_dealt": 38,
+        "wounds_lost": 38,
         "critical_gained": 0,
         "test_roll": 10,
         "test_target": 70,
         "hit_location": "head",
         "hit_locations": [
           "head",
-          "head",
-          "right_arm",
           "body",
           "right_arm",
+          "body",
+          "right_leg",
           "body",
           "body"
         ],
@@ -2719,7 +2719,7 @@
         "hit_location": "head",
         "hit_locations": [
           "head",
-          "head",
+          "body",
           "right_arm"
         ],
         "critical_injuries": [
@@ -2738,11 +2738,11 @@
           },
           {
             "severity": 10,
-            "location": "head",
+            "location": "body",
             "damage_type": "impact",
-            "description": "A final blow crushes the skull and silences the lantern-bearer at once.",
+            "description": "A final blow crushes the chest flat and stops the heart in the lantern-light.",
             "effects": {
-              "stunned_rounds": 3,
+              "stunned_rounds": 2,
               "bleeding": true,
               "limb_disabled": false,
               "fatigue": 5

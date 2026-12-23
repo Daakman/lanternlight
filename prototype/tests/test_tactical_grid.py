@@ -34,7 +34,7 @@ class TestTacticalMaps(unittest.TestCase):
 
     def test_three_emberreach_maps_and_terrain(self):
         ids = [entry["id"] for entry in self.catalog["maps"]]
-        self.assertEqual(ids, ["pier_nine_warehouse", "st_vael_cloister", "sealed_lantern_vault"])
+        self.assertEqual(ids, ["pier_nine_warehouse", "shrine_under_pier", "st_vael_cloister", "sealed_lantern_vault"])
         terrain = self.catalog["terrain"]
         self.assertEqual(terrain["open"]["move_cost"], 1)
         self.assertEqual(terrain["difficult"]["move_cost"], 2)

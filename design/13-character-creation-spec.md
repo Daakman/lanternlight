@@ -79,7 +79,7 @@ description.
 |---|---|---|
 | `lanternate_watcher` | Lanternate Watcher | Wick-Watcher |
 | `wick_listener` | Wick-Listener | Bound Listener |
-| `case_scribe` | Case-Scribe | Ink-Hand |
+| `case_scribe` | Case-Scribe | Case-Scribe |
 | `pyre_warden` | Pyre-Warden | Ash-Warden |
 | `tunnel_scout` | Tunnel-Scout | Shaft-Runner |
 | `seal_bearer` | Seal-Bearer | Lesser Seal |

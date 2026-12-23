@@ -144,7 +144,7 @@ class TestCharGenMechanics(unittest.TestCase):
         built = build_character(
             self.data, "Mira Venn", "ash_hab_stacks", "dock_clerk", "case_scribe", "rolled",
             dice=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 1, 2, 3, 4, 5, 6, 7, 8],
-            talent_choice="streetwise", skill_choice="survey",
+            talent_choice="dock_sense", skill_choice="survey",
             wounds_roll=3, sparks_roll=8, omen_roll=25, loadout_id="pistol_kit",
         )
         self.assertEqual(built["member"]["equipped_weapon"], "venom_pistol")
@@ -158,14 +158,14 @@ class TestCharGenMechanics(unittest.TestCase):
             build_character(
                 self.data, "Mira Venn", "ash_hab_stacks", "dock_clerk", "case_scribe", "rolled",
                 dice=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 1, 2, 3, 4, 5, 6, 7, 8],
-                talent_choice="catfall", skill_choice="survey",
+                talent_choice="roof_landing", skill_choice="survey",
                 wounds_roll=3, sparks_roll=8, omen_roll=25,
             )
         self.assertEqual(talent.exception.code, "invalid_talent_choice")
         with self.assertRaises(CharGenError) as mode:
             build_character(
                 self.data, "Mira Venn", "ash_hab_stacks", "dock_clerk", "case_scribe", "mystery",
-                talent_choice="streetwise", skill_choice="survey",
+                talent_choice="dock_sense", skill_choice="survey",
                 wounds_roll=3, sparks_roll=8, omen_roll=25,
             )
         self.assertEqual(mode.exception.code, "invalid_stat_mode")

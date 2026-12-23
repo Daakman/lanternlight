@@ -27,6 +27,7 @@ static class PlayerScreen
             case ShellScreen.Battle: RenderBattle(shell, text, actions); break;
             case ShellScreen.Epilogue: RenderEpilogue(shell, text, actions); break;
             case ShellScreen.Load: RenderLoad(shell, text, actions); break;
+            case ShellScreen.Save: RenderSave(shell, text, actions); break;
             default: text.AppendLine("Lanternfall"); break;
         }
         if (!string.IsNullOrEmpty(shell.LastError))
@@ -61,6 +62,27 @@ static class PlayerScreen
         WriteActions(text, actions);
     }
 
+    static void RenderSave(GameShell shell, StringBuilder text, List<ActionItem> actions)
+    {
+        text.AppendLine("Save Game");
+        text.AppendLine("Choose a slot. Occupied slots ask you to confirm overwrite.");
+        var occupied = shell.ListSaveSlots().ToHashSet(StringComparer.Ordinal);
+        foreach (var slot in GameShell.NamedSaveSlots)
+        {
+            var name = slot;
+            if (occupied.Contains(name))
+            {
+                Add(actions, "Overwrite " + name, "Replace the save already in this slot.", () => shell.SaveGame(name, overwrite: true));
+            }
+            else
+            {
+                Add(actions, "Save to " + name, "Write the current retinue, case, and Safe House state to this empty slot.", () => shell.SaveGame(name, overwrite: false));
+            }
+        }
+        Add(actions, "Back", "", () => { shell.CloseSave(); return true; });
+        WriteActions(text, actions);
+    }
+
     static void RenderCharGen(GameShell shell, StringBuilder text, List<ActionItem> actions)
     {
         var view = shell.CharGenScreen();
@@ -73,6 +95,7 @@ static class PlayerScreen
             case 0:
                 text.AppendLine("Name: " + (string.IsNullOrWhiteSpace(view.Name) ? "(none)" : view.Name));
                 Add(actions, "Keep the name Acolyte Vale", "", () => { shell.SetCharGenName("Acolyte Vale"); return shell.AdvanceCharGen(); });
+                Add(actions, "Rename to Acolyte Rell", "Use a different acolyte name, then continue.", () => { shell.SetCharGenName("Acolyte Rell"); return true; });
                 break;
             case 1:
                 foreach (var option in view.Homeworlds)
@@ -148,8 +171,12 @@ static class PlayerScreen
                 Add(actions, "Begin the Emberreach Arc", "", () => shell.FinishCharGen());
                 break;
         }
-        if (view.Step > 0)
-            Add(actions, "Back", "", () => { shell.BackCharGen(); return true; });
+        Add(actions, "Back", view.Step == 0 ? "Return to the title screen." : "", () =>
+        {
+            if (view.Step == 0) { shell.GoTitle(); return true; }
+            shell.BackCharGen();
+            return true;
+        });
         WriteActions(text, actions);
     }
 
@@ -160,6 +187,10 @@ static class PlayerScreen
         text.AppendLine(view.SceneTitle);
         text.AppendLine();
         text.AppendLine(view.Prose);
+        if (!string.IsNullOrEmpty(view.EndingTitle))
+            text.AppendLine(view.EndingTitle);
+        if (!string.IsNullOrEmpty(view.DebriefSummary))
+            text.AppendLine(view.DebriefSummary);
         text.AppendLine();
         text.AppendLine($"Subtlety {view.Subtlety}  ·  {view.SealLabel}  ·  Lantern-Sparks {view.LanternSparks}  ·  Clues: {(view.Clues.Count == 0 ? "none" : string.Join(", ", view.Clues))}");
         if (!string.IsNullOrEmpty(view.LoadoutSummary))
@@ -177,7 +208,7 @@ static class PlayerScreen
         if (!string.IsNullOrEmpty(outcome))
         {
             text.AppendLine();
-            text.AppendLine(view.InDialogue ? $"{view.DialogueNpc} answers" : "What unfolded");
+            text.AppendLine(view.Completed ? "Case ending" : "What unfolded");
             text.AppendLine(outcome);
         }
         if (view.PendingReroll)
@@ -193,13 +224,20 @@ static class PlayerScreen
             var label = choice.IsReroll || string.IsNullOrEmpty(choice.Requirement)
                 ? choice.Label
                 : choice.NeedsTest ? $"{choice.Label}  [{choice.Requirement}]" : choice.Label;
+            if (!choice.Enabled)
+            {
+                text.AppendLine(label + " (unavailable)");
+                if (!string.IsNullOrEmpty(choice.Description))
+                    text.AppendLine("   " + choice.Description);
+                continue;
+            }
             Add(actions, label, choice.Description, () => shell.ChooseCase(id));
         }
         if (view.Choices.Count == 0 && !view.PendingEncounter)
             Add(actions, "Continue", "", () => { shell.ContinueFromCase(); return true; });
         Add(actions, "Inspect Loadout", "", () => { shell.OpenLoadout(); return true; });
         Add(actions, "Safe House", "", () => { shell.OpenHub(); return true; });
-        Add(actions, "Save Game", "", () => shell.SaveGame());
+        Add(actions, "Save Game", "Choose one of three save slots.", () => { shell.OpenSave(); return true; });
         WriteActions(text, actions);
     }
 
@@ -217,7 +255,17 @@ static class PlayerScreen
         text.AppendLine();
         text.AppendLine("Retinue");
         foreach (var member in view.Party)
-            text.AppendLine($"{member.Name}  {member.Role}  Wounds {member.Wounds}/{member.MaxWounds}  Taint {member.Corruption}  Fracture {member.Insanity}");
+        {
+            var flags = "";
+            if (member.LostToHollow) flags += "  Lost-to-Hollow";
+            if (member.MindShattered) flags += "  Mind-shattered";
+            if (member.TaggedGear) flags += "  tagged gear";
+            text.AppendLine($"{member.Name}  {member.Role}  Wounds {member.Wounds}/{member.MaxWounds}  Taint {member.Corruption}  Fracture {member.Insanity}{flags}");
+        }
+        if (!string.IsNullOrEmpty(view.ResourceHelp))
+            text.AppendLine(view.ResourceHelp);
+        if (!string.IsNullOrEmpty(view.TermHelp))
+            text.AppendLine(view.TermHelp);
         foreach (var faction in view.Factions)
             text.AppendLine($"{faction.Name}: {faction.Standing} ({faction.Tier})");
         text.AppendLine();
@@ -231,14 +279,26 @@ static class PlayerScreen
 
         Add(actions, view.LeaveLabel, view.LeaveDetail, () => { shell.LeaveSafehouse(); return true; });
         Add(actions, "Inspect Loadout", view.InspectLoadoutDetail, () => { shell.OpenLoadout(); return true; });
-        if (view.Party.Count > 0)
+        foreach (var member in view.Party)
         {
-            var memberId = view.Party[0].Id;
-            foreach (var action in view.Actions.Where(item => item.Id != "cultivate_contacts"))
+            var memberId = member.Id;
+            foreach (var action in view.Actions)
             {
                 var actionId = action.Id;
-                Add(actions, "Assign " + view.Party[0].Name + " to " + action.Label, action.Detail,
-                    () => shell.AssignDowntime(memberId, actionId));
+                if (actionId == "cultivate_contacts")
+                {
+                    foreach (var faction in view.Factions)
+                    {
+                        var factionId = faction.Id;
+                        Add(actions, $"Assign {member.Name} to Cultivate Contacts ({faction.Name})", action.Detail,
+                            () => shell.AssignDowntime(memberId, actionId, factionId));
+                    }
+                }
+                else
+                {
+                    Add(actions, "Assign " + member.Name + " to " + action.Label, action.Detail,
+                        () => shell.AssignDowntime(memberId, actionId));
+                }
             }
         }
         Add(actions, "Assign remaining to Recuperate", view.AssignRemainingDetail, () => shell.AssignAllDowntime());
@@ -250,7 +310,7 @@ static class PlayerScreen
             var upgradeId = upgrade.Id;
             Add(actions, "Install " + upgrade.Label, upgrade.Detail, () => shell.InstallUpgrade(upgradeId));
         }
-        Add(actions, "Save Game", view.SaveDetail, () => shell.SaveGame());
+        Add(actions, "Save Game", view.SaveDetail, () => { shell.OpenSave(); return true; });
         Add(actions, "Return to Title", view.ReturnTitleDetail, () => { shell.GoTitle(); return true; });
         WriteActions(text, actions);
     }
@@ -324,6 +384,8 @@ static class PlayerScreen
         text.AppendLine();
         if (!string.IsNullOrEmpty(view.ActionBudget))
             text.AppendLine(view.ActionBudget);
+        if (!string.IsNullOrEmpty(view.CombatHelp) && view.Status == "active")
+            text.AppendLine(view.CombatHelp);
         if (!string.IsNullOrEmpty(view.LoadoutSummary))
             text.AppendLine(view.LoadoutSummary);
         text.AppendLine("Unit Roster");

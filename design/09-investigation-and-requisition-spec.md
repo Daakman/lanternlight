@@ -57,8 +57,8 @@ looks up the item in armour or gear, then rolls a d100 Influence test:
 ```
 target = Influence
        + availability modifier
-       + Peer (Lanternate) bonus
-       + Streetwise bonus
+       + Lanternate Standing bonus
+       + Dock Sense bonus
        + seal bonus (if flashing the Lanternate seal)
        + Subtlety scrutiny
        + craftsmanship / quantity
@@ -72,7 +72,7 @@ near unique −60.
 Craftsmanship: poor −10, common 0, good +10, best +20.
 Quantity: single 0, lot −10, bulk −20.
 
-**Peer (Lanternate)** adds +10 on official stores. **Streetwise** adds
+**Lanternate Standing** adds +10 on official stores. **Dock Sense** adds
 +10 when the character owns that talent.
 
 Flashing the Lanternate seal is a Subtlety-for-Influence trade:

@@ -42,19 +42,29 @@ public partial class Shell : Control
     {
         SetAnchorsPreset(LayoutPreset.FullRect, false);
         var saveDir = Path.Combine(OS.GetUserDataDir(), "saves");
-        _shell = new GameShell(FindDataDir(), seed: 42, saveDirectory: saveDir);
+        var seed = 0;
+        foreach (var arg in OS.GetCmdlineUserArgs())
+        {
+            if (arg.StartsWith("--seed=") && int.TryParse(arg["--seed=".Length..], out var parsed))
+                seed = parsed;
+        }
+        if (seed == 0)
+            seed = (int)(Time.GetUnixTimeFromSystem() % int.MaxValue);
+        if (seed == 0) seed = 1;
+        _shell = new GameShell(FindDataDir(), seed: seed, saveDirectory: saveDir);
         BuildChrome();
         Render();
     }
 
     string FindDataDir()
     {
-        foreach (var candidate in new[] { "../data", "data", "res://../data" })
-            if (Directory.Exists(candidate) || Directory.Exists(ProjectSettings.GlobalizePath(candidate)))
-            {
-                var path = Directory.Exists(candidate) ? candidate : ProjectSettings.GlobalizePath(candidate);
-                if (File.Exists(Path.Combine(path, "chargen.json"))) return path;
-            }
+        var exeDir = Path.GetDirectoryName(OS.GetExecutablePath()) ?? "";
+        foreach (var candidate in new[] { "res://data", "../data", "data", "res://../data", Path.Combine(exeDir, "data"), Path.Combine(exeDir, "..", "data") })
+        {
+            var path = candidate.StartsWith("res://") ? ProjectSettings.GlobalizePath(candidate) : candidate;
+            if ((Directory.Exists(candidate) || Directory.Exists(path)) && File.Exists(Path.Combine(Directory.Exists(candidate) ? candidate : path, "chargen.json")))
+                return Directory.Exists(candidate) ? candidate : path;
+        }
         var dir = new DirectoryInfo(Directory.GetCurrentDirectory());
         while (dir is not null)
         {
@@ -110,6 +120,7 @@ public partial class Shell : Control
             ShellScreen.Battle => "Tactical Grid",
             ShellScreen.Epilogue => "Campaign Epilogue",
             ShellScreen.Load => "Load Saved Game",
+            ShellScreen.Save => "Save Game",
             ShellScreen.Loadout => "Loadout",
             _ => "Lanternfall",
         };
@@ -127,6 +138,7 @@ public partial class Shell : Control
             case ShellScreen.Battle: RenderBattle(); break;
             case ShellScreen.Epilogue: RenderEpilogue(); break;
             case ShellScreen.Load: RenderLoad(); break;
+            case ShellScreen.Save: RenderSave(); break;
             case ShellScreen.Loadout: RenderLoadout(); break;
         }
         if (resetScroll)
@@ -154,6 +166,21 @@ public partial class Shell : Control
             _body.AddChild(MakeButton($"Load {name}", () => { _shell.LoadGame(name); Render(); }));
         }
         _body.AddChild(MakeButton("Back", () => { _shell.GoTitle(); Render(); }));
+    }
+
+    void RenderSave()
+    {
+        _body.AddChild(MakeWrap("Choose a slot. Occupied slots ask you to confirm overwrite."));
+        var occupied = _shell.ListSaveSlots().ToHashSet();
+        foreach (var slot in GameShell.NamedSaveSlots)
+        {
+            var name = slot;
+            if (occupied.Contains(name))
+                _body.AddChild(MakeButton($"Overwrite {name}", () => { _shell.SaveGame(name, overwrite: true); Render(); }));
+            else
+                _body.AddChild(MakeButton($"Save to {name}", () => { _shell.SaveGame(name, overwrite: false); Render(); }));
+        }
+        _body.AddChild(MakeButton("Back", () => { _shell.CloseSave(); Render(); }));
     }
 
     void RenderCharGen()
@@ -191,7 +218,7 @@ public partial class Shell : Control
                     {
                         var row = new HBoxContainer();
                         var stat = id;
-                        row.AddChild(MakeLabel($"{stat.ToUpperInvariant()}  {view.Characteristics.GetValueOrDefault(stat, 25 + view.PointBuy.GetValueOrDefault(stat))}", 14, Parchment));
+                        row.AddChild(MakeLabel($"{CharLabel(stat)}  {view.Characteristics.GetValueOrDefault(stat, 25 + view.PointBuy.GetValueOrDefault(stat))}", 14, Parchment));
                         var spent = view.PointBuy.GetValueOrDefault(stat);
                         row.AddChild(MakeButton("-", () => { _shell.SetPointBuy(stat, spent - 1); Render(); }, spent > 0));
                         row.AddChild(MakeButton("+", () => { _shell.SetPointBuy(stat, spent + 1); Render(); }, spent < 15 && view.PointBuyRemaining > 0));
@@ -199,7 +226,7 @@ public partial class Shell : Control
                     }
                 }
                 if (view.Characteristics.Count > 0)
-                    _body.AddChild(MakeWrap(string.Join("   ", view.Characteristics.Select(p => $"{p.Key.ToUpperInvariant()} {p.Value}"))));
+                    _body.AddChild(MakeWrap(string.Join("   ", view.Characteristics.Select(p => $"{CharLabel(p.Key)} {p.Value}"))));
                 break;
             case 5:
                 _body.AddChild(MakeLabel("Skill", 14, Gold));
@@ -260,6 +287,10 @@ public partial class Shell : Control
             _body.AddChild(MakeWrap(view.CompanionNote));
         foreach (var faction in view.Factions)
             _body.AddChild(MakeLabel($"{faction.Name}: {faction.Standing} ({faction.Tier})", 13, Parchment));
+        if (!string.IsNullOrEmpty(view.ResourceHelp))
+            _body.AddChild(MakeWrap(view.ResourceHelp));
+        if (!string.IsNullOrEmpty(view.TermHelp))
+            _body.AddChild(MakeWrap(view.TermHelp));
         _body.AddChild(MakeLabel("Retinue", 16, Gold));
         if (view.Party.Count > 0 && view.Party.All(member => member.Id != _selectedMemberId))
             _selectedMemberId = view.Party[0].Id;
@@ -339,7 +370,7 @@ public partial class Shell : Control
         _body.AddChild(MakeButton(view.LeaveLabel, () => { _shell.LeaveSafehouse(); Render(); }, view.CanLeave));
         if (!string.IsNullOrEmpty(view.LeaveDetail))
             _body.AddChild(MakeWrap(view.LeaveDetail));
-        _body.AddChild(MakeButton("Save Game", () => { _shell.SaveGame(_loadSlot); Render(); }));
+        _body.AddChild(MakeButton("Save Game", () => { _shell.OpenSave(); Render(); }));
         if (!string.IsNullOrEmpty(view.SaveDetail))
             _body.AddChild(MakeWrap(view.SaveDetail));
         _body.AddChild(MakeButton("Return to Title", () => { _shell.GoTitle(); Render(); }));
@@ -353,6 +384,10 @@ public partial class Shell : Control
         _body.AddChild(MakeLabel(view.CaseTitle, 18, Gold));
         _body.AddChild(MakeLabel(view.SceneTitle, 16, Parchment));
         _body.AddChild(MakeWrap(view.Prose));
+        if (!string.IsNullOrEmpty(view.EndingTitle))
+            _body.AddChild(MakeLabel(view.EndingTitle, 16, Gold));
+        if (!string.IsNullOrEmpty(view.DebriefSummary))
+            _body.AddChild(MakeWrap(view.DebriefSummary));
         _body.AddChild(MakeLabel($"Subtlety {view.Subtlety}  ·  {view.SealLabel}  ·  Lantern-Sparks {view.LanternSparks}  ·  Clues: {(view.Clues.Count == 0 ? "none" : string.Join(", ", view.Clues))}", 13, Muted));
         if (!string.IsNullOrEmpty(view.LoadoutSummary))
             _body.AddChild(MakeWrap(view.LoadoutSummary));
@@ -368,7 +403,7 @@ public partial class Shell : Control
         var outcome = string.IsNullOrEmpty(view.OutcomeNarrative) ? view.LastResult : view.OutcomeNarrative;
         if (!string.IsNullOrEmpty(outcome))
         {
-            _body.AddChild(MakeLabel(view.InDialogue ? $"{view.DialogueNpc} answers" : "What unfolded", 15, Gold));
+            _body.AddChild(MakeLabel(view.Completed ? "Case ending" : view.InDialogue ? "What unfolded" : "What unfolded", 15, Gold));
             _body.AddChild(MakeLabel(outcome, 15, Parchment));
         }
         if (view.PendingReroll)
@@ -384,7 +419,7 @@ public partial class Shell : Control
             var label = choice.IsReroll || string.IsNullOrEmpty(choice.Requirement)
                 ? choice.Label
                 : choice.NeedsTest ? $"{choice.Label}  [{choice.Requirement}]" : choice.Label;
-            _body.AddChild(MakeButton(label, () => { _shell.ChooseCase(id); Render(); }));
+            _body.AddChild(MakeButton(label, () => { _shell.ChooseCase(id); Render(); }, choice.Enabled));
             if (!string.IsNullOrEmpty(choice.Description))
                 _body.AddChild(MakeWrap(choice.Description));
         }
@@ -392,7 +427,7 @@ public partial class Shell : Control
             _body.AddChild(MakeButton("Continue", () => { _shell.ContinueFromCase(); Render(); }));
         var row = new HBoxContainer();
         row.AddChild(MakeButton("Safe House", () => { _shell.OpenHub(); Render(); }));
-        row.AddChild(MakeButton("Save Game", () => { _shell.SaveGame(_loadSlot); Render(); }));
+        row.AddChild(MakeButton("Save Game", () => { _shell.OpenSave(); Render(); }));
         _body.AddChild(row);
     }
 
@@ -458,6 +493,8 @@ public partial class Shell : Control
         right.AddChild(MakeLabel("Combat Actions", 14, Gold));
         if (!string.IsNullOrEmpty(view.ActionBudget))
             right.AddChild(MakeLabel(view.ActionBudget, 13, Gold));
+        if (!string.IsNullOrEmpty(view.CombatHelp) && view.Status == "active")
+            right.AddChild(MakeWrap(view.CombatHelp));
         if (!string.IsNullOrEmpty(view.LoadoutSummary))
             right.AddChild(MakeWrap(view.LoadoutSummary));
         right.AddChild(MakeCompactButton("Inspect Loadout", () => { _shell.OpenLoadout(); Render(); }));
@@ -606,6 +643,20 @@ public partial class Shell : Control
                 _body.AddChild(MakeWrap(option.Detail));
         }
     }
+
+    static string CharLabel(string id) => id switch
+    {
+        "ws" => "Weapon Skill (WS)",
+        "bs" => "Ballistic Skill (BS)",
+        "str" => "Strength (STR)",
+        "tgh" => "Toughness (TGH)",
+        "agil" => "Agility (AGIL)",
+        "int" => "Intelligence (INT)",
+        "per" => "Perception (PER)",
+        "wp" => "Willpower (WP)",
+        "fel" => "Fellowship (FEL)",
+        _ => id.ToUpperInvariant(),
+    };
 
     static string TerrainGlyph(string terrain) => terrain switch
     {

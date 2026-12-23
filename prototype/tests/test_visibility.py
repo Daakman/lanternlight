@@ -37,7 +37,7 @@ class TestLockedOptionsHidden(unittest.TestCase):
 class TestCombatReporting(unittest.TestCase):
     def test_report_callback_receives_rolls_and_damage(self):
         data = load_all(); rng = random.Random(3)
-        player = generate_character(data, rng, "Hero", "blight_world", "line_trooper")
+        player = generate_character(data, rng, "Hero", "blight_world", "pyre_warden")
         enemy = make_enemy(data, rng, "Thug", "cultist_thug")
         lines = []
         # one decisive attack then fall back: at least one report per actor turn

@@ -64,7 +64,7 @@ class TestFateGearData(unittest.TestCase):
         self.assertEqual(len(self.data["gear"]["gear"]), 14)
 
     def test_generated_character_has_survival_defaults(self):
-        character = generate_character(self.data, random.Random(2), "Hero", "foundry_world", "scholar")
+        character = generate_character(self.data, random.Random(2), "Hero", "foundry_world", "case_scribe")
         self.assertEqual(character.fate_max, 2)
         self.assertEqual(character.fate_current, 2)
         self.assertEqual(character.fatigue, 0)
@@ -74,7 +74,7 @@ class TestFateGearData(unittest.TestCase):
         self.assertEqual(character.fate_points, 3)
 
     def test_save_roundtrip_and_legacy_load(self):
-        character = generate_character(self.data, random.Random(3), "Hero", "spire_city", "lawkeeper")
+        character = generate_character(self.data, random.Random(3), "Hero", "spire_city", "lanternate_watcher")
         character.fate_current = 1
         character.fatigue = 2
         character.conditions = {"bleeding": 0}

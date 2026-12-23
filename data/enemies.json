@@ -4,7 +4,7 @@
     {
       "id": "cultist_thug",
       "name": "Cultist Thug",
-      "description": "A zealot with a stick and a grudge.",
+      "description": "A pyre_warden with a stick and a grudge.",
       "characteristics": {
         "ws": 35,
         "bs": 25,

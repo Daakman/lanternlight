@@ -174,11 +174,11 @@ static class CharGenTests
             ThrowsCode(() => CharGen.BuildCharacter(
                 catalog, "Mira Venn", "ash_hab_stacks", "dock_clerk", "case_scribe", "rolled",
                 dice: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 1, 2, 3, 4, 5, 6, 7, 8],
-                talentChoice: "catfall", skillChoice: "survey",
+                talentChoice: "roof_landing", skillChoice: "survey",
                 woundsRoll: 3, sparksRoll: 8, omenRoll: 25), "invalid_talent_choice");
             ThrowsCode(() => CharGen.BuildCharacter(
                 catalog, "Mira Venn", "ash_hab_stacks", "dock_clerk", "case_scribe", "mystery",
-                talentChoice: "streetwise", skillChoice: "survey",
+                talentChoice: "dock_sense", skillChoice: "survey",
                 woundsRoll: 3, sparksRoll: 8, omenRoll: 25), "invalid_stat_mode");
         });
 

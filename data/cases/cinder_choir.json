@@ -90,14 +90,14 @@
             "subtlety_delta": 5
           },
           "outcome_text": "The shuttered-lantern mark from Pier Nine is enough. The cordon watch looks at the wax, not at you, and a quarantine seal finds its way into your notes.",
-          "description": "[Travel → Cinder Parish Cordon] Show the Pier Nine buyer mark at the quarantine cordon."
+          "description": "Show the Pier Nine buyer mark at the quarantine cordon."
         },
         {
           "id": "depart_for_cordon",
           "label": "Depart for the Cinder Parish cordon",
           "next_scene": "cordon_gate",
           "outcome_text": "You take the second warrant and leave the study for Saint Vael. Rain follows the retinue to the quarantine chain.",
-          "description": "[Travel → Cinder Parish Cordon] Take the second warrant and leave the study for Saint Vael."
+          "description": "Take the second warrant and leave the study for Saint Vael."
         }
       ]
     },
@@ -237,7 +237,7 @@
           ],
           "next_scene": "ash_chapel",
           "outcome_text": "You pass the cordon on the quiet brief and enter the ash chapel. The pews are empty. The loft is not.",
-          "description": "[Travel → Chapel of St. Vael] Pass the cordon on the quiet brief and enter the ash chapel."
+          "description": "Pass the cordon on the quiet brief and enter the ash chapel."
         },
         {
           "id": "enter_chapel_seal",
@@ -250,7 +250,7 @@
             "subtlety_delta": -5
           },
           "outcome_text": "The presented Seal opens the cordon. Chains drop, witnesses gather, and the chapel doors receive you like a public accusation.",
-          "description": "[Travel → Chapel of St. Vael] Present the Lanternate Seal to open the cordon."
+          "description": "Present the Lanternate Seal to open the cordon."
         },
         {
           "id": "enter_chapel_blind",
@@ -260,7 +260,7 @@
             "subtlety_delta": -10
           },
           "outcome_text": "You walk the cordon without a quiet cover. The watch lets you through because stopping you would make a scene, and the scene follows you into the nave.",
-          "description": "[Travel → Chapel of St. Vael] Walk the cordon without a quiet cover."
+          "description": "Walk the cordon without a quiet cover."
         },
         {
           "id": "go_ward_from_watch",
@@ -270,7 +270,7 @@
           ],
           "next_scene": "quarantine_ward",
           "outcome_text": "The watch's word points to the fracture ward. You leave the chain and follow the humming that does not come from the chapel.",
-          "description": "[Travel → Fracture Ward] Follow the watch's word to the fracture ward."
+          "description": "Follow the watch's word to the fracture ward."
         },
         {
           "id": "abandon_parish",
@@ -283,7 +283,7 @@
             "subtlety_delta": -15
           },
           "outcome_text": "You withdraw and report the parish lost. The hymn keeps its rest, and the cordon keeps a description of your coats.",
-          "description": "[Travel → The Parish Is Consumed] Withdraw from Saint Vael and report the parish lost."
+          "description": "Withdraw from Saint Vael and report the parish lost."
         }
       ]
     },
@@ -372,21 +372,21 @@
           "label": "Climb to the ash-choir loft",
           "next_scene": "hymn_loft",
           "outcome_text": "You climb the loft stair meant only for the choir. The rail is packed with ash, and the last singer's warmth is still in the timber.",
-          "description": "[Travel → The Ash-Choir Loft] Climb the loft stair meant only for the choir."
+          "description": "Climb the loft stair meant only for the choir."
         },
         {
           "id": "chapel_to_ward",
           "label": "Leave the nave for the fracture ward",
           "next_scene": "quarantine_ward",
           "outcome_text": "You leave the nave for the fracture ward. The hymn follows you down the passage, thinner, and no less sure of itself.",
-          "description": "[Travel → Fracture Ward] Leave the nave for the fracture ward."
+          "description": "Leave the nave for the fracture ward."
         },
         {
           "id": "chapel_to_scriptorium",
           "label": "Take the side door to the parish scriptorium",
           "next_scene": "parish_scriptorium",
           "outcome_text": "The side door opens on ink and damp vellum. The burial rolls are waiting, and so is the sister who keeps them.",
-          "description": "[Travel → Parish Scriptorium] Take the side door to the parish scriptorium."
+          "description": "Take the side door to the parish scriptorium."
         },
         {
           "id": "break_hymn",
@@ -416,7 +416,7 @@
           "label": "Return to the cordon gate",
           "next_scene": "cordon_gate",
           "outcome_text": "You return to the cordon gate. The chain, the watch-lamps, and the quarantine seal are still there, counting who comes back.",
-          "description": "[Travel → Cinder Parish Cordon] Return to the cordon gate."
+          "description": "Return to the cordon gate."
         }
       ]
     },
@@ -510,7 +510,7 @@
           "label": "Climb back down to the nave",
           "next_scene": "ash_chapel",
           "outcome_text": "You climb back down to the nave. The pews, the candles, and the unfinished rest are waiting as if you had never left.",
-          "description": "[Travel → Chapel of St. Vael] Climb back down to the nave."
+          "description": "Climb back down to the nave."
         },
         {
           "id": "loft_to_ossuary",
@@ -520,7 +520,7 @@
           ],
           "next_scene": "cinder_ossuary",
           "outcome_text": "The cipher is enough to read the prayer-cord stair. You follow it down to the ossuary, where the brand is cooling.",
-          "description": "[Travel → Cinder Ossuary] Follow the prayer-cord stair to the ossuary."
+          "description": "Follow the prayer-cord stair to the ossuary."
         },
         {
           "id": "loft_to_choir_master",
@@ -530,7 +530,7 @@
           ],
           "next_scene": "choir_master",
           "outcome_text": "The hymn fragment names the retinue behind the loft. You take it toward the choir-master, who has already written tonight.",
-          "description": "[Travel → Choir-Master's Cell] Take the cipher toward the choir-master's rooms."
+          "description": "Take the cipher toward the choir-master's rooms."
         }
       ]
     },
@@ -617,7 +617,7 @@
           "label": "Return to the ash chapel",
           "next_scene": "ash_chapel",
           "outcome_text": "You return to the ash chapel. The pews are still empty, and the loft is still not.",
-          "description": "[Travel → Chapel of St. Vael] Return to the ash chapel."
+          "description": "Return to the ash chapel."
         },
         {
           "id": "ward_to_scriptorium",
@@ -627,7 +627,7 @@
           ],
           "next_scene": "parish_scriptorium",
           "outcome_text": "The sister's key turns. The scriptorium opens, and the burial rolls wait in their locked press.",
-          "description": "[Travel → Parish Scriptorium] Use the sister's key on the scriptorium door."
+          "description": "Use the sister's key on the scriptorium door."
         },
         {
           "id": "ward_fight",
@@ -720,14 +720,14 @@
           ],
           "next_scene": "cinder_ossuary",
           "outcome_text": "The struck names lead to the ossuary. You follow them down, where bone-niches keep the ash packed like a fuse.",
-          "description": "[Travel → Cinder Ossuary] Follow the struck names to the ossuary."
+          "description": "Follow the struck names to the ossuary."
         },
         {
           "id": "scriptorium_to_chapel",
           "label": "Return to the ash chapel",
           "next_scene": "ash_chapel",
           "outcome_text": "You return to the ash chapel. Ink on your fingers is a poor disguise for what the rolls just told you.",
-          "description": "[Travel → Chapel of St. Vael] Return to the ash chapel."
+          "description": "Return to the ash chapel."
         },
         {
           "id": "scriptorium_to_choir_master",
@@ -737,7 +737,7 @@
           ],
           "next_scene": "choir_master",
           "outcome_text": "You take the burial roll to the choir-master's cell. The struck names are a warrant he cannot pretend not to know.",
-          "description": "[Travel → Choir-Master's Cell] Take the burial roll to the choir-master."
+          "description": "Take the burial roll to the choir-master."
         },
         {
           "id": "rush_midnight",
@@ -750,7 +750,7 @@
             "subtlety_delta": -10
           },
           "outcome_text": "The presented Seal is all the warrant you have. You call the purge anyway, and the loft hears boots before it hears a name.",
-          "description": "[Travel → The Midnight Hymn] Call the purge on the strength of the presented Seal alone."
+          "description": "Call the purge on the strength of the presented Seal alone."
         }
       ]
     },
@@ -860,21 +860,21 @@
           ],
           "next_scene": "choir_master",
           "outcome_text": "You carry the brand to the choir-master's cell. The shuttered lantern on the iron matches the mark burned into his desk.",
-          "description": "[Travel → Choir-Master's Cell] Carry the brand to the choir-master."
+          "description": "Carry the brand to the choir-master."
         },
         {
           "id": "ossuary_to_loft",
           "label": "Climb back to the hymn loft",
           "next_scene": "hymn_loft",
           "outcome_text": "You climb back to the hymn loft. The cipher slates tick on their prayer-cord, and the rail is still packed with ash.",
-          "description": "[Travel → The Ash-Choir Loft] Climb back to the hymn loft."
+          "description": "Climb back to the hymn loft."
         },
         {
           "id": "ossuary_to_confrontation",
           "label": "Call the purge from the ossuary floor",
           "next_scene": "confrontation",
           "outcome_text": "You call the purge from the ossuary floor. The midnight hymn is close enough to hear the gate still ringing.",
-          "description": "[Travel → The Midnight Hymn] Call the purge from the ossuary floor."
+          "description": "Call the purge from the ossuary floor."
         }
       ]
     },
@@ -952,21 +952,21 @@
           ],
           "next_scene": "confrontation",
           "outcome_text": "You carry the fracture notes to the midnight hymn. The wick has a name, and the loft is already filling.",
-          "description": "[Travel → The Midnight Hymn] Carry the fracture notes to the midnight hymn."
+          "description": "Carry the fracture notes to the midnight hymn."
         },
         {
           "id": "master_to_loft",
           "label": "Return to the hymn loft",
           "next_scene": "hymn_loft",
           "outcome_text": "You return to the hymn loft. The cipher slates and the packed rail are waiting, and so is the unfinished rest.",
-          "description": "[Travel → The Ash-Choir Loft] Return to the hymn loft."
+          "description": "Return to the hymn loft."
         },
         {
           "id": "master_to_ossuary",
           "label": "Return to the ossuary",
           "next_scene": "cinder_ossuary",
           "outcome_text": "You return to the ossuary. The branding iron, the niches, and the chalked circle have not moved.",
-          "description": "[Travel → Cinder Ossuary] Return to the ossuary."
+          "description": "Return to the ossuary."
         },
         {
           "id": "force_master_purge",
@@ -976,7 +976,7 @@
             "subtlety_delta": -10
           },
           "outcome_text": "You drag the choir-master to the purge. The parish will remember the noise, and the hymn will remember the interruption.",
-          "description": "[Travel → The Midnight Hymn] Drag the choir-master to the purge."
+          "description": "Drag the choir-master to the purge."
         }
       ]
     },
@@ -1003,7 +1003,7 @@
             "influence_delta": 3
           },
           "outcome_text": "Cipher and brand in hand, you close the hymn without a shout. The loft empties. Saint Vael will invent a stove fire, and the cordon will be glad of it.",
-          "description": "[Travel → A Clean Silence] Close the hymn quietly with cipher and brand in hand."
+          "description": "Close the hymn quietly with cipher and brand in hand."
         },
         {
           "id": "named_silence",
@@ -1025,7 +1025,7 @@
             "influence_delta": 2
           },
           "outcome_text": "You name the wick and the buyer, then close the hymn. The cordon stays quiet. The parish will tell a smaller story than the truth.",
-          "description": "[Travel → A Clean Silence] Name the wick and the buyer, then close the hymn."
+          "description": "Name the wick and the buyer, then close the hymn."
         },
         {
           "id": "loud_silence",
@@ -1048,7 +1048,7 @@
             }
           },
           "outcome_text": "You storm the loft and break the choir by force. Ash lifts, witnesses gather, and the parish learns the shape of a Lanternate fight.",
-          "description": "[Travel → A Fractured Silence] Storm the loft and break the choir by force."
+          "description": "Storm the loft and break the choir by force."
         },
         {
           "id": "bargain_with_choir",
@@ -1084,7 +1084,7 @@
             },
             "text": "The bargain sours on the unfinished rest. The choir holds the note, the well of the loft answers, and the retinue's names go onto the parish rolls."
           },
-          "description": "[Travel → A Fractured Silence or The Parish Is Consumed] Offer the choir a quiet exit for the cipher."
+          "description": "Offer the choir a quiet exit for the cipher."
         },
         {
           "id": "withdraw_parish_late",
@@ -1097,7 +1097,7 @@
             "subtlety_delta": -15
           },
           "outcome_text": "You withdraw before the retinue is named, but the cordon has already counted your coats. The hymn finishes without you.",
-          "description": "[Travel → The Parish Is Consumed] Withdraw from the midnight hymn before the parish rolls take your names."
+          "description": "Withdraw from the midnight hymn before the parish rolls take your names."
         }
       ]
     },

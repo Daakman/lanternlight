@@ -334,6 +334,16 @@ def _apply_heat(hub: CampaignHubState, amount: int) -> None:
     hub.heat = _clamp(hub.heat + int(amount), HEAT_MIN, HEAT_MAX)
 
 
+def _award_case_xp(hub: CampaignHubState, amount: int) -> None:
+    if amount <= 0:
+        return
+    for member in hub.members:
+        snapshot = dict(member.get("snapshot") or {})
+        snapshot["xp"] = int(snapshot.get("xp") or 0) + int(amount)
+        snapshot["xp_total"] = int(snapshot.get("xp_total") or 0) + int(amount)
+        member["snapshot"] = snapshot
+
+
 def _apply_case_meters(hub: CampaignHubState, corruption_delta: int, insanity_delta: int) -> None:
     for member in hub.members:
         snapshot = dict(member.get("snapshot") or {})
@@ -483,6 +493,7 @@ def settle_completed_case(campaign_def: dict, state: CampaignRunState) -> dict:
     state.corruption_total += int(case_state.corruption_delta)
     state.insanity_total += int(case_state.insanity_delta)
     _apply_case_meters(state.hub, case_state.corruption_delta, case_state.insanity_delta)
+    _award_case_xp(state.hub, int(debrief.get("xp_reward") or 0))
     state.seals = int(case_state.seals)
     state.step_log.append({
         "event": "case_settled",
@@ -495,7 +506,7 @@ def settle_completed_case(campaign_def: dict, state: CampaignRunState) -> dict:
 
 
 def apply_campaign_choice(campaign_def: dict, state: CampaignRunState, choice_id: str, roll=None, target=None,
-                          qualified_assistants=0) -> dict:
+                          qualified_assistants=0, settle_on_complete=True) -> dict:
     """Apply one case choice and settle the case when it reaches an ending."""
     _require(not state.completed, "campaign_completed", "campaign is already completed")
     _require(state.phase == "case", "not_case_chapter", "current chapter is not a case")
@@ -508,7 +519,7 @@ def apply_campaign_choice(campaign_def: dict, state: CampaignRunState, choice_id
     state.hub.subtlety = state.case_state.subtlety
     state.seals = state.case_state.seals
     settled = None
-    if state.case_state.completed:
+    if settle_on_complete and state.case_state.completed:
         settled = settle_completed_case(campaign_def, state)
     return {
         "ok": True,

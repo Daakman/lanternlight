@@ -16,7 +16,7 @@ class TestCombat(unittest.TestCase):
     def setUpClass(cls): cls.data = load_all()
 
     def _player(self, seed=1):
-        return generate_character(self.data, random.Random(seed), "Hero", "blight_world", "line_trooper")
+        return generate_character(self.data, random.Random(seed), "Hero", "blight_world", "pyre_warden")
 
     def test_damage_expression(self):
         self.assertEqual(roll_damage(QueueRng([7]), "1d10+3"), 10)

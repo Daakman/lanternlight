@@ -83,7 +83,7 @@ class TestAdventure(unittest.TestCase):
 
     def test_ending_needs_name_and_ledger(self):
         data = load_all(); _adv = load_adventure(data, "first_case")
-        char = generate_character(data, random.Random(1), "V", "blight_world", "line_trooper")
+        char = generate_character(data, random.Random(1), "V", "blight_world", "pyre_warden")
         self.assertEqual(evaluate_ending({"clues": ["culprit_name"]}, char)[0], "A Costly Arrest")
         self.assertEqual(evaluate_ending({"clues": ["culprit_name", "ledger_entry"]}, char)[0], "The Clean Purge")
         self.assertEqual(evaluate_ending({"clues": []}, char)[0], "A Messy Purge")

@@ -195,7 +195,7 @@ def _fear_rating(payload, fear_rating: int) -> dict:
 def resolve_fear_test(rng, character, fear_rating: int, data, modifier: int = 0) -> dict:
     """Willpower test versus Fear. Failure rolls Shock as d100 + 10 * DoF.
 
-    Talent bonuses: Resistance (Fear) and Unshakeable Faith. Jaded reduces
+    Talent bonuses: Fear Ward and Lantern Oath. Case-Hardened reduces
     insanity awarded by Shock. Shock insanity is applied through gain_insanity.
     """
     ensure_affliction_state(character)

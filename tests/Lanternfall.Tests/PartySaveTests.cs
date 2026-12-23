@@ -60,7 +60,7 @@ static class PartySaveTests
         Test("member snapshot reads character fields", () =>
         {
             var data = GameData.LoadFromDirectory(FindDataDir());
-            var character = Character.GenerateCharacter(data, new RandomRng(2), "Hero", "foundry_world", "scholar");
+            var character = Character.GenerateCharacter(data, new RandomRng(2), "Hero", "foundry_world", "case_scribe");
             character.Fatigue = 2;
             character.FateCurrent = 1;
             var snap = MemberSnapshot.FromCharacter(character);

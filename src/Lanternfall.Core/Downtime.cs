@@ -196,7 +196,7 @@ public static class Downtime
     static readonly string[] RequiredUpgradeIds = ["apothecary_bench", "warded_hearth", "cipher_desk", "armoury_locker", "watch_post", "whisper_relay"];
     static readonly string[] RequiredActionIds = ["recuperate", "purge_taint", "steady_mind", "lay_low", "drill_and_study", "field_maintenance", "cultivate_contacts", "gather_rumors"];
     static readonly string[] RequiredFactionIds = ["lanternate_curia", "dock_guilds", "cinder_parishes", "ash_brokers", "hollow_watchers"];
-    static readonly string[] RequiredReputationTiers = ["hunted", "hostile", "wary", "tolerated", "trusted", "sworn_ally"];
+    static readonly string[] RequiredReputationTiers = ["hunted", "hostile", "cold", "wary", "open", "tolerated", "trusted", "sworn_ally"];
 
     public static string DefaultDataDir()
     {

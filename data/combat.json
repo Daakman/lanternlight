@@ -55,31 +55,31 @@
   "hit_locations": [
     {
       "min": 1,
-      "max": 10,
+      "max": 6,
       "location": "head"
     },
     {
-      "min": 11,
-      "max": 20,
+      "min": 7,
+      "max": 18,
       "location": "right_arm"
     },
     {
-      "min": 21,
+      "min": 19,
       "max": 30,
       "location": "left_arm"
     },
     {
       "min": 31,
-      "max": 70,
+      "max": 64,
       "location": "body"
     },
     {
-      "min": 71,
-      "max": 85,
+      "min": 65,
+      "max": 82,
       "location": "right_leg"
     },
     {
-      "min": 86,
+      "min": 83,
       "max": 100,
       "location": "left_leg"
     }
@@ -87,51 +87,51 @@
   "burst_location_progression": {
     "head": [
       "head",
-      "head",
-      "arm",
       "body",
       "arm",
+      "body",
+      "leg",
       "body"
     ],
     "right_arm": [
       "arm",
-      "arm",
       "body",
       "head",
       "body",
-      "arm"
+      "arm",
+      "leg"
     ],
     "left_arm": [
       "arm",
-      "arm",
       "body",
       "head",
       "body",
-      "arm"
+      "arm",
+      "leg"
     ],
     "body": [
       "body",
+      "arm",
       "body",
-      "arm",
+      "leg",
       "head",
-      "arm",
       "body"
     ],
     "right_leg": [
       "leg",
-      "leg",
       "body",
       "arm",
+      "body",
       "head",
-      "body"
+      "leg"
     ],
     "left_leg": [
       "leg",
-      "leg",
       "body",
       "arm",
+      "body",
       "head",
-      "body"
+      "leg"
     ]
   }
 }
