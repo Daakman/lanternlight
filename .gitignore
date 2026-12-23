@@ -1,6 +1,7 @@
 # Godot / build artifacts
 .godot/
 godot/Godot/
+godot/.nuget-packages/
 %SystemDrive%/
 *.user
 .vs/
@@ -11,6 +12,8 @@ obj/
 __pycache__/
 *.pyc
 .pytest_cache/
+.coverage
+htmlcov/
 
 # Local saves and scratch files
 savegame.json

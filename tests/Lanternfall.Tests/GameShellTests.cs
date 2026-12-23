@@ -690,7 +690,7 @@ static class GameShellTests
                 var resultLine = battle.CombatLog.FindIndex(line => line.Contains("HIT") || line.Contains("MISS") || line.Contains("fires") || line.Contains("strikes"));
                 True(attackLine >= 0, string.Join(" | ", battle.CombatLog));
                 True(resultLine > attackLine, string.Join(" | ", battle.CombatLog));
-                True(battle.CombatLog[0].Contains("uses") || battle.CombatLog[0].Contains("HIT") || battle.CombatLog[0].Contains("MISS") || battle.CombatLog[0].Contains("fires"), battle.CombatLog[0]);
+                True(battle.CombatLog[0].Contains("takes a turn") || battle.CombatLog[0].Contains("uses") || battle.CombatLog[0].Contains("HIT") || battle.CombatLog[0].Contains("MISS") || battle.CombatLog[0].Contains("fires"), battle.CombatLog[0]);
             }
         });
 
@@ -718,12 +718,12 @@ static class GameShellTests
                 battle = shell.Battle();
                 True(battle.CombatLog.Count >= 1, "log cleared during the same turn");
                 var newest = battle.CombatLog[0];
-                True(newest.Contains("fires") || newest.Contains("strikes") || newest.Contains("HIT") || newest.Contains("MISS") || newest.Contains("Dodge") || newest.Contains("Attack") || newest.Contains("attack") || newest.Contains("uses"), newest);
+                True(newest.Contains("takes a turn") || newest.Contains("fires") || newest.Contains("strikes") || newest.Contains("HIT") || newest.Contains("MISS") || newest.Contains("Dodge") || newest.Contains("Attack") || newest.Contains("attack") || newest.Contains("uses"), newest);
                 var attackLine = battle.CombatLog.FindIndex(line => line.Contains("uses Attack"));
                 var resultLine = battle.CombatLog.FindIndex(line => line.Contains("HIT") || line.Contains("MISS") || line.Contains("fires") || line.Contains("strikes"));
                 True(attackLine < 0 || resultLine < 0 || attackLine < resultLine, string.Join(" | ", battle.CombatLog));
                 var turnLine = battle.CombatLog.FindIndex(line => line.Contains("takes a turn"));
-                True(turnLine < 0 || turnLine == battle.CombatLog.Count - 1 || turnLine > attackLine, string.Join(" | ", battle.CombatLog));
+                True(turnLine < 0 || attackLine < 0 || turnLine < attackLine, string.Join(" | ", battle.CombatLog));
                 if (shell.Encounter is { Status: "active" } && shell.Battle().PlayerTurn && shell.Encounter.PendingReaction is null)
                     shell.EndTurn();
                 if (shell.Encounter is { PendingReaction: not null })

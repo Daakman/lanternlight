@@ -15,6 +15,7 @@ from pathlib import Path
 from .party import CellParty, MemberSnapshot, PartyMember
 
 CURRENT_SCHEMA_VERSION = 1
+MAX_RNG_CALLS = 250_000
 SLOT_NAME_RE = re.compile(r"^[a-zA-Z0-9_-]{1,48}$")
 REQUIRED_ENVELOPE_FIELDS = (
     "schema_version",
@@ -264,6 +265,7 @@ def deserialize_save(data) -> dict:
         raise SaveLoadError("checksum_mismatch", "save checksum does not match payload")
     party = CellParty.from_dict(payload["party"])
     _validate_party_ranges(party)
+    _validate_encounter_log(payload.get("encounter_log") or [])
     return {
         "schema_version": int(migrated["schema_version"]),
         "campaign_id": str(migrated["campaign_id"]),
@@ -301,6 +303,38 @@ def _validate_party_ranges(party: CellParty) -> None:
         for key, value in dict(snap.characteristics or {}).items():
             if int(value) < 1 or int(value) > 100:
                 raise SaveLoadError("invalid_party", "characteristics must be 1..100", "payload.party.members.snapshot.characteristics")
+        if int(getattr(snap, "corruption", 0) or 0) < 0 or int(getattr(snap, "corruption", 0) or 0) > 100:
+            raise SaveLoadError("invalid_party", "corruption must be 0..100", "payload.party.members.snapshot.corruption")
+        if int(getattr(snap, "insanity", 0) or 0) < 0 or int(getattr(snap, "insanity", 0) or 0) > 100:
+            raise SaveLoadError("invalid_party", "insanity must be 0..100", "payload.party.members.snapshot.insanity")
+        fate_max = int(getattr(snap, "fate_max", 2) or 0)
+        fate_current = int(getattr(snap, "fate_current", 0) or 0)
+        if fate_max < 0 or fate_max > 20 or fate_current < 0 or fate_current > fate_max:
+            raise SaveLoadError("invalid_party", "fate values are out of range", "payload.party.members.snapshot.fate_current")
+        if int(getattr(snap, "xp", 0) or 0) < 0 or int(getattr(snap, "xp_total", 0) or 0) < 0 or int(getattr(snap, "xp_spent", 0) or 0) < 0:
+            raise SaveLoadError("invalid_party", "xp values must be >= 0", "payload.party.members.snapshot.xp")
+        rank = int(getattr(snap, "career_rank", 1) or 1)
+        if rank < 1 or rank > 20:
+            raise SaveLoadError("invalid_party", "career_rank must be 1..20", "payload.party.members.snapshot.career_rank")
+        if not str(member.id or "").strip():
+            raise SaveLoadError("invalid_party", "member id is required", "payload.party.members.id")
+    if party.leader_id and party.member_by_id(party.leader_id) is None:
+        raise SaveLoadError("invalid_party", "leader_id must name a roster member", "payload.party.leader_id")
+    ids = [member.id for member in party.members]
+    if len(ids) != len(set(ids)):
+        raise SaveLoadError("invalid_party", "member ids must be unique", "payload.party.members.id")
+
+
+def _validate_encounter_log(encounter_log) -> None:
+    for entry in encounter_log:
+        if not isinstance(entry, dict) or "rng_calls" not in entry:
+            continue
+        try:
+            calls = int(entry.get("rng_calls") or 0)
+        except (TypeError, ValueError) as exc:
+            raise SaveLoadError("invalid_save", "rng_calls must be an integer", "payload.encounter_log.rng_calls") from exc
+        if calls < 0 or calls > MAX_RNG_CALLS:
+            raise SaveLoadError("invalid_save", f"rng_calls must be 0..{MAX_RNG_CALLS}", "payload.encounter_log.rng_calls")
 
 
 def validate_slot_name(slot_name: str) -> str:

@@ -5,6 +5,12 @@ using Lanternfall.Core;
 // test_character.py. No external test framework: run with `dotnet run`
 // and the process exits non-zero if any check fails.
 
+if (args.Contains("--differential-dump"))
+{
+    Console.WriteLine(DifferentialDump.Run());
+    return 0;
+}
+
 var tests = new List<(string Name, Action Body)>();
 void Test(string name, Action body) => tests.Add((name, body));
 
@@ -1908,6 +1914,7 @@ tests.AddRange(TacticalLoopTests.RunAll());
 tests.AddRange(GameShellTests.RunAll());
 tests.AddRange(EmberreachPlaythroughTests.RunAll());
 tests.AddRange(AuditFixTests.RunAll());
+tests.AddRange(HardeningTests.RunAll());
 
 var failures = 0;
 foreach (var (name, body) in tests)

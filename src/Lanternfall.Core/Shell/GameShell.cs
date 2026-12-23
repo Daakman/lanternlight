@@ -13,6 +13,9 @@ public sealed class GameShell
         "Name", "Homeworld", "Background", "Career", "Characteristics",
         "Skill and Talent", "Omen", "Starting Equipment", "Retinue",
     ];
+    public const string CompanionBrenId = "companion_bren";
+    public const string CompanionSeraId = "companion_sera";
+    public const string CompanionHoltId = "companion_holt";
     static readonly string[] CompanionNames = ["Acolyte Bren", "Acolyte Sera", "Acolyte Holt"];
 
     readonly string _dataDir;
@@ -55,6 +58,7 @@ public sealed class GameShell
     string _loadoutMemberId = "";
     ShellScreen _loadoutReturn = ShellScreen.Hub;
     string? _pausedSceneId;
+    string? _pausedCaseId;
     readonly HashSet<string> _introducedMembers = new(StringComparer.Ordinal);
     string _openDialogueNpc = "";
     string _dialogueSceneId = "";
@@ -135,7 +139,7 @@ public sealed class GameShell
         {
             var omenRow = CharGen.LookupOmen(omen, _chargenCatalog);
             view.OmenName = omenRow.GetProperty("name").GetString() ?? "";
-            view.OmenDescription = omenRow.TryGetProperty("description", out var omenDesc) ? omenDesc.GetString() ?? "" : "";
+            view.OmenDescription = FormatOmenText(omenRow);
         }
         view.BaselineGearNote = BaselineGearNote();
         if (_chargenCatalog.Root.TryGetProperty("starting_loadouts", out var loadouts) && loadouts.ValueKind == JsonValueKind.Array)
@@ -202,7 +206,7 @@ public sealed class GameShell
             Upkeep = tier.GetProperty("upkeep_influence").GetInt32(),
             Capacity = tier.GetProperty("capacity").GetInt32(),
             NextTierCost = next?.GetProperty("upgrade_cost").GetInt32() ?? 0,
-            BrenToggleDetail = Party?.Members.FirstOrDefault(member => member.Name == "Acolyte Bren") is { } brenMember
+            BrenToggleDetail = BrenMember() is { } brenMember
                 ? (brenMember.Active
                     ? HubCopy("bren_leave", "Acolyte Bren stays at the Safe House and does not walk the case with the retinue.")
                     : HubCopy("bren_take", "Acolyte Bren checks his field kit and accompanies the retinue onto the case."))
@@ -273,8 +277,11 @@ public sealed class GameShell
     public CaseView Case()
     {
         var state = RequireCampaign();
+        ClearPausedSceneIfCaseChanged();
         if (state.CaseState is null || state.CurrentCaseId is null)
             throw new InvalidOperationException("no active case");
+        if (!_campaign.Cases[state.CurrentCaseId].GetProperty("scenes").TryGetProperty(state.CaseState.CurrentSceneId, out _))
+            state.CaseState.CurrentSceneId = _campaign.Cases[state.CurrentCaseId].GetProperty("start_scene").GetString() ?? state.CaseState.CurrentSceneId;
         var caseDef = _campaign.Cases[state.CurrentCaseId];
         var scene = caseDef.GetProperty("scenes").GetProperty(state.CaseState.CurrentSceneId);
         var view = new CaseView
@@ -368,9 +375,9 @@ public sealed class GameShell
                 IsReroll = true,
             });
         }
-        if (state.CaseState.CurrentSceneId == "magister_briefing" && Party?.Members.Any(m => m.Name == "Acolyte Bren") == true)
+        if (state.CaseState.CurrentSceneId == "magister_briefing" && BrenMember() is { } briefingBren)
         {
-            var accompanying = Party.Members.First(m => m.Name == "Acolyte Bren").Active;
+            var accompanying = briefingBren.Active;
             view.Choices.Insert(0, new ShellCaseChoice
             {
                 Id = accompanying ? "leave_bren_at_safehouse" : "take_bren_along",
@@ -413,8 +420,11 @@ public sealed class GameShell
     public BattleView Battle()
     {
         var encounter = Encounter ?? throw new InvalidOperationException("no active encounter");
+        TacticalLoop.AdvanceIfCurrentDown(encounter, _turnOrder, _maps);
         var map = TacticalGrid.GetMap(encounter.MapId, _maps);
         var current = TacticalLoop.CurrentCombatant(encounter);
+        if (current is not null && (!current.Alive || current.Wounds <= 0))
+            current = null;
         var callsigns = Callsigns(encounter);
         var enemiesRemaining = encounter.Combatants.Values.Count(c => c.Alive && c.Wounds > 0 && !TacticalLoop.IsPlayerFaction(c.Faction, _turnOrder));
         var view = new BattleView
@@ -496,7 +506,7 @@ public sealed class GameShell
             : $"Run Enemy Turn ({view.CurrentCallsign}: {view.CurrentName})";
 
         HashSet<(int X, int Y)> reachable = [];
-        if (current is not null && view.PlayerTurn && _pendingBattleAction is "half_move" or "full_move" or "disengage")
+        if (current is not null && current.Alive && current.Wounds > 0 && view.PlayerTurn && _pendingBattleAction is "half_move" or "full_move" or "disengage")
         {
             var budget = MoveBudget(current, _pendingBattleAction);
             foreach (var tile in TacticalGrid.ReachableTiles(encounter.Board, current.Id, _maps, budget))
@@ -747,6 +757,7 @@ public sealed class GameShell
             var hub = Downtime.CreateHub(Party, new Dictionary<string, object?> { ["subtlety"] = 50, ["heat"] = 0 },
                 "emberreach_arc", Seed, 40, _downtime);
             CampaignState = Campaign.StartCampaign(_campaign, hub, 50, seals, Seed, 40, Party, "emberreach_arc", _dataDir);
+            ClearPausedScene();
             SyncPartySeals();
             Screen = ShellScreen.Case;
             LastMessage = "The Emberreach Arc opens in the Magister's Study.";
@@ -965,6 +976,7 @@ public sealed class GameShell
         if (state.CaseState is { Completed: true })
         {
             Campaign.SettleCompletedCase(_campaign, state);
+            ClearPausedScene();
             SyncPartySeals();
             if (Party is not null)
                 Downtime.ApplyHubToParty(state.Hub, Party);
@@ -1047,6 +1059,7 @@ public sealed class GameShell
                     Campaign.AssignCampaignDowntime(state, id, "recuperate");
             }
             var result = Campaign.ResolveCampaignDowntime(_campaign, state);
+            ClearPausedSceneIfCaseChanged();
             LastMessage = $"Downtime cycle {result.GetValueOrDefault("cycle")} resolved.";
             LastError = "";
             Screen = state.Phase == "case" ? ShellScreen.Case : Screen;
@@ -1068,6 +1081,7 @@ public sealed class GameShell
     {
         if (CampaignState is null) { Fail("no campaign"); return; }
         _pausedSceneId = CampaignState.CaseState?.CurrentSceneId;
+        _pausedCaseId = CampaignState.CurrentCaseId;
         Screen = ShellScreen.Hub;
     }
 
@@ -1116,6 +1130,7 @@ public sealed class GameShell
                 ["skirmish_only"] = _skirmishOnly,
                 ["encounter_json"] = Encounter is null ? null : TacticalLoop.SerializeEncounter(Encounter),
                 ["paused_scene_id"] = _pausedSceneId,
+                ["paused_case_id"] = _pausedCaseId,
                 ["introduced_members"] = _introducedMembers.ToList(),
                 ["battle_member_ids"] = _battleMemberIds.ToDictionary(pair => pair.Key, pair => (object?)pair.Value),
                 ["clip_ammo"] = _clipAmmo.ToDictionary(pair => pair.Key, pair => (object?)pair.Value),
@@ -1155,6 +1170,7 @@ public sealed class GameShell
         var previousMap = _battleMemberIds.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
         var previousIntroduced = _introducedMembers.ToHashSet(StringComparer.Ordinal);
         var previousPaused = _pausedSceneId;
+        var previousPausedCase = _pausedCaseId;
         var previousSkirmish = _skirmishOnly;
         var previousReturn = _battleReturn;
         try
@@ -1175,6 +1191,7 @@ public sealed class GameShell
                 var json = SaveLoad.CanonicalJson(progress);
                 nextCampaign = Campaign.ImportCampaignProgressJson(json, _dataDir);
             }
+            ValidateLoadedCatalogRefs(nextParty, nextCampaign);
             Party = nextParty;
             CampaignState = nextCampaign;
             Encounter = null;
@@ -1212,6 +1229,7 @@ public sealed class GameShell
             _introducedMembers.Clear();
             foreach (var id in previousIntroduced) _introducedMembers.Add(id);
             _pausedSceneId = previousPaused;
+            _pausedCaseId = previousPausedCase;
             _skirmishOnly = previousSkirmish;
             _battleReturn = previousReturn;
             Fail(ex.Message);
@@ -1293,8 +1311,14 @@ public sealed class GameShell
         {
             var encounter = Encounter ?? throw new InvalidOperationException("no encounter");
             if (encounter.Status != "active") return FinishBattleIfOver();
+            TacticalLoop.AdvanceIfCurrentDown(encounter, _turnOrder, _maps);
             var current = TacticalLoop.CurrentCombatant(encounter);
             if (current is null) return FinishBattleIfOver();
+            if (!current.Alive || current.Wounds <= 0)
+            {
+                TacticalLoop.AdvanceIfCurrentDown(encounter, _turnOrder, _maps);
+                return FinishBattleIfOver() || StepAiUntilPlayer();
+            }
             if (TacticalLoop.IsPlayerFaction(current.Faction, _turnOrder)) return true;
             if (encounter.PendingReaction is not null) return true;
             TacticalLoop.RunAiTurn(encounter, _turnOrder, _maps, _bestiary);
@@ -1309,8 +1333,10 @@ public sealed class GameShell
         var guard = 0;
         while (Encounter is { Status: "active" } encounter && guard++ < 32)
         {
+            TacticalLoop.AdvanceIfCurrentDown(encounter, _turnOrder, _maps);
             var current = TacticalLoop.CurrentCombatant(encounter);
             if (current is null) break;
+            if (!current.Alive || current.Wounds <= 0) continue;
             if (TacticalLoop.IsPlayerFaction(current.Faction, _turnOrder)) return true;
             if (encounter.PendingReaction is not null) return true;
             TacticalLoop.RunAiTurn(encounter, _turnOrder, _maps, _bestiary);
@@ -1337,7 +1363,12 @@ public sealed class GameShell
             if (enemy is not null)
             {
                 var encounter = Encounter!;
-                var actor = TacticalLoop.CurrentCombatant(encounter)!;
+                var actor = TacticalLoop.CurrentCombatant(encounter);
+                if (actor is null || !actor.Alive || actor.Wounds <= 0)
+                {
+                    TacticalLoop.AdvanceIfCurrentDown(encounter, _turnOrder, _maps);
+                    continue;
+                }
                 var actorUnit = encounter.Board.GetUnit(actor.Id);
                 var enemyUnit = encounter.Board.GetUnit(enemy);
                 var dist = TacticalGrid.ChebyshevDistance(actorUnit.X, actorUnit.Y, enemyUnit.X, enemyUnit.Y);
@@ -1350,8 +1381,8 @@ public sealed class GameShell
                     else
                     {
                         Attack(enemy);
-                        actor = TacticalLoop.CurrentCombatant(Encounter!)!;
-                        if (Encounter is { Status: "active" } && actor.HalfActionsLeft >= 1 && actor.Alive)
+                        actor = TacticalLoop.CurrentCombatant(Encounter!);
+                        if (actor is not null && Encounter is { Status: "active" } && actor.HalfActionsLeft >= 1 && actor.Alive && actor.Wounds > 0)
                         {
                             if (actor.WeaponSpent && actor.WeaponRange > 1) Reload();
                             else Attack(enemy);
@@ -1643,7 +1674,7 @@ public sealed class GameShell
         {
             var omenRow = CharGen.LookupOmen(omen, _chargenCatalog);
             var omenName = omenRow.GetProperty("name").GetString() ?? "";
-            var omenDesc = omenRow.TryGetProperty("description", out var desc) ? desc.GetString() ?? "" : "";
+            var omenDesc = FormatOmenText(omenRow);
             var maxWounds = PreviewMaxWounds();
             var woundsBit = maxWounds is int total
                 ? $"Wounds roll +{_draft.WoundsRoll} → {total} max wounds"
@@ -1879,7 +1910,8 @@ public sealed class GameShell
     {
         if (Encounter is null) return null;
         var actor = Encounter.Combatants.GetValueOrDefault(unitId);
-        var budget = actor is null ? (int?)null : MoveBudget(actor, "half_move");
+        if (actor is null || !actor.Alive || actor.Wounds <= 0) return null;
+        var budget = MoveBudget(actor, "half_move");
         var tiles = TacticalGrid.ReachableTiles(Encounter.Board, unitId, _maps, budget)
             .Where(t => t.Cost > 0 && Encounter.Board.Tiles[t.Y][t.X] is "low_cover" or "high_cover")
             .OrderBy(t => t.Cost).ThenBy(t => t.Y).ThenBy(t => t.X)
@@ -1892,7 +1924,8 @@ public sealed class GameShell
     {
         if (Encounter is null) return null;
         var actor = Encounter.Combatants.GetValueOrDefault(unitId);
-        var budget = actor is null ? (int?)null : MoveBudget(actor, "half_move");
+        if (actor is null || !actor.Alive || actor.Wounds <= 0) return null;
+        var budget = MoveBudget(actor, "half_move");
         var tiles = TacticalGrid.ReachableTiles(Encounter.Board, unitId, _maps, budget)
             .Where(t => t.Cost > 0)
             .OrderBy(t => TacticalGrid.ChebyshevDistance(t.X, t.Y, destX, destY))
@@ -2027,7 +2060,12 @@ public sealed class GameShell
         var lines = encounter.CombatLog.Skip(start).Select(entry => FormatLog(encounter, callsigns, entry)).Where(line => line.Length > 0).ToList();
         if (start == 0)
             lines.InsertRange(0, _shellLog);
-        return NewestActionBlocksFirst(lines);
+        var header = lines.FirstOrDefault(line => line.Contains(" takes a turn.", StringComparison.Ordinal));
+        var rest = lines.Where(line => !line.Contains(" takes a turn.", StringComparison.Ordinal)).ToList();
+        var ordered = NewestActionBlocksFirst(rest);
+        if (!string.IsNullOrEmpty(header))
+            ordered.Insert(0, header);
+        return ordered;
     }
 
     static List<string> NewestActionBlocksFirst(List<string> lines)
@@ -2051,8 +2089,7 @@ public sealed class GameShell
     }
 
     static bool StartsActionBlock(string line) =>
-        line.Contains(" takes a turn.", StringComparison.Ordinal)
-        || line.Contains(" uses ", StringComparison.Ordinal)
+        line.Contains(" uses ", StringComparison.Ordinal)
         || line.Contains(" moves to ", StringComparison.Ordinal)
         || line.Contains(" disengages to ", StringComparison.Ordinal)
         || line.StartsWith("The fight begins", StringComparison.Ordinal);
@@ -2207,11 +2244,112 @@ public sealed class GameShell
         }
     }
 
+    void ValidateLoadedCatalogRefs(CellParty party, CampaignRunState? campaign)
+    {
+        var knownItems = KnownItemIds();
+        foreach (var member in party.Members)
+        {
+            foreach (var itemId in member.Snapshot.Inventory.Concat(member.Snapshot.Gear).Concat(member.Snapshot.EquippedGear).Concat(member.Snapshot.EquippedArmour))
+            {
+                if (string.IsNullOrWhiteSpace(itemId)) continue;
+                if (!knownItems.Contains(itemId))
+                    throw new InvalidOperationException($"unknown inventory id '{itemId}'");
+            }
+            if (!string.IsNullOrEmpty(member.Snapshot.EquippedWeapon) && !knownItems.Contains(member.Snapshot.EquippedWeapon))
+                throw new InvalidOperationException($"unknown weapon id '{member.Snapshot.EquippedWeapon}'");
+        }
+        if (campaign?.CaseState is { } caseState && !string.IsNullOrEmpty(campaign.CurrentCaseId)
+            && _campaign.Cases.TryGetValue(campaign.CurrentCaseId, out var caseDef))
+        {
+            if (!caseDef.GetProperty("scenes").TryGetProperty(caseState.CurrentSceneId, out _))
+                throw new InvalidOperationException($"unknown scene id '{caseState.CurrentSceneId}'");
+            var clues = KnownClueIds();
+            foreach (var clueId in caseState.CluesFound)
+                if (!clues.Contains(clueId))
+                    throw new InvalidOperationException($"unknown clue id '{clueId}'");
+        }
+    }
+
+    HashSet<string> KnownClueIds()
+    {
+        var clues = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var loaded in _campaign.Cases.Values)
+        {
+            if (loaded.TryGetProperty("clues", out var clueMap) && clueMap.ValueKind == JsonValueKind.Object)
+                foreach (var clue in clueMap.EnumerateObject())
+                    clues.Add(clue.Name);
+            if (!loaded.TryGetProperty("scenes", out var scenes) || scenes.ValueKind != JsonValueKind.Object) continue;
+            foreach (var scene in scenes.EnumerateObject())
+            {
+                if (!scene.Value.TryGetProperty("choices", out var choices) || choices.ValueKind != JsonValueKind.Array) continue;
+                foreach (var choice in choices.EnumerateArray())
+                {
+                    foreach (var blobName in new[] { "effects", "on_success", "on_failure" })
+                    {
+                        if (!choice.TryGetProperty(blobName, out var blob) || blob.ValueKind != JsonValueKind.Object) continue;
+                        if (!blob.TryGetProperty("add_clues", out var added) || added.ValueKind != JsonValueKind.Array) continue;
+                        foreach (var clue in added.EnumerateArray())
+                            if (clue.ValueKind == JsonValueKind.String) clues.Add(clue.GetString()!);
+                    }
+                }
+            }
+        }
+        CollectBonusClues(_campaign.Root, clues);
+        return clues;
+    }
+
+    static void CollectBonusClues(JsonElement element, HashSet<string> clues)
+    {
+        if (element.ValueKind == JsonValueKind.Object)
+        {
+            if (element.TryGetProperty("bonus_clues", out var bonus) && bonus.ValueKind == JsonValueKind.Array)
+                foreach (var clue in bonus.EnumerateArray())
+                    if (clue.ValueKind == JsonValueKind.String) clues.Add(clue.GetString()!);
+            foreach (var prop in element.EnumerateObject())
+                CollectBonusClues(prop.Value, clues);
+        }
+        else if (element.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var item in element.EnumerateArray())
+                CollectBonusClues(item, clues);
+        }
+    }
+
+    HashSet<string> KnownItemIds()
+    {
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        void AddArray(JsonElement root, string key)
+        {
+            if (!root.TryGetProperty(key, out var array) || array.ValueKind != JsonValueKind.Array) return;
+            foreach (var entry in array.EnumerateArray())
+                if (entry.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.String)
+                    ids.Add(id.GetString()!);
+        }
+        AddArray(_weapons, "weapons");
+        AddArray(_gameData["gear"], "gear");
+        AddArray(_gameData["armour"], "armour");
+        foreach (var catalog in new[] { "homeworlds", "backgrounds", "careers", "starting_loadouts" })
+        {
+            if (!_chargenCatalog.Root.TryGetProperty(catalog, out var rows) || rows.ValueKind != JsonValueKind.Array) continue;
+            foreach (var row in rows.EnumerateArray())
+            {
+                foreach (var key in new[] { "starting_gear", "gear", "weapons", "armour" })
+                {
+                    if (!row.TryGetProperty(key, out var list) || list.ValueKind != JsonValueKind.Array) continue;
+                    foreach (var item in list.EnumerateArray())
+                        if (item.ValueKind == JsonValueKind.String) ids.Add(item.GetString()!);
+                }
+            }
+        }
+        return ids;
+    }
+
     void RestoreLoadedScreen(Dictionary<string, object?>? shellBlob)
     {
         _skirmishOnly = shellBlob is not null && SaveLoad.Bool(shellBlob, "skirmish_only", false);
         _battleReturn = shellBlob is null ? "case" : SaveLoad.Str(shellBlob, "battle_return", "case");
         _pausedSceneId = shellBlob is null ? _pausedSceneId : SaveLoad.Str(shellBlob, "paused_scene_id", _pausedSceneId ?? "");
+        _pausedCaseId = shellBlob is null ? _pausedCaseId : SaveLoad.Str(shellBlob, "paused_case_id", _pausedCaseId ?? "");
         RestoreIntroduced(shellBlob);
         var encounterJson = shellBlob is null ? "" : SaveLoad.Str(shellBlob, "encounter_json");
         if (!string.IsNullOrEmpty(encounterJson))
@@ -2234,7 +2372,14 @@ public sealed class GameShell
                     : CampaignState?.Phase == "downtime" ? ShellScreen.Hub
                     : CampaignState is null ? ShellScreen.Title
                     : ShellScreen.Case;
+            if (screen == ShellScreen.Case && (CampaignState?.CaseState is null || CampaignState.CurrentCaseId is null))
+            {
+                screen = CampaignState is null ? ShellScreen.Title
+                    : CampaignState.Completed || CampaignState.Phase is "epilogue" or "complete" ? ShellScreen.Epilogue
+                    : ShellScreen.Hub;
+            }
             Screen = screen;
+            ClearPausedSceneIfCaseChanged();
             return;
         }
         if (CampaignState is null) { Screen = ShellScreen.Title; return; }
@@ -2353,9 +2498,69 @@ public sealed class GameShell
         return string.Join(" ", new[] { description, string.IsNullOrEmpty(benefits) ? "" : "Advantage: " + benefits, string.IsNullOrEmpty(costs) ? "" : "Tradeoff: " + costs }.Where(s => s.Length > 0));
     }
 
+    PartyMember? BrenMember()
+    {
+        if (Party is null) return null;
+        var byId = Party.MemberById(CompanionBrenId);
+        if (byId is not null) return byId;
+        var leadId = Party.Members.FirstOrDefault()?.Id;
+        return Party.Members.FirstOrDefault(member => member.Name == "Acolyte Bren" && member.Id != leadId);
+    }
+
+    void ClearPausedScene()
+    {
+        _pausedSceneId = null;
+        _pausedCaseId = null;
+    }
+
+    void ClearPausedSceneIfCaseChanged()
+    {
+        var current = CampaignState?.CurrentCaseId;
+        if (!string.IsNullOrEmpty(_pausedCaseId) && _pausedCaseId != current)
+            ClearPausedScene();
+        else if (string.IsNullOrEmpty(current))
+            ClearPausedScene();
+    }
+
+    bool PausedSceneBelongsToCurrentCase()
+    {
+        if (string.IsNullOrEmpty(_pausedSceneId) || CampaignState?.CaseState is null || CampaignState.CurrentCaseId is null)
+            return false;
+        if (!string.IsNullOrEmpty(_pausedCaseId) && _pausedCaseId != CampaignState.CurrentCaseId)
+            return false;
+        return _campaign.Cases.TryGetValue(CampaignState.CurrentCaseId, out var caseDef)
+            && caseDef.GetProperty("scenes").TryGetProperty(_pausedSceneId, out _);
+    }
+
+    static string FormatOmenText(JsonElement omenRow)
+    {
+        var description = omenRow.TryGetProperty("description", out var omenDesc) ? omenDesc.GetString() ?? "" : "";
+        var bits = new List<string>();
+        if (omenRow.TryGetProperty("characteristic_modifiers", out var mods) && mods.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var prop in mods.EnumerateObject())
+            {
+                var value = prop.Value.GetInt32();
+                if (value == 0) continue;
+                bits.Add($"{(value > 0 ? "+" : "")}{value} {OmenCharLabel(prop.Name)}");
+            }
+        }
+        if (omenRow.TryGetProperty("wounds_delta", out var wounds) && wounds.GetInt32() != 0)
+            bits.Add($"{(wounds.GetInt32() > 0 ? "+" : "")}{wounds.GetInt32()} wounds");
+        if (omenRow.TryGetProperty("sparks_delta", out var sparks) && sparks.GetInt32() != 0)
+            bits.Add($"{(sparks.GetInt32() > 0 ? "+" : "")}{sparks.GetInt32()} Lantern-Sparks");
+        if (omenRow.TryGetProperty("corruption", out var corr) && corr.GetInt32() != 0)
+            bits.Add($"+{corr.GetInt32()} Hollow-Taint");
+        if (omenRow.TryGetProperty("insanity", out var ins) && ins.GetInt32() != 0)
+            bits.Add($"+{ins.GetInt32()} Mental Fracture");
+        var mechanics = bits.Count == 0 ? "" : " (" + string.Join(", ", bits) + ")";
+        if (string.IsNullOrEmpty(description)) return mechanics.Trim();
+        return description + mechanics;
+    }
+
     string CompanionNote()
     {
-        var bren = Party?.Members.FirstOrDefault(member => member.Name == "Acolyte Bren");
+        var bren = BrenMember();
         if (bren is null) return "";
         var duty = bren.Active ? "accompanying the retinue" : "keeping the Safe House";
         return $"Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: {bren.Snapshot.CareerRankTitle}. Currently {duty}.";
@@ -2369,19 +2574,19 @@ public sealed class GameShell
     void OfferBren()
     {
         if (Party is null) return;
-        if (Party.Members.Any(member => member.Name == "Acolyte Bren")) return;
+        if (BrenMember() is not null) return;
         if (Party.Members.Count >= 4) return;
         var built = CharGen.GenerateRandomAcolyte(_chargenCatalog, "Acolyte Bren", Seed + 3);
         Lanternfall.Core.Party.AddMember(Party, new PartyMember
         {
-            Id = MemberId(built.Member.Name, Party.Members.Count),
+            Id = CompanionBrenId,
             Name = built.Member.Name,
             Role = built.Member.CareerId,
             FormationSlot = "mid",
             Active = true,
             Snapshot = built.Member,
         });
-        _introducedMembers.Add(MemberId(built.Member.Name, Party.Members.Count - 1));
+        _introducedMembers.Add(CompanionBrenId);
         _introducedMembers.Add(Party.Members.Last().Id);
         if (CampaignState is not null)
             CampaignState.Hub.Members = Party.Members.Select(Downtime.MemberRecord).ToList();
@@ -2391,7 +2596,7 @@ public sealed class GameShell
     bool SetBrenAccompanying(bool accompany)
     {
         OfferBren();
-        var bren = Party?.Members.FirstOrDefault(member => member.Name == "Acolyte Bren");
+        var bren = BrenMember();
         if (bren is null) { Fail("Acolyte Bren is not assigned to this retinue"); return false; }
         bren.Active = accompany;
         if (CampaignState?.Hub.MemberById(bren.Id) is { } hubMember)
@@ -2406,7 +2611,7 @@ public sealed class GameShell
 
     public bool ToggleBrenAccompanying()
     {
-        var bren = Party?.Members.FirstOrDefault(member => member.Name == "Acolyte Bren");
+        var bren = BrenMember();
         if (bren is null) { Fail("Acolyte Bren is not assigned to this retinue"); return false; }
         return SetBrenAccompanying(!bren.Active);
     }
@@ -2418,8 +2623,9 @@ public sealed class GameShell
         if (state.Phase == "downtime") { LaunchNextCase(); return; }
         if (state.Phase == "case")
         {
-            if (!string.IsNullOrEmpty(_pausedSceneId) && state.CaseState is not null)
-                state.CaseState.CurrentSceneId = _pausedSceneId;
+            ClearPausedSceneIfCaseChanged();
+            if (PausedSceneBelongsToCurrentCase() && state.CaseState is not null)
+                state.CaseState.CurrentSceneId = _pausedSceneId!;
             Screen = ShellScreen.Case;
             return;
         }
@@ -2863,6 +3069,20 @@ public sealed class GameShell
         return " (" + string.Join(", ", bits) + ")";
     }
 
+    static string OmenCharLabel(string id) => id switch
+    {
+        "ws" => "Weapon Skill",
+        "bs" => "Ballistic Skill",
+        "str" => "Strength",
+        "tgh" => "Toughness",
+        "agil" => "Agility",
+        "int" => "Intelligence",
+        "per" => "Perception",
+        "wp" => "Willpower",
+        "fel" => "Fellowship",
+        _ => id,
+    };
+
     static string CharLabel(string id) => id switch
     {
         "ws" => "Weapon Skill (WS)",
@@ -2930,7 +3150,10 @@ public sealed class GameShell
         if (shellBlob.ContainsKey("seed"))
             Seed = SaveLoad.Int(shellBlob, "seed", Seed);
         _rng = new CountingRandom(Seed);
-        _rng.Skip(SaveLoad.Int(shellBlob, "rng_calls", 0));
+        var calls = SaveLoad.Int(shellBlob, "rng_calls", 0);
+        if (calls < 0 || calls > SaveLoad.MaxRngCalls)
+            throw new InvalidOperationException($"rng_calls must be 0..{SaveLoad.MaxRngCalls}");
+        _rng.Skip(calls);
         _battleSerial = SaveLoad.Int(shellBlob, "battle_serial", 0);
     }
 

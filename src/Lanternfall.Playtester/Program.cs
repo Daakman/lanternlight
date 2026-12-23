@@ -224,7 +224,7 @@ static void WalkCase(GameShell shell, StringWriter transcript, Action<string> du
             || action.Label.Contains("Step back");
         static bool Returning(PlayerScreen.ActionItem action) =>
             action.Label.Contains("Return to") || action.Label.Contains("Climb back") || action.Label.Contains("Withdraw");
-        var story = actions.Where(action => !Meta(action) && !action.Label.Contains("(unavailable)")).ToList();
+        var story = actions.Where(action => !Meta(action)).ToList();
         PlayerScreen.ActionItem? next = null;
         if (fight && !fought)
         {

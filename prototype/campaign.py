@@ -194,7 +194,7 @@ def validate_campaign(payload: dict, data_dir=None, bestiary=None) -> dict:
     _require(len(chapters) == len(EXPECTED_CHAPTER_TYPES), "invalid_chapters",
              "campaign must chain case, downtime, case, downtime, case, epilogue")
     root = pathlib.Path(data_dir) if data_dir else default_data_dir()
-    catalog = bestiary if bestiary is not None else load_bestiary()
+    catalog = bestiary if bestiary is not None else load_bestiary(root / "bestiary.json")
     seen_chapters = set()
     case_ids = []
     case_endings = {}

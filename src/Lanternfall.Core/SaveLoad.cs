@@ -27,6 +27,7 @@ public sealed class SaveLoadException : InvalidOperationException
 public static class SaveLoad
 {
     public const int CurrentSchemaVersion = 1;
+    public const int MaxRngCalls = 250_000;
     static readonly Regex SlotNameRe = new("^[a-zA-Z0-9_-]{1,48}$", RegexOptions.CultureInvariant | RegexOptions.Compiled);
     static readonly string[] RequiredEnvelopeFields =
         ["schema_version", "campaign_id", "slot_name", "saved_at_utc", "checksum", "payload"];
@@ -449,6 +450,7 @@ public static class SaveLoad
             throw new SaveLoadException("missing_field", "payload.party must be an object", "payload.party");
         var party = CellParty.FromDict(partyDict);
         ValidatePartyRanges(party);
+        ValidateEncounterLog(payload["encounter_log"] as List<object?> ?? []);
         return new Dictionary<string, object?>
         {
             ["schema_version"] = Int(migrated, "schema_version"),
@@ -511,7 +513,12 @@ public static class SaveLoad
             var tmp = Path.Combine(directory, $".{slotName}.{Guid.NewGuid():N}.tmp");
             try
             {
-                File.WriteAllText(tmp, CanonicalJson(toWrite), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+                var bytes = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(CanonicalJson(toWrite));
+                using (var stream = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None))
+                {
+                    stream.Write(bytes, 0, bytes.Length);
+                    stream.Flush(true);
+                }
                 File.Move(tmp, path, overwrite: true);
             }
             catch
@@ -593,6 +600,34 @@ public static class SaveLoad
                 if (pair.Value < 1 || pair.Value > 100)
                     throw new SaveLoadException("invalid_party", "characteristics must be 1..100", "payload.party.members.snapshot.characteristics");
             }
+            if (snap.Corruption < 0 || snap.Corruption > 100)
+                throw new SaveLoadException("invalid_party", "corruption must be 0..100", "payload.party.members.snapshot.corruption");
+            if (snap.Insanity < 0 || snap.Insanity > 100)
+                throw new SaveLoadException("invalid_party", "insanity must be 0..100", "payload.party.members.snapshot.insanity");
+            if (snap.FateMax < 0 || snap.FateMax > 20 || snap.FateCurrent < 0 || snap.FateCurrent > snap.FateMax)
+                throw new SaveLoadException("invalid_party", "fate values are out of range", "payload.party.members.snapshot.fate_current");
+            if (snap.Xp < 0 || snap.XpTotal < 0 || snap.XpSpent < 0)
+                throw new SaveLoadException("invalid_party", "xp values must be >= 0", "payload.party.members.snapshot.xp");
+            if (snap.CareerRank < 1 || snap.CareerRank > 20)
+                throw new SaveLoadException("invalid_party", "career_rank must be 1..20", "payload.party.members.snapshot.career_rank");
+            if (string.IsNullOrWhiteSpace(member.Id))
+                throw new SaveLoadException("invalid_party", "member id is required", "payload.party.members.id");
+        }
+        if (!string.IsNullOrEmpty(party.LeaderId) && party.MemberById(party.LeaderId) is null)
+            throw new SaveLoadException("invalid_party", "leader_id must name a roster member", "payload.party.leader_id");
+        var ids = party.Members.Select(member => member.Id).ToList();
+        if (ids.Count != ids.Distinct(StringComparer.Ordinal).Count())
+            throw new SaveLoadException("invalid_party", "member ids must be unique", "payload.party.members.id");
+    }
+
+    static void ValidateEncounterLog(List<object?> encounterLog)
+    {
+        foreach (var entry in encounterLog.OfType<Dictionary<string, object?>>())
+        {
+            if (!entry.ContainsKey("rng_calls")) continue;
+            var calls = Int(entry, "rng_calls", 0);
+            if (calls < 0 || calls > MaxRngCalls)
+                throw new SaveLoadException("invalid_save", $"rng_calls must be 0..{MaxRngCalls}", "payload.encounter_log.rng_calls");
         }
     }
 }

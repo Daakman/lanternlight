@@ -786,7 +786,14 @@ public static class TacticalLoop
         var combatant = CurrentCombatant(state);
         Require(combatant is not null, "no_actor", "no current combatant");
         if (state.TurnBegun)
-            return new Dictionary<string, object?> { ["ok"] = true, ["unit_id"] = combatant!.Id, ["skipped"] = false, ["already_begun"] = true };
+        {
+            if (!combatant!.Alive || combatant.Wounds <= 0)
+            {
+                state.TurnBegun = false;
+                return AdvanceTurn(state, data, grid, combatant.Id);
+            }
+            return new Dictionary<string, object?> { ["ok"] = true, ["unit_id"] = combatant.Id, ["skipped"] = false, ["already_begun"] = true };
+        }
 
         combatant!.HalfActionsLeft = data.Root.GetProperty("action_economy").GetProperty("half_actions_per_turn").GetInt32();
         combatant.ReactionAvailable = data.Root.GetProperty("action_economy").GetProperty("reactions_per_round").GetInt32() > 0;
@@ -1130,7 +1137,21 @@ public static class TacticalLoop
         state.RngState = rng.State;
         state.PendingReaction = null;
         result["choice"] = choice;
+        var advanced = AdvanceIfCurrentDown(state, data);
+        if (advanced is not null) result["advance"] = advanced;
         return result;
+    }
+
+    public static Dictionary<string, object?>? AdvanceIfCurrentDown(
+        TacticalEncounterState state, TurnOrderCatalog? catalog = null, JsonElement? gridCatalog = null)
+    {
+        var data = Catalog(catalog);
+        var grid = gridCatalog ?? TacticalGrid.LoadTacticalMaps();
+        if (state.Status != "active" || state.PendingReaction is not null) return null;
+        var current = CurrentCombatant(state);
+        if (current is null || (current.Alive && current.Wounds > 0)) return null;
+        state.TurnBegun = false;
+        return AdvanceTurn(state, data, grid, current.Id);
     }
 
     static string PendingString(Dictionary<string, object?> pending, string key, string fallback = "")
@@ -1353,6 +1374,8 @@ public static class TacticalLoop
         SyncPositions(state);
         result["half_actions_left"] = combatant.HalfActionsLeft;
         result["status"] = state.Status;
+        var advanced = AdvanceIfCurrentDown(state, data, grid);
+        if (advanced is not null) result["advance"] = advanced;
         return result;
     }
 
@@ -1428,6 +1451,7 @@ public static class TacticalLoop
 
     private static (int X, int Y)? BestStepToward(TacticalEncounterState state, LoopCombatant combatant, int targetX, int targetY, JsonElement grid, bool maximize = false)
     {
+        if (!combatant.Alive || combatant.Wounds <= 0) return null;
         var tiles = TacticalGrid.ReachableTiles(state.Board, combatant.Id, grid);
         var unit = state.Board.GetUnit(combatant.Id);
         (int X, int Y)? best = null;
@@ -1448,6 +1472,7 @@ public static class TacticalLoop
 
     private static (int X, int Y)? BestCoverTile(TacticalEncounterState state, LoopCombatant combatant, JsonElement grid, TurnOrderCatalog catalog)
     {
+        if (!combatant.Alive || combatant.Wounds <= 0) return null;
         var tiles = TacticalGrid.ReachableTiles(state.Board, combatant.Id, grid);
         var preferred = catalog.Root.GetProperty("ai").GetProperty("prefer_cover_terrain").EnumerateArray().Select(v => v.GetString() ?? "").ToHashSet();
         var unit = state.Board.GetUnit(combatant.Id);
@@ -1466,6 +1491,7 @@ public static class TacticalLoop
 
     private static (int X, int Y)? AdjacentDestination(TacticalEncounterState state, LoopCombatant combatant, LoopCombatant enemy, JsonElement grid)
     {
+        if (!combatant.Alive || combatant.Wounds <= 0) return null;
         var enemyUnit = state.Board.GetUnit(enemy.Id);
         var tiles = TacticalGrid.ReachableTiles(state.Board, combatant.Id, grid);
         var options = new List<(int Y, int X)>();
@@ -1486,6 +1512,9 @@ public static class TacticalLoop
         var data = Catalog(catalog);
         var grid = gridCatalog ?? TacticalGrid.LoadTacticalMaps();
         Require(state.Status == "active", "encounter_over", $"encounter status is {state.Status}");
+        AdvanceIfCurrentDown(state, data, grid);
+        if (state.Status != "active")
+            return new Dictionary<string, object?> { ["ok"] = true, ["skipped"] = true, ["status"] = state.Status, ["actions"] = new List<Dictionary<string, object?>>() };
         if (!state.TurnBegun)
         {
             var begun = BeginTurn(state, data, grid);
@@ -1494,7 +1523,12 @@ public static class TacticalLoop
         }
         var combatant = CurrentCombatant(state);
         Require(combatant is not null, "no_actor", "no current combatant");
-        Require(!IsPlayerFaction(combatant!.Faction, data), "not_ai", $"{combatant.Id} is player-controlled");
+        if (!combatant!.Alive || combatant.Wounds <= 0)
+        {
+            AdvanceIfCurrentDown(state, data, grid);
+            return new Dictionary<string, object?> { ["ok"] = true, ["skipped"] = true, ["status"] = state.Status, ["actions"] = new List<Dictionary<string, object?>>() };
+        }
+        Require(!IsPlayerFaction(combatant.Faction, data), "not_ai", $"{combatant.Id} is player-controlled");
         var actions = new List<Dictionary<string, object?>>();
         var enemy = NearestEnemy(state, combatant);
         var intent = ChooseIntent(state, combatant, enemy, data, bestiary);

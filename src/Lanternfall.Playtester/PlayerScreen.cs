@@ -229,6 +229,7 @@ static class PlayerScreen
             text.AppendLine("A confrontation is waiting on the grid.");
             Add(actions, "Enter the confrontation", "", () => shell.EnterPendingEncounter());
         }
+        var unavailable = new List<ShellCaseChoice>();
         foreach (var choice in view.Choices)
         {
             var id = choice.Id;
@@ -237,7 +238,7 @@ static class PlayerScreen
                 : choice.NeedsTest ? $"{choice.Label}  [{choice.Requirement}]" : choice.Label;
             if (!choice.Enabled)
             {
-                Add(actions, label + " (unavailable)", choice.Description, () => false);
+                unavailable.Add(choice);
                 continue;
             }
             Add(actions, label, choice.Description, () => shell.ChooseCase(id));
@@ -248,6 +249,17 @@ static class PlayerScreen
         Add(actions, "Safe House", "", () => { shell.OpenHub(); return true; });
         Add(actions, "Save Game", "Choose one of three save slots.", () => { shell.OpenSave(); return true; });
         WriteActions(text, actions);
+        if (unavailable.Count > 0)
+        {
+            text.AppendLine();
+            text.AppendLine("Unavailable");
+            foreach (var choice in unavailable)
+            {
+                text.AppendLine("- " + choice.Label);
+                if (!string.IsNullOrWhiteSpace(choice.Description))
+                    text.AppendLine("  " + choice.Description);
+            }
+        }
     }
 
     static void RenderHub(GameShell shell, StringBuilder text, List<ActionItem> actions)

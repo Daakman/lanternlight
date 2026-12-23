@@ -309,9 +309,9 @@ public partial class Shell : Control
                 $"{mark}{member.Name}  {member.Role}  Wounds {member.Wounds}/{member.MaxWounds}  Taint {member.Corruption}  Fracture {member.Insanity}  [{(string.IsNullOrEmpty(member.Assignment) ? "unassigned" : member.Assignment)}]  {duty}",
                 () => { _selectedMemberId = id; Render(); }));
         }
-        if (view.Party.Any(member => member.Name == "Acolyte Bren"))
+        if (view.Party.Any(member => member.Id == GameShell.CompanionBrenId || (member.Name == "Acolyte Bren" && member.Id != view.Party[0].Id)))
         {
-            var bren = view.Party.First(member => member.Name == "Acolyte Bren");
+            var bren = view.Party.First(member => member.Id == GameShell.CompanionBrenId || (member.Name == "Acolyte Bren" && member.Id != view.Party[0].Id));
             _body.AddChild(MakeButton(bren.Active ? "Leave Acolyte Bren at the Safe House" : "Take Acolyte Bren with the retinue",
                 () => { _shell.ToggleBrenAccompanying(); Render(); }));
             if (!string.IsNullOrEmpty(view.BrenToggleDetail))

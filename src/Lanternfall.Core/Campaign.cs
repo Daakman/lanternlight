@@ -184,7 +184,7 @@ public static class Campaign
         Require(chapters.GetArrayLength() == ExpectedChapterTypes.Length, "invalid_chapters",
             "campaign must chain case, downtime, case, downtime, case, epilogue");
         var root = dataDir ?? DefaultDataDir();
-        var catalog = bestiary ?? Bestiary.LoadBestiary();
+        var catalog = bestiary ?? Bestiary.LoadBestiary(Path.Combine(root, "bestiary.json"));
         var seenChapters = new HashSet<string>();
         var caseIds = new List<string>();
         var caseEndings = new Dictionary<string, List<string>>();
@@ -387,7 +387,9 @@ public static class Campaign
         int seals = 0, int seed = 1, int? influence = null, object? party = null, string? campaignId = null,
         string? dataDir = null)
     {
-        campaign = ValidateCampaign(campaign.Root, dataDir);
+        var root = dataDir ?? DefaultDataDir();
+        var catalog = Bestiary.LoadBestiary(Path.Combine(root, "bestiary.json"));
+        campaign = ValidateCampaign(campaign.Root, root, catalog);
         seals = Math.Max(SealsMin, seals);
         subtlety = Clamp(subtlety, SubtletyMin, SubtletyMax);
         CampaignHubState resolved;

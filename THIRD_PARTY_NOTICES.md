@@ -27,4 +27,5 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-Vendored copies live in `godot/local-feed/` and `godot/.nuget-packages/`.
+Vendored copies live in `godot/local-feed/`. Restore writes packages to
+`godot/.nuget-packages/`, which is a local build cache and is not committed.

@@ -2,6 +2,18 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-23 — Fuzz crash fixes, save hardening, and content validation
+- **Bestiary loads** use the configured data folder, including campaign start.
+- **0-wound units** lose the turn immediately; reachable-tile queries skip them.
+- **Safe House pause** stores the case id and restores a scene only for that case.
+- **Debrief and downtime loads** return to the debrief or Safe House without requiring an active case.
+- **Companions** use stable ids such as `companion_bren`, so a lead named Acolyte Bren stays distinct.
+- **Saves** cap `rng_calls`, validate party ranges, and write atomically.
+- **Case and adventure JSON** are reference-checked in both engines.
+- **Combat log** keeps `Round N: … takes a turn.` above the newest action block.
+- **Omens** show mechanical stat shifts beside the flavour text.
+- **Unavailable Seal actions** appear in a non-numbered CLI block.
+
 ## 2026-12-23 — V2 playtest polish: debrief, Seal routes, chargen help, combat log
 - **Case debrief** prints the ending title and resolution once. XP reports
   the per-acolyte award and the Safe House retinue total so the two numbers

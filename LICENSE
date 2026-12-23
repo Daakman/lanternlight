@@ -2,8 +2,28 @@ Copyright (c) 2026 Daakman
 
 All rights reserved.
 
-This repository and its contents are proprietary. No license is granted to
-copy, modify, distribute, sublicense, or sell this software except with
-prior written permission from the copyright holder.
+Lanternfall, including its source code, game data, design documents, tools,
+and related materials in this repository, is proprietary software owned by
+the copyright holder.
 
-Third-party components retain their own licenses. See THIRD_PARTY_NOTICES.md.
+Permitted use
+- The copyright holder may use, copy, and modify these materials.
+- Contributors may work on these materials only under the contributor terms
+  below and only with the copyright holder's authorization.
+
+Restrictions
+- No license is granted to copy, modify, publish, distribute, sublicense,
+  sell, or otherwise exploit this software or its contents except with prior
+  written permission from the copyright holder.
+- No open-source license is granted by this notice.
+- Possession of a copy does not grant any right to redistribute it.
+
+Contributor terms
+- Contributions are accepted only with the copyright holder's authorization.
+- Contributors assign or exclusively license their contributions to the
+  copyright holder so the project can remain under this proprietary notice.
+- Contributors may not relicense project materials under an open-source
+  license.
+
+Third-party components retain their own licenses. See THIRD_PARTY_NOTICES.md
+and SBOM.md.

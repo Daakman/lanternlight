@@ -1,4 +1,4 @@
-﻿# Lanternfall (E:\Lanternlight)
+﻿# Lanternfall
 
 PC turn-based tactical RPG (d100 roll-under, original grimdark investigation setting).
 All names, factions, and text must stay 100% original (see `design/03-ip-and-naming.md`).
@@ -37,7 +37,7 @@ Or individually:
 
 `@QA Bot` runs the blind-playtester CLI on any PR to audit player-facing prose, HUD, choices, Safe House, Loadout, and the tactical grid without opening Godot. Interactive mode prints only what a first-time player sees and accepts a numbered choice. `--auto-transcript --seed <N>` writes a Markdown transcript of a full Emberreach walk.
 
-Current counts: **379 Python tests passing (2 skipped), 321 C# tests**.
+Current counts: **383 Python tests passing (2 skipped), 332 C# tests**.
 
 ## Current Milestone
 Phases 0–3b are complete, including the tactical grid, turn-order loop, Emberreach campaign arc, and the Godot C# UI shell (`design/18-godot-ui-shell-spec.md`). Later depth work is listed under Phase 4 on `design/04-roadmap.md`.
