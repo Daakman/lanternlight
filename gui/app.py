@@ -12,6 +12,7 @@ import tkinter as tk
 
 from tkinter import messagebox, scrolledtext
 
+from gui.tk_support import ensure_tcl_tk_libraries
 from prototype.adventure import AdventureEngine, load_adventure
 
 from prototype.character import generate_character
@@ -20,6 +21,7 @@ from prototype.data_loader import load_all
 
 class AdventureGUI(tk.Tk):
     def __init__(self, data=None, rng=None, engine=None):
+        ensure_tcl_tk_libraries()
         super().__init__()
         self.title("The Silent Bell — Lanternate Acolyte")
         self.geometry("900x800")
