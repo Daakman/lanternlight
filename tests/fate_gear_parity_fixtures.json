@@ -1,0 +1,316 @@
+{
+  "$comment": "Deterministic Python/C# parity cases for Lantern-Sparks, Conditions, Fatigue, armour, encumbrance, and consumable gear.",
+  "base_character": {
+    "name": "Fixture Acolyte",
+    "homeworld_id": "spire_city",
+    "career_id": "lawkeeper",
+    "characteristics": {
+      "ws": 40, "bs": 35, "str": 35, "tgh": 40, "agil": 35, "int": 30, "per": 35, "wp": 40, "fel": 35
+    },
+    "max_wounds": 12,
+    "wounds": 12,
+    "fate_max": 2,
+    "fate_current": 2
+  },
+  "spend_fate": [
+    {
+      "id": "heal_d5",
+      "use_id": "heal_d5_wounds",
+      "wounds": 5,
+      "values": [4],
+      "expected": {
+        "ok": true,
+        "fate_current": 1,
+        "heal_roll": 4,
+        "healed": 4,
+        "wounds": 9
+      }
+    },
+    {
+      "id": "heal_d5_capped",
+      "use_id": "heal_d5_wounds",
+      "wounds": 11,
+      "values": [5],
+      "expected": {
+        "ok": true,
+        "fate_current": 1,
+        "heal_roll": 5,
+        "healed": 1,
+        "wounds": 12
+      }
+    },
+    {
+      "id": "shrug_stun_and_fatigue",
+      "use_id": "shrug_stun_and_fatigue",
+      "fatigue": 2,
+      "conditions": { "stunned": 1, "fatigued": 0 },
+      "values": [],
+      "expected": {
+        "ok": true,
+        "fate_current": 1,
+        "fatigue": 0,
+        "conditions": {}
+      }
+    },
+    {
+      "id": "reroll_token",
+      "use_id": "reroll_failed_test",
+      "values": [],
+      "expected": {
+        "ok": true,
+        "fate_current": 1,
+        "reroll": true
+      }
+    },
+    {
+      "id": "bonus_dos_token",
+      "use_id": "add_bonus_dos",
+      "values": [],
+      "expected": {
+        "ok": true,
+        "fate_current": 1,
+        "bonus_dos": 1
+      }
+    },
+    {
+      "id": "initiative_token",
+      "use_id": "auto_win_initiative",
+      "values": [],
+      "expected": {
+        "ok": true,
+        "fate_current": 1,
+        "auto_win_initiative": true
+      }
+    },
+    {
+      "id": "out_of_fate_rejected",
+      "use_id": "heal_d5_wounds",
+      "fate_current": 0,
+      "wounds": 5,
+      "values": [],
+      "expected": {
+        "ok": false,
+        "reason": "no_fate",
+        "fate_current": 0,
+        "wounds": 5
+      }
+    }
+  ],
+  "burn_fate": [
+    {
+      "id": "burn_to_survive",
+      "fate_max": 2,
+      "fate_current": 2,
+      "wounds": 0,
+      "critical_damage": 10,
+      "conditions": { "bleeding": 0, "stunned": 1 },
+      "expected": {
+        "ok": true,
+        "survived": true,
+        "fate_max": 1,
+        "fate_current": 1,
+        "wounds": 1,
+        "critical_damage": 9,
+        "dead": false,
+        "conditions": {}
+      }
+    },
+    {
+      "id": "burn_rejected_at_zero_max",
+      "fate_max": 0,
+      "fate_current": 0,
+      "wounds": 0,
+      "expected": {
+        "ok": false,
+        "reason": "no_fate_max",
+        "fate_max": 0,
+        "wounds": 0
+      }
+    }
+  ],
+  "refresh_fate": [
+    {
+      "id": "refresh_between_missions",
+      "fate_max": 2,
+      "fate_current": 0,
+      "expected": { "fate_max": 2, "fate_current": 2 }
+    }
+  ],
+  "fatigue": [
+    {
+      "id": "fatigue_penalty_without_unconscious",
+      "add": 2,
+      "expected": {
+        "fatigue": 2,
+        "threshold": 3,
+        "unconscious": false,
+        "test_modifier": -10
+      }
+    },
+    {
+      "id": "fatigue_exceeds_threshold_unconscious",
+      "add": 4,
+      "expected": {
+        "fatigue": 4,
+        "threshold": 3,
+        "unconscious": true,
+        "test_modifier": -40
+      }
+    },
+    {
+      "id": "rest_lifts_unconscious",
+      "fatigue": 4,
+      "conditions": { "fatigued": 0, "unconscious": 0 },
+      "rest": 4,
+      "expected": {
+        "fatigue": 0,
+        "unconscious": false,
+        "test_modifier": 0,
+        "conditions": {}
+      }
+    }
+  ],
+  "conditions": [
+    {
+      "id": "bleeding_tick",
+      "wounds": 10,
+      "apply": [{ "id": "bleeding" }],
+      "ticks": [{ "values": [] }],
+      "expected": {
+        "wounds": 9,
+        "damage": 1,
+        "conditions": { "bleeding": 0 }
+      }
+    },
+    {
+      "id": "burning_tick",
+      "wounds": 12,
+      "apply": [{ "id": "burning" }],
+      "ticks": [{ "values": [7] }],
+      "expected": {
+        "wounds": 5,
+        "damage": 7,
+        "conditions": { "burning": 0 }
+      }
+    },
+    {
+      "id": "stunned_expires",
+      "apply": [{ "id": "stunned", "rounds": 2 }],
+      "ticks": [{ "values": [] }, { "values": [] }],
+      "expected": {
+        "conditions": {},
+        "expired": ["stunned"]
+      }
+    },
+    {
+      "id": "modifier_stacking",
+      "fatigue": 1,
+      "apply": [{ "id": "blinded" }, { "id": "deafened" }, { "id": "fatigued" }],
+      "expected": {
+        "test_modifier": -40
+      }
+    }
+  ],
+  "armour": [
+    {
+      "id": "equip_and_location_ap",
+      "equip": ["padded_hab_vest", "dock_watch_cap", "quilted_leggings"],
+      "expected": {
+        "ok": true,
+        "location_armour": {
+          "head": 1, "right_arm": 0, "left_arm": 0, "body": 2, "right_leg": 2, "left_leg": 2
+        }
+      }
+    },
+    {
+      "id": "unequip_clears_location",
+      "equip": ["padded_hab_vest", "dock_watch_cap"],
+      "unequip": ["padded_hab_vest"],
+      "expected": {
+        "location_armour": {
+          "head": 1, "right_arm": 0, "left_arm": 0, "body": 0, "right_leg": 0, "left_leg": 0
+        }
+      }
+    },
+    {
+      "id": "overlap_rejected",
+      "equip": ["warden_greatcoat"],
+      "equip_fail": "riveted_plate_cuirass",
+      "expected": {
+        "ok": false,
+        "reason": "location_overlap",
+        "location": "body",
+        "location_armour": {
+          "head": 0, "right_arm": 3, "left_arm": 3, "body": 3, "right_leg": 0, "left_leg": 0
+        }
+      }
+    },
+    {
+      "id": "stackable_layers",
+      "equip": ["padded_hab_vest", "undercity_wrap"],
+      "expected": {
+        "ok": true,
+        "location_armour": {
+          "head": 0, "right_arm": 0, "left_arm": 0, "body": 3, "right_leg": 0, "left_leg": 0
+        }
+      }
+    }
+  ],
+  "encumbrance": [
+    {
+      "id": "within_carry_limit",
+      "inventory": ["hooded_lantern", "climbing_rig"],
+      "expected": {
+        "total_weight_kg": 5.0,
+        "carry_limit_kg": 54.0,
+        "overencumbered": false,
+        "agility_penalty": 0,
+        "movement_penalty": 0
+      }
+    },
+    {
+      "id": "overencumbered_light_frame",
+      "characteristics": { "str": 10, "tgh": 10 },
+      "inventory": ["riveted_plate_cuirass"],
+      "equipped_armour": ["riveted_plate_cuirass"],
+      "expected": {
+        "total_weight_kg": 12.0,
+        "carry_limit_kg": 4.5,
+        "overencumbered": true,
+        "agility_penalty": -10,
+        "movement_penalty": 1
+      }
+    }
+  ],
+  "consumables": [
+    {
+      "id": "apothecary_stops_bleeding",
+      "wounds": 6,
+      "inventory": ["field_apothecary_kit"],
+      "conditions": { "bleeding": 0 },
+      "gear_id": "field_apothecary_kit",
+      "values": [],
+      "expected": {
+        "ok": true,
+        "uses": 2,
+        "healed": 3,
+        "wounds": 9,
+        "conditions": {}
+      }
+    },
+    {
+      "id": "vigil_draught_clears_fatigue",
+      "fatigue": 2,
+      "inventory": ["vigil_draught"],
+      "conditions": { "fatigued": 0 },
+      "gear_id": "vigil_draught",
+      "values": [],
+      "expected": {
+        "ok": true,
+        "uses": 0,
+        "fatigue": 0,
+        "conditions": {}
+      }
+    }
+  ]
+}

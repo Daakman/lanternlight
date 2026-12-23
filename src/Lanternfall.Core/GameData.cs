@@ -16,7 +16,7 @@ public sealed class GameData
     public static GameData LoadFromDirectory(string dataDir)
     {
         var files = new Dictionary<string, JsonElement>(StringComparer.OrdinalIgnoreCase);
-        foreach (var key in new[] { "characteristics", "skills", "homeworlds", "careers", "weapons", "enemies", "combat", "talents", "progression", "corruption", "insanity", "powers", "perils" })
+        foreach (var key in new[] { "characteristics", "skills", "homeworlds", "careers", "weapons", "enemies", "combat", "talents", "progression", "corruption", "insanity", "powers", "perils", "fate", "conditions", "armour", "gear" })
         {
             using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(dataDir, key + ".json")));
             files[key] = doc.RootElement.Clone();
@@ -25,7 +25,34 @@ public sealed class GameData
         data.ValidateProgressionData();
         data.ValidateAfflictionData();
         data.ValidatePowersData();
+        data.ValidateFateGearData();
         return data;
+    }
+
+    /// <summary>Strict checks for Lantern-Sparks, conditions, armour, and gear.</summary>
+    public void ValidateFateGearData()
+    {
+        var uses = _files["fate"].GetProperty("uses").EnumerateArray().Select(u => u.GetProperty("id").GetString()!).ToHashSet();
+        var expectedUses = new HashSet<string> { "reroll_failed_test", "add_bonus_dos", "heal_d5_wounds", "shrug_stun_and_fatigue", "auto_win_initiative" };
+        if (!uses.SetEquals(expectedUses))
+            throw new InvalidDataException("fate.json: uses must list the five Lantern-Spark spend options");
+        if (_files["fate"].GetProperty("burn").GetProperty("id").GetString() != "burn_fate")
+            throw new InvalidDataException("fate.json: burn.id must be burn_fate");
+        if (_files["fate"].GetProperty("starting_fate_max").GetInt32() != 2)
+            throw new InvalidDataException("fate.json: starting_fate_max must be 2");
+        var conditionIds = _files["conditions"].GetProperty("conditions").EnumerateArray()
+            .Select(c => c.GetProperty("id").GetString()!).ToHashSet();
+        var expectedConditions = new HashSet<string> { "stunned", "bleeding", "blinded", "prone", "deafened", "burning", "fatigued", "unconscious" };
+        if (!conditionIds.SetEquals(expectedConditions))
+            throw new InvalidDataException("conditions.json: must list the eight standard conditions");
+        var armour = _files["armour"].GetProperty("armour");
+        if (armour.GetArrayLength() is < 10 or > 12)
+            throw new InvalidDataException($"armour.json: expected 10-12 pieces, found {armour.GetArrayLength()}");
+        var gear = _files["gear"].GetProperty("gear");
+        if (gear.GetArrayLength() is < 12 or > 15)
+            throw new InvalidDataException($"gear.json: expected 12-15 items, found {gear.GetArrayLength()}");
+        if (!_files["gear"].TryGetProperty("encumbrance", out _))
+            throw new InvalidDataException("gear.json: missing encumbrance rules");
     }
 
     /// <summary>Strict checks for channeling powers, Hollow Ripples, and Perils of the Fall.</summary>

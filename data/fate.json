@@ -1,0 +1,54 @@
+{
+  "$comment": "Lantern-Sparks (Fate). Spend options cost fate_current; Burn permanently reduces fate_max. Legacy adventure rerolls still use fate_points until a later integration.",
+  "starting_fate_max": 2,
+  "spend_cost": 1,
+  "uses": [
+    {
+      "id": "reroll_failed_test",
+      "name": "Lantern-Spark Reroll",
+      "cost": 1,
+      "effect": "reroll",
+      "description": "Spend a Lantern-Spark to reroll a failed test. The engine returns a reroll token; the caller performs the new roll."
+    },
+    {
+      "id": "add_bonus_dos",
+      "name": "Press the Wick",
+      "cost": 1,
+      "effect": "bonus_dos",
+      "bonus_dos": 1,
+      "description": "Spend a Lantern-Spark to add +1 Degree of Success to a test that already succeeded or is about to be resolved."
+    },
+    {
+      "id": "heal_d5_wounds",
+      "name": "Knit the Flesh",
+      "cost": 1,
+      "effect": "heal",
+      "heal_die_sides": 5,
+      "description": "Spend a Lantern-Spark to recover d5 wounds, never above the character's wound maximum."
+    },
+    {
+      "id": "shrug_stun_and_fatigue",
+      "name": "Shake Off the Dark",
+      "cost": 1,
+      "effect": "shrug",
+      "clears_conditions": ["stunned", "fatigued"],
+      "clears_fatigue": true,
+      "description": "Spend a Lantern-Spark to clear Stun and Fatigue, including unconsciousness caused by Fatigue."
+    },
+    {
+      "id": "auto_win_initiative",
+      "name": "Strike First",
+      "cost": 1,
+      "effect": "initiative",
+      "description": "Spend a Lantern-Spark to act first this round. The engine returns an initiative token for the combat caller."
+    }
+  ],
+  "burn": {
+    "id": "burn_fate",
+    "name": "Burn a Lantern-Spark",
+    "wounds_remaining": 1,
+    "clears_conditions": ["bleeding", "stunned"],
+    "clears_fatal_critical": true,
+    "description": "Permanently reduce fate_max by 1 to survive an otherwise fatal hit or critical injury, remaining at 1 wound and clearing bleeding and stun."
+  }
+}

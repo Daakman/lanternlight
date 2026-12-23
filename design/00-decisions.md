@@ -2,6 +2,22 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-23 — Lantern-Sparks, Conditions, Fatigue, and Gear
+- **Lantern-Sparks** use additive `fate_max` / `fate_current` (default 2).
+  Spend options and Burn live in `data/fate.json`. Legacy `fate_points`
+  stays for adventure rerolls until a later integration.
+- **Burn** permanently reduces `fate_max` by 1, stabilizes the character
+  at 1 wound, and clears bleeding and stun.
+- **Conditions** (`stunned`, `bleeding`, `blinded`, `prone`, `deafened`,
+  `burning`, `fatigued`, `unconscious`) and Fatigue live in
+  `data/conditions.json`. Fatigue threshold is Toughness bonus, minimum 1.
+  Fatigue above 0 is −10 to tests; Fatigue above the threshold causes
+  unconsciousness.
+- **Armour and gear** live in `data/armour.json` and `data/gear.json`.
+  Per-location AP is computed for later hit-location combat. Carry limit
+  is keyed by Strength bonus + Toughness bonus. Details:
+  `design/08-fate-conditions-and-gear-spec.md`.
+
 ## 2026-12-23 — Lanternlight Powers and Perils of the Fall
 - **Channel Rating** is an additive character field (default 0). Known and
   sustained powers are id lists. Each sustained power applies −1 to

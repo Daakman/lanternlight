@@ -62,6 +62,15 @@ class Character:
     channel_rating: int = 0
     known_powers: list = field(default_factory=list)
     sustained_powers: list = field(default_factory=list)
+    fate_max: int = 2
+    fate_current: int = 2
+    fatigue: int = 0
+    conditions: dict = field(default_factory=dict)
+    inventory: list = field(default_factory=list)
+    equipped_armour: list = field(default_factory=list)
+    equipped_gear: list = field(default_factory=list)
+    crowns: int = 0
+    consumable_uses: dict = field(default_factory=dict)
 
     @property
     def xp_available(self) -> int:
@@ -148,6 +157,15 @@ def character_to_dict(character: Character) -> dict:
         "channel_rating": int(getattr(character, "channel_rating", 0) or 0),
         "known_powers": list(getattr(character, "known_powers", []) or []),
         "sustained_powers": list(getattr(character, "sustained_powers", []) or []),
+        "fate_max": int(getattr(character, "fate_max", 2) or 0),
+        "fate_current": int(getattr(character, "fate_current", 2) or 0),
+        "fatigue": int(getattr(character, "fatigue", 0) or 0),
+        "conditions": dict(getattr(character, "conditions", {}) or {}),
+        "inventory": list(getattr(character, "inventory", []) or []),
+        "equipped_armour": list(getattr(character, "equipped_armour", []) or []),
+        "equipped_gear": list(getattr(character, "equipped_gear", []) or []),
+        "crowns": int(getattr(character, "crowns", 0) or 0),
+        "consumable_uses": dict(getattr(character, "consumable_uses", {}) or {}),
     }
 
 
@@ -159,9 +177,15 @@ def character_from_dict(data, payload: dict) -> Character:
     from .progression import ensure_progression_state
     from .corruption import ensure_affliction_state
     from .powers import ensure_powers_state
+    from .fate import ensure_fate_state
+    from .conditions import ensure_condition_state
+    from .equipment import ensure_equipment_state
     ensure_progression_state(character, data)
     ensure_affliction_state(character)
     ensure_powers_state(character)
+    ensure_fate_state(character, data)
+    ensure_condition_state(character)
+    ensure_equipment_state(character)
     return character
 
 
@@ -231,7 +255,13 @@ def generate_character(data, rng, name, homeworld_id, career_id, allocations=Non
     from .progression import ensure_progression_state
     from .corruption import ensure_affliction_state
     from .powers import ensure_powers_state
+    from .fate import ensure_fate_state
+    from .conditions import ensure_condition_state
+    from .equipment import ensure_equipment_state
     ensure_progression_state(character, data)
     ensure_affliction_state(character)
     ensure_powers_state(character)
+    ensure_fate_state(character, data)
+    ensure_condition_state(character)
+    ensure_equipment_state(character)
     return character

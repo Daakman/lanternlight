@@ -1,0 +1,111 @@
+{
+  "$comment": "Tactical conditions and Fatigue. Test modifiers, action flags, and tick rules live here; engines never hard-code them.",
+  "fatigue": {
+    "test_modifier": -10,
+    "threshold_minimum": 1,
+    "unconscious_condition": "unconscious",
+    "fatigued_condition": "fatigued"
+  },
+  "conditions": [
+    {
+      "id": "stunned",
+      "name": "Stunned",
+      "test_modifier": -20,
+      "default_rounds": 1,
+      "persistent": false,
+      "tick": "decrement",
+      "can_act": false,
+      "can_move": false,
+      "can_defend": false,
+      "description": "Reeling from a blow. Cannot act or defend until the stun expires."
+    },
+    {
+      "id": "bleeding",
+      "name": "Bleeding",
+      "test_modifier": 0,
+      "default_rounds": 0,
+      "persistent": true,
+      "tick": "damage",
+      "damage": 1,
+      "damage_type": "rending",
+      "can_act": true,
+      "can_move": true,
+      "can_defend": true,
+      "description": "Losing blood. Takes 1 wound each turn until treated."
+    },
+    {
+      "id": "blinded",
+      "name": "Blinded",
+      "test_modifier": -20,
+      "default_rounds": 0,
+      "persistent": true,
+      "tick": "none",
+      "can_act": true,
+      "can_move": true,
+      "can_defend": true,
+      "description": "Sight is gone. Tests that need vision suffer a heavy penalty."
+    },
+    {
+      "id": "prone",
+      "name": "Prone",
+      "test_modifier": -10,
+      "default_rounds": 0,
+      "persistent": true,
+      "tick": "none",
+      "can_act": true,
+      "can_move": false,
+      "can_defend": true,
+      "description": "On the ground. Must spend movement to stand; ranged work is harder."
+    },
+    {
+      "id": "deafened",
+      "name": "Deafened",
+      "test_modifier": -10,
+      "default_rounds": 0,
+      "persistent": true,
+      "tick": "none",
+      "can_act": true,
+      "can_move": true,
+      "can_defend": true,
+      "description": "Hearing is gone. Awareness and shouted orders suffer."
+    },
+    {
+      "id": "burning",
+      "name": "Burning",
+      "test_modifier": -10,
+      "default_rounds": 0,
+      "persistent": true,
+      "tick": "damage_die",
+      "damage": "1d10",
+      "damage_type": "energy",
+      "can_act": true,
+      "can_move": true,
+      "can_defend": true,
+      "description": "Alight. Takes 1d10 energy damage each turn until extinguished."
+    },
+    {
+      "id": "fatigued",
+      "name": "Fatigued",
+      "test_modifier": 0,
+      "default_rounds": 0,
+      "persistent": true,
+      "tick": "none",
+      "can_act": true,
+      "can_move": true,
+      "can_defend": true,
+      "description": "Worn down. The Fatigue penalty is applied from the fatigue rules, not stacked twice."
+    },
+    {
+      "id": "unconscious",
+      "name": "Unconscious",
+      "test_modifier": -30,
+      "default_rounds": 0,
+      "persistent": true,
+      "tick": "none",
+      "can_act": false,
+      "can_move": false,
+      "can_defend": false,
+      "description": "Out cold. Cannot act, move, or defend until the cause is lifted."
+    }
+  ]
+}

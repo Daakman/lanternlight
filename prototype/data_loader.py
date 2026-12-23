@@ -75,6 +75,7 @@ def validate_data(data):
     _validate_insanity(data)
     _validate_powers(data, char_ids)
     _validate_perils(data)
+    _validate_fate_gear(data)
     return data
 
 
@@ -335,6 +336,54 @@ def _validate_perils(data):
         raise ValueError("perils.json: hollow_ripples needs at least one escalating band")
 
 
+_FATE_USES = {
+    "reroll_failed_test", "add_bonus_dos", "heal_d5_wounds",
+    "shrug_stun_and_fatigue", "auto_win_initiative",
+}
+_CONDITION_IDS = {
+    "stunned", "bleeding", "blinded", "prone", "deafened", "burning", "fatigued", "unconscious",
+}
+_HIT_LOCATIONS = {"head", "right_arm", "left_arm", "body", "right_leg", "left_leg"}
+
+
+def _validate_fate_gear(data):
+    fate = data["fate"]
+    uses = _entries(fate, "uses", "fate.json")
+    if {u["id"] for u in uses} != _FATE_USES:
+        raise ValueError("fate.json: uses must list the five Lantern-Spark spend options")
+    if not isinstance(fate.get("burn"), dict) or fate["burn"].get("id") != "burn_fate":
+        raise ValueError("fate.json: burn.id must be burn_fate")
+    if fate.get("starting_fate_max") != 2:
+        raise ValueError("fate.json: starting_fate_max must be 2")
+    conditions = _entries(data["conditions"], "conditions", "conditions.json")
+    if {c["id"] for c in conditions} != _CONDITION_IDS:
+        raise ValueError("conditions.json: must list the eight standard conditions")
+    if not isinstance(data["conditions"].get("fatigue"), dict):
+        raise ValueError("conditions.json: missing fatigue rules")
+    armour = _entries(data["armour"], "armour", "armour.json")
+    if not 10 <= len(armour) <= 12:
+        raise ValueError(f"armour.json: expected 10-12 pieces, found {len(armour)}")
+    locations = set(data["armour"].get("locations") or [])
+    if locations != _HIT_LOCATIONS:
+        raise ValueError("armour.json: locations must be the six hit locations")
+    for piece in armour:
+        for key in ("name", "tier", "locations", "ap", "weight_kg", "availability", "cost_crowns"):
+            if key not in piece:
+                raise ValueError(f"armour.json: {piece['id']!r} missing {key!r}")
+        for location in piece["locations"]:
+            if location not in _HIT_LOCATIONS:
+                raise ValueError(f"armour.json: {piece['id']!r} has unknown location {location!r}")
+    gear = _entries(data["gear"], "gear", "gear.json")
+    if not 12 <= len(gear) <= 15:
+        raise ValueError(f"gear.json: expected 12-15 items, found {len(gear)}")
+    if not isinstance(data["gear"].get("encumbrance"), dict):
+        raise ValueError("gear.json: missing encumbrance rules")
+    for item in gear:
+        for key in ("name", "weight_kg", "slot", "skill_bonuses", "cost_crowns"):
+            if key not in item:
+                raise ValueError(f"gear.json: {item['id']!r} missing {key!r}")
+
+
 def load_all(data_dir="data"):
     d = pathlib.Path(data_dir)
     return validate_data({
@@ -351,6 +400,10 @@ def load_all(data_dir="data"):
         "insanity": load_json(d / "insanity.json"),
         "powers": load_json(d / "powers.json"),
         "perils": load_json(d / "perils.json"),
+        "fate": load_json(d / "fate.json"),
+        "conditions": load_json(d / "conditions.json"),
+        "armour": load_json(d / "armour.json"),
+        "gear": load_json(d / "gear.json"),
     })
 
 

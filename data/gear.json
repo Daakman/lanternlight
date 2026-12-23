@@ -1,0 +1,198 @@
+{
+  "$comment": "Investigation and survival gear. Carry limits are keyed by Strength bonus + Toughness bonus. Weights are kilograms.",
+  "encumbrance": {
+    "carry_kg_by_bonus_sum": {
+      "0": 4.5,
+      "1": 9.0,
+      "2": 18.0,
+      "3": 27.0,
+      "4": 36.0,
+      "5": 45.0,
+      "6": 54.0,
+      "7": 63.0,
+      "8": 72.0,
+      "9": 81.0,
+      "10": 90.0,
+      "11": 99.0,
+      "12": 108.0,
+      "13": 117.0,
+      "14": 126.0,
+      "15": 135.0,
+      "16": 144.0,
+      "17": 153.0,
+      "18": 162.0,
+      "19": 171.0,
+      "20": 180.0
+    },
+    "overencumbered_agility_penalty": -10,
+    "overencumbered_movement_penalty": 1
+  },
+  "gear": [
+    {
+      "id": "hooded_lantern",
+      "name": "Hooded Lantern",
+      "weight_kg": 1.5,
+      "slot": "hand",
+      "skill_bonuses": { "awareness": 10 },
+      "uses": null,
+      "cost_crowns": 20,
+      "consumable": false,
+      "description": "A shuttered lantern. Hood it and the dark stays yours."
+    },
+    {
+      "id": "rebreather_mask",
+      "name": "Rebreather Mask",
+      "weight_kg": 0.8,
+      "slot": "head",
+      "skill_bonuses": { "resistance": 10 },
+      "uses": null,
+      "cost_crowns": 45,
+      "consumable": false,
+      "description": "Filters smoke, grave-dust, and the worst of a foundry floor."
+    },
+    {
+      "id": "field_apothecary_kit",
+      "name": "Field Apothecary Kit",
+      "weight_kg": 2.0,
+      "slot": "pack",
+      "skill_bonuses": {},
+      "uses": 3,
+      "cost_crowns": 60,
+      "consumable": true,
+      "effect": {
+        "clears_conditions": ["bleeding"],
+        "heal_wounds": 3
+      },
+      "description": "Bandages, clamps, and bitter tinctures. Stops bleeding and knits a few wounds."
+    },
+    {
+      "id": "signal_lens",
+      "name": "Signal-Lens",
+      "weight_kg": 0.4,
+      "slot": "head",
+      "skill_bonuses": { "awareness": 10 },
+      "uses": null,
+      "cost_crowns": 90,
+      "consumable": false,
+      "description": "A brass lens that drinks faint light and picks out heat-haze and hidden marks."
+    },
+    {
+      "id": "vigil_chrono",
+      "name": "Vigil-Chrono",
+      "weight_kg": 0.1,
+      "slot": "wrist",
+      "skill_bonuses": {},
+      "uses": null,
+      "cost_crowns": 35,
+      "consumable": false,
+      "description": "A sealed pocket-chrono used to time watches, fuses, and the length of a lie."
+    },
+    {
+      "id": "climbing_rig",
+      "name": "Climbing Rig",
+      "weight_kg": 3.5,
+      "slot": "pack",
+      "skill_bonuses": { "athletics": 10 },
+      "uses": null,
+      "cost_crowns": 40,
+      "consumable": false,
+      "description": "Rope, pitons, and a harness rated for hab-shafts and chapel eaves."
+    },
+    {
+      "id": "lockpick_roll",
+      "name": "Lock-pick Roll",
+      "weight_kg": 0.3,
+      "slot": "belt",
+      "skill_bonuses": { "sleight_of_hand": 10 },
+      "uses": null,
+      "cost_crowns": 25,
+      "consumable": false,
+      "description": "Picks, tension bars, and a quiet cloth wrap."
+    },
+    {
+      "id": "vigil_draught",
+      "name": "Vigil Draught",
+      "weight_kg": 0.1,
+      "slot": "belt",
+      "skill_bonuses": {},
+      "uses": 1,
+      "cost_crowns": 30,
+      "consumable": true,
+      "effect": {
+        "clears_fatigue": true,
+        "clears_conditions": ["fatigued", "unconscious"]
+      },
+      "description": "A bitter vial that burns Fatigue out of the blood for a short watch."
+    },
+    {
+      "id": "field_dressing",
+      "name": "Field Dressing",
+      "weight_kg": 0.2,
+      "slot": "belt",
+      "skill_bonuses": {},
+      "uses": 1,
+      "cost_crowns": 8,
+      "consumable": true,
+      "effect": {
+        "clears_conditions": ["bleeding"],
+        "heal_wounds": 1
+      },
+      "description": "A sealed pad and wrap. Enough to stop a bleed if you work fast."
+    },
+    {
+      "id": "far_glass",
+      "name": "Far-Glass",
+      "weight_kg": 0.7,
+      "slot": "hand",
+      "skill_bonuses": { "awareness": 10 },
+      "uses": null,
+      "cost_crowns": 50,
+      "consumable": false,
+      "description": "A collapsible glass for rooftops, docks, and the long look down a nave."
+    },
+    {
+      "id": "case_ledger",
+      "name": "Case Ledger",
+      "weight_kg": 0.5,
+      "slot": "pack",
+      "skill_bonuses": { "wits": 10 },
+      "uses": null,
+      "cost_crowns": 12,
+      "consumable": false,
+      "description": "A waxed notebook for names, times, and the things a Magister will ask twice."
+    },
+    {
+      "id": "glow_rod",
+      "name": "Glow-Rod",
+      "weight_kg": 0.4,
+      "slot": "belt",
+      "skill_bonuses": {},
+      "uses": null,
+      "cost_crowns": 6,
+      "consumable": false,
+      "description": "A chemical rod that throws a cold circle of light. No flame, no smoke."
+    },
+    {
+      "id": "evidence_satchel",
+      "name": "Evidence Satchel",
+      "weight_kg": 0.6,
+      "slot": "pack",
+      "skill_bonuses": {},
+      "uses": null,
+      "cost_crowns": 10,
+      "consumable": false,
+      "description": "Oilcloth bags, wax seals, and tags. Keeps a clue from becoming a rumour."
+    },
+    {
+      "id": "filter_plugs",
+      "name": "Filter Plugs",
+      "weight_kg": 0.1,
+      "slot": "head",
+      "skill_bonuses": { "resistance": 0 },
+      "uses": null,
+      "cost_crowns": 4,
+      "consumable": false,
+      "description": "Nose plugs and a scrap of treated cloth. Cheap insurance against foul air."
+    }
+  ]
+}

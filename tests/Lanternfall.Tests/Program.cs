@@ -1547,6 +1547,9 @@ Test("powers fixtures: tables", () =>
     }
 });
 
+foreach (var extra in FateGearParity.Collect(data))
+    tests.Add(extra);
+
 var failures = 0;
 foreach (var (name, body) in tests)
 {

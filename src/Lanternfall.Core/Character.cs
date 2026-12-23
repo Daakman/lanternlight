@@ -56,6 +56,15 @@ public sealed class Character
     public int ChannelRating { get; set; }
     public List<string> KnownPowers { get; init; } = [];
     public List<string> SustainedPowers { get; init; } = [];
+    public int FateMax { get; set; } = 2;
+    public int FateCurrent { get; set; } = 2;
+    public int Fatigue { get; set; }
+    public Dictionary<string, int> Conditions { get; set; } = [];
+    public List<string> Inventory { get; set; } = [];
+    public List<string> EquippedArmour { get; set; } = [];
+    public List<string> EquippedGear { get; set; } = [];
+    public int Crowns { get; set; }
+    public Dictionary<string, int> ConsumableUses { get; set; } = [];
 
     public int XpAvailable => Math.Max(0, XpTotal - XpSpent);
 
@@ -190,6 +199,9 @@ public sealed class Character
         Progression.EnsureProgressionState(character, data);
         Lanternfall.Core.Corruption.EnsureAfflictionState(character);
         Powers.EnsurePowersState(character);
+        Fate.EnsureFateState(character, data);
+        Lanternfall.Core.Conditions.EnsureConditionState(character);
+        Equipment.EnsureEquipmentState(character);
         return character;
     }
 
@@ -218,6 +230,15 @@ public sealed class Character
         ["channel_rating"] = ChannelRating,
         ["known_powers"] = KnownPowers.ToList(),
         ["sustained_powers"] = SustainedPowers.ToList(),
+        ["fate_max"] = FateMax,
+        ["fate_current"] = FateCurrent,
+        ["fatigue"] = Fatigue,
+        ["conditions"] = new Dictionary<string, int>(Conditions),
+        ["inventory"] = Inventory.ToList(),
+        ["equipped_armour"] = EquippedArmour.ToList(),
+        ["equipped_gear"] = EquippedGear.ToList(),
+        ["crowns"] = Crowns,
+        ["consumable_uses"] = new Dictionary<string, int>(ConsumableUses),
     };
 
     /// <summary>Save-file counterpart of <see cref="ToDictionary"/>, reading
@@ -261,10 +282,22 @@ public sealed class Character
             ChannelRating = JsonHelpers.IntOr(payload, "channel_rating", 0),
             KnownPowers = payload.TryGetProperty("known_powers", out var knownPowers) ? StringList(knownPowers) : [],
             SustainedPowers = payload.TryGetProperty("sustained_powers", out var sustainedPowers) ? StringList(sustainedPowers) : [],
+            FateMax = JsonHelpers.IntOr(payload, "fate_max", 2),
+            FateCurrent = JsonHelpers.IntOr(payload, "fate_current", 2),
+            Fatigue = JsonHelpers.IntOr(payload, "fatigue", 0),
+            Conditions = payload.TryGetProperty("conditions", out var conditions) ? IntMap(conditions) : [],
+            Inventory = payload.TryGetProperty("inventory", out var inventory) ? StringList(inventory) : [],
+            EquippedArmour = payload.TryGetProperty("equipped_armour", out var equippedArmour) ? StringList(equippedArmour) : [],
+            EquippedGear = payload.TryGetProperty("equipped_gear", out var equippedGear) ? StringList(equippedGear) : [],
+            Crowns = JsonHelpers.IntOr(payload, "crowns", 0),
+            ConsumableUses = payload.TryGetProperty("consumable_uses", out var consumableUses) ? IntMap(consumableUses) : [],
         };
         Progression.EnsureProgressionState(character, data);
         Lanternfall.Core.Corruption.EnsureAfflictionState(character);
         Powers.EnsurePowersState(character);
+        Fate.EnsureFateState(character, data);
+        Lanternfall.Core.Conditions.EnsureConditionState(character);
+        Equipment.EnsureEquipmentState(character);
         return character;
     }
 
@@ -324,10 +357,22 @@ public sealed class Character
             ChannelRating = IntOr("channel_rating", 0),
             KnownPowers = payload.TryGetValue("known_powers", out var knownPowers) ? StrList(knownPowers) : [],
             SustainedPowers = payload.TryGetValue("sustained_powers", out var sustainedPowers) ? StrList(sustainedPowers) : [],
+            FateMax = IntOr("fate_max", 2),
+            FateCurrent = IntOr("fate_current", 2),
+            Fatigue = IntOr("fatigue", 0),
+            Conditions = MapOr("conditions"),
+            Inventory = payload.TryGetValue("inventory", out var inventory) ? StrList(inventory) : [],
+            EquippedArmour = payload.TryGetValue("equipped_armour", out var equippedArmour) ? StrList(equippedArmour) : [],
+            EquippedGear = payload.TryGetValue("equipped_gear", out var equippedGear) ? StrList(equippedGear) : [],
+            Crowns = IntOr("crowns", 0),
+            ConsumableUses = MapOr("consumable_uses"),
         };
         Progression.EnsureProgressionState(character, data);
         Lanternfall.Core.Corruption.EnsureAfflictionState(character);
         Powers.EnsurePowersState(character);
+        Fate.EnsureFateState(character, data);
+        Lanternfall.Core.Conditions.EnsureConditionState(character);
+        Equipment.EnsureEquipmentState(character);
         return character;
     }
 
