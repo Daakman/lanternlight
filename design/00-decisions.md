@@ -2,6 +2,21 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-23 — Resolved case choices, Lantern-Spark rerolls, and readable tactical grid
+- **Resolved choices** are stored per scene on case state and persist
+  through save/load. Same-scene investigation choices leave the list
+  after a non-test pick, a successful test, or a failed test that cannot
+  be rerolled. Scene-transition choices stay available so returning to a
+  visited location never soft-locks the case.
+- **Failed skill tests** defer their branch when the lead has at least
+  one Lantern-Spark and that choice has not already been rerolled. The
+  UI offers one `Spend Lantern-Spark to reroll` action. Spending the
+  Spark rerolls once; success or failure then consumes the choice.
+- **Tactical grid** carries the triggering narrative into the battle
+  view, names YOU / allies / numbered hostiles, marks the active unit
+  and selected target, labels cover, and writes plain-English combat
+  log lines. Victory or defeat shows a status banner and Return to Case.
+
 ## 2026-12-23 — Playtest case UX: hidden targets, outcome prose, grounded scenes
 - **Choice buttons** in the campaign shell show only the skill name being
   tested. Target numbers, difficulty modifiers, and odds stay inside the

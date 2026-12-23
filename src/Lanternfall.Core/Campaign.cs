@@ -475,13 +475,13 @@ public static class Campaign
     }
 
     public static Dictionary<string, object?> ApplyCampaignChoice(CampaignCatalog campaign, CampaignRunState state, string choiceId,
-        int? roll = null, int? target = null, int qualifiedAssistants = 0)
+        int? roll = null, int? target = null, int qualifiedAssistants = 0, int lanternSparks = 0)
     {
         Require(!state.Completed, "campaign_completed", "campaign is already completed");
         Require(state.Phase == "case", "not_case_chapter", "current chapter is not a case");
         Require(state.CaseState is not null, "no_active_case", "no case is active");
         var caseDef = campaign.Cases[state.CurrentCaseId!];
-        var result = CaseEngine.ApplyChoice(caseDef, state.CaseState!, choiceId, roll, target, qualifiedAssistants);
+        var result = CaseEngine.ApplyChoice(caseDef, state.CaseState!, choiceId, roll, target, qualifiedAssistants, lanternSparks);
         state.Hub.Subtlety = state.CaseState!.Subtlety;
         state.Seals = state.CaseState.Seals;
         Dictionary<string, object?>? settled = null;
@@ -493,6 +493,31 @@ public static class Campaign
             ["choice_id"] = choiceId,
             ["narrative"] = result.Narrative,
             ["settled"] = settled,
+            ["pending_reroll"] = result.PendingReroll,
+            ["state"] = state,
+        };
+    }
+
+    public static Dictionary<string, object?> RerollCampaignChoice(CampaignCatalog campaign, CampaignRunState state,
+        int? roll = null, int? target = null, int qualifiedAssistants = 0, int lanternSparks = 0)
+    {
+        Require(!state.Completed, "campaign_completed", "campaign is already completed");
+        Require(state.Phase == "case", "not_case_chapter", "current chapter is not a case");
+        Require(state.CaseState is not null, "no_active_case", "no case is active");
+        var caseDef = campaign.Cases[state.CurrentCaseId!];
+        var result = CaseEngine.RerollChoice(caseDef, state.CaseState!, roll, target, qualifiedAssistants, lanternSparks);
+        state.Hub.Subtlety = state.CaseState!.Subtlety;
+        state.Seals = state.CaseState.Seals;
+        Dictionary<string, object?>? settled = null;
+        if (state.CaseState.Completed)
+            settled = SettleCompletedCase(campaign, state);
+        return new Dictionary<string, object?>
+        {
+            ["ok"] = true,
+            ["choice_id"] = result.ChoiceId,
+            ["narrative"] = result.Narrative,
+            ["settled"] = settled,
+            ["sparks_spent"] = result.SparksSpent,
             ["state"] = state,
         };
     }

@@ -72,6 +72,15 @@ scene whose gates all pass:
 
 A completed case offers no choices.
 
+Same-scene investigation choices are removed after they resolve: a
+non-test pick, a successful skill test, or a failed skill test that
+cannot be rerolled. Scene-transition choices stay available after use so
+returning to a visited location never soft-locks the case. A failed
+skill test with at least one Lantern-Spark remaining, and no prior
+reroll of that choice, defers the failure branch and offers one
+Lantern-Spark reroll. After the reroll is spent, or if no Spark remains,
+the choice is consumed.
+
 ## 3. Run state
 
 `CaseRunState` tracks:
@@ -93,6 +102,9 @@ A completed case offers no choices.
 | `ending_id` | Terminal scene id. |
 | `debrief` | Copied ending debrief. |
 | `step_log` | One record per applied choice. |
+| `resolved_choices` | Per-scene ids of consumed investigation choices. |
+| `pending_reroll` | Deferred failed test waiting on a Lantern-Spark reroll. |
+| `rerolled_choices` | Choice ids that already spent a Lantern-Spark reroll. |
 
 `start_case(case_def, subtlety=50, seals=0)` opens the start scene.
 
@@ -146,7 +158,8 @@ engine only records `pending_encounter`.
 
 `export_case_progress(state)` writes a JSON-ready object.
 `import_case_progress(data)` restores it. A round trip preserves flags,
-clues, meters, pending encounter, ending, debrief, and the step log.
+clues, meters, pending encounter, ending, debrief, the step log,
+resolved choices, any pending Lantern-Spark reroll, and spent reroll ids.
 
 ## 7. The Ash-Ledger of Pier Nine
 

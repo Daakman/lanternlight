@@ -6,9 +6,9 @@ import unittest
 
 from prototype.bestiary import load_bestiary
 from prototype.case_engine import (
-    CaseEngineError, apply_choice, assist_bonus, choice_narrative, export_case_progress, get_available_choices,
-    import_case_progress, load_case, resolve_case_test, resolve_pending_encounter, start_case, validate_case,
-    validate_case_against_bestiary,
+    CaseEngineError, apply_choice, assist_bonus, choice_narrative, decline_reroll, export_case_progress,
+    get_available_choices, get_pending_reroll, import_case_progress, load_case, reroll_choice,
+    resolve_case_test, resolve_pending_encounter, start_case, validate_case, validate_case_against_bestiary,
 )
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -214,6 +214,86 @@ class TestCasePlay(unittest.TestCase):
         self.assertEqual(restored.current_scene_id, expected["current_scene_id"])
         self.assertEqual(restored.clues_found, expected["clues_found"])
         self.assertEqual(len(restored.step_log), expected["step_count"])
+        self.assertEqual(restored.resolved_choices, state.resolved_choices)
+
+
+class TestResolvedChoicesAndRerolls(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.case = load_case()
+
+    def _at_tally_office(self):
+        state = start_case(self.case)
+        apply_choice(self.case, state, "take_quiet_brief")
+        apply_choice(self.case, state, "search_pilings", roll=20, target=50)
+        apply_choice(self.case, state, "follow_ash_stain")
+        return state
+
+    def test_succeeded_choice_disappears_and_cannot_be_repeated(self):
+        state = self._at_tally_office()
+        apply_choice(self.case, state, "decode_ash_ledger", roll=20, target=50)
+        self.assertIn("ash_ledger_page", state.clues_found)
+        self.assertNotIn("decode_ash_ledger", _choice_ids(self.case, state))
+        with self.assertRaises(CaseEngineError) as err:
+            apply_choice(self.case, state, "decode_ash_ledger", roll=20, target=50)
+        self.assertEqual(err.exception.code, "choice_unavailable")
+        self.assertIn("tally_to_warehouse", _choice_ids(self.case, state))
+        self.assertIn("tally_to_pier", _choice_ids(self.case, state))
+
+    def test_failed_test_with_sparks_offers_one_reroll_that_spends_a_spark(self):
+        state = self._at_tally_office()
+        result = apply_choice(
+            self.case, state, "decode_ash_ledger", roll=90, target=40, lantern_sparks=2,
+        )
+        self.assertFalse(result["success"])
+        self.assertTrue(result["pending_reroll"])
+        self.assertEqual(state.insanity_delta, 0)
+        self.assertNotIn("decode_ash_ledger", _choice_ids(self.case, state))
+        pending = get_pending_reroll(state)
+        self.assertEqual(pending["choice_id"], "decode_ash_ledger")
+        rerolled = reroll_choice(
+            self.case, state, roll=10, target=40, lantern_sparks=2,
+        )
+        self.assertEqual(rerolled["sparks_spent"], 1)
+        self.assertTrue(rerolled["success"])
+        self.assertIn("ash_ledger_page", state.clues_found)
+        self.assertIsNone(state.pending_reroll)
+        self.assertNotIn("decode_ash_ledger", _choice_ids(self.case, state))
+        self.assertIn("decode_ash_ledger", state.rerolled_choices)
+
+    def test_failed_test_with_zero_sparks_disappears_without_soft_locking_navigation(self):
+        state = self._at_tally_office()
+        result = apply_choice(
+            self.case, state, "decode_ash_ledger", roll=90, target=40, lantern_sparks=0,
+        )
+        self.assertFalse(result["success"])
+        self.assertFalse(result["pending_reroll"])
+        self.assertEqual(state.insanity_delta, 1)
+        available = _choice_ids(self.case, state)
+        self.assertNotIn("decode_ash_ledger", available)
+        self.assertIn("tally_to_warehouse", available)
+        self.assertIn("tally_to_pier", available)
+        apply_choice(self.case, state, "tally_to_pier")
+        self.assertEqual(state.current_scene_id, "pier_nine")
+        apply_choice(self.case, state, "follow_ash_stain")
+        self.assertEqual(state.current_scene_id, "tally_office")
+        self.assertIn("tally_to_warehouse", _choice_ids(self.case, state))
+        self.assertNotIn("decode_ash_ledger", _choice_ids(self.case, state))
+
+    def test_resolved_choices_survive_save_load(self):
+        state = self._at_tally_office()
+        apply_choice(self.case, state, "decode_ash_ledger", roll=20, target=50)
+        restored = import_case_progress(json.loads(json.dumps(export_case_progress(state))))
+        self.assertNotIn("decode_ash_ledger", _choice_ids(self.case, restored))
+        self.assertIn("tally_to_pier", _choice_ids(self.case, restored))
+
+    def test_decline_reroll_applies_failure_and_keeps_navigation(self):
+        state = self._at_tally_office()
+        apply_choice(self.case, state, "decode_ash_ledger", roll=90, target=40, lantern_sparks=2)
+        decline_reroll(self.case, state)
+        self.assertEqual(state.insanity_delta, 1)
+        self.assertNotIn("decode_ash_ledger", _choice_ids(self.case, state))
+        self.assertIn("tally_to_warehouse", _choice_ids(self.case, state))
 
 
 class TestCaseParityFixtures(unittest.TestCase):

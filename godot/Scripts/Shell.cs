@@ -20,6 +20,8 @@ public partial class Shell : Control
     static readonly Color Danger = new("8b3a2a");
     static readonly Color Ally = new("3d5a3a");
     static readonly Color Foe = new("6a3030");
+    static readonly Color Amber = new("e0a020");
+    static readonly Color TileOpen = new("2a241c");
 
     GameShell _shell = null!;
     VBoxContainer _root = null!;
@@ -302,13 +304,15 @@ public partial class Shell : Control
         _body.AddChild(MakeLabel(view.CaseTitle, 18, Gold));
         _body.AddChild(MakeLabel(view.SceneTitle, 16, Parchment));
         _body.AddChild(MakeWrap(view.Prose));
-        _body.AddChild(MakeLabel($"Subtlety {view.Subtlety}  ·  Seals {view.Seals}  ·  Clues: {(view.Clues.Count == 0 ? "none" : string.Join(", ", view.Clues))}", 13, Muted));
+        _body.AddChild(MakeLabel($"Subtlety {view.Subtlety}  ·  Seals {view.Seals}  ·  Lantern-Sparks {view.LanternSparks}  ·  Clues: {(view.Clues.Count == 0 ? "none" : string.Join(", ", view.Clues))}", 13, Muted));
         var outcome = string.IsNullOrEmpty(view.OutcomeNarrative) ? view.LastResult : view.OutcomeNarrative;
         if (!string.IsNullOrEmpty(outcome))
         {
             _body.AddChild(MakeLabel("What unfolded", 15, Gold));
             _body.AddChild(MakeLabel(outcome, 15, Parchment));
         }
+        if (view.PendingReroll)
+            _body.AddChild(MakeLabel("The test failed. Spend a Lantern-Spark to reroll, or choose another action.", 14, Gold));
         if (view.PendingEncounter)
         {
             _body.AddChild(MakeLabel("A confrontation is waiting on the grid.", 14, Gold));
@@ -317,7 +321,9 @@ public partial class Shell : Control
         foreach (var choice in view.Choices)
         {
             var id = choice.Id;
-            var label = choice.NeedsTest ? $"{choice.Label}  [{choice.Requirement}]" : choice.Label;
+            var label = choice.IsReroll || string.IsNullOrEmpty(choice.Requirement)
+                ? choice.Label
+                : choice.NeedsTest ? $"{choice.Label}  [{choice.Requirement}]" : choice.Label;
             _body.AddChild(MakeButton(label, () => { _shell.ChooseCase(id); Render(); }));
         }
         if (view.Choices.Count == 0 && !view.PendingEncounter)
@@ -330,20 +336,37 @@ public partial class Shell : Control
 
     void RenderBattle()
     {
+        var guard = 0;
         var view = _shell.Battle();
-        _body.AddChild(MakeLabel($"{view.MapName}  ·  Round {view.Round}  ·  {view.Status}", 16, Gold));
-        _body.AddChild(MakeLabel("Initiative: " + string.Join("  ", view.Initiative.Select(r => (r.Current ? ">" : "") + r.Label + (r.Alive ? "" : " down"))), 13, Parchment));
+        while (!view.PlayerTurn && view.Status == "active" && guard++ < 32)
+        {
+            _shell.StepAiUntilPlayer();
+            view = _shell.Battle();
+        }
+
+        if (!string.IsNullOrEmpty(view.StatusBanner))
+            _body.AddChild(MakeLabel(view.StatusBanner, 20, view.Status == "victory" ? Gold : Danger));
+        _body.AddChild(MakeLabel($"{view.MapName}  ·  {view.TurnOrderStrip}", 16, Gold));
+        if (!string.IsNullOrEmpty(view.Intro))
+            _body.AddChild(MakeWrap(view.Intro));
+        _body.AddChild(MakeLabel($"Objective: {view.Objective}", 15, Gold));
+        _body.AddChild(MakeWrap(view.TurnPrompt));
+
+        var boardRow = new HBoxContainer();
+        boardRow.AddThemeConstantOverride("separation", 12);
         var grid = new GridContainer { Columns = Math.Max(1, view.Width) };
         foreach (var tile in view.Tiles)
         {
             var x = tile.X;
             var y = tile.Y;
             var text = tile.UnitLabel ?? TerrainGlyph(tile.Terrain);
-            if (tile.Cover && tile.UnitLabel is null) text = "c";
-            var button = new Button { Text = text, CustomMinimumSize = new Vector2(28, 28) };
-            button.AddThemeColorOverride("font_color", tile.Faction == "lanternate" ? Gold : tile.Faction is null ? Muted : Parchment);
-            button.Modulate = tile.Selected ? Gold : tile.Reachable ? new Color("c9b48a") : Colors.White;
-            if (tile.HasLos && tile.UnitId is not null) button.TooltipText = "Line of sight";
+            var button = new Button { Text = text, CustomMinimumSize = new Vector2(42, 42), TooltipText = tile.Tooltip };
+            var bg = tile.IsAlly ? Ally : tile.IsFoe ? Foe : tile.Cover ? new Color("3a3424") : TileOpen;
+            var border = tile.Active || tile.IsTarget ? Amber : tile.Reachable ? Gold : Muted;
+            var borderWidth = tile.Active || tile.IsTarget ? 3 : 1;
+            button.AddThemeColorOverride("font_color", tile.UnitId is null ? Muted : Parchment);
+            button.AddThemeStyleboxOverride("normal", TileStyle(bg, border, borderWidth));
+            button.AddThemeStyleboxOverride("hover", TileStyle(bg, Gold, Math.Max(borderWidth, 2)));
             button.Pressed += () =>
             {
                 try
@@ -356,7 +379,27 @@ public partial class Shell : Control
             };
             grid.AddChild(button);
         }
-        _body.AddChild(grid);
+        boardRow.AddChild(grid);
+        var legend = new VBoxContainer();
+        legend.AddChild(MakeLabel("Legend", 14, Gold));
+        foreach (var line in view.Legend)
+            legend.AddChild(MakeLabel(line, 12, Parchment));
+        boardRow.AddChild(legend);
+        _body.AddChild(boardRow);
+
+        _body.AddChild(MakeLabel("Combatants", 14, Gold));
+        foreach (var row in view.Roster)
+        {
+            var unitId = row.UnitId;
+            var mark = row.Active ? "★ " : row.IsTarget ? "◎ " : "";
+            var status = row.Alive ? "" : "  DOWN";
+            var text = $"{mark}{row.Callsign}  {row.Name}  Wounds {row.Wounds}/{row.MaxWounds}  Ammo {row.Ammo}  {row.Cover}{status}";
+            if (row.IsFoe && row.Alive)
+                _body.AddChild(MakeButton($"Target {text}", () => { _shell.SelectTarget(unitId); Render(); }));
+            else
+                _body.AddChild(MakeLabel(text, 13, row.IsFoe ? Danger : Parchment));
+        }
+
         var actions = new HBoxContainer();
         actions.AddThemeConstantOverride("separation", 6);
         actions.AddChild(MakeButton("Half Move", () => { _shell.BeginPendingAction("half_move"); Render(); }, view.PlayerTurn));
@@ -369,12 +412,27 @@ public partial class Shell : Control
         actions.AddChild(MakeButton("End Turn", () => { _shell.EndTurn(); Render(); }, view.PlayerTurn));
         _body.AddChild(actions);
         if (!view.PlayerTurn && view.Status == "active")
-            _body.AddChild(MakeButton("Step AI", () => { _shell.StepAi(); Render(); }));
+            _body.AddChild(MakeButton(view.EnemyTurnLabel, () => { _shell.StepAiUntilPlayer(); Render(); }));
         if (view.Status != "active")
-            _body.AddChild(MakeButton("Leave the field", () => { _shell.LeaveBattle(); Render(); }));
-        foreach (var line in view.CombatLog.TakeLast(8))
+            _body.AddChild(MakeButton(view.LeaveLabel, () => { _shell.LeaveBattle(); Render(); }));
+        _body.AddChild(MakeLabel("Combat Log", 14, Gold));
+        foreach (var line in view.CombatLog.TakeLast(12))
             _body.AddChild(MakeLabel(line, 12, Muted));
     }
+
+    static StyleBoxFlat TileStyle(Color bg, Color border, int width) => new()
+    {
+        BgColor = bg,
+        BorderColor = border,
+        BorderWidthBottom = width,
+        BorderWidthTop = width,
+        BorderWidthLeft = width,
+        BorderWidthRight = width,
+        ContentMarginLeft = 2,
+        ContentMarginRight = 2,
+        ContentMarginTop = 2,
+        ContentMarginBottom = 2,
+    };
 
     void RenderEpilogue()
     {

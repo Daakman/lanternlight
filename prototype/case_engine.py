@@ -135,6 +135,9 @@ class CaseRunState:
     ending_id: str | None = None
     debrief: dict | None = None
     step_log: list = field(default_factory=list)
+    resolved_choices: dict = field(default_factory=dict)
+    pending_reroll: dict | None = None
+    rerolled_choices: list = field(default_factory=list)
 
     def to_dict(self) -> dict:
         return export_case_progress(self)
@@ -378,6 +381,29 @@ def _choice_available(choice: dict, state: CaseRunState) -> bool:
     return True
 
 
+def _resolved_ids(state: CaseRunState, scene_id: str) -> set[str]:
+    stored = state.resolved_choices.get(scene_id) or []
+    return {str(choice_id) for choice_id in stored}
+
+
+def _mark_resolved(state: CaseRunState, scene_id: str, choice_id: str):
+    bucket = state.resolved_choices.setdefault(scene_id, [])
+    if choice_id not in bucket:
+        bucket.append(choice_id)
+
+
+def _is_navigation_choice(choice: dict, scene_id: str) -> bool:
+    """Scene-transition choices stay available so returning never soft-locks."""
+    return any(target != scene_id for target in _choice_targets(choice))
+
+
+def get_pending_reroll(state: CaseRunState) -> dict | None:
+    """Return the deferred failed test that may still spend a Lantern-Spark."""
+    if not state.pending_reroll:
+        return None
+    return copy.deepcopy(state.pending_reroll)
+
+
 def get_available_choices(case_def: dict, state: CaseRunState) -> list:
     """Return choices in the current scene whose prerequisites are satisfied."""
     if state.completed:
@@ -387,7 +413,21 @@ def get_available_choices(case_def: dict, state: CaseRunState) -> list:
     scene = _scene(case_def, state.current_scene_id)
     if scene.get("ending"):
         return []
-    return [choice for choice in scene.get("choices") or [] if _choice_available(choice, state)]
+    resolved = _resolved_ids(state, state.current_scene_id)
+    pending_id = None
+    if state.pending_reroll and state.pending_reroll.get("scene_id") == state.current_scene_id:
+        pending_id = state.pending_reroll.get("choice_id")
+    available = []
+    for choice in scene.get("choices") or []:
+        if not _choice_available(choice, state):
+            continue
+        choice_id = choice.get("id")
+        if choice_id == pending_id:
+            continue
+        if choice_id in resolved and not _is_navigation_choice(choice, state.current_scene_id):
+            continue
+        available.append(choice)
+    return available
 
 
 def resolve_pending_encounter(state: CaseRunState, outcome: str = "victory") -> dict:
@@ -458,31 +498,24 @@ def _enter_scene(case_def, state: CaseRunState, scene_id: str):
         }
 
 
-def apply_choice(case_def: dict, state: CaseRunState, choice_id: str, roll=None, target=None,
-                 qualified_assistants=0) -> dict:
-    """Apply one available choice, resolving a skill check when the choice has one."""
-    _require(not state.completed, "case_completed", "case is already completed")
-    choice = _find_choice(case_def, state, choice_id)
-    available_ids = {entry["id"] for entry in get_available_choices(case_def, state)}
-    _require(choice_id in available_ids, "choice_unavailable",
-             f"choice {choice_id!r} is not available in scene {state.current_scene_id!r}")
+def _resolve_skill_test(choice: dict, choice_id: str, roll, target, qualified_assistants) -> dict:
+    skill = choice.get("skill_check") or {}
+    _require(roll is not None, "missing_roll", f"choice {choice_id!r} needs a d100 roll")
+    _require(target is not None, "missing_target", f"choice {choice_id!r} needs a target")
+    modifier = int(skill.get("modifier") or 0)
+    bonus = assist_bonus(qualified_assistants)
+    final_target = int(target) + modifier + bonus
+    test = resolve_case_test(int(roll), final_target)
+    test["lead_target"] = int(target)
+    test["modifier"] = modifier
+    test["assist_bonus"] = bonus
+    test["assistants_counted"] = min(ASSIST_CAP, _assistant_count(qualified_assistants))
+    return test
 
-    from_scene = state.current_scene_id
-    skill = choice.get("skill_check")
-    test = None
-    success = None
-    if skill is not None:
-        _require(roll is not None, "missing_roll", f"choice {choice_id!r} needs a d100 roll")
-        _require(target is not None, "missing_target", f"choice {choice_id!r} needs a target")
-        modifier = int(skill.get("modifier") or 0)
-        bonus = assist_bonus(qualified_assistants)
-        final_target = int(target) + modifier + bonus
-        test = resolve_case_test(int(roll), final_target)
-        test["lead_target"] = int(target)
-        test["modifier"] = modifier
-        test["assist_bonus"] = bonus
-        test["assistants_counted"] = min(ASSIST_CAP, _assistant_count(qualified_assistants))
-        success = test["success"]
+
+def _commit_choice(case_def, state: CaseRunState, choice: dict, choice_id: str, from_scene: str,
+                   success, test, sparks_spent: int = 0) -> dict:
+    if choice.get("skill_check") is not None:
         branch = choice["on_success"] if success else choice["on_failure"]
         next_scene = branch["next_scene"]
         _apply_effects(state, branch)
@@ -490,6 +523,9 @@ def apply_choice(case_def: dict, state: CaseRunState, choice_id: str, roll=None,
         next_scene = choice["next_scene"]
         _apply_effects(state, choice.get("effects"))
     narrative = choice_narrative(choice, success)
+
+    if next_scene == from_scene and not _is_navigation_choice(choice, from_scene):
+        _mark_resolved(state, from_scene, choice_id)
 
     _enter_scene(case_def, state, next_scene)
     entry = {
@@ -503,6 +539,7 @@ def apply_choice(case_def: dict, state: CaseRunState, choice_id: str, roll=None,
         "pending_encounter": copy.deepcopy(state.pending_encounter),
         "completed": state.completed,
         "ending_id": state.ending_id,
+        "rerolled": sparks_spent > 0,
     }
     state.step_log.append(entry)
     return {
@@ -513,8 +550,99 @@ def apply_choice(case_def: dict, state: CaseRunState, choice_id: str, roll=None,
         "success": success,
         "test": test,
         "narrative": narrative,
+        "pending_reroll": False,
+        "sparks_spent": sparks_spent,
         "state": state,
     }
+
+
+def decline_reroll(case_def: dict, state: CaseRunState) -> dict:
+    """Accept a deferred failure and apply its branch."""
+    pending = state.pending_reroll
+    _require(pending is not None, "no_pending_reroll", "no failed test is waiting for a reroll")
+    choice_id = pending["choice_id"]
+    from_scene = pending["scene_id"]
+    _require(state.current_scene_id == from_scene, "choice_unavailable",
+             f"pending reroll {choice_id!r} is not in scene {state.current_scene_id!r}")
+    choice = _find_choice(case_def, state, choice_id)
+    test = pending.get("test")
+    state.pending_reroll = None
+    return _commit_choice(case_def, state, choice, choice_id, from_scene, False, test, sparks_spent=0)
+
+
+def reroll_choice(case_def: dict, state: CaseRunState, roll=None, target=None,
+                  qualified_assistants=0, lantern_sparks=0) -> dict:
+    """Spend the offered Lantern-Spark reroll on the deferred failed test."""
+    pending = state.pending_reroll
+    _require(pending is not None, "no_pending_reroll", "no failed test is waiting for a reroll")
+    _require(int(lantern_sparks) >= 1, "no_lantern_sparks", "a Lantern-Spark reroll needs at least 1 Spark")
+    choice_id = pending["choice_id"]
+    from_scene = pending["scene_id"]
+    _require(choice_id not in state.rerolled_choices, "reroll_spent",
+             f"choice {choice_id!r} already spent a Lantern-Spark reroll")
+    _require(state.current_scene_id == from_scene, "choice_unavailable",
+             f"pending reroll {choice_id!r} is not in scene {state.current_scene_id!r}")
+    choice = _find_choice(case_def, state, choice_id)
+    test = _resolve_skill_test(choice, choice_id, roll, target if target is not None else pending.get("lead_target"),
+                               qualified_assistants)
+    state.pending_reroll = None
+    if choice_id not in state.rerolled_choices:
+        state.rerolled_choices.append(choice_id)
+    return _commit_choice(case_def, state, choice, choice_id, from_scene, test["success"], test, sparks_spent=1)
+
+
+def apply_choice(case_def: dict, state: CaseRunState, choice_id: str, roll=None, target=None,
+                 qualified_assistants=0, lantern_sparks=0) -> dict:
+    """Apply one available choice, resolving a skill check when the choice has one."""
+    _require(not state.completed, "case_completed", "case is already completed")
+    if state.pending_reroll:
+        pending_id = state.pending_reroll.get("choice_id")
+        _require(choice_id != pending_id, "choice_unavailable",
+                 f"choice {choice_id!r} is waiting for a Lantern-Spark reroll")
+        decline_reroll(case_def, state)
+        _require(not state.completed, "case_completed", "case is already completed")
+
+    choice = _find_choice(case_def, state, choice_id)
+    available_ids = {entry["id"] for entry in get_available_choices(case_def, state)}
+    _require(choice_id in available_ids, "choice_unavailable",
+             f"choice {choice_id!r} is not available in scene {state.current_scene_id!r}")
+
+    from_scene = state.current_scene_id
+    skill = choice.get("skill_check")
+    test = None
+    success = None
+    if skill is not None:
+        test = _resolve_skill_test(choice, choice_id, roll, target, qualified_assistants)
+        success = test["success"]
+        can_reroll = (
+            not success
+            and int(lantern_sparks) >= 1
+            and choice_id not in state.rerolled_choices
+        )
+        if can_reroll:
+            state.pending_reroll = {
+                "scene_id": from_scene,
+                "choice_id": choice_id,
+                "label": choice.get("label") or choice_id,
+                "roll": test["roll"],
+                "target": test["target"],
+                "lead_target": test["lead_target"],
+                "qualified_assistants": _assistant_count(qualified_assistants),
+                "test": copy.deepcopy(test),
+            }
+            return {
+                "ok": True,
+                "choice_id": choice_id,
+                "from_scene": from_scene,
+                "next_scene": from_scene,
+                "success": False,
+                "test": test,
+                "narrative": choice_narrative(choice, False),
+                "pending_reroll": True,
+                "sparks_spent": 0,
+                "state": state,
+            }
+    return _commit_choice(case_def, state, choice, choice_id, from_scene, success, test)
 
 
 def export_case_progress(state: CaseRunState) -> dict:
@@ -535,6 +663,9 @@ def export_case_progress(state: CaseRunState) -> dict:
         "ending_id": state.ending_id,
         "debrief": copy.deepcopy(state.debrief),
         "step_log": copy.deepcopy(state.step_log),
+        "resolved_choices": copy.deepcopy(state.resolved_choices),
+        "pending_reroll": copy.deepcopy(state.pending_reroll),
+        "rerolled_choices": list(state.rerolled_choices),
     }
 
 
@@ -558,6 +689,12 @@ def import_case_progress(data: dict) -> CaseRunState:
     if debrief is not None:
         _require(isinstance(debrief, dict), "invalid_progress", "debrief must be an object or null")
         debrief = dict(debrief)
+    pending_reroll = data.get("pending_reroll")
+    if pending_reroll is not None:
+        _require(isinstance(pending_reroll, dict), "invalid_progress", "pending_reroll must be an object or null")
+        pending_reroll = dict(pending_reroll)
+    resolved = data.get("resolved_choices") or {}
+    _require(isinstance(resolved, dict), "invalid_progress", "resolved_choices must be an object")
     return CaseRunState(
         case_id=data["case_id"],
         current_scene_id=data["current_scene_id"],
@@ -574,4 +711,10 @@ def import_case_progress(data: dict) -> CaseRunState:
         ending_id=data.get("ending_id"),
         debrief=debrief,
         step_log=list(data.get("step_log") or []),
+        resolved_choices={
+            str(scene_id): [str(choice_id) for choice_id in (choice_ids or [])]
+            for scene_id, choice_ids in dict(data.get("resolved_choices") or {}).items()
+        },
+        pending_reroll=copy.deepcopy(data.get("pending_reroll")),
+        rerolled_choices=list(data.get("rerolled_choices") or []),
     )

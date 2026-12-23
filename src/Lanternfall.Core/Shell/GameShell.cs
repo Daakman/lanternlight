@@ -45,6 +45,9 @@ public sealed class GameShell
     int? _selectedY;
     bool _skirmishOnly;
     string _battleReturn = "case";
+    string _battleIntro = "";
+    string _leadUnitId = "";
+    readonly Dictionary<string, string> _unitNames = new(StringComparer.Ordinal);
     readonly List<string> _shellLog = [];
     readonly Dictionary<string, string> _battleMemberIds = new(StringComparer.Ordinal);
 
@@ -222,6 +225,8 @@ public sealed class GameShell
             OutcomeNarrative = LastMessage,
             Completed = state.CaseState.Completed,
             PendingEncounter = state.CaseState.PendingEncounter is not null,
+            LanternSparks = LeadSparks(),
+            PendingReroll = state.CaseState.PendingReroll is not null,
         };
         if (state.CaseState.Debrief is { } debrief)
             view.EndingTitle = debrief.Summary;
@@ -241,6 +246,18 @@ public sealed class GameShell
             }
             view.Choices.Add(entry);
         }
+        if (state.CaseState.PendingReroll is { } pending && LeadSparks() >= 1)
+        {
+            var sparks = LeadSparks();
+            var sparkWord = sparks == 1 ? "Spark" : "Sparks";
+            view.Choices.Insert(0, new ShellCaseChoice
+            {
+                Id = $"reroll:{pending.ChoiceId}",
+                Label = $"Spend Lantern-Spark to reroll: {pending.Label} ({sparks} {sparkWord} left)",
+                NeedsTest = true,
+                IsReroll = true,
+            });
+        }
         return view;
     }
 
@@ -249,6 +266,8 @@ public sealed class GameShell
         var encounter = Encounter ?? throw new InvalidOperationException("no active encounter");
         var map = TacticalGrid.GetMap(encounter.MapId, _maps);
         var current = TacticalLoop.CurrentCombatant(encounter);
+        var callsigns = Callsigns(encounter);
+        var enemiesRemaining = encounter.Combatants.Values.Count(c => c.Alive && c.Wounds > 0 && !TacticalLoop.IsPlayerFaction(c.Faction, _turnOrder));
         var view = new BattleView
         {
             MapId = encounter.MapId,
@@ -258,11 +277,63 @@ public sealed class GameShell
             Status = encounter.Status,
             Round = encounter.RoundNumber,
             CurrentUnitId = current?.Id ?? "",
+            CurrentCallsign = current is null ? "" : callsigns.GetValueOrDefault(current.Id, current.Id),
+            CurrentName = current is null ? "" : UnitName(current),
             PlayerTurn = current is not null && TacticalLoop.IsPlayerFaction(current.Faction, _turnOrder) && encounter.Status == "active",
             HalfActionsLeft = current?.HalfActionsLeft ?? 0,
             PendingAction = _pendingBattleAction,
-            CombatLog = encounter.CombatLog.Select(FormatLog).Concat(_shellLog).TakeLast(40).ToList(),
+            Intro = _battleIntro,
+            EnemiesRemaining = enemiesRemaining,
+            SelectedTargetId = _selectedTargetId ?? "",
+            LeaveLabel = _battleReturn == "case" ? "Return to Case" : _battleReturn == "hub" ? "Return to Safe House" : "Return to Title",
+            Legend =
+            [
+                "# Wall (blocks LoS)",
+                "H High Cover (+4 AP)",
+                "c Low Cover (+2 AP)",
+                ", Difficult",
+                "! Hazard",
+                "· Open",
+                "★ Active Turn",
+                "Green = You / Allies",
+                "Red = Hostiles",
+                "◎ Selected Target",
+            ],
+            CombatLog = encounter.CombatLog.Select(entry => FormatLog(encounter, callsigns, entry)).Concat(_shellLog).TakeLast(40).ToList(),
         };
+        view.Objective = encounter.Status == "active"
+            ? $"Defeat all hostile combatants ({enemiesRemaining} remaining)"
+            : encounter.Status == "victory"
+                ? "All hostiles neutralized"
+                : "Fall back and regroup";
+        view.StatusBanner = encounter.Status switch
+        {
+            "victory" => "VICTORY — All hostiles neutralized!",
+            "defeat" => "DEFEAT — Fall back to regroup",
+            "retreated" => "DEFEAT — Fall back to regroup",
+            _ => "",
+        };
+        var orderBits = encounter.InitiativeOrder.Select(id =>
+        {
+            var combatant = encounter.Combatants[id];
+            var tag = callsigns.GetValueOrDefault(id, id);
+            if (!combatant.Alive || combatant.Wounds <= 0) return $"{tag} down";
+            return current?.Id == id ? $"★ {tag}" : tag;
+        });
+        view.TurnOrderStrip = $"Round {encounter.RoundNumber} · Turn Order: {string.Join(" -> ", orderBits)}";
+        if (encounter.Status != "active")
+            view.TurnPrompt = view.StatusBanner;
+        else if (current is null)
+            view.TurnPrompt = "Waiting for the next combatant.";
+        else if (view.PlayerTurn)
+            view.TurnPrompt = $"Your turn: {view.CurrentCallsign} ({view.CurrentName}) · {view.HalfActionsLeft} half-action(s) left"
+                + (string.IsNullOrEmpty(_pendingBattleAction) ? "" : $" · pending {Pretty(_pendingBattleAction)}");
+        else
+            view.TurnPrompt = $"Enemy turn: {view.CurrentCallsign} ({view.CurrentName})";
+        view.EnemyTurnLabel = current is null
+            ? "Run Enemy Turn"
+            : $"Run Enemy Turn ({view.CurrentCallsign}: {view.CurrentName})";
+
         HashSet<(int X, int Y)> reachable = [];
         if (current is not null && view.PlayerTurn && _pendingBattleAction is "half_move" or "full_move" or "disengage")
         {
@@ -277,36 +348,79 @@ public sealed class GameShell
                 var terrain = encounter.Board.Tiles[y][x];
                 var unit = encounter.Board.UnitAt(x, y);
                 LoopCombatant? combatant = unit is null ? null : encounter.Combatants.GetValueOrDefault(unit.Id);
+                var (coverKind, coverAp) = CoverInfo(terrain);
+                var callsign = combatant is null ? null : callsigns.GetValueOrDefault(combatant.Id, combatant.Id);
+                var active = current is not null && combatant is not null && current.Id == combatant.Id;
+                var isTarget = combatant is not null && combatant.Id == _selectedTargetId;
+                var isAlly = combatant is not null && TacticalLoop.IsPlayerFaction(combatant.Faction, _turnOrder);
+                var isFoe = combatant is not null && !isAlly;
+                var label = callsign;
+                if (label is not null)
+                {
+                    if (isTarget && isFoe) label = $"◎{label}";
+                    if (active) label = $"★{label}";
+                }
                 var tile = new ShellTile
                 {
                     X = x,
                     Y = y,
                     Terrain = terrain,
                     UnitId = unit?.Id,
-                    UnitLabel = combatant is null ? null : ShortLabel(combatant),
+                    UnitLabel = label,
+                    Callsign = callsign,
+                    UnitName = combatant is null ? null : UnitName(combatant),
                     Faction = combatant?.Faction,
                     Wounds = combatant?.Wounds ?? 0,
                     MaxWounds = combatant?.WoundsMax ?? 0,
                     Cover = terrain is "low_cover" or "high_cover",
+                    CoverKind = coverKind,
+                    CoverAp = coverAp,
                     Reachable = reachable.Contains((x, y)),
                     Selected = _selectedX == x && _selectedY == y,
+                    Active = active,
+                    IsTarget = isTarget,
+                    IsAlly = isAlly,
+                    IsFoe = isFoe,
                 };
                 if (current is not null && unit is not null && unit.Id != current.Id)
                     tile.HasLos = TacticalGrid.HasLineOfSight(encounter.Board, encounter.Board.GetUnit(current.Id).X, encounter.Board.GetUnit(current.Id).Y, x, y, _maps);
+                tile.Tooltip = TileTooltip(tile, reachable.Contains((x, y)));
                 view.Tiles.Add(tile);
             }
         }
         foreach (var id in encounter.InitiativeOrder)
         {
             var combatant = encounter.Combatants[id];
+            var callsign = callsigns.GetValueOrDefault(id, id);
             view.Initiative.Add(new ShellInitiativeRow
             {
                 UnitId = id,
-                Label = ShortLabel(combatant),
+                Label = callsign,
+                Callsign = callsign,
+                Name = UnitName(combatant),
                 Faction = combatant.Faction,
                 Initiative = combatant.Initiative,
                 Current = current?.Id == id,
                 Alive = combatant.Alive && combatant.Wounds > 0,
+            });
+            var unit = encounter.Board.GetUnit(id);
+            var terrain = encounter.Board.Tiles[unit.Y][unit.X];
+            var (coverKind, _) = CoverInfo(terrain);
+            var isFoe = !TacticalLoop.IsPlayerFaction(combatant.Faction, _turnOrder);
+            view.Roster.Add(new ShellRosterRow
+            {
+                UnitId = id,
+                Callsign = callsign,
+                Name = UnitName(combatant),
+                Faction = combatant.Faction,
+                Wounds = combatant.Wounds,
+                MaxWounds = combatant.WoundsMax,
+                Ammo = combatant.WeaponSpent ? "spent" : "ready",
+                Cover = $"in {coverKind}",
+                Alive = combatant.Alive && combatant.Wounds > 0,
+                IsFoe = isFoe,
+                IsTarget = id == _selectedTargetId,
+                Active = current?.Id == id,
             });
         }
         return view;
@@ -491,7 +605,8 @@ public sealed class GameShell
             Party = BuildParty(_recruits);
             CampaignState = null;
             _skirmishOnly = true;
-            StartBattle("pier_nine_warehouse", ["gutter_knife_pack", "ash_broker_runner"], "title");
+            StartBattle("pier_nine_warehouse", ["gutter_knife_pack", "ash_broker_runner"], "title",
+                "Quick tactical skirmish on Pier Nine. Clear the warehouse floor.");
             LastMessage = "Quick tactical skirmish on Pier Nine.";
         }
         catch (Exception ex) { Fail(ex.Message); }
@@ -505,14 +620,34 @@ public sealed class GameShell
             if (state.Phase != "case" || state.CaseState is null || state.CurrentCaseId is null)
             { Fail("no case is active"); return false; }
             var caseDef = _campaign.Cases[state.CurrentCaseId];
-            var choice = CaseEngine.GetAvailableChoices(caseDef, state.CaseState)
-                .FirstOrDefault(c => c.GetProperty("id").GetString() == choiceId);
-            if (choice.ValueKind != JsonValueKind.Object) { Fail("choice is not available"); return false; }
+            if (choiceId.StartsWith("reroll:", StringComparison.Ordinal))
+                return RerollCase(choiceId["reroll:".Length..]);
+
+            JsonElement choice = default;
+            if (state.CaseState.PendingReroll is null)
+            {
+                choice = CaseEngine.GetAvailableChoices(caseDef, state.CaseState)
+                    .FirstOrDefault(c => c.GetProperty("id").GetString() == choiceId);
+                if (choice.ValueKind != JsonValueKind.Object) { Fail("choice is not available"); return false; }
+            }
+            else
+            {
+                var scene = caseDef.GetProperty("scenes").GetProperty(state.CaseState.CurrentSceneId);
+                foreach (var entry in scene.GetProperty("choices").EnumerateArray())
+                {
+                    if (entry.GetProperty("id").GetString() == choiceId)
+                    {
+                        choice = entry;
+                        break;
+                    }
+                }
+                if (choice.ValueKind != JsonValueKind.Object) { Fail("choice is not available"); return false; }
+            }
 
             int? roll = null;
             int? target = null;
             var assistants = 0;
-            if (choice.TryGetProperty("skill_check", out var skill) && skill.ValueKind == JsonValueKind.Object)
+            if (choice.ValueKind == JsonValueKind.Object && choice.TryGetProperty("skill_check", out var skill) && skill.ValueKind == JsonValueKind.Object)
             {
                 var skillId = skill.GetProperty("skill").GetString()!;
                 var characteristic = skill.GetProperty("characteristic").GetString()!;
@@ -523,7 +658,7 @@ public sealed class GameShell
             ForcedRoll = null;
             ForcedTarget = null;
             var cluesBefore = state.CaseState.CluesFound.ToList();
-            var result = Campaign.ApplyCampaignChoice(_campaign, state, choiceId, roll, target, assistants);
+            var result = Campaign.ApplyCampaignChoice(_campaign, state, choiceId, roll, target, assistants, LeadSparks());
             SyncPartySeals();
             LastMessage = FormatCaseOutcome(caseDef, state, cluesBefore, result);
             if (result.GetValueOrDefault("settled") is Dictionary<string, object?>)
@@ -532,9 +667,70 @@ public sealed class GameShell
                 LastError = "";
                 return true;
             }
-            if (state.CaseState.PendingEncounter is { } pending)
+            if (state.CaseState.PendingReroll is { } pending)
             {
-                StartBattle(MapForCase(state.CurrentCaseId), pending.AdversaryIds, "case");
+                LastMessage += $" Spend a Lantern-Spark to reroll {pending.Label}.";
+                LastError = "";
+                Screen = ShellScreen.Case;
+                return true;
+            }
+            if (state.CaseState.PendingEncounter is { } encounter)
+            {
+                StartBattle(MapForCase(state.CurrentCaseId), encounter.AdversaryIds, "case", LastMessage);
+                LastError = "";
+                return true;
+            }
+            LastError = "";
+            Screen = ShellScreen.Case;
+            return true;
+        }
+        catch (Exception ex) { Fail(ex.Message); return false; }
+    }
+
+    public bool RerollCase(string choiceId)
+    {
+        try
+        {
+            var state = RequireCampaign();
+            if (state.Phase != "case" || state.CaseState is null || state.CurrentCaseId is null)
+            { Fail("no case is active"); return false; }
+            var pending = state.CaseState.PendingReroll;
+            if (pending is null) { Fail("no failed test is waiting for a reroll"); return false; }
+            if (!string.IsNullOrEmpty(choiceId) && pending.ChoiceId != choiceId)
+            { Fail("that reroll is not available"); return false; }
+            if (LeadSparks() < 1) { Fail("no Lantern-Sparks left"); return false; }
+
+            var caseDef = _campaign.Cases[state.CurrentCaseId];
+            var choice = caseDef.GetProperty("scenes").GetProperty(state.CaseState.CurrentSceneId)
+                .GetProperty("choices").EnumerateArray()
+                .First(entry => entry.GetProperty("id").GetString() == pending.ChoiceId);
+            int? roll = null;
+            int? target = null;
+            var assistants = pending.QualifiedAssistants;
+            if (choice.TryGetProperty("skill_check", out var skill) && skill.ValueKind == JsonValueKind.Object)
+            {
+                var skillId = skill.GetProperty("skill").GetString()!;
+                var characteristic = skill.GetProperty("characteristic").GetString()!;
+                target = ForcedTarget ?? LeadTarget(characteristic, skillId);
+                roll = ForcedRoll ?? RollD100();
+                assistants = CountAssistants(skillId);
+            }
+            ForcedRoll = null;
+            ForcedTarget = null;
+            SpendLeadSpark();
+            var cluesBefore = state.CaseState.CluesFound.ToList();
+            var result = Campaign.RerollCampaignChoice(_campaign, state, roll, target, assistants, 1);
+            SyncPartySeals();
+            LastMessage = FormatCaseOutcome(caseDef, state, cluesBefore, result);
+            if (result.GetValueOrDefault("settled") is Dictionary<string, object?>)
+            {
+                Screen = state.Phase == "epilogue" || state.Completed ? ShellScreen.Epilogue : ShellScreen.Hub;
+                LastError = "";
+                return true;
+            }
+            if (state.CaseState.PendingEncounter is { } encounter)
+            {
+                StartBattle(MapForCase(state.CurrentCaseId), encounter.AdversaryIds, "case", LastMessage);
                 LastError = "";
                 return true;
             }
@@ -758,6 +954,24 @@ public sealed class GameShell
         catch (Exception ex) { Fail(ex.Message); return false; }
     }
 
+    public bool SelectTarget(string unitId)
+    {
+        try
+        {
+            var encounter = Encounter ?? throw new InvalidOperationException("no encounter");
+            if (!encounter.Combatants.TryGetValue(unitId, out var combatant) || !combatant.Alive || combatant.Wounds <= 0)
+            { Fail("that target is not available"); return false; }
+            _selectedTargetId = unitId;
+            var unit = encounter.Board.GetUnit(unitId);
+            _selectedX = unit.X;
+            _selectedY = unit.Y;
+            LastError = "";
+            LastMessage = $"Target selected: {Callsigns(encounter).GetValueOrDefault(unitId, unitId)} ({UnitName(combatant)}).";
+            return true;
+        }
+        catch (Exception ex) { Fail(ex.Message); return false; }
+    }
+
     public bool HalfMove(int x, int y) => ExecuteBattle("half_move", x, y, null);
     public bool FullMove(int x, int y) => ExecuteBattle("full_move", x, y, null);
     public bool Disengage(int x, int y) => ExecuteBattle("disengage", x, y, null);
@@ -836,7 +1050,8 @@ public sealed class GameShell
     {
         if (Party is null) { Fail("no retinue"); return; }
         _skirmishOnly = false;
-        StartBattle("pier_nine_warehouse", ["gutter_knife_pack", "ash_broker_runner"], "hub");
+        StartBattle("pier_nine_warehouse", ["gutter_knife_pack", "ash_broker_runner"], "hub",
+            "A Safe House drill spills onto the warehouse grid.");
     }
 
     public void LeaveBattle()
@@ -866,7 +1081,7 @@ public sealed class GameShell
             var state = RequireCampaign();
             if (state.CaseState?.PendingEncounter is not { } encounter)
             { Fail("no encounter is pending"); return false; }
-            StartBattle(MapForCase(state.CurrentCaseId), encounter.AdversaryIds, "case");
+            StartBattle(MapForCase(state.CurrentCaseId), encounter.AdversaryIds, "case", LastMessage);
             LastError = "";
             return true;
         }
@@ -892,14 +1107,16 @@ public sealed class GameShell
         catch (Exception ex) { Fail(ex.Message); return false; }
     }
 
-    void StartBattle(string mapId, IReadOnlyList<string> adversaryIds, string returnTo)
+    void StartBattle(string mapId, IReadOnlyList<string> adversaryIds, string returnTo, string intro = "")
     {
         var map = TacticalGrid.GetMap(mapId, _maps);
         var combatants = new List<LoopCombatant>();
+        _unitNames.Clear();
         var playerSpawns = map.GetProperty("spawns").GetProperty("lanternate").EnumerateArray().ToList();
         var foeSpawns = map.GetProperty("spawns").GetProperty("opposition").EnumerateArray().ToList();
         var partyMembers = Party?.Members ?? [];
         _battleMemberIds.Clear();
+        _leadUnitId = "";
         for (var i = 0; i < playerSpawns.Count; i++)
         {
             var spawn = playerSpawns[i];
@@ -908,20 +1125,29 @@ public sealed class GameShell
             combatants.Add(combatant);
             if (member is not null)
                 _battleMemberIds[combatant.Id] = member.Id;
+            _unitNames[combatant.Id] = member?.Name ?? member?.Snapshot.Name ?? $"Acolyte {i + 1}";
+            if (i == 0) _leadUnitId = combatant.Id;
         }
         var foes = adversaryIds.Count > 0 ? adversaryIds : ["gutter_knife_pack", "unlight_initiate"];
         for (var i = 0; i < foeSpawns.Count; i++)
         {
             var spawn = foeSpawns[i];
             var templateId = foes[Math.Min(i, foes.Count - 1)];
-            combatants.Add(FoeCombatant(spawn, templateId, i));
+            var combatant = FoeCombatant(spawn, templateId, i);
+            combatants.Add(combatant);
+            _unitNames[combatant.Id] = FoeName(templateId);
         }
         Encounter = TacticalLoop.StartTacticalEncounter(mapId, combatants, Seed + (CampaignState?.ChapterIndex ?? 0), _turnOrder, _maps);
         _battleReturn = returnTo;
+        _battleIntro = string.IsNullOrWhiteSpace(intro) ? LastMessage : intro;
         _pendingBattleAction = "";
         _selectedTargetId = null;
+        _shellLog.Clear();
+        if (!string.IsNullOrWhiteSpace(_battleIntro))
+            _shellLog.Add(_battleIntro);
         Screen = ShellScreen.Battle;
         StepAiUntilPlayer();
+        _selectedTargetId ??= NearestEnemyId();
         FinishBattleIfOver();
     }
 
@@ -999,7 +1225,9 @@ public sealed class GameShell
         if (Encounter.Status is "victory" or "defeat" or "retreated")
         {
             WriteBattleWounds();
-            LastMessage = Encounter.Status == "victory" ? "Victory. The field is quiet." : $"The fight ends in {Encounter.Status}.";
+            LastMessage = Encounter.Status == "victory"
+                ? "VICTORY — All hostiles neutralized!"
+                : "DEFEAT — Fall back to regroup";
             return true;
         }
         return false;
@@ -1141,6 +1369,31 @@ public sealed class GameShell
         return null;
     }
 
+    int LeadSparks()
+    {
+        var lead = LeadSnapshot();
+        return Math.Max(0, lead.FateCurrent);
+    }
+
+    void SpendLeadSpark()
+    {
+        if (Party?.LeaderId is string leader && Party.MemberById(leader) is { } member)
+        {
+            member.Snapshot.FateCurrent = Math.Max(0, member.Snapshot.FateCurrent - 1);
+            member.Snapshot.FatePoints = Math.Max(0, member.Snapshot.FatePoints - 1);
+        }
+        if (CampaignState?.Hub.Members.Count > 0)
+        {
+            var hubMember = CampaignState.Hub.Members[0];
+            if (Party?.LeaderId is string leaderId)
+                hubMember = CampaignState.Hub.MemberById(leaderId) ?? hubMember;
+            var snapshot = SnapshotOf(hubMember);
+            snapshot.FateCurrent = Math.Max(0, snapshot.FateCurrent - 1);
+            snapshot.FatePoints = Math.Max(0, snapshot.FatePoints - 1);
+            hubMember["snapshot"] = snapshot.ToDict();
+        }
+    }
+
     int CountAssistants(string skillId)
     {
         if (Party is null) return 0;
@@ -1248,18 +1501,167 @@ public sealed class GameShell
     static string Pretty(string id) => string.Join(" ", id.Split('_', StringSplitOptions.RemoveEmptyEntries)
         .Select(part => char.ToUpperInvariant(part[0]) + part[1..]));
 
-    static string ShortLabel(LoopCombatant combatant)
+    Dictionary<string, string> Callsigns(TacticalEncounterState encounter)
     {
-        var tag = combatant.Faction == "lanternate" ? "L" : "X";
-        return $"{tag}{combatant.Wounds}";
+        var map = new Dictionary<string, string>(StringComparer.Ordinal);
+        var allyIndex = 1;
+        var foeIndex = 0;
+        var leadId = _leadUnitId;
+        if (string.IsNullOrEmpty(leadId))
+        {
+            leadId = encounter.Combatants.Values
+                .Where(c => TacticalLoop.IsPlayerFaction(c.Faction, _turnOrder))
+                .Select(c => c.Id)
+                .FirstOrDefault() ?? "";
+        }
+        foreach (var id in encounter.InitiativeOrder.Concat(encounter.Combatants.Keys).Distinct(StringComparer.Ordinal))
+        {
+            if (!encounter.Combatants.TryGetValue(id, out var combatant) || map.ContainsKey(id))
+                continue;
+            if (TacticalLoop.IsPlayerFaction(combatant.Faction, _turnOrder))
+            {
+                if (id == leadId) map[id] = "YOU";
+                else
+                {
+                    allyIndex++;
+                    map[id] = $"A{allyIndex}";
+                }
+            }
+            else
+            {
+                foeIndex++;
+                map[id] = $"E{foeIndex}";
+            }
+        }
+        return map;
     }
 
-    static string FormatLog(Dictionary<string, object?> entry)
+    string UnitName(LoopCombatant combatant) =>
+        _unitNames.GetValueOrDefault(combatant.Id, string.IsNullOrEmpty(combatant.TemplateId) ? combatant.Id : Pretty(combatant.TemplateId));
+
+    string FoeName(string templateId)
     {
+        try { return Bestiary.GetAdversary(templateId, _bestiary).Name; }
+        catch { return Pretty(templateId); }
+    }
+
+    static (string Kind, int Ap) CoverInfo(string terrain) => terrain switch
+    {
+        "high_cover" => ("High Cover", 4),
+        "low_cover" => ("Low Cover", 2),
+        "impassable" => ("Wall", 0),
+        "difficult" => ("Difficult", 0),
+        "hazard" => ("Hazard", 0),
+        _ => ("Open", 0),
+    };
+
+    static string TileTooltip(ShellTile tile, bool reachable)
+    {
+        var cover = tile.CoverAp > 0 ? $"{tile.CoverKind} (+{tile.CoverAp} AP)" : tile.CoverKind;
+        var head = $"({tile.X}, {tile.Y}) · {cover}";
+        if (tile.UnitId is not null)
+        {
+            var occupied = $"Occupied by {tile.Callsign}: {tile.UnitName} ({tile.Wounds}/{tile.MaxWounds} Wounds)";
+            if (tile.IsTarget) occupied += " [TARGET]";
+            if (tile.Active) occupied += " [ACTIVE]";
+            return $"{head} · {occupied}";
+        }
+        if (tile.Terrain == "impassable")
+            return $"{head} · blocks movement and line of sight";
+        if (reachable)
+            return $"{head} · Click to move here";
+        return head;
+    }
+
+    string FormatLog(TacticalEncounterState encounter, Dictionary<string, string> callsigns, Dictionary<string, object?> entry)
+    {
+        string Tag(string? unitId)
+        {
+            if (string.IsNullOrEmpty(unitId) || !encounter.Combatants.TryGetValue(unitId, out var combatant))
+                return unitId ?? "Someone";
+            var callsign = callsigns.GetValueOrDefault(unitId, unitId);
+            return $"{callsign} ({UnitName(combatant)})";
+        }
+
         var type = Convert.ToString(entry.GetValueOrDefault("type")) ?? "event";
-        var unit = Convert.ToString(entry.GetValueOrDefault("unit_id")) ?? "";
-        var action = Convert.ToString(entry.GetValueOrDefault("action_id")) ?? "";
-        return string.Join(" ", new[] { type, unit, action }.Where(s => s.Length > 0));
+        switch (type)
+        {
+            case "encounter_start":
+                return "The fight begins. Initiative is set.";
+            case "begin_turn":
+            {
+                var unitId = Convert.ToString(entry.GetValueOrDefault("unit_id"));
+                var round = Convert.ToString(entry.GetValueOrDefault("round")) ?? encounter.RoundNumber.ToString();
+                return $"Round {round}: {Tag(unitId)} takes a turn.";
+            }
+            case "action":
+            {
+                var unitId = Convert.ToString(entry.GetValueOrDefault("unit_id"));
+                var action = Convert.ToString(entry.GetValueOrDefault("action_id")) ?? "";
+                if (action is "half_move" or "full_move" or "disengage")
+                {
+                    if (unitId is not null && encounter.Combatants.ContainsKey(unitId))
+                    {
+                        var unit = encounter.Board.GetUnit(unitId);
+                        var (coverKind, _) = CoverInfo(encounter.Board.Tiles[unit.Y][unit.X]);
+                        var verb = action == "disengage" ? "disengages to" : "moves to";
+                        return $"{Tag(unitId)} {verb} ({unit.X}, {unit.Y}) [{coverKind}].";
+                    }
+                }
+                return $"{Tag(unitId)} uses {Pretty(action)}.";
+            }
+            case "attack":
+            case "opportunity_attack":
+            {
+                var attacker = Convert.ToString(entry.GetValueOrDefault("attacker_id"));
+                var defender = Convert.ToString(entry.GetValueOrDefault("defender_id"));
+                var hit = entry.GetValueOrDefault("hit") is true;
+                var damage = Convert.ToInt32(entry.GetValueOrDefault("damage_dealt") ?? 0);
+                var wounds = Convert.ToInt32(entry.GetValueOrDefault("defender_wounds") ?? 0);
+                var maxWounds = defender is not null && encounter.Combatants.TryGetValue(defender, out var foe) ? foe.WoundsMax : wounds;
+                var kind = Convert.ToString(entry.GetValueOrDefault("kind")) == "melee" ? "strikes" : "fires at";
+                if (!hit)
+                    return $"{Tag(attacker)} {kind} {Tag(defender)} — MISS!";
+                return $"{Tag(attacker)} {kind} {Tag(defender)} — HIT! {damage} damage ({wounds}/{maxWounds} Wounds left).";
+            }
+            case "reaction":
+            {
+                var unitId = Convert.ToString(entry.GetValueOrDefault("unit_id"));
+                var reaction = Pretty(Convert.ToString(entry.GetValueOrDefault("reaction")) ?? "reaction");
+                var success = entry.GetValueOrDefault("success") is true;
+                return $"{Tag(unitId)} tries to {reaction.ToLowerInvariant()} — {(success ? "SUCCESS" : "FAIL")}.";
+            }
+            case "hazard_tick":
+            {
+                var unitId = Convert.ToString(entry.GetValueOrDefault("unit_id"));
+                var damage = Convert.ToInt32(entry.GetValueOrDefault("damage") ?? 0);
+                return $"{Tag(unitId)} is caught in a hazard for {damage} damage.";
+            }
+            case "condition_tick":
+            {
+                var unitId = Convert.ToString(entry.GetValueOrDefault("unit_id"));
+                var condition = Pretty(Convert.ToString(entry.GetValueOrDefault("condition")) ?? "condition");
+                return $"{Tag(unitId)} suffers {condition}.";
+            }
+            case "power":
+            {
+                var unitId = Convert.ToString(entry.GetValueOrDefault("unit_id"));
+                var targetId = Convert.ToString(entry.GetValueOrDefault("target_id"));
+                var hit = entry.GetValueOrDefault("hit") is true;
+                var damage = Convert.ToInt32(entry.GetValueOrDefault("damage_dealt") ?? 0);
+                return hit
+                    ? $"{Tag(unitId)} lashes {Tag(targetId)} with a power — HIT! {damage} damage."
+                    : $"{Tag(unitId)} lashes {Tag(targetId)} with a power — MISS!";
+            }
+            case "encounter_end":
+                return Convert.ToString(entry.GetValueOrDefault("status")) == "victory"
+                    ? "VICTORY — All hostiles neutralized!"
+                    : "DEFEAT — Fall back to regroup";
+            case "retreated":
+                return "The cell falls back from the grid.";
+            default:
+                return Pretty(type);
+        }
     }
 
     static void ParseDamage(string expression, out int sides, out int bonus)
@@ -1350,8 +1752,16 @@ public sealed class GameShell
             .ToList();
         if (players.Count == 0)
             players = Encounter.Combatants.Values.Where(c => TacticalLoop.IsPlayerFaction(c.Faction, _turnOrder)).ToList();
+        _unitNames.Clear();
+        _leadUnitId = "";
         for (var i = 0; i < players.Count && i < Party.Members.Count; i++)
+        {
             _battleMemberIds[players[i].Id] = Party.Members[i].Id;
+            _unitNames[players[i].Id] = Party.Members[i].Name;
+            if (i == 0) _leadUnitId = players[i].Id;
+        }
+        foreach (var combatant in Encounter.Combatants.Values.Where(c => !TacticalLoop.IsPlayerFaction(c.Faction, _turnOrder)))
+            _unitNames[combatant.Id] = string.IsNullOrEmpty(combatant.TemplateId) ? combatant.Id : FoeName(combatant.TemplateId);
     }
 
     JsonElement? FindWeapon(MemberSnapshot snap)

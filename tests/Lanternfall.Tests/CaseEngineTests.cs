@@ -174,6 +174,78 @@ static class CaseEngineTests
             Eq(expected.GetProperty("current_scene_id").GetString(), restored.CurrentSceneId);
             True(restored.CluesFound.SequenceEqual(expected.GetProperty("clues_found").EnumerateArray().Select(v => v.GetString()!)));
             Eq(expected.GetProperty("step_count").GetInt32(), restored.StepLog.Count);
+            True(restored.ResolvedChoices.ContainsKey("pier_nine"));
+        });
+
+        CaseRunState AtTallyOffice(JsonElement caseDef)
+        {
+            var state = CaseEngine.StartCase(caseDef);
+            CaseEngine.ApplyChoice(caseDef, state, "take_quiet_brief");
+            CaseEngine.ApplyChoice(caseDef, state, "search_pilings", 20, 50);
+            CaseEngine.ApplyChoice(caseDef, state, "follow_ash_stain");
+            return state;
+        }
+
+        Test("succeeded choice disappears and cannot be repeated", () =>
+        {
+            var caseDef = CaseDef();
+            var state = AtTallyOffice(caseDef);
+            CaseEngine.ApplyChoice(caseDef, state, "decode_ash_ledger", 20, 50);
+            True(state.CluesFound.Contains("ash_ledger_page"));
+            True(!ChoiceIds(caseDef, state).Contains("decode_ash_ledger"));
+            ThrowsCode(() => CaseEngine.ApplyChoice(caseDef, state, "decode_ash_ledger", 20, 50), "choice_unavailable");
+            True(ChoiceIds(caseDef, state).Contains("tally_to_warehouse"));
+            True(ChoiceIds(caseDef, state).Contains("tally_to_pier"));
+        });
+
+        Test("failed test with sparks offers one reroll that spends a spark", () =>
+        {
+            var caseDef = CaseDef();
+            var state = AtTallyOffice(caseDef);
+            var result = CaseEngine.ApplyChoice(caseDef, state, "decode_ash_ledger", 90, 40, lanternSparks: 2);
+            True(result.Success == false);
+            True(result.PendingReroll);
+            Eq(0, state.InsanityDelta);
+            True(!ChoiceIds(caseDef, state).Contains("decode_ash_ledger"));
+            var pending = CaseEngine.GetPendingReroll(state);
+            Eq("decode_ash_ledger", pending!.ChoiceId);
+            var rerolled = CaseEngine.RerollChoice(caseDef, state, 10, 40, lanternSparks: 2);
+            Eq(1, rerolled.SparksSpent);
+            True(rerolled.Success == true);
+            True(state.CluesFound.Contains("ash_ledger_page"));
+            True(state.PendingReroll is null);
+            True(!ChoiceIds(caseDef, state).Contains("decode_ash_ledger"));
+            True(state.RerolledChoices.Contains("decode_ash_ledger"));
+        });
+
+        Test("failed test with zero sparks disappears without soft-locking navigation", () =>
+        {
+            var caseDef = CaseDef();
+            var state = AtTallyOffice(caseDef);
+            var result = CaseEngine.ApplyChoice(caseDef, state, "decode_ash_ledger", 90, 40, lanternSparks: 0);
+            True(result.Success == false);
+            True(!result.PendingReroll);
+            Eq(1, state.InsanityDelta);
+            var available = ChoiceIds(caseDef, state);
+            True(!available.Contains("decode_ash_ledger"));
+            True(available.Contains("tally_to_warehouse"));
+            True(available.Contains("tally_to_pier"));
+            CaseEngine.ApplyChoice(caseDef, state, "tally_to_pier");
+            Eq("pier_nine", state.CurrentSceneId);
+            CaseEngine.ApplyChoice(caseDef, state, "follow_ash_stain");
+            Eq("tally_office", state.CurrentSceneId);
+            True(ChoiceIds(caseDef, state).Contains("tally_to_warehouse"));
+            True(!ChoiceIds(caseDef, state).Contains("decode_ash_ledger"));
+        });
+
+        Test("resolved choices survive save and load", () =>
+        {
+            var caseDef = CaseDef();
+            var state = AtTallyOffice(caseDef);
+            CaseEngine.ApplyChoice(caseDef, state, "decode_ash_ledger", 20, 50);
+            var restored = CaseEngine.ImportCaseProgressJson(CaseEngine.ExportCaseProgressJson(state));
+            True(!ChoiceIds(caseDef, restored).Contains("decode_ash_ledger"));
+            True(ChoiceIds(caseDef, restored).Contains("tally_to_pier"));
         });
 
         Test("assist and resolve fixtures", () =>

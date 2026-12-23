@@ -204,6 +204,76 @@ static class GameShellTests
             True(view.CombatLog.Count > 0);
         });
 
+        Test("succeeded case choice disappears from the case view", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell);
+            shell.ForcedRoll = 1;
+            True(shell.ChooseCase("take_quiet_brief"));
+            shell.ForcedRoll = 1;
+            True(shell.ChooseCase("search_pilings"));
+            True(shell.ChooseCase("follow_ash_stain"));
+            shell.ForcedRoll = 1;
+            True(shell.ChooseCase("decode_ash_ledger"));
+            var view = shell.Case();
+            True(view.Clues.Count > 0);
+            True(view.Choices.All(choice => choice.Id != "decode_ash_ledger"), "decoded tally should not remain");
+            True(view.Choices.Any(choice => choice.Id == "tally_to_warehouse"));
+        });
+
+        Test("failed case test with sparks offers a lantern-spark reroll", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell);
+            True(shell.ChooseCase("take_quiet_brief"));
+            shell.ForcedRoll = 1;
+            True(shell.ChooseCase("search_pilings"));
+            True(shell.ChooseCase("follow_ash_stain"));
+            var before = shell.Case().LanternSparks;
+            True(before >= 1, "lead needs a Lantern-Spark");
+            shell.ForcedRoll = 100;
+            True(shell.ChooseCase("decode_ash_ledger"));
+            var pending = shell.Case();
+            True(pending.PendingReroll);
+            True(pending.Choices.Any(choice => choice.IsReroll && choice.Label.Contains("Spend Lantern-Spark to reroll")));
+            True(pending.Choices.All(choice => choice.Id != "decode_ash_ledger"));
+            shell.ForcedRoll = 1;
+            True(shell.ChooseCase("reroll:decode_ash_ledger"));
+            Eq(before - 1, shell.Case().LanternSparks);
+            True(!shell.Case().PendingReroll);
+            True(shell.Case().Choices.All(choice => choice.Id != "decode_ash_ledger"));
+        });
+
+        Test("tactical grid names the intro, objective, units, cover, and exit", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell);
+            PlayChoices(shell, "take_quiet_brief", "search_pilings", "follow_ash_stain", "decode_ash_ledger",
+                "tally_to_warehouse");
+            shell.ForcedRoll = 1;
+            True(shell.ChooseCase("force_warehouse") || shell.Screen == ShellScreen.Battle, shell.LastError);
+            if (shell.Screen != ShellScreen.Battle)
+            {
+                True(shell.ChooseCase("force_warehouse"), shell.LastError);
+            }
+            Eq(ShellScreen.Battle, shell.Screen);
+            var battle = shell.Battle();
+            True(battle.Intro.Length > 0, "combat needs an intro");
+            True(battle.Objective.Contains("Defeat all hostile combatants"));
+            True(battle.TurnOrderStrip.Contains("Turn Order"));
+            True(battle.Legend.Any(line => line.Contains("High Cover")));
+            True(battle.Roster.Any(row => row.Callsign == "YOU"));
+            True(battle.Roster.Any(row => row.Callsign.StartsWith("E")));
+            True(battle.Tiles.Any(tile => tile.Tooltip.Contains("Cover") || tile.Tooltip.Contains("Open") || tile.Tooltip.Contains("Wall")));
+            True(battle.Tiles.Any(tile => tile.UnitLabel is not null && (tile.UnitLabel.Contains("YOU") || tile.UnitLabel.Contains("E"))));
+            True(shell.AutoFight());
+            var done = shell.Battle();
+            True(done.StatusBanner.Contains("VICTORY") || done.StatusBanner.Contains("DEFEAT"));
+            True(done.LeaveLabel.Contains("Return"));
+            shell.LeaveBattle();
+            True(shell.Screen is ShellScreen.Case or ShellScreen.Hub or ShellScreen.Epilogue);
+        });
+
         Test("hub upgrade and install spend influence when affordable", () =>
         {
             var shell = Fresh();

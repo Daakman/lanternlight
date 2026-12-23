@@ -45,6 +45,7 @@ public sealed class ShellCaseChoice
     public string Label { get; set; } = "";
     public string Requirement { get; set; } = "";
     public bool NeedsTest { get; set; }
+    public bool IsReroll { get; set; }
 }
 
 public sealed class ShellTile
@@ -54,23 +55,50 @@ public sealed class ShellTile
     public string Terrain { get; set; } = "open";
     public string? UnitId { get; set; }
     public string? UnitLabel { get; set; }
+    public string? Callsign { get; set; }
+    public string? UnitName { get; set; }
     public string? Faction { get; set; }
     public int Wounds { get; set; }
     public int MaxWounds { get; set; }
     public bool Cover { get; set; }
+    public string CoverKind { get; set; } = "Open";
+    public int CoverAp { get; set; }
     public bool Reachable { get; set; }
     public bool HasLos { get; set; }
     public bool Selected { get; set; }
+    public bool Active { get; set; }
+    public bool IsTarget { get; set; }
+    public bool IsAlly { get; set; }
+    public bool IsFoe { get; set; }
+    public string Tooltip { get; set; } = "";
 }
 
 public sealed class ShellInitiativeRow
 {
     public string UnitId { get; set; } = "";
     public string Label { get; set; } = "";
+    public string Callsign { get; set; } = "";
+    public string Name { get; set; } = "";
     public string Faction { get; set; } = "";
     public int Initiative { get; set; }
     public bool Current { get; set; }
     public bool Alive { get; set; }
+}
+
+public sealed class ShellRosterRow
+{
+    public string UnitId { get; set; } = "";
+    public string Callsign { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string Faction { get; set; } = "";
+    public int Wounds { get; set; }
+    public int MaxWounds { get; set; }
+    public string Ammo { get; set; } = "";
+    public string Cover { get; set; } = "";
+    public bool Alive { get; set; }
+    public bool IsFoe { get; set; }
+    public bool IsTarget { get; set; }
+    public bool Active { get; set; }
 }
 
 public sealed class TitleView
@@ -146,6 +174,8 @@ public sealed class CaseView
     public bool Completed { get; set; }
     public string EndingTitle { get; set; } = "";
     public bool PendingEncounter { get; set; }
+    public int LanternSparks { get; set; }
+    public bool PendingReroll { get; set; }
 }
 
 public sealed class BattleView
@@ -157,11 +187,24 @@ public sealed class BattleView
     public string Status { get; set; } = "active";
     public int Round { get; set; }
     public string CurrentUnitId { get; set; } = "";
+    public string CurrentCallsign { get; set; } = "";
+    public string CurrentName { get; set; } = "";
     public bool PlayerTurn { get; set; }
     public int HalfActionsLeft { get; set; }
     public string PendingAction { get; set; } = "";
+    public string Intro { get; set; } = "";
+    public string Objective { get; set; } = "";
+    public int EnemiesRemaining { get; set; }
+    public string StatusBanner { get; set; } = "";
+    public string TurnOrderStrip { get; set; } = "";
+    public string TurnPrompt { get; set; } = "";
+    public string EnemyTurnLabel { get; set; } = "";
+    public string SelectedTargetId { get; set; } = "";
+    public string LeaveLabel { get; set; } = "Return to Case";
+    public List<string> Legend { get; set; } = [];
     public List<ShellTile> Tiles { get; set; } = [];
     public List<ShellInitiativeRow> Initiative { get; set; } = [];
+    public List<ShellRosterRow> Roster { get; set; } = [];
     public List<string> CombatLog { get; set; } = [];
 }
 

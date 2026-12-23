@@ -35,6 +35,19 @@ public sealed class CaseStepLogEntry
     public CaseEncounter? PendingEncounter { get; set; }
     public bool Completed { get; set; }
     public string? EndingId { get; set; }
+    public bool Rerolled { get; set; }
+}
+
+public sealed class CasePendingReroll
+{
+    public string SceneId { get; set; } = "";
+    public string ChoiceId { get; set; } = "";
+    public string Label { get; set; } = "";
+    public int Roll { get; set; }
+    public int Target { get; set; }
+    public int LeadTarget { get; set; }
+    public int QualifiedAssistants { get; set; }
+    public CaseTestResult? Test { get; set; }
 }
 
 public sealed class CaseRunState
@@ -54,6 +67,9 @@ public sealed class CaseRunState
     public string? EndingId { get; set; }
     public CaseDebrief? Debrief { get; set; }
     public List<CaseStepLogEntry> StepLog { get; set; } = [];
+    public Dictionary<string, List<string>> ResolvedChoices { get; set; } = new(StringComparer.Ordinal);
+    public CasePendingReroll? PendingReroll { get; set; }
+    public List<string> RerolledChoices { get; set; } = [];
 }
 
 public sealed class CaseTestResult
@@ -81,6 +97,8 @@ public sealed class CaseChoiceResult
     public CaseTestResult? Test { get; set; }
     public string Narrative { get; set; } = "";
     public CaseRunState State { get; set; } = new();
+    public bool PendingReroll { get; set; }
+    public int SparksSpent { get; set; }
 }
 
 /// <summary>Narrative case / mission engine. Ported from prototype/case_engine.py.
@@ -449,6 +467,28 @@ public static class CaseEngine
         return true;
     }
 
+    static HashSet<string> ResolvedIds(CaseRunState state, string sceneId) =>
+        state.ResolvedChoices.TryGetValue(sceneId, out var stored)
+            ? stored.ToHashSet(StringComparer.Ordinal)
+            : [];
+
+    static void MarkResolved(CaseRunState state, string sceneId, string choiceId)
+    {
+        if (!state.ResolvedChoices.TryGetValue(sceneId, out var bucket))
+        {
+            bucket = [];
+            state.ResolvedChoices[sceneId] = bucket;
+        }
+        if (!bucket.Contains(choiceId))
+            bucket.Add(choiceId);
+    }
+
+    static bool IsNavigationChoice(JsonElement choice, string sceneId) =>
+        ChoiceTargets(choice).Any(target => target != sceneId);
+
+    public static CasePendingReroll? GetPendingReroll(CaseRunState state) =>
+        state.PendingReroll is null ? null : ClonePending(state.PendingReroll);
+
     public static List<JsonElement> GetAvailableChoices(JsonElement caseDef, CaseRunState state)
     {
         if (state.Completed) return [];
@@ -459,9 +499,20 @@ public static class CaseEngine
         var available = new List<JsonElement>();
         if (!scene.TryGetProperty("choices", out var choices) || choices.ValueKind != JsonValueKind.Array)
             return available;
+        var resolved = ResolvedIds(state, state.CurrentSceneId);
+        var pendingId = state.PendingReroll is { } pending && pending.SceneId == state.CurrentSceneId
+            ? pending.ChoiceId : null;
         foreach (var choice in choices.EnumerateArray())
-            if (ChoiceAvailable(choice, state))
-                available.Add(choice);
+        {
+            if (!ChoiceAvailable(choice, state))
+                continue;
+            var choiceId = choice.GetProperty("id").GetString() ?? "";
+            if (choiceId == pendingId)
+                continue;
+            if (resolved.Contains(choiceId) && !IsNavigationChoice(choice, state.CurrentSceneId))
+                continue;
+            available.Add(choice);
+        }
         return available;
     }
 
@@ -566,33 +617,56 @@ public static class CaseEngine
             Difficulty = encounter.Difficulty,
         };
 
-    public static CaseChoiceResult ApplyChoice(JsonElement caseDef, CaseRunState state, string choiceId,
-        int? roll = null, int? target = null, int qualifiedAssistants = 0)
+    static CaseTestResult ResolveSkillTest(JsonElement choice, string choiceId, int? roll, int? target, int qualifiedAssistants)
     {
-        Require(!state.Completed, "case_completed", "case is already completed");
-        var choice = FindChoice(caseDef, state, choiceId);
-        var available = GetAvailableChoices(caseDef, state).Select(entry => entry.GetProperty("id").GetString()).ToHashSet();
-        Require(available.Contains(choiceId), "choice_unavailable",
-            $"choice '{choiceId}' is not available in scene '{state.CurrentSceneId}'");
+        Require(roll is not null, "missing_roll", $"choice '{choiceId}' needs a d100 roll");
+        Require(target is not null, "missing_target", $"choice '{choiceId}' needs a target");
+        var skill = choice.GetProperty("skill_check");
+        var modifier = skill.TryGetProperty("modifier", out var mod) ? mod.GetInt32() : 0;
+        var bonus = AssistBonus(qualifiedAssistants);
+        var finalTarget = target!.Value + modifier + bonus;
+        var test = ResolveCaseTest(roll!.Value, finalTarget);
+        test.LeadTarget = target.Value;
+        test.Modifier = modifier;
+        test.AssistBonus = bonus;
+        test.AssistantsCounted = Math.Min(AssistCap, Math.Max(0, qualifiedAssistants));
+        return test;
+    }
 
-        var fromScene = state.CurrentSceneId;
-        CaseTestResult? test = null;
-        bool? success = null;
+    static CaseTestResult CloneTest(CaseTestResult test) => new()
+    {
+        Roll = test.Roll,
+        Target = test.Target,
+        Success = test.Success,
+        CriticalSuccess = test.CriticalSuccess,
+        CriticalFailure = test.CriticalFailure,
+        DegreesOfSuccess = test.DegreesOfSuccess,
+        DegreesOfFailure = test.DegreesOfFailure,
+        LeadTarget = test.LeadTarget,
+        Modifier = test.Modifier,
+        AssistBonus = test.AssistBonus,
+        AssistantsCounted = test.AssistantsCounted,
+    };
+
+    static CasePendingReroll ClonePending(CasePendingReroll pending) => new()
+    {
+        SceneId = pending.SceneId,
+        ChoiceId = pending.ChoiceId,
+        Label = pending.Label,
+        Roll = pending.Roll,
+        Target = pending.Target,
+        LeadTarget = pending.LeadTarget,
+        QualifiedAssistants = pending.QualifiedAssistants,
+        Test = pending.Test is null ? null : CloneTest(pending.Test),
+    };
+
+    static CaseChoiceResult CommitChoice(JsonElement caseDef, CaseRunState state, JsonElement choice, string choiceId,
+        string fromScene, bool? success, CaseTestResult? test, int sparksSpent = 0)
+    {
         string nextScene;
         if (choice.TryGetProperty("skill_check", out var skill) && skill.ValueKind == JsonValueKind.Object)
         {
-            Require(roll is not null, "missing_roll", $"choice '{choiceId}' needs a d100 roll");
-            Require(target is not null, "missing_target", $"choice '{choiceId}' needs a target");
-            var modifier = skill.TryGetProperty("modifier", out var mod) ? mod.GetInt32() : 0;
-            var bonus = AssistBonus(qualifiedAssistants);
-            var finalTarget = target!.Value + modifier + bonus;
-            test = ResolveCaseTest(roll!.Value, finalTarget);
-            test.LeadTarget = target.Value;
-            test.Modifier = modifier;
-            test.AssistBonus = bonus;
-            test.AssistantsCounted = Math.Min(AssistCap, Math.Max(0, qualifiedAssistants));
-            success = test.Success;
-            var branch = success.Value ? choice.GetProperty("on_success") : choice.GetProperty("on_failure");
+            var branch = success == true ? choice.GetProperty("on_success") : choice.GetProperty("on_failure");
             nextScene = branch.GetProperty("next_scene").GetString()!;
             ApplyEffects(state, branch);
         }
@@ -604,6 +678,9 @@ public static class CaseEngine
         }
 
         var narrative = ChoiceNarrative(choice, success);
+        if (nextScene == fromScene && !IsNavigationChoice(choice, fromScene))
+            MarkResolved(state, fromScene, choiceId);
+
         EnterScene(caseDef, state, nextScene);
         state.StepLog.Add(new CaseStepLogEntry
         {
@@ -617,6 +694,7 @@ public static class CaseEngine
             PendingEncounter = CloneEncounter(state.PendingEncounter),
             Completed = state.Completed,
             EndingId = state.EndingId,
+            Rerolled = sparksSpent > 0,
         });
         return new CaseChoiceResult
         {
@@ -627,7 +705,95 @@ public static class CaseEngine
             Test = test,
             Narrative = narrative,
             State = state,
+            SparksSpent = sparksSpent,
         };
+    }
+
+    public static CaseChoiceResult DeclineReroll(JsonElement caseDef, CaseRunState state)
+    {
+        var pending = state.PendingReroll;
+        Require(pending is not null, "no_pending_reroll", "no failed test is waiting for a reroll");
+        var choiceId = pending!.ChoiceId;
+        var fromScene = pending.SceneId;
+        Require(state.CurrentSceneId == fromScene, "choice_unavailable",
+            $"pending reroll '{choiceId}' is not in scene '{state.CurrentSceneId}'");
+        var choice = FindChoice(caseDef, state, choiceId);
+        var test = pending.Test;
+        state.PendingReroll = null;
+        return CommitChoice(caseDef, state, choice, choiceId, fromScene, false, test);
+    }
+
+    public static CaseChoiceResult RerollChoice(JsonElement caseDef, CaseRunState state, int? roll = null, int? target = null,
+        int qualifiedAssistants = 0, int lanternSparks = 0)
+    {
+        var pending = state.PendingReroll;
+        Require(pending is not null, "no_pending_reroll", "no failed test is waiting for a reroll");
+        Require(lanternSparks >= 1, "no_lantern_sparks", "a Lantern-Spark reroll needs at least 1 Spark");
+        var choiceId = pending!.ChoiceId;
+        var fromScene = pending.SceneId;
+        Require(!state.RerolledChoices.Contains(choiceId), "reroll_spent",
+            $"choice '{choiceId}' already spent a Lantern-Spark reroll");
+        Require(state.CurrentSceneId == fromScene, "choice_unavailable",
+            $"pending reroll '{choiceId}' is not in scene '{state.CurrentSceneId}'");
+        var choice = FindChoice(caseDef, state, choiceId);
+        var test = ResolveSkillTest(choice, choiceId, roll, target ?? pending.LeadTarget, qualifiedAssistants);
+        state.PendingReroll = null;
+        if (!state.RerolledChoices.Contains(choiceId))
+            state.RerolledChoices.Add(choiceId);
+        return CommitChoice(caseDef, state, choice, choiceId, fromScene, test.Success, test, sparksSpent: 1);
+    }
+
+    public static CaseChoiceResult ApplyChoice(JsonElement caseDef, CaseRunState state, string choiceId,
+        int? roll = null, int? target = null, int qualifiedAssistants = 0, int lanternSparks = 0)
+    {
+        Require(!state.Completed, "case_completed", "case is already completed");
+        if (state.PendingReroll is { } pending)
+        {
+            Require(choiceId != pending.ChoiceId, "choice_unavailable",
+                $"choice '{choiceId}' is waiting for a Lantern-Spark reroll");
+            DeclineReroll(caseDef, state);
+            Require(!state.Completed, "case_completed", "case is already completed");
+        }
+
+        var choice = FindChoice(caseDef, state, choiceId);
+        var available = GetAvailableChoices(caseDef, state).Select(entry => entry.GetProperty("id").GetString()).ToHashSet();
+        Require(available.Contains(choiceId), "choice_unavailable",
+            $"choice '{choiceId}' is not available in scene '{state.CurrentSceneId}'");
+
+        var fromScene = state.CurrentSceneId;
+        if (choice.TryGetProperty("skill_check", out var skill) && skill.ValueKind == JsonValueKind.Object)
+        {
+            var test = ResolveSkillTest(choice, choiceId, roll, target, qualifiedAssistants);
+            var canReroll = !test.Success && lanternSparks >= 1 && !state.RerolledChoices.Contains(choiceId);
+            if (canReroll)
+            {
+                state.PendingReroll = new CasePendingReroll
+                {
+                    SceneId = fromScene,
+                    ChoiceId = choiceId,
+                    Label = choice.GetProperty("label").GetString() ?? choiceId,
+                    Roll = test.Roll,
+                    Target = test.Target,
+                    LeadTarget = test.LeadTarget,
+                    QualifiedAssistants = Math.Max(0, qualifiedAssistants),
+                    Test = CloneTest(test),
+                };
+                return new CaseChoiceResult
+                {
+                    ChoiceId = choiceId,
+                    FromScene = fromScene,
+                    NextScene = fromScene,
+                    Success = false,
+                    Test = test,
+                    Narrative = ChoiceNarrative(choice, false),
+                    State = state,
+                    PendingReroll = true,
+                };
+            }
+            return CommitChoice(caseDef, state, choice, choiceId, fromScene, test.Success, test);
+        }
+
+        return CommitChoice(caseDef, state, choice, choiceId, fromScene, null, null);
     }
 
     public static Dictionary<string, object?> ExportCaseProgress(CaseRunState state)
@@ -649,6 +815,10 @@ public static class CaseEngine
             ["ending_id"] = state.EndingId,
             ["debrief"] = DebriefDict(state.Debrief),
             ["step_log"] = state.StepLog.Select(StepDict).ToList(),
+            ["resolved_choices"] = state.ResolvedChoices.ToDictionary(
+                pair => pair.Key, pair => (object?)pair.Value.ToList(), StringComparer.Ordinal),
+            ["pending_reroll"] = PendingDict(state.PendingReroll),
+            ["rerolled_choices"] = state.RerolledChoices.ToList(),
         };
     }
 
@@ -681,7 +851,57 @@ public static class CaseEngine
         ["pending_encounter"] = EncounterDict(entry.PendingEncounter),
         ["completed"] = entry.Completed,
         ["ending_id"] = entry.EndingId,
+        ["rerolled"] = entry.Rerolled,
     };
+
+    static Dictionary<string, object?>? TestDict(CaseTestResult? test) =>
+        test is null ? null : new Dictionary<string, object?>
+        {
+            ["roll"] = test.Roll,
+            ["target"] = test.Target,
+            ["success"] = test.Success,
+            ["critical_success"] = test.CriticalSuccess,
+            ["critical_failure"] = test.CriticalFailure,
+            ["degrees_of_success"] = test.DegreesOfSuccess,
+            ["degrees_of_failure"] = test.DegreesOfFailure,
+            ["lead_target"] = test.LeadTarget,
+            ["modifier"] = test.Modifier,
+            ["assist_bonus"] = test.AssistBonus,
+            ["assistants_counted"] = test.AssistantsCounted,
+        };
+
+    static Dictionary<string, object?>? PendingDict(CasePendingReroll? pending) =>
+        pending is null ? null : new Dictionary<string, object?>
+        {
+            ["scene_id"] = pending.SceneId,
+            ["choice_id"] = pending.ChoiceId,
+            ["label"] = pending.Label,
+            ["roll"] = pending.Roll,
+            ["target"] = pending.Target,
+            ["lead_target"] = pending.LeadTarget,
+            ["qualified_assistants"] = pending.QualifiedAssistants,
+            ["test"] = TestDict(pending.Test),
+        };
+
+    static CaseTestResult? ReadTest(JsonElement data)
+    {
+        if (data.ValueKind != JsonValueKind.Object)
+            return null;
+        return new CaseTestResult
+        {
+            Roll = data.TryGetProperty("roll", out var roll) && roll.ValueKind == JsonValueKind.Number ? roll.GetInt32() : 0,
+            Target = data.TryGetProperty("target", out var target) && target.ValueKind == JsonValueKind.Number ? target.GetInt32() : 0,
+            Success = data.TryGetProperty("success", out var success) && success.ValueKind == JsonValueKind.True,
+            CriticalSuccess = data.TryGetProperty("critical_success", out var cs) && cs.ValueKind == JsonValueKind.True,
+            CriticalFailure = data.TryGetProperty("critical_failure", out var cf) && cf.ValueKind == JsonValueKind.True,
+            DegreesOfSuccess = data.TryGetProperty("degrees_of_success", out var dos) && dos.ValueKind == JsonValueKind.Number ? dos.GetInt32() : 0,
+            DegreesOfFailure = data.TryGetProperty("degrees_of_failure", out var dof) && dof.ValueKind == JsonValueKind.Number ? dof.GetInt32() : 0,
+            LeadTarget = data.TryGetProperty("lead_target", out var lead) && lead.ValueKind == JsonValueKind.Number ? lead.GetInt32() : 0,
+            Modifier = data.TryGetProperty("modifier", out var modifier) && modifier.ValueKind == JsonValueKind.Number ? modifier.GetInt32() : 0,
+            AssistBonus = data.TryGetProperty("assist_bonus", out var bonus) && bonus.ValueKind == JsonValueKind.Number ? bonus.GetInt32() : 0,
+            AssistantsCounted = data.TryGetProperty("assistants_counted", out var counted) && counted.ValueKind == JsonValueKind.Number ? counted.GetInt32() : 0,
+        };
+    }
 
     public static string ExportCaseProgressJson(CaseRunState state) =>
         JsonSerializer.Serialize(ExportCaseProgress(state));
@@ -744,8 +964,33 @@ public static class CaseEngine
                     Completed = entry.TryGetProperty("completed", out var completed) && completed.ValueKind == JsonValueKind.True,
                     EndingId = entry.TryGetProperty("ending_id", out var endingId) && endingId.ValueKind == JsonValueKind.String
                         ? endingId.GetString() : null,
+                    Rerolled = entry.TryGetProperty("rerolled", out var rerolled) && rerolled.ValueKind == JsonValueKind.True,
                 });
             }
+        }
+        var resolved = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        if (data.TryGetProperty("resolved_choices", out var resolvedEl) && resolvedEl.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var pair in resolvedEl.EnumerateObject())
+            {
+                if (pair.Value.ValueKind != JsonValueKind.Array) continue;
+                resolved[pair.Name] = pair.Value.EnumerateArray().Select(item => item.GetString() ?? "").Where(id => id.Length > 0).ToList();
+            }
+        }
+        CasePendingReroll? pendingReroll = null;
+        if (data.TryGetProperty("pending_reroll", out var pendingRerollEl) && pendingRerollEl.ValueKind == JsonValueKind.Object)
+        {
+            pendingReroll = new CasePendingReroll
+            {
+                SceneId = pendingRerollEl.TryGetProperty("scene_id", out var ps) ? ps.GetString() ?? "" : "",
+                ChoiceId = pendingRerollEl.TryGetProperty("choice_id", out var pc) ? pc.GetString() ?? "" : "",
+                Label = pendingRerollEl.TryGetProperty("label", out var pl) ? pl.GetString() ?? "" : "",
+                Roll = pendingRerollEl.TryGetProperty("roll", out var pr) && pr.ValueKind == JsonValueKind.Number ? pr.GetInt32() : 0,
+                Target = pendingRerollEl.TryGetProperty("target", out var pt) && pt.ValueKind == JsonValueKind.Number ? pt.GetInt32() : 0,
+                LeadTarget = pendingRerollEl.TryGetProperty("lead_target", out var plt) && plt.ValueKind == JsonValueKind.Number ? plt.GetInt32() : 0,
+                QualifiedAssistants = pendingRerollEl.TryGetProperty("qualified_assistants", out var pa) && pa.ValueKind == JsonValueKind.Number ? pa.GetInt32() : 0,
+                Test = pendingRerollEl.TryGetProperty("test", out var ptest) ? ReadTest(ptest) : null,
+            };
         }
         return new CaseRunState
         {
@@ -764,6 +1009,9 @@ public static class CaseEngine
             EndingId = data.TryGetProperty("ending_id", out var eid) && eid.ValueKind == JsonValueKind.String ? eid.GetString() : null,
             Debrief = debrief,
             StepLog = stepLog,
+            ResolvedChoices = resolved,
+            PendingReroll = pendingReroll,
+            RerolledChoices = ReadStringArray(data, "rerolled_choices"),
         };
     }
 
