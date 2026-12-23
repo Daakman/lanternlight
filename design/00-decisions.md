@@ -2,6 +2,13 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-23 — Godot C# UI shell
+- **Headless controller** `GameShell` drives Title, Character Creation,
+  Emberreach cases, Safe House downtime, tactical grid combat, save/load,
+  and the campaign epilogue without a window.
+- **Godot views** bind to those view-models. Existing Silent Bell scenes
+  stay in place. Details: `design/18-godot-ui-shell-spec.md`.
+
 ## 2026-12-23 — Tactical turn-order and encounter loop
 - **Turn-order data** lives in `data/turn_order.json`: `1d10 + Agility
   Bonus` initiative, Half/Full action economy, reactions, condition and

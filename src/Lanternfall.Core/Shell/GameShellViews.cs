@@ -1,0 +1,173 @@
+namespace Lanternfall.Core;
+
+public enum ShellScreen
+{
+    Title,
+    CharGen,
+    Hub,
+    Case,
+    Battle,
+    Epilogue,
+    Load,
+}
+
+public sealed class ShellOption
+{
+    public string Id { get; set; } = "";
+    public string Label { get; set; } = "";
+    public string Detail { get; set; } = "";
+    public bool Enabled { get; set; } = true;
+}
+
+public sealed class ShellPartyRow
+{
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string Role { get; set; } = "";
+    public int Wounds { get; set; }
+    public int MaxWounds { get; set; }
+    public int Corruption { get; set; }
+    public int Insanity { get; set; }
+    public string Assignment { get; set; } = "";
+}
+
+public sealed class ShellFactionRow
+{
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+    public int Standing { get; set; }
+    public string Tier { get; set; } = "";
+}
+
+public sealed class ShellCaseChoice
+{
+    public string Id { get; set; } = "";
+    public string Label { get; set; } = "";
+    public string Requirement { get; set; } = "";
+    public bool NeedsTest { get; set; }
+}
+
+public sealed class ShellTile
+{
+    public int X { get; set; }
+    public int Y { get; set; }
+    public string Terrain { get; set; } = "open";
+    public string? UnitId { get; set; }
+    public string? UnitLabel { get; set; }
+    public string? Faction { get; set; }
+    public int Wounds { get; set; }
+    public int MaxWounds { get; set; }
+    public bool Cover { get; set; }
+    public bool Reachable { get; set; }
+    public bool HasLos { get; set; }
+    public bool Selected { get; set; }
+}
+
+public sealed class ShellInitiativeRow
+{
+    public string UnitId { get; set; } = "";
+    public string Label { get; set; } = "";
+    public string Faction { get; set; } = "";
+    public int Initiative { get; set; }
+    public bool Current { get; set; }
+    public bool Alive { get; set; }
+}
+
+public sealed class TitleView
+{
+    public string Title { get; set; } = "Lanternfall";
+    public string Subtitle { get; set; } = "The Emberreach Arc";
+    public string Briefing { get; set; } = "";
+    public bool CanLoad { get; set; }
+    public List<string> SaveSlots { get; set; } = [];
+}
+
+public sealed class CharGenView
+{
+    public int Step { get; set; }
+    public string StepName { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string? HomeworldId { get; set; }
+    public string? BackgroundId { get; set; }
+    public string? CareerId { get; set; }
+    public string StatMode { get; set; } = "rolled";
+    public string? SkillChoice { get; set; }
+    public string? TalentChoice { get; set; }
+    public Dictionary<string, int> Characteristics { get; set; } = [];
+    public Dictionary<string, int> PointBuy { get; set; } = [];
+    public int PointBuyRemaining { get; set; }
+    public int? WoundsRoll { get; set; }
+    public int? SparksRoll { get; set; }
+    public int? OmenRoll { get; set; }
+    public string OmenName { get; set; } = "";
+    public List<ShellOption> Homeworlds { get; set; } = [];
+    public List<ShellOption> Backgrounds { get; set; } = [];
+    public List<ShellOption> Careers { get; set; } = [];
+    public List<ShellOption> Skills { get; set; } = [];
+    public List<ShellOption> Talents { get; set; } = [];
+    public List<ShellPartyRow> Recruits { get; set; } = [];
+    public string Summary { get; set; } = "";
+    public bool CanAdvance { get; set; }
+    public bool CanFinish { get; set; }
+}
+
+public sealed class HubView
+{
+    public string SafehouseTier { get; set; } = "";
+    public string SafehouseName { get; set; } = "";
+    public int Influence { get; set; }
+    public int Subtlety { get; set; }
+    public int Heat { get; set; }
+    public int Cycle { get; set; }
+    public string? NextTierId { get; set; }
+    public string NextTierLabel { get; set; } = "";
+    public List<ShellFactionRow> Factions { get; set; } = [];
+    public List<ShellPartyRow> Party { get; set; } = [];
+    public List<ShellOption> Upgrades { get; set; } = [];
+    public List<ShellOption> Actions { get; set; } = [];
+    public List<string> Installed { get; set; } = [];
+    public bool CanLaunchCase { get; set; }
+    public string LaunchLabel { get; set; } = "Launch Next Case";
+}
+
+public sealed class CaseView
+{
+    public string CaseId { get; set; } = "";
+    public string CaseTitle { get; set; } = "";
+    public string SceneId { get; set; } = "";
+    public string SceneTitle { get; set; } = "";
+    public string Prose { get; set; } = "";
+    public int Subtlety { get; set; }
+    public int Seals { get; set; }
+    public List<string> Clues { get; set; } = [];
+    public List<ShellCaseChoice> Choices { get; set; } = [];
+    public string LastResult { get; set; } = "";
+    public bool Completed { get; set; }
+    public string EndingTitle { get; set; } = "";
+    public bool PendingEncounter { get; set; }
+}
+
+public sealed class BattleView
+{
+    public string MapId { get; set; } = "";
+    public string MapName { get; set; } = "";
+    public int Width { get; set; }
+    public int Height { get; set; }
+    public string Status { get; set; } = "active";
+    public int Round { get; set; }
+    public string CurrentUnitId { get; set; } = "";
+    public bool PlayerTurn { get; set; }
+    public int HalfActionsLeft { get; set; }
+    public string PendingAction { get; set; } = "";
+    public List<ShellTile> Tiles { get; set; } = [];
+    public List<ShellInitiativeRow> Initiative { get; set; } = [];
+    public List<string> CombatLog { get; set; } = [];
+}
+
+public sealed class EpilogueView
+{
+    public string Id { get; set; } = "";
+    public string Title { get; set; } = "";
+    public string Summary { get; set; } = "";
+    public List<string> Endings { get; set; } = [];
+}

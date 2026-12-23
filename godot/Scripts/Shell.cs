@@ -1,0 +1,385 @@
+using Godot;
+using Lanternfall.Core;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+
+/// <summary>
+/// Thin Godot Control shell over the headless GameShell controller.
+/// Opening the project starts Title -> Character Creation -> Emberreach
+/// cases, downtime, tactical combat, and the campaign epilogue.
+/// </summary>
+public partial class Shell : Control
+{
+    static readonly Color Iron = new("1a1612");
+    static readonly Color PanelIron = new("241e18");
+    static readonly Color Gold = new("d4a017");
+    static readonly Color Parchment = new("e8dcc8");
+    static readonly Color Muted = new("a89880");
+    static readonly Color Danger = new("8b3a2a");
+    static readonly Color Ally = new("3d5a3a");
+    static readonly Color Foe = new("6a3030");
+
+    GameShell _shell = null!;
+    VBoxContainer _root = null!;
+    Label _status = null!;
+    Label _error = null!;
+    ScrollContainer _bodyScroll = null!;
+    VBoxContainer _body = null!;
+    LineEdit? _nameEdit;
+    string _selectedMemberId = "";
+    string _selectedActionId = "recuperate";
+    string _selectedFactionId = "lanternate_curia";
+    string _loadSlot = "emberreach";
+
+    public override void _Ready()
+    {
+        SetAnchorsPreset(LayoutPreset.FullRect, false);
+        var saveDir = Path.Combine(OS.GetUserDataDir(), "saves");
+        _shell = new GameShell(FindDataDir(), seed: 42, saveDirectory: saveDir);
+        BuildChrome();
+        Render();
+    }
+
+    string FindDataDir()
+    {
+        foreach (var candidate in new[] { "../data", "data", "res://../data" })
+            if (Directory.Exists(candidate) || Directory.Exists(ProjectSettings.GlobalizePath(candidate)))
+            {
+                var path = Directory.Exists(candidate) ? candidate : ProjectSettings.GlobalizePath(candidate);
+                if (File.Exists(Path.Combine(path, "chargen.json"))) return path;
+            }
+        var dir = new DirectoryInfo(Directory.GetCurrentDirectory());
+        while (dir is not null)
+        {
+            var candidate = Path.Combine(dir.FullName, "data");
+            if (File.Exists(Path.Combine(candidate, "chargen.json"))) return candidate;
+            dir = dir.Parent;
+        }
+        throw new InvalidOperationException("could not locate data/chargen.json");
+    }
+
+    void BuildChrome()
+    {
+        var bg = new ColorRect { Color = Iron, MouseFilter = MouseFilterEnum.Ignore };
+        bg.SetAnchorsPreset(LayoutPreset.FullRect, false);
+        AddChild(bg);
+
+        _root = new VBoxContainer();
+        _root.SetAnchorsPreset(LayoutPreset.FullRect, false);
+        _root.OffsetLeft = 16;
+        _root.OffsetTop = 12;
+        _root.OffsetRight = -16;
+        _root.OffsetBottom = -12;
+        _root.AddThemeConstantOverride("separation", 8);
+        AddChild(_root);
+
+        _status = MakeLabel("Lanternfall", 22, Gold);
+        _root.AddChild(_status);
+        _error = MakeLabel("", 14, Danger);
+        _root.AddChild(_error);
+
+        _bodyScroll = new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        _root.AddChild(_bodyScroll);
+        _body = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        _body.AddThemeConstantOverride("separation", 8);
+        _bodyScroll.AddChild(_body);
+    }
+
+    void Render()
+    {
+        foreach (var child in _body.GetChildren())
+            child.QueueFree();
+        _error.Text = _shell.LastError;
+        _status.Text = _shell.Screen switch
+        {
+            ShellScreen.Title => "Lanternfall  ·  The Emberreach Arc",
+            ShellScreen.CharGen => "Character Creation",
+            ShellScreen.Hub => "Safe House",
+            ShellScreen.Case => "Case File",
+            ShellScreen.Battle => "Tactical Grid",
+            ShellScreen.Epilogue => "Campaign Epilogue",
+            ShellScreen.Load => "Load Saved Game",
+            _ => "Lanternfall",
+        };
+        switch (_shell.Screen)
+        {
+            case ShellScreen.Title: RenderTitle(); break;
+            case ShellScreen.CharGen: RenderCharGen(); break;
+            case ShellScreen.Hub: RenderHub(); break;
+            case ShellScreen.Case: RenderCase(); break;
+            case ShellScreen.Battle: RenderBattle(); break;
+            case ShellScreen.Epilogue: RenderEpilogue(); break;
+            case ShellScreen.Load: RenderLoad(); break;
+        }
+    }
+
+    void RenderTitle()
+    {
+        var view = _shell.Title();
+        _body.AddChild(MakeLabel(view.Subtitle, 18, Gold));
+        _body.AddChild(MakeWrap(view.Briefing));
+        _body.AddChild(MakeButton("Start New Emberreach Campaign", () => { _shell.StartNewCampaign(); Render(); }));
+        _body.AddChild(MakeButton("Load Saved Game", () => { _shell.OpenLoad(); Render(); }, view.CanLoad || true));
+        _body.AddChild(MakeButton("Quick Tactical Skirmish", () => { _shell.QuickSkirmish(); Render(); }));
+        _body.AddChild(MakeLabel("The Silent Bell world remains at res://Main.tscn.", 12, Muted));
+    }
+
+    void RenderLoad()
+    {
+        var slots = _shell.ListSaveSlots();
+        _body.AddChild(MakeWrap(slots.Count == 0 ? "No saved slots yet." : "Choose a slot:"));
+        foreach (var slot in slots)
+        {
+            var name = slot;
+            _body.AddChild(MakeButton($"Load {name}", () => { _shell.LoadGame(name); Render(); }));
+        }
+        _body.AddChild(MakeButton("Back", () => { _shell.GoTitle(); Render(); }));
+    }
+
+    void RenderCharGen()
+    {
+        var view = _shell.CharGenScreen();
+        _body.AddChild(MakeLabel($"Step {view.Step + 1}: {view.StepName}", 18, Gold));
+        if (!string.IsNullOrEmpty(view.Summary))
+            _body.AddChild(MakeWrap(view.Summary));
+        switch (view.Step)
+        {
+            case 0:
+                _nameEdit = new LineEdit { Text = view.Name, PlaceholderText = "Acolyte name" };
+                StyleField(_nameEdit);
+                _nameEdit.TextChanged += text => _shell.SetCharGenName(text);
+                _body.AddChild(_nameEdit);
+                break;
+            case 1:
+                AddOptions(view.Homeworlds, id => { _shell.SelectHomeworld(id); Render(); }, view.HomeworldId);
+                break;
+            case 2:
+                AddOptions(view.Backgrounds, id => { _shell.SelectBackground(id); Render(); }, view.BackgroundId);
+                break;
+            case 3:
+                AddOptions(view.Careers, id => { _shell.SelectCareer(id); Render(); }, view.CareerId);
+                break;
+            case 4:
+                _body.AddChild(MakeButton("Rolled characteristics", () => { _shell.SetStatMode("rolled"); _shell.RollCharacteristics(); Render(); }));
+                _body.AddChild(MakeButton("Point-buy characteristics", () => { _shell.SetStatMode("point_buy"); Render(); }));
+                if (view.StatMode == "rolled")
+                    _body.AddChild(MakeButton("Roll 2d10 + 20", () => { _shell.RollCharacteristics(); Render(); }));
+                else
+                {
+                    _body.AddChild(MakeLabel($"Point-buy remaining: {view.PointBuyRemaining}", 14, Gold));
+                    foreach (var id in new[] { "ws", "bs", "str", "tgh", "agil", "int", "per", "wp", "fel" })
+                    {
+                        var row = new HBoxContainer();
+                        var stat = id;
+                        row.AddChild(MakeLabel($"{stat.ToUpperInvariant()}  {view.Characteristics.GetValueOrDefault(stat, 25 + view.PointBuy.GetValueOrDefault(stat))}", 14, Parchment));
+                        row.AddChild(MakeButton("-", () => { _shell.SetPointBuy(stat, view.PointBuy.GetValueOrDefault(stat) - 1); Render(); }));
+                        row.AddChild(MakeButton("+", () => { _shell.SetPointBuy(stat, view.PointBuy.GetValueOrDefault(stat) + 1); Render(); }));
+                        _body.AddChild(row);
+                    }
+                }
+                if (view.Characteristics.Count > 0)
+                    _body.AddChild(MakeWrap(string.Join("   ", view.Characteristics.Select(p => $"{p.Key.ToUpperInvariant()} {p.Value}"))));
+                break;
+            case 5:
+                _body.AddChild(MakeLabel("Skill", 14, Gold));
+                AddOptions(view.Skills, id => { _shell.SelectSkill(id); Render(); }, view.SkillChoice);
+                _body.AddChild(MakeLabel("Talent", 14, Gold));
+                AddOptions(view.Talents, id => { _shell.SelectTalent(id); Render(); }, view.TalentChoice);
+                break;
+            case 6:
+                _body.AddChild(MakeButton("Roll wounds, Lantern-Sparks, and omen", () => { _shell.RollOmenPackage(); Render(); }));
+                if (view.OmenRoll is not null)
+                    _body.AddChild(MakeWrap($"Wounds {view.WoundsRoll} · Sparks {view.SparksRoll} · Omen {view.OmenRoll} ({view.OmenName})"));
+                break;
+            case 7:
+                foreach (var recruit in view.Recruits)
+                    _body.AddChild(MakeWrap($"{recruit.Name} · {recruit.Role} · Wounds {recruit.Wounds}/{recruit.MaxWounds}"));
+                _body.AddChild(MakeButton("Add a companion", () => { _shell.AddCompanion(); Render(); }));
+                _body.AddChild(MakeButton("Begin the Emberreach Arc", () => { _shell.FinishCharGen(); Render(); }));
+                break;
+        }
+        var nav = new HBoxContainer();
+        nav.AddChild(MakeButton("Back", () =>
+        {
+            if (view.Step == 0 && view.Recruits.Count == 0) _shell.GoTitle();
+            else _shell.BackCharGen();
+            Render();
+        }));
+        if (view.Step < 7)
+            nav.AddChild(MakeButton("Continue", () =>
+            {
+                if (_nameEdit is not null) _shell.SetCharGenName(_nameEdit.Text);
+                _shell.AdvanceCharGen();
+                Render();
+            }, view.CanAdvance || view.Step == 6));
+        _body.AddChild(nav);
+    }
+
+    void RenderHub()
+    {
+        var view = _shell.Hub();
+        _body.AddChild(MakeWrap($"{view.SafehouseName}  ·  Influence {view.Influence}  ·  Subtlety {view.Subtlety}  ·  Heat {view.Heat}  ·  Cycle {view.Cycle}"));
+        foreach (var faction in view.Factions)
+            _body.AddChild(MakeLabel($"{faction.Name}: {faction.Standing} ({faction.Tier})", 13, Parchment));
+        _body.AddChild(MakeLabel("Retinue", 16, Gold));
+        foreach (var member in view.Party)
+        {
+            var id = member.Id;
+            _body.AddChild(MakeButton(
+                $"{member.Name}  Wounds {member.Wounds}/{member.MaxWounds}  Taint {member.Corruption}  Fracture {member.Insanity}  [{(string.IsNullOrEmpty(member.Assignment) ? "unassigned" : member.Assignment)}]",
+                () => { _selectedMemberId = id; Render(); }));
+        }
+        if (string.IsNullOrEmpty(_selectedMemberId) && view.Party.Count > 0)
+            _selectedMemberId = view.Party[0].Id;
+        _body.AddChild(MakeLabel("Downtime action", 14, Gold));
+        foreach (var action in view.Actions)
+        {
+            var actionId = action.Id;
+            _body.AddChild(MakeButton(action.Label, () =>
+            {
+                _selectedActionId = actionId;
+                if (!string.IsNullOrEmpty(_selectedMemberId))
+                    _shell.AssignDowntime(_selectedMemberId, _selectedActionId, _selectedActionId == "cultivate_contacts" ? _selectedFactionId : null);
+                Render();
+            }));
+        }
+        if (!string.IsNullOrEmpty(view.NextTierId))
+            _body.AddChild(MakeButton($"Upgrade Safe House to {view.NextTierLabel}", () => { _shell.UpgradeSafehouse(); Render(); }));
+        _body.AddChild(MakeLabel("Install upgrade", 14, Gold));
+        foreach (var upgrade in view.Upgrades.Where(u => u.Enabled))
+        {
+            var upgradeId = upgrade.Id;
+            _body.AddChild(MakeButton($"{upgrade.Label} ({upgrade.Detail})", () => { _shell.InstallUpgrade(upgradeId); Render(); }));
+        }
+        _body.AddChild(MakeButton("Assign remaining to Recuperate", () => { _shell.AssignAllDowntime(); Render(); }));
+        _body.AddChild(MakeButton("Resolve Cycle", () => { _shell.ResolveDowntime(); Render(); }));
+        _body.AddChild(MakeButton(view.LaunchLabel, () => { _shell.LaunchNextCase(); Render(); }));
+        _body.AddChild(MakeButton("Save Game", () => { _shell.SaveGame(_loadSlot); Render(); }));
+        _body.AddChild(MakeButton("Return to Title", () => { _shell.GoTitle(); Render(); }));
+    }
+
+    void RenderCase()
+    {
+        var view = _shell.Case();
+        _body.AddChild(MakeLabel(view.CaseTitle, 18, Gold));
+        _body.AddChild(MakeLabel(view.SceneTitle, 16, Parchment));
+        _body.AddChild(MakeWrap(view.Prose));
+        _body.AddChild(MakeLabel($"Subtlety {view.Subtlety}  ·  Seals {view.Seals}  ·  Clues: {(view.Clues.Count == 0 ? "none" : string.Join(", ", view.Clues))}", 13, Muted));
+        if (!string.IsNullOrEmpty(view.LastResult))
+            _body.AddChild(MakeWrap(view.LastResult));
+        if (view.PendingEncounter)
+            _body.AddChild(MakeLabel("A confrontation is waiting on the grid.", 14, Gold));
+        foreach (var choice in view.Choices)
+        {
+            var id = choice.Id;
+            var label = choice.NeedsTest ? $"{choice.Label}  [{choice.Requirement}]" : choice.Label;
+            _body.AddChild(MakeButton(label, () => { _shell.ChooseCase(id); Render(); }));
+        }
+        if (view.Choices.Count == 0)
+            _body.AddChild(MakeButton("Continue", () => { _shell.ContinueFromCase(); Render(); }));
+        var row = new HBoxContainer();
+        row.AddChild(MakeButton("Safe House", () => { _shell.OpenHub(); Render(); }));
+        row.AddChild(MakeButton("Save Game", () => { _shell.SaveGame(_loadSlot); Render(); }));
+        _body.AddChild(row);
+    }
+
+    void RenderBattle()
+    {
+        var view = _shell.Battle();
+        _body.AddChild(MakeLabel($"{view.MapName}  ·  Round {view.Round}  ·  {view.Status}", 16, Gold));
+        _body.AddChild(MakeLabel("Initiative: " + string.Join("  ", view.Initiative.Select(r => (r.Current ? ">" : "") + r.Label + (r.Alive ? "" : " down"))), 13, Parchment));
+        var grid = new GridContainer { Columns = Math.Max(1, view.Width) };
+        foreach (var tile in view.Tiles)
+        {
+            var x = tile.X;
+            var y = tile.Y;
+            var text = tile.UnitLabel ?? TerrainGlyph(tile.Terrain);
+            if (tile.Cover && tile.UnitLabel is null) text = "c";
+            var button = new Button { Text = text, CustomMinimumSize = new Vector2(28, 28) };
+            button.AddThemeColorOverride("font_color", tile.Faction == "lanternate" ? Gold : tile.Faction is null ? Muted : Parchment);
+            button.Modulate = tile.Selected ? Gold : tile.Reachable ? new Color("c9b48a") : Colors.White;
+            if (tile.HasLos && tile.UnitId is not null) button.TooltipText = "Line of sight";
+            button.Pressed += () => { _shell.ClickTile(x, y); Render(); };
+            grid.AddChild(button);
+        }
+        _body.AddChild(grid);
+        var actions = new HBoxContainer();
+        actions.AddThemeConstantOverride("separation", 6);
+        actions.AddChild(MakeButton("Half Move", () => { _shell.BeginPendingAction("half_move"); Render(); }, view.PlayerTurn));
+        actions.AddChild(MakeButton("Full Move", () => { _shell.BeginPendingAction("full_move"); Render(); }, view.PlayerTurn));
+        actions.AddChild(MakeButton("Aim", () => { _shell.Aim(); Render(); }, view.PlayerTurn));
+        actions.AddChild(MakeButton("Attack", () => { _shell.Attack(); Render(); }, view.PlayerTurn));
+        actions.AddChild(MakeButton("Defensive Stance", () => { _shell.DefensiveStance(); Render(); }, view.PlayerTurn));
+        actions.AddChild(MakeButton("Disengage", () => { _shell.BeginPendingAction("disengage"); Render(); }, view.PlayerTurn));
+        actions.AddChild(MakeButton("End Turn", () => { _shell.EndTurn(); Render(); }, view.PlayerTurn));
+        _body.AddChild(actions);
+        if (!view.PlayerTurn && view.Status == "active")
+            _body.AddChild(MakeButton("Step AI", () => { _shell.StepAi(); Render(); }));
+        if (view.Status != "active")
+            _body.AddChild(MakeButton("Leave the field", () => { _shell.LeaveBattle(); Render(); }));
+        foreach (var line in view.CombatLog.TakeLast(8))
+            _body.AddChild(MakeLabel(line, 12, Muted));
+    }
+
+    void RenderEpilogue()
+    {
+        var view = _shell.Epilogue();
+        _body.AddChild(MakeLabel(view.Title, 20, Gold));
+        _body.AddChild(MakeWrap(view.Summary));
+        foreach (var ending in view.Endings)
+            _body.AddChild(MakeLabel(ending, 13, Parchment));
+        _body.AddChild(MakeButton("Return to Title", () => { _shell.ReturnFromEpilogue(); Render(); }));
+    }
+
+    void AddOptions(List<ShellOption> options, Action<string> pick, string? selected)
+    {
+        foreach (var option in options)
+        {
+            var id = option.Id;
+            var mark = selected == id ? "▸ " : "";
+            _body.AddChild(MakeButton($"{mark}{option.Label}", () => pick(id)));
+            if (!string.IsNullOrEmpty(option.Detail))
+                _body.AddChild(MakeWrap(option.Detail));
+        }
+    }
+
+    static string TerrainGlyph(string terrain) => terrain switch
+    {
+        "impassable" => "#",
+        "high_cover" => "H",
+        "low_cover" => "c",
+        "difficult" => ",",
+        "hazard" => "!",
+        _ => "·",
+    };
+
+    Label MakeLabel(string text, int size, Color color)
+    {
+        var label = new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        label.AddThemeColorOverride("font_color", color);
+        label.AddThemeFontSizeOverride("font_size", size);
+        return label;
+    }
+
+    Label MakeWrap(string text) => MakeLabel(text, 14, Parchment);
+
+    Button MakeButton(string text, Action pressed, bool enabled = true)
+    {
+        var button = new Button { Text = text, Disabled = !enabled };
+        button.AddThemeColorOverride("font_color", Parchment);
+        button.AddThemeColorOverride("font_hover_color", Gold);
+        button.AddThemeColorOverride("font_disabled_color", Muted);
+        var style = new StyleBoxFlat { BgColor = PanelIron, BorderColor = Gold, BorderWidthBottom = 1, BorderWidthTop = 1, BorderWidthLeft = 1, BorderWidthRight = 1, ContentMarginLeft = 10, ContentMarginRight = 10, ContentMarginTop = 6, ContentMarginBottom = 6 };
+        button.AddThemeStyleboxOverride("normal", style);
+        button.Pressed += pressed;
+        return button;
+    }
+
+    void StyleField(LineEdit edit)
+    {
+        edit.AddThemeColorOverride("font_color", Parchment);
+        edit.AddThemeColorOverride("font_placeholder_color", Muted);
+    }
+}

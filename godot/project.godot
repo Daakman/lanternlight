@@ -8,7 +8,7 @@ config_version=5
 [application]
 
 config/name="Lanternfall"
-run/main_scene="res://Main.tscn"
+run/main_scene="res://Shell.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 config/icon="res://icon.svg"
 

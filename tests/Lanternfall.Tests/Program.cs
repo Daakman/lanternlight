@@ -1559,6 +1559,7 @@ tests.AddRange(DowntimeTests.RunAll());
 tests.AddRange(CampaignTests.RunAll());
 tests.AddRange(TacticalGridTests.RunAll());
 tests.AddRange(TacticalLoopTests.RunAll());
+tests.AddRange(GameShellTests.RunAll());
 
 var failures = 0;
 foreach (var (name, body) in tests)

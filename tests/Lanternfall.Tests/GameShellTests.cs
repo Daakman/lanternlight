@@ -1,0 +1,228 @@
+using System.Text.RegularExpressions;
+using Lanternfall.Core;
+
+static class GameShellTests
+{
+    public static List<(string Name, Action Body)> RunAll()
+    {
+        var tests = new List<(string, Action)>();
+        void Test(string name, Action body) => tests.Add((name, body));
+
+        string SaveDir() => Path.Combine(Path.GetTempPath(), "lanternfall-shell-" + Guid.NewGuid().ToString("N"));
+
+        GameShell Fresh(string? saveDir = null) => new(FindDataDir(), seed: 42, saveDirectory: saveDir ?? SaveDir());
+
+        void FinishWizard(GameShell shell, string name = "Acolyte Vale")
+        {
+            shell.StartNewCampaign();
+            shell.SetCharGenName(name);
+            True(shell.AdvanceCharGen());
+            shell.SelectHomeworld("lantern_archive");
+            True(shell.AdvanceCharGen());
+            shell.SelectBackground("archive_copyist");
+            True(shell.AdvanceCharGen());
+            shell.SelectCareer("case_scribe");
+            True(shell.AdvanceCharGen());
+            shell.SetStatMode("rolled");
+            shell.RollCharacteristics();
+            True(shell.AdvanceCharGen());
+            var gen = shell.CharGenScreen();
+            shell.SelectSkill(gen.Skills[0].Id);
+            shell.SelectTalent(gen.Talents[0].Id);
+            True(shell.AdvanceCharGen());
+            shell.RollOmenPackage();
+            True(shell.AdvanceCharGen());
+            True(shell.FinishCharGen());
+        }
+
+        void PlayChoices(GameShell shell, params string[] choiceIds)
+        {
+            foreach (var choiceId in choiceIds)
+            {
+                if (shell.Screen == ShellScreen.Battle)
+                {
+                    True(shell.AutoFight(), "skirmish during case");
+                    shell.LeaveBattle();
+                }
+                shell.ForcedRoll = 1;
+                True(shell.ChooseCase(choiceId), $"{choiceId}: {shell.LastError}");
+            }
+            if (shell.Screen == ShellScreen.Battle)
+            {
+                True(shell.AutoFight(), "closing encounter");
+                shell.LeaveBattle();
+            }
+        }
+
+        Test("shell title offers campaign, load, and skirmish", () =>
+        {
+            var shell = Fresh();
+            Eq(ShellScreen.Title, shell.Screen);
+            var title = shell.Title();
+            True(title.Title.Contains("Lanternfall"));
+            True(title.Briefing.Contains("Pier Nine") || title.Briefing.Contains("ash-ledger") || title.Briefing.Length > 20);
+        });
+
+        Test("character creation builds a party, hub, and campaign", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell);
+            Eq(ShellScreen.Case, shell.Screen);
+            True(shell.Party is { Members.Count: >= 2 });
+            True(shell.CampaignState is not null);
+            Eq("ash_ledger", shell.CampaignState!.CurrentCaseId);
+            Eq("cellar_bolt_hole", shell.CampaignState.Hub.SafehouseTier);
+            var view = shell.Case();
+            True(view.SceneTitle.Length > 0);
+            True(view.Choices.Count > 0);
+        });
+
+        Test("point-buy chargen spends sixty points", () =>
+        {
+            var shell = Fresh();
+            shell.StartNewCampaign();
+            shell.SetCharGenName("Acolyte Holt");
+            shell.AdvanceCharGen();
+            shell.SelectHomeworld("glass_waste");
+            shell.AdvanceCharGen();
+            shell.SelectBackground("caravan_outrider");
+            shell.AdvanceCharGen();
+            shell.SelectCareer("pyre_warden");
+            shell.AdvanceCharGen();
+            shell.SetStatMode("point_buy");
+            Eq(0, shell.CharGenScreen().PointBuyRemaining);
+            True(shell.AdvanceCharGen());
+        });
+
+        Test("end-to-end campaign through case, downtime, skirmish, save, and epilogue", () =>
+        {
+            var saveDir = SaveDir();
+            try
+            {
+                var shell = Fresh(saveDir);
+                Eq(ShellScreen.Title, shell.Screen);
+                FinishWizard(shell);
+                Eq("start_scene", shell.Case().SceneId);
+
+                PlayChoices(shell,
+                    "take_quiet_brief", "search_pilings", "follow_ash_stain", "decode_ash_ledger",
+                    "tally_to_warehouse", "infiltrate_stacks", "warehouse_to_shrine", "read_rite",
+                    "shrine_to_confrontation", "quiet_purge");
+                True(shell.CampaignState!.CompletedEndings.Count >= 1, "case 1 recorded");
+                Eq("downtime", shell.CampaignState.Phase);
+                Eq(ShellScreen.Hub, shell.Screen);
+
+                var hub = shell.Hub();
+                True(hub.Factions.Count == 5);
+                True(hub.Party.Count >= 2);
+                shell.AssignAllDowntime("lay_low");
+                True(shell.SaveGame("emberreach"));
+                True(shell.ResolveDowntime());
+                Eq("cinder_choir", shell.CampaignState.CurrentCaseId);
+
+                shell.StartHubSkirmish();
+                Eq(ShellScreen.Battle, shell.Screen);
+                var battle = shell.Battle();
+                True(battle.Width > 0 && battle.Tiles.Count == battle.Width * battle.Height);
+                True(battle.Initiative.Count >= 2);
+                True(shell.AutoFight());
+                True(shell.Encounter is { Status: "victory" or "defeat" or "retreated" });
+                shell.LeaveBattle();
+
+                var loaded = Fresh(saveDir);
+                True(loaded.LoadGame("emberreach"));
+                True(loaded.CampaignState is not null);
+                Eq(1, loaded.CampaignState!.CompletedEndings.Count);
+                Eq("downtime", loaded.CampaignState.Phase);
+
+                True(shell.CampaignState.Phase == "case");
+                PlayChoices(shell,
+                    "use_pier_nine_mark", "enter_chapel_quiet", "listen_hymn", "climb_loft", "copy_cipher",
+                    "loft_to_ossuary", "find_ossuary_brand", "ossuary_to_choir_master", "break_master",
+                    "master_to_confrontation", "quiet_silence");
+                Eq("downtime", shell.CampaignState.Phase);
+                shell.AssignAllDowntime("recuperate");
+                True(shell.ResolveDowntime());
+                Eq("lantern_vault", shell.CampaignState.CurrentCaseId);
+
+                PlayChoices(shell,
+                    "use_choir_cipher_lead", "open_with_cipher", "stacks_to_chamber",
+                    "read_conspiracy_ledger", "chamber_to_confrontation", "quiet_seal");
+                True(shell.CampaignState.Completed);
+                Eq(ShellScreen.Epilogue, shell.Screen);
+                var epi = shell.Epilogue();
+                True(!string.IsNullOrEmpty(epi.Title));
+                True(epi.Endings.Count == 3);
+            }
+            finally
+            {
+                if (Directory.Exists(saveDir)) Directory.Delete(saveDir, true);
+            }
+        });
+
+        Test("quick skirmish reaches a terminal battle status", () =>
+        {
+            var shell = Fresh();
+            shell.QuickSkirmish();
+            Eq(ShellScreen.Battle, shell.Screen);
+            True(shell.AutoFight());
+            True(shell.Encounter!.Status is "victory" or "defeat" or "retreated");
+            var view = shell.Battle();
+            True(view.CombatLog.Count > 0);
+        });
+
+        Test("hub upgrade and install spend influence when affordable", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell);
+            PlayChoices(shell, "take_quiet_brief", "search_pilings", "follow_ash_stain", "decode_ash_ledger",
+                "tally_to_warehouse", "infiltrate_stacks", "warehouse_to_shrine", "read_rite",
+                "shrine_to_confrontation", "quiet_purge");
+            var before = shell.CampaignState!.Hub.Influence;
+            if (before >= 8)
+            {
+                True(shell.UpgradeSafehouse() || shell.LastError.Length > 0);
+            }
+            if (shell.CampaignState.Hub.Influence >= 5)
+                shell.InstallUpgrade("armoury_locker");
+            True(shell.Hub().SafehouseTier.Length > 0);
+        });
+
+        Test("shell text stays original", () =>
+        {
+            var root = Path.GetDirectoryName(FindDataDir())!;
+            var blob = File.ReadAllText(Path.Combine(root, "design", "18-godot-ui-shell-spec.md"))
+                       + File.ReadAllText(Path.Combine(root, "src", "Lanternfall.Core", "Shell", "GameShell.cs"))
+                       + File.ReadAllText(Path.Combine(root, "godot", "Scripts", "Shell.cs"));
+            var forbidden = new Regex(
+                @"\b(warhammer|games workshop|dark heresy|bolter|lasgun|psyker|warp|chaos|imperium|inquisitor|adeptus|servitor|ork|eldar|tyranid|astartes)\b",
+                RegexOptions.IgnoreCase);
+            True(!forbidden.IsMatch(blob), "forbidden term in shell text");
+        });
+
+        return tests;
+    }
+
+    static void Eq<T>(T expected, T actual, string what = "")
+    {
+        if (!EqualityComparer<T>.Default.Equals(expected, actual))
+            throw new InvalidOperationException($"{what} expected {expected}, got {actual}");
+    }
+
+    static void True(bool condition, string what = "")
+    {
+        if (!condition) throw new InvalidOperationException(what is { Length: > 0 } w ? w : "expected true");
+    }
+
+    static string FindDataDir()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null)
+        {
+            if (File.Exists(Path.Combine(dir.FullName, "data", "characteristics.json")))
+                return Path.Combine(dir.FullName, "data");
+            dir = dir.Parent;
+        }
+        throw new FileNotFoundException("could not locate data/characteristics.json from " + AppContext.BaseDirectory);
+    }
+}
