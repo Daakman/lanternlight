@@ -499,7 +499,7 @@ def _unique(items) -> list:
 def build_character(data, name, homeworld_id, background_id, career_id, stat_mode, *,
                     allocations=None, dice=None, seed=None, reroll_lowest=False,
                     reroll_dice=None, talent_choice=None, skill_choice=None,
-                    wounds_roll=None, sparks_roll=None, omen_roll=None) -> dict:
+                    wounds_roll=None, sparks_roll=None, omen_roll=None, loadout_id=None) -> dict:
     """Validate wizard selections and emit a MemberSnapshot plus CharGenSummary."""
     payload = _payload(data)
     rules = payload["rules"]
@@ -556,12 +556,16 @@ def build_character(data, name, homeworld_id, background_id, career_id, stat_mod
         + list(career.get("starting_gear") or [])
     )
     issue = payload.get("field_issue") or {}
+    if loadout_id:
+        loadouts = {entry["id"]: entry for entry in payload.get("starting_loadouts") or []}
+        _require(loadout_id in loadouts, "invalid_loadout", f"unknown starting loadout {loadout_id!r}")
+        issue = loadouts[loadout_id]
     for item in list(issue.get("weapons") or []) + list(issue.get("armour") or []) + list(issue.get("gear") or []):
         if item not in gear:
             gear.append(item)
     equipped_weapon = str(issue.get("equipped_weapon") or "")
     equipped_armour = list(issue.get("equipped_armour") or issue.get("armour") or [])
-    armour_body = int(rules.get("starting_armour_body") or 0)
+    armour_body = int(issue.get("armour_body") or rules.get("starting_armour_body") or 0)
     consumable_uses = {}
     if "field_apothecary_kit" in gear:
         consumable_uses["field_apothecary_kit"] = 3

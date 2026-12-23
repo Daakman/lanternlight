@@ -140,6 +140,17 @@ class TestCharGenMechanics(unittest.TestCase):
             again = generate_random_acolyte(self.data, case["name"], case["seed"])
             self.assertEqual(again["member"], got["member"])
 
+    def test_starting_loadout_equips_chosen_kit(self):
+        built = build_character(
+            self.data, "Mira Venn", "ash_hab_stacks", "dock_clerk", "case_scribe", "rolled",
+            dice=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 1, 2, 3, 4, 5, 6, 7, 8],
+            talent_choice="streetwise", skill_choice="survey",
+            wounds_roll=3, sparks_roll=8, omen_roll=25, loadout_id="pistol_kit",
+        )
+        self.assertEqual(built["member"]["equipped_weapon"], "venom_pistol")
+        self.assertIn("serrated_blade", built["member"]["inventory"])
+        self.assertIn("undercity_wrap", built["member"]["equipped_armour"])
+
     def test_build_rejects_bad_choices(self):
         with self.assertRaises(CharGenError) as talent:
             build_character(

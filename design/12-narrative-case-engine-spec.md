@@ -57,7 +57,8 @@ player-facing result. Skill-check choices carry `skill_check` plus
 the grimdark outcome prose for that result.
 
 Scene `text` is 3–5 sentences and names every person, object, and lead
-that the scene's choices refer to.
+that the scene's choices refer to. Each choice carries a `description`
+of what selecting it will do. Travel choices change scene.
 
 `get_available_choices(case_def, state)` returns choices in the current
 scene whose gates all pass:
@@ -97,7 +98,9 @@ the choice is consumed.
 | `influence_delta` | Accumulated Influence change. |
 | `corruption_delta` | Accumulated Corruption change. |
 | `insanity_delta` | Accumulated Insanity change. |
-| `pending_encounter` | Optional `{encounter_id, adversary_ids, difficulty}`. |
+| `pending_encounter` | Optional `{encounter_id, adversary_ids, difficulty, conflict_id}`. |
+| `resolved_encounters` | Encounter ids already won. |
+| `resolved_conflicts` | Scene or finale conflict ids already cleared. Alternate choices cannot restart them. |
 | `completed` | True after an ending scene is entered. |
 | `ending_id` | Terminal scene id. |
 | `debrief` | Copied ending debrief. |

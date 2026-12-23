@@ -221,6 +221,35 @@ class TestTacticalLoopFixtures(unittest.TestCase):
         restored = deserialize_encounter(blob, self.catalog)
         self.assertEqual(serialize_encounter(restored), blob)
 
+    def test_rifle_clip_spends_and_reload_refills(self):
+        combatants = [
+            {
+                "id": "acolyte_a", "faction": "lanternate", "agility": 40, "ws": 40, "bs": 50, "tgh": 35,
+                "wounds": 12, "wounds_max": 12, "armour": 2, "weapon_damage_sides": 10, "weapon_bonus": 1,
+                "weapon_pen": 1, "weapon_range": 12, "weapon_clip": 10, "ammo": 10, "reload_actions": 1,
+                "x": 3, "y": 10, "facing": "n",
+            },
+            {
+                "id": "mark_a", "faction": "opposition", "agility": 20, "ws": 30, "bs": 20, "tgh": 28,
+                "wounds": 20, "wounds_max": 20, "armour": 0, "weapon_damage_sides": 10, "weapon_bonus": 0,
+                "weapon_pen": 0, "weapon_range": 1, "x": 8, "y": 1, "facing": "s",
+            },
+        ]
+        state = start_tactical_encounter("pier_nine_warehouse", combatants, 3, self.catalog)
+        _advance_to_player(state)
+        first = execute_action(state, "standard_attack", self.catalog, target_id="mark_a")
+        self.assertEqual(first["kind"], "ranged")
+        self.assertEqual(state.combatants["acolyte_a"].ammo, 9)
+        self.assertFalse(state.combatants["acolyte_a"].weapon_spent)
+        state.combatants["acolyte_a"].ammo = 0
+        state.combatants["acolyte_a"].weapon_spent = True
+        if current_combatant(state).half_actions_left < 1:
+            execute_action(state, "end_turn", self.catalog)
+            _advance_to_player(state)
+        execute_action(state, "reload", self.catalog)
+        self.assertEqual(current_combatant(state).ammo, 10)
+        self.assertFalse(current_combatant(state).weapon_spent)
+
     def test_stunned_skip_fixtures(self):
         for case in FIXTURE["turns"]:
             state = start_tactical_encounter(case["map_id"], case["combatants"], case["seed"], self.catalog)

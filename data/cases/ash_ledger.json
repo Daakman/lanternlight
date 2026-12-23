@@ -47,25 +47,29 @@
           "id": "ask_why_pier_nine",
           "label": "Ask why Pier Nine matters",
           "next_scene": "magister_briefing",
-          "outcome_text": "Ivelle taps the warrant. The ledger left Pier Nine with the ash, and the next barge will carry both if the cell waits. The harbour is the wick, not a rumour."
+          "outcome_text": "Ivelle taps the warrant. The ledger left Pier Nine with the ash, and the next barge will carry both if the cell waits. The harbour is the wick, not a rumour.",
+          "description": "Ivelle taps the warrant. The ledger left Pier Nine with the ash, and the next barge will carry both if the cell waits. The harbour is the wick, not a rumour."
         },
         {
           "id": "ask_seal_authority",
           "label": "Ask what presenting the Lanternate Seal can demand",
           "next_scene": "magister_briefing",
-          "outcome_text": "The Seal is a warrant badge. Presenting it opens locked drawers and makes clerks stand. Once shown, it cannot be unshown, and every witness on the quay will spend the cell's Subtlety for you."
+          "outcome_text": "The Seal is a warrant badge. Presenting it opens locked drawers and makes clerks stand. Once shown, it cannot be unshown, and every witness on the quay will spend the cell's Subtlety for you.",
+          "description": "The Seal is a warrant badge. Presenting it opens locked drawers and makes clerks stand. Once shown, it cannot be unshown, and every witness on the quay will spend the cell's Subtlety for you."
         },
         {
           "id": "ask_if_cell_burns",
           "label": "Ask what happens if the cell is named",
           "next_scene": "magister_briefing",
-          "outcome_text": "If the harbour can describe your coats, Ivelle will not send this cell back to the docks until the names cool. A burned cell starts the next case from a colder room."
+          "outcome_text": "If the harbour can describe your coats, Ivelle will not send this cell back to the docks until the names cool. A burned cell starts the next case from a colder room.",
+          "description": "If the harbour can describe your coats, Ivelle will not send this cell back to the docks until the names cool. A burned cell starts the next case from a colder room."
         },
         {
           "id": "depart_for_pier_nine",
           "label": "Depart for Pier Nine",
           "next_scene": "pier_nine",
-          "outcome_text": "You take the warrant and leave the study for the harbour. The rain is already on the pier, and the counting-house door shuts behind the cell."
+          "outcome_text": "You take the warrant and leave the study for the harbour. The rain is already on the pier, and the counting-house door shuts behind the cell.",
+          "description": "Travel to Pier Nine. You take the warrant and leave the study for the harbour. The rain is already on the pier, and the counting-house door shuts behind the cell."
         }
       ]
     },
@@ -85,7 +89,8 @@
             ],
             "subtlety_delta": 5
           },
-          "outcome_text": "You keep the warrant and the Lanternate Seal in a dry inner pocket and walk the pier in plain clothes, without invoking the order's name. Rain takes your footprints before the boards can keep them."
+          "outcome_text": "You keep the warrant and the Lanternate Seal in a dry inner pocket and walk the pier in plain clothes, without invoking the order's name. Rain takes your footprints before the boards can keep them.",
+          "description": "You keep the warrant and the Lanternate Seal in a dry inner pocket and walk the pier in plain clothes, without invoking the order's name. Rain takes your footprints before the boards can keep them."
         },
         {
           "id": "flash_authority",
@@ -100,7 +105,8 @@
             "subtlety_delta": -10,
             "influence_delta": 2
           },
-          "outcome_text": "The Seal hits the harbour clerk's blotter like a dropped iron badge. Rolls come out of the drawer, and every window on the quay now knows a Lanternate coat is walking."
+          "outcome_text": "The Seal hits the harbour clerk's blotter like a dropped iron badge. Rolls come out of the drawer, and every window on the quay now knows a Lanternate coat is walking.",
+          "description": "The Seal hits the harbour clerk's blotter like a dropped iron badge. Rolls come out of the drawer, and every window on the quay now knows a Lanternate coat is walking."
         },
         {
           "id": "demand_escort",
@@ -112,7 +118,8 @@
             ],
             "subtlety_delta": -5
           },
-          "outcome_text": "Lawkeeper boots fall in behind you. The escort is honest, loud, and already a story the pier will tell before you reach the first piling."
+          "outcome_text": "Lawkeeper boots fall in behind you. The escort is honest, loud, and already a story the pier will tell before you reach the first piling.",
+          "description": "Lawkeeper boots fall in behind you. The escort is honest, loud, and already a story the pier will tell before you reach the first piling."
         },
         {
           "id": "search_pilings",
@@ -136,7 +143,8 @@
             "next_scene": "pier_nine",
             "subtlety_delta": -5,
             "text": "The river takes the sample and your footing. A night hauler laughs into his collar, and the watch-lamp swings toward the splash."
-          }
+          },
+          "description": "You hang from the wet timber until the grey tide-line warms under your glove. The ash clings like a fingerprint and does not wash. The pilings have kept a stain the river was meant to take. If the attempt fails: The river takes the sample and your footing. A night hauler laughs into his collar, and the watch-lamp swings toward the splash."
         },
         {
           "id": "question_haulers",
@@ -163,7 +171,8 @@
             ],
             "subtlety_delta": -5,
             "text": "The haulers close ranks. Someone spits ash at your boots, and the pier learns your faces faster than you learn theirs."
-          }
+          },
+          "description": "One night hauler talks because the sealed tins were never enough. The unmarked barge kissed Pier Nine, and the crew was paid to look at the river. If the attempt fails: The haulers close ranks. Someone spits ash at your boots, and the pier learns your faces faster than you learn theirs."
         },
         {
           "id": "bribe_watch",
@@ -189,7 +198,8 @@
             ],
             "subtlety_delta": -10,
             "text": "The watch takes the coin and the insult. The lamp flares, a whistle cuts the rain, and the tally office door finds a bar."
-          }
+          },
+          "description": "Coin changes hands under the watch-lamp. The wick is turned down, and for an hour the pier agrees not to see you. If the attempt fails: The watch takes the coin and the insult. The lamp flares, a whistle cuts the rain, and the tally office door finds a bar."
         },
         {
           "id": "follow_ash_stain",
@@ -198,7 +208,8 @@
             "ash_stain"
           ],
           "next_scene": "tally_office",
-          "outcome_text": "You follow the warm grey line off the pilings and up the boards to the tally office door. The stain stops where the clerk's threshold begins."
+          "outcome_text": "You follow the warm grey line off the pilings and up the boards to the tally office door. The stain stops where the clerk's threshold begins.",
+          "description": "Travel to Harbour Tally Office. You follow the warm grey line off the pilings and up the boards to the tally office door. The stain stops where the clerk's threshold begins."
         },
         {
           "id": "follow_hauler_word",
@@ -207,7 +218,8 @@
             "hauler_whisper"
           ],
           "next_scene": "tally_office",
-          "outcome_text": "The haulers' whisper points at the tally office, not the warehouse. You take the quieter door and leave the ash-sacks for later."
+          "outcome_text": "The haulers' whisper points at the tally office, not the warehouse. You take the quieter door and leave the ash-sacks for later.",
+          "description": "Travel to Harbour Tally Office. The haulers' whisper points at the tally office, not the warehouse. You take the quieter door and leave the ash-sacks for later."
         },
         {
           "id": "force_tally_door",
@@ -219,7 +231,8 @@
           "effects": {
             "subtlety_delta": -5
           },
-          "outcome_text": "The presented Seal opens the tally office without a knock. Clerks stand, chairs scrape, and the harbour rolls now have a Lanternate hour written in them."
+          "outcome_text": "The presented Seal opens the tally office without a knock. Clerks stand, chairs scrape, and the harbour rolls now have a Lanternate hour written in them.",
+          "description": "Travel to Harbour Tally Office. The presented Seal opens the tally office without a knock. Clerks stand, chairs scrape, and the harbour rolls now have a Lanternate hour written in them."
         },
         {
           "id": "press_tally_anyway",
@@ -228,7 +241,8 @@
           "effects": {
             "subtlety_delta": -10
           },
-          "outcome_text": "You walk into the tally office with no lead and without presenting the Lanternate Seal. The clerk's hand stays under the desk, and the room decides you are a problem."
+          "outcome_text": "You walk into the tally office with no lead and without presenting the Lanternate Seal. The clerk's hand stays under the desk, and the room decides you are a problem.",
+          "description": "Travel to Harbour Tally Office. You walk into the tally office with no lead and without presenting the Lanternate Seal. The clerk's hand stays under the desk, and the room decides you are a problem."
         },
         {
           "id": "go_warehouse_from_search",
@@ -237,7 +251,8 @@
             "searched_pilings"
           ],
           "next_scene": "cinder_warehouse",
-          "outcome_text": "The warm ash leads off the pilings and down the warehouse row. The cinder warehouse hatch is sweating, and the brand-iron is still ticking."
+          "outcome_text": "The warm ash leads off the pilings and down the warehouse row. The cinder warehouse hatch is sweating, and the brand-iron is still ticking.",
+          "description": "Travel to Cinder Warehouse. The warm ash leads off the pilings and down the warehouse row. The cinder warehouse hatch is sweating, and the brand-iron is still ticking."
         },
         {
           "id": "go_warehouse_loud",
@@ -249,7 +264,8 @@
           "effects": {
             "subtlety_delta": -5
           },
-          "outcome_text": "The Lawkeeper escort marches the warehouse row. Doors that would have stayed shut now have an audience."
+          "outcome_text": "The Lawkeeper escort marches the warehouse row. Doors that would have stayed shut now have an audience.",
+          "description": "Travel to Cinder Warehouse. The Lawkeeper escort marches the warehouse row. Doors that would have stayed shut now have an audience."
         },
         {
           "id": "go_warehouse_blind",
@@ -258,7 +274,8 @@
           "effects": {
             "subtlety_delta": -5
           },
-          "outcome_text": "You search the warehouse row without a trail. Ash is everywhere, and none of it is willing to say which sack is the wick."
+          "outcome_text": "You search the warehouse row without a trail. Ash is everywhere, and none of it is willing to say which sack is the wick.",
+          "description": "Travel to Cinder Warehouse. You search the warehouse row without a trail. Ash is everywhere, and none of it is willing to say which sack is the wick."
         },
         {
           "id": "abandon_case",
@@ -270,7 +287,8 @@
             ],
             "subtlety_delta": -15
           },
-          "outcome_text": "You withdraw. The warrant goes back into the rain, and Pier Nine keeps its book, its ash, and a description of your coats."
+          "outcome_text": "You withdraw. The warrant goes back into the rain, and Pier Nine keeps its book, its ash, and a description of your coats.",
+          "description": "Travel to The Cell Is Named. You withdraw. The warrant goes back into the rain, and Pier Nine keeps its book, its ash, and a description of your coats."
         }
       ]
     },
@@ -302,7 +320,8 @@
             "next_scene": "tally_office",
             "insanity_delta": 1,
             "text": "The ghosts smear into nonsense. For a moment the shuttered lantern seems to look back, and the stove's heat feels like a held breath."
-          }
+          },
+          "description": "The carbon ghosts rise under a raking lamp: cinder lots, false weights, and a buyer mark shaped like a shuttered lantern. The missing page is a page again. If the attempt fails: The ghosts smear into nonsense. For a moment the shuttered lantern seems to look back, and the stove's heat feels like a held breath."
         },
         {
           "id": "spend_seal_copy",
@@ -318,7 +337,8 @@
             ],
             "seals_delta": -1
           },
-          "outcome_text": "The presented Seal compels a certified copy of the missing page. The clerk hates you for it, and the copy is still warm from the press."
+          "outcome_text": "The presented Seal compels a certified copy of the missing page. The clerk hates you for it, and the copy is still warm from the press.",
+          "description": "The presented Seal compels a certified copy of the missing page. The clerk hates you for it, and the copy is still warm from the press."
         },
         {
           "id": "intimidate_clerk",
@@ -345,13 +365,15 @@
             ],
             "subtlety_delta": -5,
             "text": "The clerk swallows the name and finds a louder silence. A drawer slams. Someone on the pier will hear that you asked."
-          }
+          },
+          "description": "The clerk's hand comes out from under the desk empty. He names Broker Sallow and the second book kept under the cinder warehouse. If the attempt fails: The clerk swallows the name and finds a louder silence. A drawer slams. Someone on the pier will hear that you asked."
         },
         {
           "id": "tally_to_warehouse",
           "label": "Leave for the cinder warehouse",
           "next_scene": "cinder_warehouse",
-          "outcome_text": "You leave the tally office for the warehouse row. Rain stitches the two buildings together, and the cinder hatch is still breathing heat."
+          "outcome_text": "You leave the tally office for the warehouse row. Rain stitches the two buildings together, and the cinder hatch is still breathing heat.",
+          "description": "Travel to Cinder Warehouse. You leave the tally office for the warehouse row. Rain stitches the two buildings together, and the cinder hatch is still breathing heat."
         },
         {
           "id": "tally_to_shrine",
@@ -360,13 +382,15 @@
             "ash_ledger_page"
           ],
           "next_scene": "unlight_shrine",
-          "outcome_text": "The ledger page is enough to read the tide. You take it under the pier, where the chalk circles wait for a wick."
+          "outcome_text": "The ledger page is enough to read the tide. You take it under the pier, where the chalk circles wait for a wick.",
+          "description": "Travel to Shrine Under the Pier. The ledger page is enough to read the tide. You take it under the pier, where the chalk circles wait for a wick."
         },
         {
           "id": "tally_to_pier",
           "label": "Return to Pier Nine",
           "next_scene": "pier_nine",
-          "outcome_text": "You step back onto Pier Nine. The pilings, the night haulers, and the watch-lamp are exactly where you left them, and none of them are glad to see you again."
+          "outcome_text": "You step back onto Pier Nine. The pilings, the night haulers, and the watch-lamp are exactly where you left them, and none of them are glad to see you again.",
+          "description": "Travel to Pier Nine. You step back onto Pier Nine. The pilings, the night haulers, and the watch-lamp are exactly where you left them, and none of them are glad to see you again."
         },
         {
           "id": "rush_confrontation",
@@ -378,7 +402,8 @@
           "effects": {
             "subtlety_delta": -10
           },
-          "outcome_text": "The presented Seal is all the warrant you have. You call the purge anyway, and the barge hears boots before it hears a name."
+          "outcome_text": "The presented Seal is all the warrant you have. You call the purge anyway, and the barge hears boots before it hears a name.",
+          "description": "Travel to The Purge at Pier Nine. The presented Seal is all the warrant you have. You call the purge anyway, and the barge hears boots before it hears a name."
         }
       ]
     },
@@ -418,10 +443,12 @@
               "adversary_ids": [
                 "gutter_knife_pack"
               ],
-              "difficulty": "routine"
+              "difficulty": "routine",
+              "conflict_id": "cinder_warehouse"
             },
             "text": "A sack splits. Ash blooms. The runner shouts, and knives come out of the stacks as if the congregation had been waiting to stand."
-          }
+          },
+          "description": "You slip between the ash-sacks and lift the branding iron while the runner's back is turned. Prayer-cord rasps your palm. The shuttered lantern is stamped in the iron. If the attempt fails: A sack splits. Ash blooms. The runner shouts, and knives come out of the stacks as if the congregation had been waiting to stand."
         },
         {
           "id": "force_warehouse",
@@ -438,10 +465,12 @@
                 "gutter_knife_pack",
                 "gutter_knife_pack"
               ],
-              "difficulty": "standard"
+              "difficulty": "standard",
+              "conflict_id": "cinder_warehouse"
             }
           },
-          "outcome_text": "You kick the warehouse doors and take the floor. Ash goes up like a false dawn, and the knives were never far from the sacks."
+          "outcome_text": "You kick the warehouse doors and take the floor. Ash goes up like a false dawn, and the knives were never far from the sacks.",
+          "description": "You kick the warehouse doors and take the floor. Ash goes up like a false dawn, and the knives were never far from the sacks."
         },
         {
           "id": "take_brand_after_fight",
@@ -458,7 +487,8 @@
               "brand_taken"
             ]
           },
-          "outcome_text": "The floor is emptied of knives. You take the branding iron from the crate where it cooled, prayer-cord still wrapped around the handle."
+          "outcome_text": "The floor is emptied of knives. You take the branding iron from the crate where it cooled, prayer-cord still wrapped around the handle.",
+          "description": "The floor is emptied of knives. You take the branding iron from the crate where it cooled, prayer-cord still wrapped around the handle."
         },
         {
           "id": "question_broker",
@@ -490,10 +520,12 @@
                 "ash_broker_runner",
                 "chem_needle_adept"
               ],
-              "difficulty": "standard"
+              "difficulty": "standard",
+              "conflict_id": "cinder_warehouse"
             },
             "text": "The runner smiles with too many teeth and too little fear. A needle-adept steps from behind the sacks, and the warehouse remembers how to fight."
-          }
+          },
+          "description": "The ash-broker runner talks because the brand is already gone. He names the second book and the clerk who copied it. If the attempt fails: The runner smiles with too many teeth and too little fear. A needle-adept steps from behind the sacks, and the warehouse remembers how to fight."
         },
         {
           "id": "warehouse_to_shrine",
@@ -502,19 +534,22 @@
             "cinder_brand"
           ],
           "next_scene": "unlight_shrine",
-          "outcome_text": "The brand-mark matches the stain under the pier. You follow it down to the mud, where the chalk circles drink the lantern-light."
+          "outcome_text": "The brand-mark matches the stain under the pier. You follow it down to the mud, where the chalk circles drink the lantern-light.",
+          "description": "Travel to Shrine Under the Pier. The brand-mark matches the stain under the pier. You follow it down to the mud, where the chalk circles drink the lantern-light."
         },
         {
           "id": "warehouse_to_tally",
           "label": "Return to the tally office",
           "next_scene": "tally_office",
-          "outcome_text": "You leave the warehouse row for the tally office. The clerk will smell the ash on you before you speak."
+          "outcome_text": "You leave the warehouse row for the tally office. The clerk will smell the ash on you before you speak.",
+          "description": "Travel to Harbour Tally Office. You leave the warehouse row for the tally office. The clerk will smell the ash on you before you speak."
         },
         {
           "id": "warehouse_to_confrontation",
           "label": "Call the purge from the warehouse floor",
           "next_scene": "confrontation",
-          "outcome_text": "You call the purge from the warehouse floor. The barge is still tied, and whoever kept the ledger can hear the ash settling."
+          "outcome_text": "You call the purge from the warehouse floor. The barge is still tied, and whoever kept the ledger can hear the ash settling.",
+          "description": "Travel to The Purge at Pier Nine. You call the purge from the warehouse floor. The barge is still tied, and whoever kept the ledger can hear the ash settling."
         }
       ]
     },
@@ -548,7 +583,8 @@
             "corruption_delta": 2,
             "insanity_delta": 2,
             "text": "The rite will not sit still in the eye. The grooves seem to lean toward your boots, and the song that is not finished finds a rest in your teeth."
-          }
+          },
+          "description": "You read the chalk without stepping the circle. The ash is not cargo. It is a wick, and someone means to light it under Pier Nine. If the attempt fails: The rite will not sit still in the eye. The grooves seem to lean toward your boots, and the song that is not finished finds a rest in your teeth."
         },
         {
           "id": "hold_nerve",
@@ -569,7 +605,8 @@
             "next_scene": "unlight_shrine",
             "insanity_delta": 3,
             "text": "The piles knock, and something in you knocks back. The unfinished song takes a room in your head and does not pay rent."
-          }
+          },
+          "description": "The tide knocks the piles, and the song tries the same knock behind your eyes. You hold. The circle stays a circle. If the attempt fails: The piles knock, and something in you knocks back. The unfinished song takes a room in your head and does not pay rent."
         },
         {
           "id": "ambush_choir",
@@ -587,10 +624,12 @@
                 "unlight_initiate",
                 "ash_preacher"
               ],
-              "difficulty": "standard"
+              "difficulty": "standard",
+              "conflict_id": "unlight_shrine"
             }
           },
-          "outcome_text": "You break the circle and take whoever is singing. Chalk smears, ash jumps, and the tide carries the first shout out from under the pier."
+          "outcome_text": "You break the circle and take whoever is singing. Chalk smears, ash jumps, and the tide carries the first shout out from under the pier.",
+          "description": "You break the circle and take whoever is singing. Chalk smears, ash jumps, and the tide carries the first shout out from under the pier."
         },
         {
           "id": "shrine_to_confrontation",
@@ -599,7 +638,8 @@
             "unlight_rite"
           ],
           "next_scene": "confrontation",
-          "outcome_text": "You carry the rite notes up from the mud. The barge is still tied, and the warrant is finally heavier than paper."
+          "outcome_text": "You carry the rite notes up from the mud. The barge is still tied, and the warrant is finally heavier than paper.",
+          "description": "Travel to The Purge at Pier Nine. You carry the rite notes up from the mud. The barge is still tied, and the warrant is finally heavier than paper."
         },
         {
           "id": "shrine_fight_to_confrontation",
@@ -608,13 +648,15 @@
             "shrine_fight"
           ],
           "next_scene": "confrontation",
-          "outcome_text": "You drag the surviving singers up onto Pier Nine. They are done singing. The purge is not."
+          "outcome_text": "You drag the surviving singers up onto Pier Nine. They are done singing. The purge is not.",
+          "description": "Travel to The Purge at Pier Nine. You drag the surviving singers up onto Pier Nine. They are done singing. The purge is not."
         },
         {
           "id": "shrine_to_pier",
           "label": "Climb back onto Pier Nine",
           "next_scene": "pier_nine",
-          "outcome_text": "You climb back onto Pier Nine through the gap the watch-lamp cannot see. Mud on your boots is a confession the haulers can read."
+          "outcome_text": "You climb back onto Pier Nine through the gap the watch-lamp cannot see. Mud on your boots is a confession the haulers can read.",
+          "description": "Travel to Pier Nine. You climb back onto Pier Nine through the gap the watch-lamp cannot see. Mud on your boots is a confession the haulers can read."
         }
       ]
     },
@@ -640,7 +682,8 @@
             "subtlety_delta": 10,
             "influence_delta": 3
           },
-          "outcome_text": "Ledger and brand in hand, you close the pier without a shout. The barge leaves empty. The night haulers keep looking at the river, and this time it is a kindness."
+          "outcome_text": "Ledger and brand in hand, you close the pier without a shout. The barge leaves empty. The night haulers keep looking at the river, and this time it is a kindness.",
+          "description": "Travel to A Clean Purge. Ledger and brand in hand, you close the pier without a shout. The barge leaves empty. The night haulers keep looking at the river, and this time it is a kindness."
         },
         {
           "id": "named_purge",
@@ -661,7 +704,8 @@
             "subtlety_delta": 5,
             "influence_delta": 2
           },
-          "outcome_text": "You name the rite and the buyer, then close the pier. The watch-lamp stays low. The harbour will invent a quieter story than the truth."
+          "outcome_text": "You name the rite and the buyer, then close the pier. The watch-lamp stays low. The harbour will invent a quieter story than the truth.",
+          "description": "Travel to A Clean Purge. You name the rite and the buyer, then close the pier. The watch-lamp stays low. The harbour will invent a quieter story than the truth."
         },
         {
           "id": "loud_purge",
@@ -679,10 +723,12 @@
                 "hollow_channeler",
                 "candle_flayer"
               ],
-              "difficulty": "perilous"
+              "difficulty": "perilous",
+              "conflict_id": "barge_purge"
             }
           },
-          "outcome_text": "You storm the barge and take the book by force. Ash splits, witnesses gather, and the pier learns the shape of a Lanternate fight."
+          "outcome_text": "You storm the barge and take the book by force. Ash splits, witnesses gather, and the pier learns the shape of a Lanternate fight.",
+          "description": "Travel to A Compromised Victory. You storm the barge and take the book by force. Ash splits, witnesses gather, and the pier learns the shape of a Lanternate fight."
         },
         {
           "id": "bargain_with_broker",
@@ -713,10 +759,12 @@
                 "cinder_pit_boss",
                 "ash_vat_hulk"
               ],
-              "difficulty": "deadly"
+              "difficulty": "deadly",
+              "conflict_id": "exposed_cell"
             },
             "text": "The bargain sours in the rain. The broker whistles, the pit boss answers, and the cell's names go onto the harbour rolls in a hand that is not yours."
-          }
+          },
+          "description": "Travel to A Compromised Victory or The Cell Is Named. The broker takes the quiet exit and leaves the ledger. The book is yours. The pier is not clean, but it is closed. If the attempt fails: The bargain sours in the rain. The broker whistles, the pit boss answers, and the cell's names go onto the harbour rolls in a hand that is not yours."
         },
         {
           "id": "withdraw_exposed",
@@ -728,7 +776,8 @@
             ],
             "subtlety_delta": -15
           },
-          "outcome_text": "You withdraw before the cell is named, but the pier has already counted your coats. The ledger stays with the barge, and the rain keeps the rest."
+          "outcome_text": "You withdraw before the cell is named, but the pier has already counted your coats. The ledger stays with the barge, and the rain keeps the rest.",
+          "description": "Travel to The Cell Is Named. You withdraw before the cell is named, but the pier has already counted your coats. The ledger stays with the barge, and the rain keeps the rest."
         }
       ]
     },

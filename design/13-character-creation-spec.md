@@ -21,6 +21,7 @@ in `data/skills.json`, `data/talents.json`, and `data/gear.json`. Output
 5. Characteristics (`rolled` or `point_buy`)
 6. Talent choice and skill choice
 7. Wounds roll (`1–5`), Lantern-Spark roll (`1–10`), omen roll (`1–100`)
+8. Starting Equipment (`starting_loadouts` in `data/chargen.json`)
 
 `build_character` validates every selection and returns
 `{ member, summary }`.
@@ -136,7 +137,10 @@ Skill bonuses add across homeworld, background, career, and the chosen
 skill. Talents are the career grants plus the chosen background talent.
 Traits are homeworld traits, the background name, and any omen traits.
 Gear is the union of homeworld, background, and career kits, copied
-into `gear`, `inventory`, and `equipped_gear`.
+into `gear`, `inventory`, and `equipped_gear`. The chosen starting
+loadout then adds its weapons, armour, and field gear, and sets
+`equipped_weapon` / `equipped_armour`. If no loadout is supplied,
+`field_issue` remains the default kit.
 
 ## 9. MemberSnapshot output contract
 

@@ -47,8 +47,11 @@ public sealed class ShellCaseChoice
     public string Id { get; set; } = "";
     public string Label { get; set; } = "";
     public string Requirement { get; set; } = "";
+    public string Description { get; set; } = "";
     public bool NeedsTest { get; set; }
     public bool IsReroll { get; set; }
+    public bool Travels { get; set; }
+    public string Destination { get; set; } = "";
 }
 
 public sealed class ShellTile
@@ -136,6 +139,8 @@ public sealed class CharGenView
     public List<ShellOption> Careers { get; set; } = [];
     public List<ShellOption> Skills { get; set; } = [];
     public List<ShellOption> Talents { get; set; } = [];
+    public List<ShellOption> Loadouts { get; set; } = [];
+    public string? LoadoutId { get; set; }
     public List<ShellPartyRow> Recruits { get; set; } = [];
     public string Summary { get; set; } = "";
     public bool CanAdvance { get; set; }

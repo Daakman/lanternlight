@@ -224,7 +224,8 @@
             "choir_of_cinders",
             "hollow_channeler"
           ],
-          "difficulty": "perilous"
+          "difficulty": "perilous",
+          "conflict_id": "loft_purge"
         },
         "completed": true,
         "ending_id": "fractured_silence",
@@ -432,7 +433,8 @@
             "hollow_channeler",
             "siege_construct"
           ],
-          "difficulty": "perilous"
+          "difficulty": "perilous",
+          "conflict_id": "vault_purge"
         },
         "completed": true,
         "ending_id": "fractured_pact",

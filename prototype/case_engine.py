@@ -138,6 +138,8 @@ class CaseRunState:
     resolved_choices: dict = field(default_factory=dict)
     pending_reroll: dict | None = None
     rerolled_choices: list = field(default_factory=list)
+    resolved_encounters: list = field(default_factory=list)
+    resolved_conflicts: list = field(default_factory=list)
 
     def to_dict(self) -> dict:
         return export_case_progress(self)
@@ -426,8 +428,25 @@ def get_available_choices(case_def: dict, state: CaseRunState) -> list:
             continue
         if choice_id in resolved and not _is_navigation_choice(choice, state.current_scene_id):
             continue
+        if _choice_starts_resolved_fight(choice, state):
+            continue
         available.append(choice)
     return available
+
+
+def _encounter_resolved(state: CaseRunState, encounter: dict | None) -> bool:
+    if not encounter:
+        return False
+    encounter_id = encounter.get("encounter_id")
+    conflict_id = encounter.get("conflict_id") or encounter_id
+    return encounter_id in (state.resolved_encounters or []) or conflict_id in (state.resolved_conflicts or [])
+
+
+def _choice_starts_resolved_fight(choice: dict, state: CaseRunState) -> bool:
+    if choice.get("skill_check") is not None:
+        return False
+    encounter = (choice.get("effects") or {}).get("encounter")
+    return _encounter_resolved(state, encounter)
 
 
 def resolve_pending_encounter(state: CaseRunState, outcome: str = "victory") -> dict:
@@ -436,11 +455,20 @@ def resolve_pending_encounter(state: CaseRunState, outcome: str = "victory") -> 
     _require(outcome in ("victory", "defeat", "retreated"), "invalid_outcome",
              "outcome must be victory, defeat, or retreated")
     if outcome == "victory":
+        pending = state.pending_encounter or {}
+        encounter_id = pending.get("encounter_id")
+        conflict_id = pending.get("conflict_id") or encounter_id
+        if encounter_id and encounter_id not in state.resolved_encounters:
+            state.resolved_encounters.append(encounter_id)
+        if conflict_id and conflict_id not in state.resolved_conflicts:
+            state.resolved_conflicts.append(conflict_id)
         state.pending_encounter = None
     return {
         "ok": True,
         "outcome": outcome,
         "pending_encounter": copy.deepcopy(state.pending_encounter),
+        "resolved_encounters": list(state.resolved_encounters),
+        "resolved_conflicts": list(state.resolved_conflicts),
     }
 
 
@@ -473,11 +501,12 @@ def _apply_effects(state: CaseRunState, effects: dict | None):
     state.corruption_delta += int(effects.get("corruption_delta") or 0)
     state.insanity_delta += int(effects.get("insanity_delta") or 0)
     encounter = effects.get("encounter")
-    if encounter:
+    if encounter and not _encounter_resolved(state, encounter):
         state.pending_encounter = {
             "encounter_id": encounter["encounter_id"],
             "adversary_ids": list(encounter["adversary_ids"]),
             "difficulty": encounter.get("difficulty", "standard"),
+            "conflict_id": encounter.get("conflict_id") or encounter["encounter_id"],
         }
 
 
@@ -666,6 +695,8 @@ def export_case_progress(state: CaseRunState) -> dict:
         "resolved_choices": copy.deepcopy(state.resolved_choices),
         "pending_reroll": copy.deepcopy(state.pending_reroll),
         "rerolled_choices": list(state.rerolled_choices),
+        "resolved_encounters": list(state.resolved_encounters),
+        "resolved_conflicts": list(state.resolved_conflicts),
     }
 
 
@@ -684,6 +715,7 @@ def import_case_progress(data: dict) -> CaseRunState:
             "encounter_id": pending["encounter_id"],
             "adversary_ids": list(pending.get("adversary_ids") or []),
             "difficulty": pending.get("difficulty", "standard"),
+            "conflict_id": pending.get("conflict_id") or pending["encounter_id"],
         }
     debrief = data.get("debrief")
     if debrief is not None:
@@ -717,4 +749,6 @@ def import_case_progress(data: dict) -> CaseRunState:
         },
         pending_reroll=copy.deepcopy(data.get("pending_reroll")),
         rerolled_choices=list(data.get("rerolled_choices") or []),
+        resolved_encounters=list(data.get("resolved_encounters") or []),
+        resolved_conflicts=list(data.get("resolved_conflicts") or []),
     )

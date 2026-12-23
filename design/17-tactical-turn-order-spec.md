@@ -49,7 +49,7 @@ Each turn grants **2 Half Actions** (or **1 Full Action**) and the unit's
 | `standard_attack` | Half | Melee if adjacent, otherwise ranged if in weapon range |
 | `charge` | Full | Full move to a tile adjacent to the target, then a melee attack at +20 WS |
 | `defensive_stance` | Full | Incoming attacks suffer −20 until the unit's next turn |
-| `reload` | Full | Clears the spent-weapon flag |
+| `reload` | Half or Full | Refills the weapon clip. Cost follows `reload_actions` on the weapon (1 = Half, otherwise Full). Empty clips cannot fire. |
 | `use_power` | Half | Willpower test; success deals `1d10` |
 | `disengage` | Half | Half move that does not trigger opportunity attacks |
 | `delay` | Half | Ends the turn and acts after the remaining units this round |

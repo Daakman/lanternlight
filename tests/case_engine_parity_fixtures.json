@@ -460,7 +460,8 @@
             "hollow_channeler",
             "candle_flayer"
           ],
-          "difficulty": "perilous"
+          "difficulty": "perilous",
+          "conflict_id": "barge_purge"
         },
         "completed": true,
         "ending_id": "compromised_victory",

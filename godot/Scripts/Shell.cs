@@ -213,9 +213,13 @@ public partial class Shell : Control
                     _body.AddChild(MakeWrap($"Wounds {view.WoundsRoll} · Sparks {view.SparksRoll} · Omen {view.OmenRoll} ({view.OmenName})"));
                 break;
             case 7:
+                _body.AddChild(MakeLabel("Choose starting equipment. Stats are shown under each kit.", 14, Gold));
+                AddOptions(view.Loadouts, id => { _shell.SelectLoadout(id); Render(); }, view.LoadoutId);
+                break;
+            case 8:
                 foreach (var recruit in view.Recruits)
                     _body.AddChild(MakeWrap($"{recruit.Name} · {recruit.Role} · Wounds {recruit.Wounds}/{recruit.MaxWounds}"));
-                _body.AddChild(MakeButton("Add a companion", () => { _shell.AddCompanion(); Render(); }, view.Recruits.Count is > 0 and < 4));
+                _body.AddChild(MakeWrap("Acolyte Bren is assigned later by Magister Ivelle. Other companions appear only after they are introduced."));
                 _body.AddChild(MakeButton("Begin the Emberreach Arc", () => { _shell.FinishCharGen(); Render(); }, view.CanFinish || view.Recruits.Count == 0));
                 break;
         }
@@ -226,7 +230,7 @@ public partial class Shell : Control
             else _shell.BackCharGen();
             Render();
         }));
-        if (view.Step < 7)
+        if (view.Step < 8)
             nav.AddChild(MakeButton("Continue", () =>
             {
                 if (view.Step == 0 && _nameEdit is not null && GodotObject.IsInstanceValid(_nameEdit))
@@ -304,10 +308,15 @@ public partial class Shell : Control
         if (!string.IsNullOrEmpty(view.NextTierId))
             _body.AddChild(MakeButton($"Upgrade Safe House to {view.NextTierLabel}", () => { _shell.UpgradeSafehouse(); Render(); }));
         _body.AddChild(MakeLabel("Install upgrade", 14, Gold));
-        foreach (var upgrade in view.Upgrades.Where(u => u.Enabled))
+        foreach (var upgrade in view.Upgrades)
         {
             var upgradeId = upgrade.Id;
-            _body.AddChild(MakeButton($"{upgrade.Label} ({upgrade.Detail})", () => { _shell.InstallUpgrade(upgradeId); Render(); }));
+            if (upgrade.Enabled)
+                _body.AddChild(MakeButton($"{upgrade.Label}", () => { _shell.InstallUpgrade(upgradeId); Render(); }));
+            else
+                _body.AddChild(MakeLabel($"{upgrade.Label} (installed)", 13, Gold));
+            if (!string.IsNullOrEmpty(upgrade.Detail))
+                _body.AddChild(MakeWrap(upgrade.Detail));
         }
         _body.AddChild(MakeButton("Assign remaining to Recuperate", () => { _shell.AssignAllDowntime(); Render(); }));
         _body.AddChild(MakeButton("Resolve Cycle", () => { _shell.ResolveDowntime(); Render(); }));
@@ -348,6 +357,8 @@ public partial class Shell : Control
                 ? choice.Label
                 : choice.NeedsTest ? $"{choice.Label}  [{choice.Requirement}]" : choice.Label;
             _body.AddChild(MakeButton(label, () => { _shell.ChooseCase(id); Render(); }));
+            if (!string.IsNullOrEmpty(choice.Description))
+                _body.AddChild(MakeWrap(choice.Description));
         }
         if (view.Choices.Count == 0 && !view.PendingEncounter)
             _body.AddChild(MakeButton("Continue", () => { _shell.ContinueFromCase(); Render(); }));
@@ -462,7 +473,8 @@ public partial class Shell : Control
             var unitId = row.UnitId;
             var mark = row.Active ? "★ " : row.IsTarget ? "◎ " : "";
             var status = row.Alive ? "" : "  DOWN";
-            var text = $"{mark}{row.Callsign}  {row.Name}  {row.Wounds}/{row.MaxWounds}  {row.Cover}{status}";
+            var ammo = string.IsNullOrEmpty(row.Ammo) || row.Ammo == "melee" ? "" : $"  {row.Ammo}";
+            var text = $"{mark}{row.Callsign}  {row.Name}  {row.Wounds}/{row.MaxWounds}  {row.Cover}{ammo}{status}";
             if (row.IsFoe && row.Alive)
                 right.AddChild(MakeCompactButton($"Target {text}", () => { _shell.SelectTarget(unitId); Render(); }));
             else

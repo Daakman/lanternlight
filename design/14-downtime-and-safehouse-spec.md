@@ -74,7 +74,8 @@ Six upgrades, each with a minimum tier and Influence cost:
 | `whisper_relay` | parish crypt | 9 | 1 | Contacts, rumours, Influence |
 
 `install_upgrade` rejects unknown ids, duplicates, unmet tier, full
-slots, and short Influence.
+slots, and short Influence. Each upgrade `description` states the
+Influence cost and the mechanical benefit the Safe House UI must show.
 
 ## 4. Faction standing
 

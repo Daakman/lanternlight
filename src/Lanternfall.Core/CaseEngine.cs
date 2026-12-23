@@ -13,6 +13,7 @@ public sealed class CaseEncounter
     public string EncounterId { get; set; } = "";
     public List<string> AdversaryIds { get; set; } = [];
     public string Difficulty { get; set; } = "standard";
+    public string ConflictId { get; set; } = "";
 }
 
 public sealed class CaseDebrief
@@ -70,6 +71,8 @@ public sealed class CaseRunState
     public Dictionary<string, List<string>> ResolvedChoices { get; set; } = new(StringComparer.Ordinal);
     public CasePendingReroll? PendingReroll { get; set; }
     public List<string> RerolledChoices { get; set; } = [];
+    public List<string> ResolvedEncounters { get; set; } = [];
+    public List<string> ResolvedConflicts { get; set; } = [];
 }
 
 public sealed class CaseTestResult
@@ -511,6 +514,8 @@ public static class CaseEngine
                 continue;
             if (resolved.Contains(choiceId) && !IsNavigationChoice(choice, state.CurrentSceneId))
                 continue;
+            if (ChoiceStartsResolvedFight(choice, state))
+                continue;
             available.Add(choice);
         }
         return available;
@@ -522,12 +527,25 @@ public static class CaseEngine
         Require(outcome is "victory" or "defeat" or "retreated", "invalid_outcome",
             "outcome must be victory, defeat, or retreated");
         if (outcome == "victory")
+        {
+            var pending = state.PendingEncounter;
+            if (pending is not null)
+            {
+                if (!string.IsNullOrEmpty(pending.EncounterId) && !state.ResolvedEncounters.Contains(pending.EncounterId))
+                    state.ResolvedEncounters.Add(pending.EncounterId);
+                var conflictId = string.IsNullOrEmpty(pending.ConflictId) ? pending.EncounterId : pending.ConflictId;
+                if (!string.IsNullOrEmpty(conflictId) && !state.ResolvedConflicts.Contains(conflictId))
+                    state.ResolvedConflicts.Add(conflictId);
+            }
             state.PendingEncounter = null;
+        }
         return new Dictionary<string, object?>
         {
             ["ok"] = true,
             ["outcome"] = outcome,
             ["pending_encounter"] = EncounterDict(state.PendingEncounter),
+            ["resolved_encounters"] = state.ResolvedEncounters.ToList(),
+            ["resolved_conflicts"] = state.ResolvedConflicts.ToList(),
         };
     }
 
@@ -560,7 +578,25 @@ public static class CaseEngine
             AdversaryIds = AsStrList(encounter, "adversary_ids", "invalid_encounter", "adversary_ids"),
             Difficulty = encounter.TryGetProperty("difficulty", out var diff) && diff.ValueKind == JsonValueKind.String
                 ? diff.GetString()! : "standard",
+            ConflictId = encounter.TryGetProperty("conflict_id", out var conflict) && conflict.ValueKind == JsonValueKind.String
+                ? conflict.GetString()! : encounter.GetProperty("encounter_id").GetString()!,
         };
+    }
+
+    static bool EncounterResolved(CaseRunState state, CaseEncounter? encounter)
+    {
+        if (encounter is null) return false;
+        var conflictId = string.IsNullOrEmpty(encounter.ConflictId) ? encounter.EncounterId : encounter.ConflictId;
+        return state.ResolvedEncounters.Contains(encounter.EncounterId) || state.ResolvedConflicts.Contains(conflictId);
+    }
+
+    static bool ChoiceStartsResolvedFight(JsonElement choice, CaseRunState state)
+    {
+        if (choice.TryGetProperty("skill_check", out var skill) && skill.ValueKind == JsonValueKind.Object)
+            return false;
+        if (!choice.TryGetProperty("effects", out var effects) || effects.ValueKind != JsonValueKind.Object)
+            return false;
+        return EncounterResolved(state, ReadEncounter(effects));
     }
 
     static void ApplyEffects(CaseRunState state, JsonElement? effects)
@@ -584,7 +620,7 @@ public static class CaseEngine
         if (blob.TryGetProperty("insanity_delta", out var ins))
             state.InsanityDelta += ins.GetInt32();
         var encounter = ReadEncounter(blob);
-        if (encounter is not null)
+        if (encounter is not null && !EncounterResolved(state, encounter))
             state.PendingEncounter = encounter;
     }
 
@@ -615,6 +651,7 @@ public static class CaseEngine
             EncounterId = encounter.EncounterId,
             AdversaryIds = [.. encounter.AdversaryIds],
             Difficulty = encounter.Difficulty,
+            ConflictId = encounter.ConflictId,
         };
 
     static CaseTestResult ResolveSkillTest(JsonElement choice, string choiceId, int? roll, int? target, int qualifiedAssistants)
@@ -819,6 +856,8 @@ public static class CaseEngine
                 pair => pair.Key, pair => (object?)pair.Value.ToList(), StringComparer.Ordinal),
             ["pending_reroll"] = PendingDict(state.PendingReroll),
             ["rerolled_choices"] = state.RerolledChoices.ToList(),
+            ["resolved_encounters"] = state.ResolvedEncounters.ToList(),
+            ["resolved_conflicts"] = state.ResolvedConflicts.ToList(),
         };
     }
 
@@ -828,6 +867,7 @@ public static class CaseEngine
             ["encounter_id"] = encounter.EncounterId,
             ["adversary_ids"] = encounter.AdversaryIds.ToList(),
             ["difficulty"] = encounter.Difficulty,
+            ["conflict_id"] = string.IsNullOrEmpty(encounter.ConflictId) ? encounter.EncounterId : encounter.ConflictId,
         };
 
     static Dictionary<string, object?>? DebriefDict(CaseDebrief? debrief) =>
@@ -922,6 +962,8 @@ public static class CaseEngine
                 EncounterId = pendingEl.GetProperty("encounter_id").GetString()!,
                 AdversaryIds = AsStrList(pendingEl, "adversary_ids", "invalid_progress", "adversary_ids"),
                 Difficulty = pendingEl.TryGetProperty("difficulty", out var diff) ? diff.GetString() ?? "standard" : "standard",
+                ConflictId = pendingEl.TryGetProperty("conflict_id", out var conflict) && conflict.ValueKind == JsonValueKind.String
+                    ? conflict.GetString() ?? "" : pendingEl.GetProperty("encounter_id").GetString() ?? "",
             };
         }
         CaseDebrief? debrief = null;
@@ -948,6 +990,8 @@ public static class CaseEngine
                         EncounterId = pe.GetProperty("encounter_id").GetString()!,
                         AdversaryIds = AsStrList(pe, "adversary_ids", "invalid_progress", "adversary_ids"),
                         Difficulty = pe.TryGetProperty("difficulty", out var d) ? d.GetString() ?? "standard" : "standard",
+                        ConflictId = pe.TryGetProperty("conflict_id", out var stepConflict) && stepConflict.ValueKind == JsonValueKind.String
+                            ? stepConflict.GetString() ?? "" : pe.GetProperty("encounter_id").GetString() ?? "",
                     };
                 }
                 stepLog.Add(new CaseStepLogEntry
@@ -1012,6 +1056,8 @@ public static class CaseEngine
             ResolvedChoices = resolved,
             PendingReroll = pendingReroll,
             RerolledChoices = ReadStringArray(data, "rerolled_choices"),
+            ResolvedEncounters = ReadStringArray(data, "resolved_encounters"),
+            ResolvedConflicts = ReadStringArray(data, "resolved_conflicts"),
         };
     }
 

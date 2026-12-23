@@ -17,7 +17,8 @@
     "hooded_lantern", "rebreather_mask", "field_apothecary_kit", "signal_lens",
     "vigil_chrono", "climbing_rig", "lockpick_roll", "vigil_draught", "field_dressing",
     "far_glass", "case_ledger", "glow_rod", "evidence_satchel", "filter_plugs",
-    "enforcer_rifle", "combat_stick", "padded_hab_vest"
+    "enforcer_rifle", "combat_stick", "padded_hab_vest",
+    "autorifle", "stormgun", "venom_pistol", "serrated_blade", "undercity_wrap", "warden_greatcoat"
   ],
   "field_issue": {
     "weapons": ["enforcer_rifle", "combat_stick"],
@@ -26,6 +27,63 @@
     "equipped_armour": ["padded_hab_vest"],
     "gear": ["field_apothecary_kit"]
   },
+  "starting_loadouts": [
+    {
+      "id": "enforcer_kit",
+      "name": "Enforcer kit",
+      "description": "Dockside issue: Enforcer rifle (1d10+1, pen 1, range normal, clip 10, reload Half), combat stick (1d10+2 melee), padded hab-vest (Body AP 2), and a Field Apothecary Kit.",
+      "weapons": ["enforcer_rifle", "combat_stick"],
+      "equipped_weapon": "enforcer_rifle",
+      "armour": ["padded_hab_vest"],
+      "equipped_armour": ["padded_hab_vest"],
+      "gear": ["field_apothecary_kit"],
+      "armour_body": 2
+    },
+    {
+      "id": "autorifle_kit",
+      "name": "Autorifle kit",
+      "description": "Street-issue automatic: Autorifle (1d10, range normal, clip 30, reload Full), combat stick (1d10+2 melee), padded hab-vest (Body AP 2), and a Field Apothecary Kit.",
+      "weapons": ["autorifle", "combat_stick"],
+      "equipped_weapon": "autorifle",
+      "armour": ["padded_hab_vest"],
+      "equipped_armour": ["padded_hab_vest"],
+      "gear": ["field_apothecary_kit"],
+      "armour_body": 2
+    },
+    {
+      "id": "stormgun_kit",
+      "name": "Stormgun kit",
+      "description": "Close-quarters automatic: Stormgun (1d10, range normal, clip 30, reload Full), serrated blade (1d10+4, pen 2 melee), padded hab-vest (Body AP 2), and a Field Apothecary Kit.",
+      "weapons": ["stormgun", "serrated_blade"],
+      "equipped_weapon": "stormgun",
+      "armour": ["padded_hab_vest"],
+      "equipped_armour": ["padded_hab_vest"],
+      "gear": ["field_apothecary_kit"],
+      "armour_body": 2
+    },
+    {
+      "id": "pistol_kit",
+      "name": "Sidearm kit",
+      "description": "Quiet carry: Venom pistol (1d10, range short, clip 6, reload Half), serrated blade (1d10+4, pen 2 melee), undercity wrap (Body AP 1), and a Field Apothecary Kit.",
+      "weapons": ["venom_pistol", "serrated_blade"],
+      "equipped_weapon": "venom_pistol",
+      "armour": ["undercity_wrap"],
+      "equipped_armour": ["undercity_wrap"],
+      "gear": ["field_apothecary_kit"],
+      "armour_body": 1
+    },
+    {
+      "id": "warden_kit",
+      "name": "Warden kit",
+      "description": "Heavier issue: Enforcer rifle (1d10+1, pen 1, range normal, clip 10, reload Half), combat stick (1d10+2 melee), warden greatcoat (AP 3 on body and arms), and a Field Apothecary Kit.",
+      "weapons": ["enforcer_rifle", "combat_stick"],
+      "equipped_weapon": "enforcer_rifle",
+      "armour": ["warden_greatcoat"],
+      "equipped_armour": ["warden_greatcoat"],
+      "gear": ["field_apothecary_kit"],
+      "armour_body": 3
+    }
+  ],
   "lcg": {
     "multiplier": 1664525,
     "increment": 1013904223,

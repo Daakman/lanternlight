@@ -32,6 +32,8 @@ static class AuditFixTests
             True(shell.AdvanceCharGen());
             shell.RollOmenPackage();
             True(shell.AdvanceCharGen());
+            shell.SelectLoadout("enforcer_kit");
+            True(shell.AdvanceCharGen());
             True(shell.FinishCharGen());
         }
 

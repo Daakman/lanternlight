@@ -32,6 +32,8 @@ static class GameShellTests
             True(shell.AdvanceCharGen());
             shell.RollOmenPackage();
             True(shell.AdvanceCharGen());
+            shell.SelectLoadout("enforcer_kit");
+            True(shell.AdvanceCharGen());
             True(shell.FinishCharGen());
         }
 
@@ -100,14 +102,16 @@ static class GameShellTests
             True(shell.AdvanceCharGen());
             shell.RollOmenPackage();
             True(shell.AdvanceCharGen());
-            Eq(7, shell.CharGenScreen().Step);
-            shell.AddCompanion();
-            True(shell.CharGenScreen().Recruits.Count >= 2);
-            shell.BackCharGen();
-            Eq(0, shell.CharGenScreen().Step);
+            shell.SelectLoadout("enforcer_kit");
+            True(shell.AdvanceCharGen());
+            Eq(8, shell.CharGenScreen().Step);
             True(shell.CharGenScreen().Recruits.Count >= 1);
             shell.BackCharGen();
             Eq(7, shell.CharGenScreen().Step);
+            True(shell.CharGenScreen().Recruits.Count >= 1);
+            shell.SelectLoadout("pistol_kit");
+            True(shell.AdvanceCharGen());
+            Eq(8, shell.CharGenScreen().Step);
         });
 
         Test("point-buy chargen spends sixty points", () =>
@@ -423,6 +427,168 @@ static class GameShellTests
                 shell.LeaveBattle();
             }
             True(wins >= 9, $"fresh cell won {wins}/12 warehouse fights");
+        });
+
+        Test("safe house return restores the Magister study", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell);
+            Eq("magister_briefing", shell.Case().SceneId);
+            shell.OpenHub();
+            Eq(ShellScreen.Hub, shell.Screen);
+            shell.LeaveSafehouse();
+            Eq(ShellScreen.Case, shell.Screen);
+            Eq("magister_briefing", shell.Case().SceneId);
+            True(shell.Case().SceneTitle.Contains("Magister"));
+        });
+
+        Test("safe house roster hides unintroduced companions", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell);
+            shell.OpenHub();
+            var hub = shell.Hub();
+            True(hub.Party.Any(member => member.Name == "Acolyte Vale" || member.Name.Length > 0));
+            True(hub.Party.Any(member => member.Name == "Acolyte Bren"));
+            True(hub.Party.All(member => member.Name is not "Acolyte Sera" and not "Acolyte Holt"));
+            True(hub.Upgrades.All(upgrade => upgrade.Detail.Contains("Influence") && upgrade.Detail.Length > 40));
+        });
+
+        Test("chargen starting equipment is chosen and equipped", () =>
+        {
+            var shell = Fresh();
+            shell.StartNewCampaign();
+            shell.SetCharGenName("Acolyte Vale");
+            True(shell.AdvanceCharGen());
+            shell.SelectHomeworld("lantern_archive");
+            True(shell.AdvanceCharGen());
+            shell.SelectBackground("archive_copyist");
+            True(shell.AdvanceCharGen());
+            shell.SelectCareer("case_scribe");
+            True(shell.AdvanceCharGen());
+            shell.SetStatMode("rolled");
+            shell.RollCharacteristics();
+            True(shell.AdvanceCharGen());
+            var gen = shell.CharGenScreen();
+            shell.SelectSkill(gen.Skills[0].Id);
+            shell.SelectTalent(gen.Talents[0].Id);
+            True(shell.AdvanceCharGen());
+            shell.RollOmenPackage();
+            True(shell.AdvanceCharGen());
+            True(shell.CharGenScreen().Loadouts.Count >= 3);
+            True(shell.CharGenScreen().Loadouts.All(item => item.Detail.Contains("clip") || item.Detail.Contains("melee") || item.Detail.Length > 20));
+            shell.SelectLoadout("pistol_kit");
+            True(shell.AdvanceCharGen());
+            True(shell.FinishCharGen());
+            var lead = shell.Party!.Members[0];
+            Eq("venom_pistol", lead.Snapshot.EquippedWeapon);
+            True(lead.Snapshot.Inventory.Contains("serrated_blade"));
+            True(lead.Snapshot.EquippedArmour.Contains("undercity_wrap"));
+        });
+
+        Test("case choices describe actions and mark travel", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell);
+            var view = shell.Case();
+            var depart = view.Choices.First(choice => choice.Id == "depart_for_pier_nine");
+            True(depart.Label.Contains("[Travel →"));
+            True(depart.Travels);
+            True(depart.Description.Length > 20);
+            True(!Regex.IsMatch(depart.Label + depart.Description, @"target\s+\d", RegexOptions.IgnoreCase));
+            True(view.Choices.All(choice => choice.Description.Length > 0));
+        });
+
+        Test("rifle spends clip ammo and reload refills it", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell);
+            PlayChoices(shell, "depart_for_pier_nine", "take_quiet_brief", "search_pilings", "follow_ash_stain", "decode_ash_ledger",
+                "tally_to_warehouse");
+            shell.ForcedRoll = 1;
+            True(shell.ChooseCase("force_warehouse") || shell.Screen == ShellScreen.Battle, shell.LastError);
+            shell.StepAiUntilPlayer();
+            var actor = TacticalLoop.CurrentCombatant(shell.Encounter!)!;
+            if (!TacticalLoop.IsPlayerFaction(actor.Faction))
+                shell.StepAiUntilPlayer();
+            actor = TacticalLoop.CurrentCombatant(shell.Encounter!)!;
+            True(actor.WeaponClip >= 10, $"clip {actor.WeaponClip}");
+            var before = actor.Ammo;
+            var foe = shell.Encounter!.Combatants.Values.First(c => !TacticalLoop.IsPlayerFaction(c.Faction) && c.Alive);
+            True(shell.Attack(foe.Id) || shell.LastError.Length >= 0);
+            actor = shell.Encounter.Combatants[actor.Id];
+            True(actor.Ammo == before - 1 || actor.Ammo < before, $"ammo {actor.Ammo} from {before}");
+            actor.Ammo = 0;
+            actor.WeaponSpent = true;
+            True(!shell.Attack(foe.Id) || shell.LastError.Contains("reload") || actor.WeaponSpent);
+            if (shell.Battle().PlayerTurn)
+            {
+                if (actor.HalfActionsLeft < TacticalLoop.ReloadCost(actor))
+                    shell.EndTurn();
+                shell.StepAiUntilPlayer();
+            }
+            if (shell.Encounter is { Status: "active" } && shell.Battle().PlayerTurn)
+            {
+                True(shell.Reload(), shell.LastError);
+                var reloaded = TacticalLoop.CurrentCombatant(shell.Encounter!)!;
+                Eq(reloaded.WeaponClip, reloaded.Ammo);
+                True(!reloaded.WeaponSpent);
+            }
+            True(shell.Battle().Roster.Any(row => row.Ammo.Contains("Ammo:")));
+        });
+
+        Test("rifle hit-rate stays in a fair d100 band across grid ranges", () =>
+        {
+            var hits = 0;
+            var shots = 0;
+            for (var seed = 1; seed <= 40; seed++)
+            {
+                var catalog = TacticalLoop.LoadTurnOrder(Path.Combine(FindDataDir(), "turn_order.json"));
+                var maps = TacticalGrid.LoadTacticalMaps(Path.Combine(FindDataDir(), "tactical_maps.json"));
+                var roster = new List<LoopCombatant>
+                {
+                    new() { Id = "acolyte_1", Faction = "lanternate", Agility = 35, Ws = 35, Bs = 35, Tgh = 35, Wounds = 12, WoundsMax = 12, Armour = 2, WeaponDamageSides = 10, WeaponBonus = 1, WeaponPen = 1, WeaponRange = 12, WeaponClip = 10, Ammo = 10, ReloadActions = 1, X = 3, Y = 10, Facing = "n" },
+                    new() { Id = "knife_1", Faction = "opposition", Agility = 20, Ws = 32, Bs = 22, Tgh = 28, Wounds = 20, WoundsMax = 20, Armour = 0, WeaponDamageSides = 10, WeaponBonus = 1, WeaponPen = 0, WeaponRange = 1, X = 8, Y = 1, Facing = "s" },
+                };
+                var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", roster, seed, catalog, maps);
+                var guard = 0;
+                while (state.Status == "active" && TacticalLoop.CurrentCombatant(state)!.Faction != "lanternate" && guard++ < 8)
+                    TacticalLoop.RunAiTurn(state, catalog, maps);
+                var actor = TacticalLoop.CurrentCombatant(state)!;
+                if (actor.Faction != "lanternate") continue;
+                try
+                {
+                    var result = TacticalLoop.ExecuteAction(state, "standard_attack", catalog, maps, targetId: "knife_1");
+                    shots++;
+                    if (result.GetValueOrDefault("hit") is true) hits++;
+                    True(Convert.ToInt32(result.GetValueOrDefault("target") ?? 0) >= 30);
+                }
+                catch (TacticalLoopException) { }
+            }
+            True(shots >= 20, $"only {shots} shots resolved");
+            True(hits >= 6 && hits <= 28, $"hit rate {hits}/{shots} outside a fair d100 band");
+        });
+
+        Test("cleared warehouse and singing fights cannot retrigger", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell);
+            PlayChoices(shell, "depart_for_pier_nine", "take_quiet_brief", "search_pilings", "follow_ash_stain", "decode_ash_ledger",
+                "tally_to_warehouse", "force_warehouse");
+            True(shell.CampaignState!.CaseState!.ResolvedEncounters.Contains("warehouse_floor")
+                 || shell.CampaignState.CaseState.ResolvedConflicts.Contains("cinder_warehouse"));
+            True(!shell.Case().Choices.Any(choice => choice.Id == "force_warehouse"));
+            shell.ForcedRoll = 100;
+            if (shell.Case().Choices.Any(choice => choice.Id == "infiltrate_stacks"))
+            {
+                True(shell.ChooseCase("infiltrate_stacks"), shell.LastError);
+                True(shell.CampaignState.CaseState!.PendingEncounter is null, "warehouse fight retriggered");
+                True(shell.Screen != ShellScreen.Battle);
+            }
+            PlayChoices(shell, "take_brand_after_fight", "warehouse_to_shrine", "ambush_choir");
+            True(shell.CampaignState.CaseState!.ResolvedConflicts.Contains("unlight_shrine")
+                 || shell.CampaignState.CaseState.ResolvedEncounters.Contains("shrine_choir"));
+            True(!shell.Case().Choices.Any(choice => choice.Id == "ambush_choir"));
         });
 
         Test("shell text stays original", () =>

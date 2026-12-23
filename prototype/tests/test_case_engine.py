@@ -361,3 +361,25 @@ class TestCaseParityFixtures(unittest.TestCase):
             self.assertEqual(state.ending_id, expected["ending_id"], case["id"])
             self.assertEqual(state.debrief, expected["debrief"], case["id"])
             self.assertEqual(len(state.step_log), expected["step_count"], case["id"])
+
+    def test_cleared_warehouse_fight_cannot_retrigger(self):
+        case = load_case()
+        state = start_case(case)
+        for choice_id, roll in (
+            ("depart_for_pier_nine", None),
+            ("take_quiet_brief", None),
+            ("search_pilings", 1),
+            ("follow_ash_stain", None),
+            ("decode_ash_ledger", 1),
+            ("tally_to_warehouse", None),
+            ("force_warehouse", None),
+        ):
+            apply_choice(case, state, choice_id, roll=roll, target=80)
+        self.assertIsNotNone(state.pending_encounter)
+        resolve_pending_encounter(state, "victory")
+        self.assertIn("warehouse_floor", state.resolved_encounters)
+        self.assertIn("cinder_warehouse", state.resolved_conflicts)
+        ids = [choice["id"] for choice in get_available_choices(case, state)]
+        self.assertNotIn("force_warehouse", ids)
+        apply_choice(case, state, "infiltrate_stacks", roll=100, target=10)
+        self.assertIsNone(state.pending_encounter)

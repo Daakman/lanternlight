@@ -317,6 +317,9 @@ class Combatant:
     initiative_roll: int = 0
     delayed: bool = False
     weapon_spent: bool = False
+    weapon_clip: int = 0
+    ammo: int = 0
+    reload_actions: int = 2
     armour_by_location: dict = field(default_factory=dict)
     condition_rounds: dict = field(default_factory=dict)
     x: int = 0
@@ -353,6 +356,9 @@ class Combatant:
             "initiative_roll": self.initiative_roll,
             "delayed": self.delayed,
             "weapon_spent": self.weapon_spent,
+            "weapon_clip": self.weapon_clip,
+            "ammo": self.ammo,
+            "reload_actions": self.reload_actions,
             "condition_rounds": dict(self.condition_rounds),
             "x": self.x,
             "y": self.y,
@@ -413,6 +419,15 @@ class Combatant:
             delayed=_as_bool(payload.get("delayed", False), "invalid_combatant", "delayed must be a boolean"),
             weapon_spent=_as_bool(payload.get("weapon_spent", False), "invalid_combatant",
                                   "weapon_spent must be a boolean"),
+            weapon_clip=_as_int(payload.get("weapon_clip", 1 if int(payload.get("weapon_range") or 0) > 1 else 0),
+                                "invalid_combatant", "weapon_clip must be an integer"),
+            ammo=_as_int(payload["ammo"], "invalid_combatant", "ammo must be an integer") if "ammo" in payload else (
+                0 if payload.get("weapon_spent") else _as_int(
+                    payload.get("weapon_clip", 1 if int(payload.get("weapon_range") or 0) > 1 else 0),
+                    "invalid_combatant", "weapon_clip must be an integer")
+            ),
+            reload_actions=_as_int(payload.get("reload_actions", 2), "invalid_combatant",
+                                   "reload_actions must be an integer"),
             armour_by_location={str(key): int(value) for key, value in dict(payload.get("armour_by_location") or {}).items()},
             condition_rounds={str(key): int(value) for key, value in rounds.items()},
             x=_as_int(payload.get("x", 0), "invalid_combatant", "x must be an integer"),
@@ -654,6 +669,7 @@ def start_tactical_encounter(map_id: str, combatants, seed: int, catalog: dict |
         combatant.alive = combatant.wounds > 0
         if combatant.wounds <= 0 and "downed" not in combatant.conditions:
             combatant.conditions.append("downed")
+        _ready_weapon(combatant)
         parsed.append(combatant)
         board.place_unit(GridUnit(
             id=combatant.id,
@@ -795,8 +811,36 @@ def begin_turn(state: TacticalEncounterState, catalog: dict | None = None,
     return {"ok": True, "unit_id": combatant.id, "skipped": False, "already_begun": False}
 
 
+def _ready_weapon(combatant: Combatant) -> None:
+    if combatant.weapon_range <= 1:
+        combatant.weapon_clip = 0
+        combatant.ammo = 0
+        combatant.weapon_spent = False
+        return
+    if combatant.weapon_clip <= 0 and combatant.ammo <= 0 and not combatant.weapon_spent:
+        combatant.weapon_clip = 1
+    if combatant.weapon_clip > 0 and combatant.ammo <= 0 and not combatant.weapon_spent:
+        combatant.ammo = combatant.weapon_clip
+    if combatant.reload_actions <= 0:
+        combatant.reload_actions = 2
+    combatant.weapon_spent = combatant.weapon_clip > 0 and combatant.ammo <= 0
+
+
+def reload_cost(combatant: Combatant) -> int:
+    return 1 if combatant.reload_actions <= 1 else 2
+
+
+def _spend_ammo(attacker: Combatant) -> None:
+    if attacker.weapon_clip <= 0:
+        return
+    attacker.ammo = max(0, attacker.ammo - 1)
+    attacker.weapon_spent = attacker.ammo <= 0
+
+
 def _spend_actions(combatant: Combatant, action: dict) -> None:
     cost = action["half_actions"]
+    if action.get("id") == "reload":
+        cost = reload_cost(combatant)
     _require(combatant.half_actions_left >= cost, "insufficient_actions",
              f"{combatant.id} needs {cost} half actions and has {combatant.half_actions_left}")
     combatant.half_actions_left -= cost
@@ -873,6 +917,7 @@ def resolve_attack(state: TacticalEncounterState, attacker_id: str, defender_id:
     )
     use_melee = melee if melee is not None else distance <= catalog["combat"]["melee_range"]
     if not use_melee:
+        _ready_weapon(attacker)
         _require(not attacker.weapon_spent, "weapon_spent",
                  f"{attacker_id} must reload before firing again")
     cover_ap = 0
@@ -898,10 +943,11 @@ def resolve_attack(state: TacticalEncounterState, attacker_id: str, defender_id:
     roll = rng.d100()
     test = _resolve_test(roll, target)
     hit = test["success"]
+    aim_used = attacker.aim_bonus
     if catalog["actions"]["standard_attack"].get("consumes_aim"):
         attacker.aim_bonus = 0
     if attack_kind == "ranged":
-        attacker.weapon_spent = True
+        _spend_ammo(attacker)
     if hit and not opportunity and _should_pause_player_reaction(state, attacker, defender, reaction, catalog):
         pending = {
             "attacker_id": attacker_id,
@@ -953,7 +999,7 @@ def resolve_attack(state: TacticalEncounterState, attacker_id: str, defender_id:
         attack_kind=attack_kind, opportunity=opportunity, hit=hit, roll=roll, target=target,
         cover_ap=cover_ap, range_band=context.get("range_band"),
         total_bs_modifier=context.get("total_bs_modifier", 0),
-        gang_bonus=context.get("gang_bonus", 0), distance=distance, reaction=reaction,
+        gang_bonus=context.get("gang_bonus", 0), distance=distance, reaction=reaction, aim_used=aim_used,
     )
 
 
@@ -972,7 +1018,7 @@ def _should_pause_player_reaction(state: TacticalEncounterState, attacker: Comba
 def _finish_attack(state: TacticalEncounterState, attacker: Combatant, defender: Combatant, rng: LcgRng,
                    catalog: dict, *, attack_kind: str, opportunity: bool, hit: bool, roll: int, target: int,
                    cover_ap: int, range_band, total_bs_modifier: int, gang_bonus: int, distance: int,
-                   reaction: str | None) -> dict:
+                   reaction: str | None, aim_used: int = 0) -> dict:
     reaction_result = None
     if hit:
         reaction_result = _maybe_react(state, defender, attack_kind, reaction, rng, catalog)
@@ -1015,7 +1061,9 @@ def _finish_attack(state: TacticalEncounterState, attacker: Combatant, defender:
             "damage_dealt", "defender_wounds", "range_band", "cover_ap", "soak",
             "armour", "toughness_bonus",
         )
-    }})
+    }, "aim_bonus": aim_used, "ammo": attacker.ammo, "weapon_clip": attacker.weapon_clip,
+        "dodged": bool(reaction_result and reaction_result.get("success") and reaction_result.get("reaction") == "dodge"),
+        "parried": bool(reaction_result and reaction_result.get("success") and reaction_result.get("reaction") == "parry")})
     return result
 
 
@@ -1172,8 +1220,14 @@ def execute_action(state: TacticalEncounterState, action_id: str, catalog: dict 
         combatant.defensive_stance = True
         result["defensive_stance"] = True
     elif action_id == "reload":
+        _ready_weapon(combatant)
+        _require(combatant.weapon_range > 1, "cannot_reload", f"{combatant.id} has no magazine to reload")
+        if combatant.weapon_clip > 0:
+            combatant.ammo = combatant.weapon_clip
         combatant.weapon_spent = False
         result["weapon_spent"] = False
+        result["ammo"] = combatant.ammo
+        result["weapon_clip"] = combatant.weapon_clip
     elif action_id == "use_power":
         _require(isinstance(target_id, str) and target_id, "missing_target", "use_power needs target_id")
         target = state.combatants.get(target_id)
@@ -1401,7 +1455,10 @@ def run_ai_turn(state: TacticalEncounterState, catalog: dict | None = None,
                 state.board.get_unit(enemy.id).x, state.board.get_unit(enemy.id).y,
             )
             if distance <= max(combatant.weapon_range, 1):
-                act("standard_attack", target_id=enemy.id)
+                if combatant.weapon_spent:
+                    act("reload")
+                if not combatant.weapon_spent and combatant.half_actions_left >= 1:
+                    act("standard_attack", target_id=enemy.id)
     elif intent == "flank_or_skirmish" and enemy is not None:
         unit = state.board.get_unit(combatant.id)
         enemy_unit = state.board.get_unit(enemy.id)
@@ -1415,7 +1472,10 @@ def run_ai_turn(state: TacticalEncounterState, catalog: dict | None = None,
                 unit.movement_points = _half_move_points(combatant, data)
                 act("half_move", dest_x=dest[0], dest_y=dest[1])
         if enemy.alive and combatant.half_actions_left >= 1:
-            act("standard_attack", target_id=enemy.id)
+            if combatant.weapon_range > 1 and combatant.weapon_spent:
+                act("reload")
+            if combatant.half_actions_left >= 1 and not (combatant.weapon_range > 1 and combatant.weapon_spent):
+                act("standard_attack", target_id=enemy.id)
     else:
         # advance_and_strike and any unmapped intent
         if enemy is not None:
@@ -1434,7 +1494,10 @@ def run_ai_turn(state: TacticalEncounterState, catalog: dict | None = None,
                         unit.movement_points = _half_move_points(combatant, data)
                         act("half_move", dest_x=dest[0], dest_y=dest[1])
         if enemy.alive and combatant.half_actions_left >= 1:
-            act("standard_attack", target_id=enemy.id)
+            if combatant.weapon_range > 1 and combatant.weapon_spent:
+                act("reload")
+            if combatant.half_actions_left >= 1 and not (combatant.weapon_range > 1 and combatant.weapon_spent):
+                act("standard_attack", target_id=enemy.id)
 
     if state.pending_reaction:
         return {

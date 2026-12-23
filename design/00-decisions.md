@@ -2,6 +2,23 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-23 — Playtest Safe House descriptions, chargen kits, travel labels, ammo, and encounter locks
+- **Safe House upgrades** show Influence cost and a concrete mechanical
+  description from `data/downtime.json`. Returning to the case restores
+  the exact scene the player left, including the Magister's Study.
+- **Safe House roster** lists only introduced companions. Acolyte Bren
+  joins at the Magister briefing. Unintroduced names stay off the roster.
+- **Character creation** adds a Starting Equipment step. The chosen kit
+  is equipped before Case 1.
+- **Case choices** show a short description. Travel choices are marked
+  with their destination. Target numbers stay hidden.
+- **Tactical rifles** track clip ammo, block fire at 0, and Reload with
+  the weapon's Half or Full cost. Combat logs explain cover, range, Aim,
+  dodge, and parry in plain words. Hit math was already authentic d100
+  roll-under; Case 1 spawn shots land near BS plus range modifiers.
+- **Cleared encounters** persist on case state. Alternate choices cannot
+  restart the same warehouse, shrine, chapel, or well fight.
+
 ## 2026-12-23 — Playtest Safe House, loadout, Seal wording, and tactical reactions
 - **Safe House** shows Influence, Subtlety, Heat, Lantern-Sparks, and XP
   at the top, explains how Influence is earned, describes the cellar,

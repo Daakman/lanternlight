@@ -525,7 +525,8 @@ public static class CharGen
         CharGenCatalog data, string name, string homeworldId, string backgroundId, string careerId, string statMode,
         IReadOnlyDictionary<string, int>? allocations = null, IReadOnlyList<int>? dice = null, int? seed = null,
         bool rerollLowest = false, IReadOnlyList<int>? rerollDice = null, string? talentChoice = null,
-        string? skillChoice = null, int? woundsRoll = null, int? sparksRoll = null, int? omenRoll = null)
+        string? skillChoice = null, int? woundsRoll = null, int? sparksRoll = null, int? omenRoll = null,
+        string? loadoutId = null)
     {
         var catalog = Catalog(data);
         var rules = Rules(catalog);
@@ -583,6 +584,16 @@ public static class CharGen
             .Concat(StrListOrEmpty(career, "starting_gear")));
         var issue = catalog.Root.TryGetProperty("field_issue", out var issueEl) && issueEl.ValueKind == JsonValueKind.Object
             ? issueEl : default;
+        if (!string.IsNullOrWhiteSpace(loadoutId))
+        {
+            Require(catalog.Root.TryGetProperty("starting_loadouts", out var loadouts) && loadouts.ValueKind == JsonValueKind.Array,
+                "invalid_loadout", "starting_loadouts are required");
+            JsonElement? found = null;
+            foreach (var entry in loadouts.EnumerateArray())
+                if (entry.GetProperty("id").GetString() == loadoutId) found = entry;
+            Require(found is not null, "invalid_loadout", $"unknown starting loadout '{loadoutId}'");
+            issue = found!.Value;
+        }
         if (issue.ValueKind == JsonValueKind.Object)
         {
             foreach (var item in StrListOrEmpty(issue, "weapons").Concat(StrListOrEmpty(issue, "armour")).Concat(StrListOrEmpty(issue, "gear")))
@@ -593,7 +604,9 @@ public static class CharGen
         var equippedArmour = issue.ValueKind == JsonValueKind.Object
             ? (issue.TryGetProperty("equipped_armour", out _) ? StrListOrEmpty(issue, "equipped_armour") : StrListOrEmpty(issue, "armour"))
             : [];
-        var armourBody = rules.TryGetProperty("starting_armour_body", out var armourEl) ? armourEl.GetInt32() : 0;
+        var armourBody = issue.ValueKind == JsonValueKind.Object && issue.TryGetProperty("armour_body", out var loadoutArmour)
+            ? loadoutArmour.GetInt32()
+            : rules.TryGetProperty("starting_armour_body", out var armourEl) ? armourEl.GetInt32() : 0;
         var consumableUses = new Dictionary<string, int>(StringComparer.Ordinal);
         if (gear.Contains("field_apothecary_kit")) consumableUses["field_apothecary_kit"] = 3;
         if (gear.Contains("field_dressing")) consumableUses["field_dressing"] = 1;

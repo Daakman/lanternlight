@@ -161,7 +161,7 @@
         "fatigue_clear": 1,
         "recuperate_test": 10
       },
-      "description": "Mortar, tinctures, and a clean board for knitting wounds between cases."
+      "description": "Costs 6 Influence to install and 1 Influence each week. Recuperate healing +2, Fatigue clear +1, and Recuperate tests +10, so the cell knits wounds faster between cases."
     },
     {
       "id": "warded_hearth",
@@ -175,7 +175,7 @@
         "taint_test": 10,
         "fracture_test": 10
       },
-      "description": "A salt-ringed hearth that steadies prayer, discipline, and sleepless watches."
+      "description": "Costs 8 Influence to install and 1 Influence each week. Purge Hollow-Taint and Steady the Mind each recover 1 extra point, and both tests gain +10."
     },
     {
       "id": "cipher_desk",
@@ -189,7 +189,7 @@
         "study_xp": 10,
         "prepared_bonus": 10
       },
-      "description": "A locked writing desk for drills, copied ciphers, and case preparation."
+      "description": "Costs 7 Influence to install and 1 Influence each week. Drill and Study tests +10, rumour tests +10, study XP +10, and the prepared skill bonus for the next case rises by 10."
     },
     {
       "id": "armoury_locker",
@@ -202,7 +202,7 @@
         "restock_count": 1,
         "repair_count": 1
       },
-      "description": "An iron locker for oil, patches, spare dressings, and tagged weapons."
+      "description": "Costs 5 Influence to install and 1 Influence each week. Field Maintenance tests +10, and the week repairs and restocks 1 extra item."
     },
     {
       "id": "watch_post",
@@ -215,7 +215,7 @@
         "lay_low_subtlety": 2,
         "lay_low_test": 10
       },
-      "description": "A shuttered lookout that notes who asks after the cell and when the street goes quiet."
+      "description": "Costs 6 Influence to install and 1 Influence each week. Heat decays 2 extra points, and Lay Low gains +2 Subtlety and +10 on the test."
     },
     {
       "id": "whisper_relay",
@@ -229,7 +229,7 @@
         "influence_gain": 1,
         "standing_gain": 2
       },
-      "description": "A chain of parish runners and dock messengers who carry sealed notes after dusk."
+      "description": "Costs 9 Influence to install and 1 Influence each week. Cultivate Contacts tests +10, rumour tests +5, successful contact work yields +1 Influence, and faction standing gains +2."
     }
   ],
   "actions": [
