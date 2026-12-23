@@ -1,0 +1,1352 @@
+{
+  "$comment": "Deterministic Python/C# parity cases for the character-creation wizard.",
+  "rolled": [
+    {
+      "id": "ash_hab_fixed_dice",
+      "homeworld_id": "ash_hab_stacks",
+      "dice": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "reroll_lowest": false,
+      "expected": {
+        "homeworld_id": "ash_hab_stacks",
+        "dice": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "reroll_dice": [],
+        "base_rolls": {
+          "ws": 3,
+          "bs": 7,
+          "str": 11,
+          "tgh": 15,
+          "agil": 19,
+          "int": 3,
+          "per": 7,
+          "wp": 11,
+          "fel": 15
+        },
+        "reroll_lowest": false,
+        "rerolled_characteristic": null,
+        "reroll_total": null,
+        "characteristics": {
+          "ws": 23,
+          "bs": 27,
+          "str": 31,
+          "tgh": 30,
+          "agil": 39,
+          "int": 23,
+          "per": 32,
+          "wp": 31,
+          "fel": 35
+        }
+      }
+    },
+    {
+      "id": "glass_waste_high_dice",
+      "homeworld_id": "glass_waste",
+      "dice": [
+        10,
+        10,
+        9,
+        8,
+        7,
+        6,
+        5,
+        4,
+        3,
+        2,
+        1,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "reroll_lowest": false,
+      "expected": {
+        "homeworld_id": "glass_waste",
+        "dice": [
+          10,
+          10,
+          9,
+          8,
+          7,
+          6,
+          5,
+          4,
+          3,
+          2,
+          1,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "reroll_dice": [],
+        "base_rolls": {
+          "ws": 20,
+          "bs": 17,
+          "str": 13,
+          "tgh": 9,
+          "agil": 5,
+          "int": 2,
+          "per": 5,
+          "wp": 9,
+          "fel": 13
+        },
+        "reroll_lowest": false,
+        "rerolled_characteristic": null,
+        "reroll_total": null,
+        "characteristics": {
+          "ws": 40,
+          "bs": 37,
+          "str": 33,
+          "tgh": 34,
+          "agil": 25,
+          "int": 17,
+          "per": 25,
+          "wp": 29,
+          "fel": 33
+        }
+      }
+    }
+  ],
+  "reroll_lowest": [
+    {
+      "id": "reroll_tied_lowest_ws",
+      "homeworld_id": "ash_hab_stacks",
+      "dice": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "reroll_dice": [
+        10,
+        10
+      ],
+      "expected": {
+        "homeworld_id": "ash_hab_stacks",
+        "dice": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "reroll_dice": [
+          10,
+          10
+        ],
+        "base_rolls": {
+          "ws": 20,
+          "bs": 7,
+          "str": 11,
+          "tgh": 15,
+          "agil": 19,
+          "int": 3,
+          "per": 7,
+          "wp": 11,
+          "fel": 15
+        },
+        "reroll_lowest": true,
+        "rerolled_characteristic": "ws",
+        "reroll_total": 20,
+        "characteristics": {
+          "ws": 40,
+          "bs": 27,
+          "str": 31,
+          "tgh": 30,
+          "agil": 39,
+          "int": 23,
+          "per": 32,
+          "wp": 31,
+          "fel": 35
+        }
+      }
+    }
+  ],
+  "point_buy": [
+    {
+      "id": "even_spread_cinder",
+      "homeworld_id": "cinder_parish",
+      "allocations": {
+        "ws": 8,
+        "bs": 7,
+        "str": 6,
+        "tgh": 7,
+        "agil": 8,
+        "int": 6,
+        "per": 6,
+        "wp": 6,
+        "fel": 6
+      },
+      "expected": {
+        "homeworld_id": "cinder_parish",
+        "allocations": {
+          "ws": 8,
+          "bs": 7,
+          "str": 6,
+          "tgh": 7,
+          "agil": 8,
+          "int": 6,
+          "per": 6,
+          "wp": 6,
+          "fel": 6
+        },
+        "points_spent": 60,
+        "characteristics": {
+          "ws": 33,
+          "bs": 32,
+          "str": 31,
+          "tgh": 32,
+          "agil": 28,
+          "int": 31,
+          "per": 31,
+          "wp": 36,
+          "fel": 31
+        }
+      }
+    },
+    {
+      "id": "focus_lantern_archive",
+      "homeworld_id": "lantern_archive",
+      "allocations": {
+        "ws": 15,
+        "bs": 15,
+        "str": 10,
+        "tgh": 10,
+        "agil": 10,
+        "int": 0,
+        "per": 0,
+        "wp": 0,
+        "fel": 0
+      },
+      "expected": {
+        "homeworld_id": "lantern_archive",
+        "allocations": {
+          "ws": 15,
+          "bs": 15,
+          "str": 10,
+          "tgh": 10,
+          "agil": 10,
+          "int": 0,
+          "per": 0,
+          "wp": 0,
+          "fel": 0
+        },
+        "points_spent": 60,
+        "characteristics": {
+          "ws": 40,
+          "bs": 40,
+          "str": 30,
+          "tgh": 35,
+          "agil": 35,
+          "int": 30,
+          "per": 25,
+          "wp": 25,
+          "fel": 25
+        }
+      }
+    }
+  ],
+  "point_buy_errors": [
+    {
+      "id": "negative",
+      "allocations": {
+        "ws": -1,
+        "bs": 7,
+        "str": 6,
+        "tgh": 7,
+        "agil": 8,
+        "int": 6,
+        "per": 6,
+        "wp": 6,
+        "fel": 6
+      },
+      "code": "invalid_allocation"
+    },
+    {
+      "id": "over_cap",
+      "allocations": {
+        "ws": 16,
+        "bs": 0,
+        "str": 6,
+        "tgh": 7,
+        "agil": 8,
+        "int": 6,
+        "per": 6,
+        "wp": 6,
+        "fel": 6
+      },
+      "code": "invalid_allocation"
+    },
+    {
+      "id": "wrong_total",
+      "allocations": {
+        "ws": 6,
+        "bs": 6,
+        "str": 6,
+        "tgh": 6,
+        "agil": 6,
+        "int": 6,
+        "per": 6,
+        "wp": 6,
+        "fel": 6
+      },
+      "code": "invalid_points"
+    },
+    {
+      "id": "unknown_key",
+      "allocations": {
+        "ws": 8,
+        "bs": 7,
+        "str": 6,
+        "tgh": 7,
+        "agil": 8,
+        "int": 6,
+        "per": 6,
+        "wp": 6,
+        "fel": 6,
+        "luck": 0
+      },
+      "code": "invalid_characteristic"
+    }
+  ],
+  "omens": [
+    {
+      "roll": 1,
+      "expected_id": "lantern_holds"
+    },
+    {
+      "roll": 10,
+      "expected_id": "lantern_holds"
+    },
+    {
+      "roll": 11,
+      "expected_id": "glass_nerve"
+    },
+    {
+      "roll": 25,
+      "expected_id": "crowded_dreams"
+    },
+    {
+      "roll": 50,
+      "expected_id": "steady_wick"
+    },
+    {
+      "roll": 80,
+      "expected_id": "quiet_favour"
+    },
+    {
+      "roll": 91,
+      "expected_id": "magister_mark"
+    },
+    {
+      "roll": 100,
+      "expected_id": "magister_mark"
+    }
+  ],
+  "build_character": [
+    {
+      "id": "mira_rolled_crowded_dreams",
+      "input": {
+        "name": "Mira Venn",
+        "homeworld_id": "ash_hab_stacks",
+        "background_id": "dock_clerk",
+        "career_id": "case_scribe",
+        "stat_mode": "rolled",
+        "dice": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "talent_choice": "streetwise",
+        "skill_choice": "survey",
+        "wounds_roll": 3,
+        "sparks_roll": 8,
+        "omen_roll": 25
+      },
+      "expected_member": {
+        "name": "Mira Venn",
+        "homeworld_id": "ash_hab_stacks",
+        "career_id": "case_scribe",
+        "characteristics": {
+          "ws": 23,
+          "bs": 27,
+          "str": 31,
+          "tgh": 30,
+          "agil": 39,
+          "int": 23,
+          "per": 37,
+          "wp": 31,
+          "fel": 35
+        },
+        "skills": {
+          "awareness": 10,
+          "wits": 30,
+          "diplomacy": 10,
+          "lore_fall": 10,
+          "survey": 20
+        },
+        "talents": [
+          "foresight",
+          "streetwise"
+        ],
+        "traits": [
+          "Stack-Born",
+          "Dock Clerk",
+          "Crowded Dreams"
+        ],
+        "gear": [
+          "case_ledger",
+          "glow_rod"
+        ],
+        "max_wounds": 11,
+        "wounds": 11,
+        "corruption": 0,
+        "insanity": 2,
+        "fate_points": 3,
+        "xp": 400,
+        "psychic": false,
+        "xp_total": 400,
+        "xp_spent": 0,
+        "career_rank": 1,
+        "career_rank_title": "Ink-Hand",
+        "channel_rating": 0,
+        "fate_max": 3,
+        "fate_current": 3,
+        "inventory": [
+          "case_ledger",
+          "glow_rod"
+        ],
+        "equipped_gear": [
+          "case_ledger",
+          "glow_rod"
+        ],
+        "influence": 25
+      },
+      "expected_summary": {
+        "name": "Mira Venn",
+        "homeworld_id": "ash_hab_stacks",
+        "background_id": "dock_clerk",
+        "career_id": "case_scribe",
+        "stat_mode": "rolled",
+        "talent_choice": "streetwise",
+        "skill_choice": "survey",
+        "wounds_roll": 3,
+        "sparks_roll": 8,
+        "omen_roll": 25,
+        "omen_id": "crowded_dreams",
+        "omen_name": "Crowded Dreams",
+        "starting_seals": 1,
+        "starting_xp": 400,
+        "rank_1_title": "Ink-Hand",
+        "reroll_lowest": false,
+        "rerolled_characteristic": null,
+        "base_rolls": {
+          "ws": 3,
+          "bs": 7,
+          "str": 11,
+          "tgh": 15,
+          "agil": 19,
+          "int": 3,
+          "per": 7,
+          "wp": 11,
+          "fel": 15
+        },
+        "point_buy_allocations": {},
+        "characteristics": {
+          "ws": 23,
+          "bs": 27,
+          "str": 31,
+          "tgh": 30,
+          "agil": 39,
+          "int": 23,
+          "per": 37,
+          "wp": 31,
+          "fel": 35
+        },
+        "seed": null
+      }
+    },
+    {
+      "id": "oren_point_buy_magister_mark",
+      "input": {
+        "name": "Oren Pell",
+        "homeworld_id": "glass_waste",
+        "background_id": "caravan_outrider",
+        "career_id": "pyre_warden",
+        "stat_mode": "point_buy",
+        "allocations": {
+          "ws": 8,
+          "bs": 7,
+          "str": 6,
+          "tgh": 7,
+          "agil": 8,
+          "int": 6,
+          "per": 6,
+          "wp": 6,
+          "fel": 6
+        },
+        "talent_choice": "jaded",
+        "skill_choice": "resistance",
+        "wounds_roll": 5,
+        "sparks_roll": 6,
+        "omen_roll": 91
+      },
+      "expected_member": {
+        "name": "Oren Pell",
+        "homeworld_id": "glass_waste",
+        "career_id": "pyre_warden",
+        "characteristics": {
+          "ws": 33,
+          "bs": 32,
+          "str": 31,
+          "tgh": 37,
+          "agil": 33,
+          "int": 26,
+          "per": 31,
+          "wp": 31,
+          "fel": 31
+        },
+        "skills": {
+          "resistance": 20,
+          "athletics": 30,
+          "survey": 10,
+          "lore_fall": 10,
+          "intimidation": 10
+        },
+        "talents": [
+          "unshakeable_faith",
+          "jaded"
+        ],
+        "traits": [
+          "Waste-Hardened",
+          "Caravan Outrider",
+          "Magister's Mark"
+        ],
+        "gear": [
+          "climbing_rig",
+          "filter_plugs",
+          "rebreather_mask"
+        ],
+        "max_wounds": 16,
+        "wounds": 16,
+        "corruption": 2,
+        "insanity": 0,
+        "fate_points": 2,
+        "xp": 400,
+        "psychic": false,
+        "xp_total": 400,
+        "xp_spent": 0,
+        "career_rank": 1,
+        "career_rank_title": "Ash-Warden",
+        "channel_rating": 0,
+        "fate_max": 2,
+        "fate_current": 2,
+        "inventory": [
+          "climbing_rig",
+          "filter_plugs",
+          "rebreather_mask"
+        ],
+        "equipped_gear": [
+          "climbing_rig",
+          "filter_plugs",
+          "rebreather_mask"
+        ],
+        "influence": 25
+      },
+      "expected_summary": {
+        "name": "Oren Pell",
+        "homeworld_id": "glass_waste",
+        "background_id": "caravan_outrider",
+        "career_id": "pyre_warden",
+        "stat_mode": "point_buy",
+        "talent_choice": "jaded",
+        "skill_choice": "resistance",
+        "wounds_roll": 5,
+        "sparks_roll": 6,
+        "omen_roll": 91,
+        "omen_id": "magister_mark",
+        "omen_name": "Magister's Mark",
+        "starting_seals": 1,
+        "starting_xp": 400,
+        "rank_1_title": "Ash-Warden",
+        "reroll_lowest": false,
+        "rerolled_characteristic": null,
+        "base_rolls": {},
+        "point_buy_allocations": {
+          "ws": 8,
+          "bs": 7,
+          "str": 6,
+          "tgh": 7,
+          "agil": 8,
+          "int": 6,
+          "per": 6,
+          "wp": 6,
+          "fel": 6
+        },
+        "characteristics": {
+          "ws": 33,
+          "bs": 32,
+          "str": 31,
+          "tgh": 37,
+          "agil": 33,
+          "int": 26,
+          "per": 31,
+          "wp": 31,
+          "fel": 31
+        },
+        "seed": null
+      }
+    },
+    {
+      "id": "sera_reroll_borrowed_courage",
+      "input": {
+        "name": "Sera Quill",
+        "homeworld_id": "keel_hold",
+        "background_id": "gutter_courier",
+        "career_id": "tunnel_scout",
+        "stat_mode": "rolled",
+        "dice": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "reroll_lowest": true,
+        "reroll_dice": [
+          9,
+          8
+        ],
+        "talent_choice": "catfall",
+        "skill_choice": "awareness",
+        "wounds_roll": 1,
+        "sparks_roll": 9,
+        "omen_roll": 61
+      },
+      "expected_member": {
+        "name": "Sera Quill",
+        "homeworld_id": "keel_hold",
+        "career_id": "tunnel_scout",
+        "characteristics": {
+          "ws": 42,
+          "bs": 27,
+          "str": 31,
+          "tgh": 35,
+          "agil": 44,
+          "int": 23,
+          "per": 27,
+          "wp": 31,
+          "fel": 30
+        },
+        "skills": {
+          "piloting": 10,
+          "awareness": 30,
+          "mobility": 20,
+          "wits": 10,
+          "reflexes": 10
+        },
+        "talents": [
+          "catfall"
+        ],
+        "traits": [
+          "Keel-Bred",
+          "Gutter Courier",
+          "Borrowed Courage"
+        ],
+        "gear": [
+          "lockpick_roll",
+          "glow_rod",
+          "signal_lens"
+        ],
+        "max_wounds": 8,
+        "wounds": 8,
+        "corruption": 0,
+        "insanity": 1,
+        "fate_points": 3,
+        "xp": 400,
+        "psychic": false,
+        "xp_total": 400,
+        "xp_spent": 0,
+        "career_rank": 1,
+        "career_rank_title": "Shaft-Runner",
+        "channel_rating": 0,
+        "fate_max": 3,
+        "fate_current": 3,
+        "inventory": [
+          "lockpick_roll",
+          "glow_rod",
+          "signal_lens"
+        ],
+        "equipped_gear": [
+          "lockpick_roll",
+          "glow_rod",
+          "signal_lens"
+        ],
+        "influence": 25
+      },
+      "expected_summary": {
+        "name": "Sera Quill",
+        "homeworld_id": "keel_hold",
+        "background_id": "gutter_courier",
+        "career_id": "tunnel_scout",
+        "stat_mode": "rolled",
+        "talent_choice": "catfall",
+        "skill_choice": "awareness",
+        "wounds_roll": 1,
+        "sparks_roll": 9,
+        "omen_roll": 61,
+        "omen_id": "borrowed_courage",
+        "omen_name": "Borrowed Courage",
+        "starting_seals": 0,
+        "starting_xp": 400,
+        "rank_1_title": "Shaft-Runner",
+        "reroll_lowest": true,
+        "rerolled_characteristic": "ws",
+        "base_rolls": {
+          "ws": 17,
+          "bs": 7,
+          "str": 11,
+          "tgh": 15,
+          "agil": 19,
+          "int": 3,
+          "per": 7,
+          "wp": 11,
+          "fel": 15
+        },
+        "point_buy_allocations": {},
+        "characteristics": {
+          "ws": 42,
+          "bs": 27,
+          "str": 31,
+          "tgh": 35,
+          "agil": 44,
+          "int": 23,
+          "per": 27,
+          "wp": 31,
+          "fel": 30
+        },
+        "seed": null
+      }
+    }
+  ],
+  "generate_random_acolyte": [
+    {
+      "name": "Mira Venn",
+      "seed": 42,
+      "expected_member": {
+        "name": "Mira Venn",
+        "homeworld_id": "ash_hab_stacks",
+        "career_id": "pyre_warden",
+        "characteristics": {
+          "ws": 27,
+          "bs": 29,
+          "str": 31,
+          "tgh": 20,
+          "agil": 35,
+          "int": 23,
+          "per": 40,
+          "wp": 33,
+          "fel": 30
+        },
+        "skills": {
+          "awareness": 10,
+          "wits": 10,
+          "athletics": 20,
+          "survey": 10,
+          "lore_fall": 10,
+          "intimidation": 10,
+          "resistance": 10
+        },
+        "talents": [
+          "unshakeable_faith",
+          "jaded"
+        ],
+        "traits": [
+          "Stack-Born",
+          "Caravan Outrider"
+        ],
+        "gear": [
+          "climbing_rig",
+          "filter_plugs",
+          "rebreather_mask"
+        ],
+        "max_wounds": 12,
+        "wounds": 12,
+        "corruption": 0,
+        "insanity": 0,
+        "fate_points": 2,
+        "xp": 400,
+        "psychic": false,
+        "xp_total": 400,
+        "xp_spent": 0,
+        "career_rank": 1,
+        "career_rank_title": "Ash-Warden",
+        "channel_rating": 0,
+        "fate_max": 2,
+        "fate_current": 2,
+        "inventory": [
+          "climbing_rig",
+          "filter_plugs",
+          "rebreather_mask"
+        ],
+        "equipped_gear": [
+          "climbing_rig",
+          "filter_plugs",
+          "rebreather_mask"
+        ],
+        "influence": 25
+      },
+      "expected_summary": {
+        "name": "Mira Venn",
+        "homeworld_id": "ash_hab_stacks",
+        "background_id": "caravan_outrider",
+        "career_id": "pyre_warden",
+        "stat_mode": "rolled",
+        "talent_choice": "jaded",
+        "skill_choice": "resistance",
+        "wounds_roll": 4,
+        "sparks_roll": 7,
+        "omen_roll": 80,
+        "omen_id": "quiet_favour",
+        "omen_name": "Quiet Favour",
+        "starting_seals": 1,
+        "starting_xp": 400,
+        "rank_1_title": "Ash-Warden",
+        "reroll_lowest": false,
+        "rerolled_characteristic": null,
+        "base_rolls": {
+          "ws": 7,
+          "bs": 9,
+          "str": 11,
+          "tgh": 5,
+          "agil": 15,
+          "int": 3,
+          "per": 15,
+          "wp": 13,
+          "fel": 5
+        },
+        "point_buy_allocations": {},
+        "characteristics": {
+          "ws": 27,
+          "bs": 29,
+          "str": 31,
+          "tgh": 20,
+          "agil": 35,
+          "int": 23,
+          "per": 40,
+          "wp": 33,
+          "fel": 30
+        },
+        "seed": 42,
+        "dice": [
+          4,
+          3,
+          2,
+          7,
+          10,
+          1,
+          2,
+          3,
+          10,
+          5,
+          2,
+          1,
+          8,
+          7,
+          10,
+          3,
+          4,
+          1
+        ]
+      }
+    },
+    {
+      "name": "Oren Pell",
+      "seed": 7,
+      "expected_member": {
+        "name": "Oren Pell",
+        "homeworld_id": "ash_hab_stacks",
+        "career_id": "pyre_warden",
+        "characteristics": {
+          "ws": 37,
+          "bs": 25,
+          "str": 27,
+          "tgh": 24,
+          "agil": 37,
+          "int": 35,
+          "per": 38,
+          "wp": 38,
+          "fel": 33
+        },
+        "skills": {
+          "awareness": 10,
+          "wits": 10,
+          "athletics": 20,
+          "survey": 10,
+          "lore_fall": 10,
+          "intimidation": 10,
+          "resistance": 10
+        },
+        "talents": [
+          "unshakeable_faith",
+          "jaded"
+        ],
+        "traits": [
+          "Stack-Born",
+          "Caravan Outrider"
+        ],
+        "gear": [
+          "climbing_rig",
+          "filter_plugs",
+          "rebreather_mask"
+        ],
+        "max_wounds": 10,
+        "wounds": 10,
+        "corruption": 0,
+        "insanity": 0,
+        "fate_points": 2,
+        "xp": 400,
+        "psychic": false,
+        "xp_total": 400,
+        "xp_spent": 0,
+        "career_rank": 1,
+        "career_rank_title": "Ash-Warden",
+        "channel_rating": 0,
+        "fate_max": 2,
+        "fate_current": 2,
+        "inventory": [
+          "climbing_rig",
+          "filter_plugs",
+          "rebreather_mask"
+        ],
+        "equipped_gear": [
+          "climbing_rig",
+          "filter_plugs",
+          "rebreather_mask"
+        ],
+        "influence": 25
+      },
+      "expected_summary": {
+        "name": "Oren Pell",
+        "homeworld_id": "ash_hab_stacks",
+        "background_id": "caravan_outrider",
+        "career_id": "pyre_warden",
+        "stat_mode": "rolled",
+        "talent_choice": "jaded",
+        "skill_choice": "resistance",
+        "wounds_roll": 2,
+        "sparks_roll": 7,
+        "omen_roll": 4,
+        "omen_id": "lantern_holds",
+        "omen_name": "The Lantern Holds",
+        "starting_seals": 1,
+        "starting_xp": 400,
+        "rank_1_title": "Ash-Warden",
+        "reroll_lowest": false,
+        "rerolled_characteristic": null,
+        "base_rolls": {
+          "ws": 17,
+          "bs": 5,
+          "str": 7,
+          "tgh": 9,
+          "agil": 17,
+          "int": 15,
+          "per": 13,
+          "wp": 13,
+          "fel": 13
+        },
+        "point_buy_allocations": {},
+        "characteristics": {
+          "ws": 37,
+          "bs": 25,
+          "str": 27,
+          "tgh": 24,
+          "agil": 37,
+          "int": 35,
+          "per": 38,
+          "wp": 38,
+          "fel": 33
+        },
+        "seed": 7,
+        "dice": [
+          10,
+          7,
+          4,
+          1,
+          6,
+          1,
+          2,
+          7,
+          10,
+          7,
+          6,
+          9,
+          10,
+          3,
+          4,
+          9,
+          4,
+          9
+        ]
+      }
+    },
+    {
+      "name": "Sera Quill",
+      "seed": 1,
+      "expected_member": {
+        "name": "Sera Quill",
+        "homeworld_id": "cinder_parish",
+        "career_id": "seal_bearer",
+        "characteristics": {
+          "ws": 35,
+          "bs": 35,
+          "str": 33,
+          "tgh": 31,
+          "agil": 24,
+          "int": 35,
+          "per": 38,
+          "wp": 36,
+          "fel": 31
+        },
+        "skills": {
+          "lore_fall": 10,
+          "awareness": 20,
+          "mobility": 10,
+          "wits": 20,
+          "diplomacy": 10,
+          "interrogation": 10
+        },
+        "talents": [
+          "silvered_tongue",
+          "catfall"
+        ],
+        "traits": [
+          "Parish Oath",
+          "Gutter Courier",
+          "Crowded Dreams"
+        ],
+        "gear": [
+          "lockpick_roll",
+          "glow_rod",
+          "vigil_chrono"
+        ],
+        "max_wounds": 11,
+        "wounds": 11,
+        "corruption": 0,
+        "insanity": 2,
+        "fate_points": 3,
+        "xp": 400,
+        "psychic": false,
+        "xp_total": 400,
+        "xp_spent": 0,
+        "career_rank": 1,
+        "career_rank_title": "Lesser Seal",
+        "channel_rating": 0,
+        "fate_max": 3,
+        "fate_current": 3,
+        "inventory": [
+          "lockpick_roll",
+          "glow_rod",
+          "vigil_chrono"
+        ],
+        "equipped_gear": [
+          "lockpick_roll",
+          "glow_rod",
+          "vigil_chrono"
+        ],
+        "influence": 25
+      },
+      "expected_summary": {
+        "name": "Sera Quill",
+        "homeworld_id": "cinder_parish",
+        "background_id": "gutter_courier",
+        "career_id": "seal_bearer",
+        "stat_mode": "rolled",
+        "talent_choice": "catfall",
+        "skill_choice": "awareness",
+        "wounds_roll": 2,
+        "sparks_roll": 10,
+        "omen_roll": 23,
+        "omen_id": "crowded_dreams",
+        "omen_name": "Crowded Dreams",
+        "starting_seals": 0,
+        "starting_xp": 400,
+        "rank_1_title": "Lesser Seal",
+        "reroll_lowest": false,
+        "rerolled_characteristic": null,
+        "base_rolls": {
+          "ws": 15,
+          "bs": 15,
+          "str": 13,
+          "tgh": 11,
+          "agil": 9,
+          "int": 15,
+          "per": 13,
+          "wp": 11,
+          "fel": 11
+        },
+        "point_buy_allocations": {},
+        "characteristics": {
+          "ws": 35,
+          "bs": 35,
+          "str": 33,
+          "tgh": 31,
+          "agil": 24,
+          "int": 35,
+          "per": 38,
+          "wp": 36,
+          "fel": 31
+        },
+        "seed": 1,
+        "dice": [
+          7,
+          8,
+          7,
+          8,
+          7,
+          6,
+          5,
+          6,
+          7,
+          2,
+          9,
+          6,
+          7,
+          6,
+          1,
+          10,
+          5,
+          6
+        ]
+      }
+    },
+    {
+      "name": "Ash",
+      "seed": 12345,
+      "expected_member": {
+        "name": "Ash",
+        "homeworld_id": "keel_hold",
+        "career_id": "wick_listener",
+        "characteristics": {
+          "ws": 31,
+          "bs": 25,
+          "str": 27,
+          "tgh": 29,
+          "agil": 34,
+          "int": 39,
+          "per": 31,
+          "wp": 31,
+          "fel": 30
+        },
+        "skills": {
+          "piloting": 10,
+          "awareness": 20,
+          "lore_otherkin": 10,
+          "survey": 10,
+          "lore_hollow": 10,
+          "mettle": 10,
+          "wits": 10
+        },
+        "talents": [
+          "resistance_fear",
+          "keen_senses"
+        ],
+        "traits": [
+          "Keel-Bred",
+          "Archive Copyist"
+        ],
+        "gear": [
+          "case_ledger",
+          "far_glass",
+          "hooded_lantern"
+        ],
+        "max_wounds": 11,
+        "wounds": 11,
+        "corruption": 0,
+        "insanity": 0,
+        "fate_points": 2,
+        "xp": 400,
+        "psychic": true,
+        "xp_total": 400,
+        "xp_spent": 0,
+        "career_rank": 1,
+        "career_rank_title": "Bound Listener",
+        "channel_rating": 1,
+        "fate_max": 2,
+        "fate_current": 2,
+        "inventory": [
+          "case_ledger",
+          "far_glass",
+          "hooded_lantern"
+        ],
+        "equipped_gear": [
+          "case_ledger",
+          "far_glass",
+          "hooded_lantern"
+        ],
+        "influence": 25
+      },
+      "expected_summary": {
+        "name": "Ash",
+        "homeworld_id": "keel_hold",
+        "background_id": "archive_copyist",
+        "career_id": "wick_listener",
+        "stat_mode": "rolled",
+        "talent_choice": "keen_senses",
+        "skill_choice": "wits",
+        "wounds_roll": 3,
+        "sparks_roll": 2,
+        "omen_roll": 45,
+        "omen_id": "steady_wick",
+        "omen_name": "Steady Wick",
+        "starting_seals": 0,
+        "starting_xp": 400,
+        "rank_1_title": "Bound Listener",
+        "reroll_lowest": false,
+        "rerolled_characteristic": null,
+        "base_rolls": {
+          "ws": 11,
+          "bs": 5,
+          "str": 7,
+          "tgh": 9,
+          "agil": 9,
+          "int": 19,
+          "per": 11,
+          "wp": 11,
+          "fel": 15
+        },
+        "point_buy_allocations": {},
+        "characteristics": {
+          "ws": 31,
+          "bs": 25,
+          "str": 27,
+          "tgh": 29,
+          "agil": 34,
+          "int": 39,
+          "per": 31,
+          "wp": 31,
+          "fel": 30
+        },
+        "seed": 12345,
+        "dice": [
+          3,
+          8,
+          3,
+          2,
+          5,
+          2,
+          3,
+          6,
+          1,
+          8,
+          9,
+          10,
+          3,
+          8,
+          1,
+          10,
+          9,
+          6
+        ]
+      }
+    }
+  ]
+}

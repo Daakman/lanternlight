@@ -2,6 +2,17 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-23 — Character creation wizard
+- **Wizard data** lives in `data/chargen.json`: six original homeworlds,
+  six backgrounds, six careers, and a 10-band omen table covering 01–100.
+- **Rolled stats** are `20 + 2d10` plus homeworld `+5/−5`. Optional
+  reroll-lowest replaces the lowest base total, ties taking the first
+  characteristic in standard order.
+- **Point-buy** starts at 25 and spends exactly 60 points, 0–15 per
+  stat, before homeworld modifiers.
+- **Output** is a `MemberSnapshot` plus `CharGenSummary`. Careers start
+  at 400 XP and rank 1. Details: `design/13-character-creation-spec.md`.
+
 ## 2026-12-23 — Narrative case / mission engine
 - **Cases** live in `data/cases/*.json` as scene graphs with gated
   choices, d100 skill checks, clue and flag effects, and terminal
