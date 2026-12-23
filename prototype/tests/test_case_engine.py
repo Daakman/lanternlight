@@ -1,0 +1,225 @@
+"""Narrative case engine, Ash-Ledger of Pier Nine, and parity fixtures."""
+import json
+import pathlib
+import re
+import unittest
+
+from prototype.bestiary import load_bestiary
+from prototype.case_engine import (
+    CaseEngineError, apply_choice, assist_bonus, export_case_progress, get_available_choices,
+    import_case_progress, load_case, resolve_case_test, start_case, validate_case,
+    validate_case_against_bestiary,
+)
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+FIXTURE = json.loads((ROOT / "tests" / "case_engine_parity_fixtures.json").read_text(encoding="utf-8"))
+FORBIDDEN = re.compile(
+    r"\b(bolter|lasgun|psyker|warp|chaos|imperium|inquisitor|adeptus|servitor|"
+    r"ork|eldar|tyranid|astartes|autogun|dataslate|tech-use|medicae)\b",
+    re.IGNORECASE,
+)
+
+
+def _apply_steps(case, state, steps):
+    for step in steps:
+        apply_choice(
+            case, state, step["choice_id"],
+            roll=step.get("roll"), target=step.get("target"),
+            qualified_assistants=step.get("qualified_assistants", 0),
+        )
+    return state
+
+
+def _choice_ids(case, state):
+    return [choice["id"] for choice in get_available_choices(case, state)]
+
+
+class TestCaseData(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.case = load_case()
+
+    def test_ash_ledger_loads_nine_scenes_and_three_endings(self):
+        expected = FIXTURE["load_case"]
+        self.assertEqual(self.case["id"], expected["id"])
+        self.assertEqual(self.case["title"], expected["title"])
+        self.assertEqual(self.case["start_scene"], expected["start_scene"])
+        self.assertEqual(len(self.case["scenes"]), expected["scene_count"])
+        endings = [sid for sid, scene in self.case["scenes"].items() if scene.get("ending")]
+        self.assertEqual(endings, expected["ending_ids"])
+        for ending_id in endings:
+            debrief = self.case["scenes"][ending_id]["debrief"]
+            for key in ("xp_reward", "influence_reward", "ending_tier", "summary"):
+                self.assertIn(key, debrief)
+
+    def test_bestiary_references_exist(self):
+        validate_case_against_bestiary(self.case, load_bestiary())
+
+    def test_original_ip_terms(self):
+        blob = (ROOT / "data" / "cases" / "ash_ledger.json").read_text(encoding="utf-8")
+        blob += (ROOT / "design" / "12-narrative-case-engine-spec.md").read_text(encoding="utf-8")
+        match = FORBIDDEN.search(blob)
+        self.assertIsNone(match, f"forbidden term {match.group(0) if match else ''}")
+
+    def test_gating_covers_required_keys(self):
+        keys = set()
+        for scene in self.case["scenes"].values():
+            for choice in scene.get("choices") or []:
+                keys.update(choice)
+                if choice.get("skill_check"):
+                    keys.add("skill_check")
+        for required in ("requires_flags", "forbids_flags", "requires_clues", "min_subtlety", "min_seals", "skill_check"):
+            self.assertIn(required, keys)
+
+
+class TestCaseValidation(unittest.TestCase):
+    def test_unknown_start_scene(self):
+        payload = json.loads((ROOT / "data" / "cases" / "ash_ledger.json").read_text(encoding="utf-8"))
+        payload["start_scene"] = "missing_scene"
+        with self.assertRaises(CaseEngineError) as err:
+            validate_case(payload)
+        self.assertEqual(err.exception.code, "unknown_start_scene")
+
+    def test_unknown_next_scene(self):
+        payload = json.loads((ROOT / "data" / "cases" / "ash_ledger.json").read_text(encoding="utf-8"))
+        payload["scenes"]["start_scene"]["choices"][0]["next_scene"] = "nowhere"
+        with self.assertRaises(CaseEngineError) as err:
+            validate_case(payload)
+        self.assertEqual(err.exception.code, "unknown_next_scene")
+
+    def test_duplicate_choice_id(self):
+        payload = json.loads((ROOT / "data" / "cases" / "ash_ledger.json").read_text(encoding="utf-8"))
+        payload["scenes"]["pier_nine"]["choices"][1]["id"] = payload["scenes"]["pier_nine"]["choices"][0]["id"]
+        with self.assertRaises(CaseEngineError) as err:
+            validate_case(payload)
+        self.assertEqual(err.exception.code, "duplicate_choice")
+
+    def test_no_ending(self):
+        payload = json.loads((ROOT / "data" / "cases" / "ash_ledger.json").read_text(encoding="utf-8"))
+        for scene in payload["scenes"].values():
+            scene["ending"] = False
+            if not scene.get("choices"):
+                scene["choices"] = [{
+                    "id": f"leave_{scene['id']}",
+                    "label": "Leave",
+                    "next_scene": "start_scene",
+                }]
+        with self.assertRaises(CaseEngineError) as err:
+            validate_case(payload)
+        self.assertEqual(err.exception.code, "no_ending")
+
+    def test_unknown_adversary(self):
+        payload = json.loads((ROOT / "data" / "cases" / "ash_ledger.json").read_text(encoding="utf-8"))
+        payload["scenes"]["cinder_warehouse"]["choices"][1]["effects"]["encounter"]["adversary_ids"] = ["not_a_foe"]
+        with self.assertRaises(CaseEngineError) as err:
+            validate_case_against_bestiary(payload, load_bestiary())
+        self.assertEqual(err.exception.code, "unknown_adversary")
+
+
+class TestCasePlay(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.case = load_case()
+
+    def test_unavailable_and_completed_choices_raise(self):
+        state = start_case(self.case, seals=0)
+        with self.assertRaises(CaseEngineError) as err:
+            apply_choice(self.case, state, "flash_authority")
+        self.assertEqual(err.exception.code, "choice_unavailable")
+        apply_choice(self.case, state, "demand_escort")
+        apply_choice(self.case, state, "abandon_case")
+        self.assertTrue(state.completed)
+        with self.assertRaises(CaseEngineError) as done:
+            apply_choice(self.case, state, "quiet_purge")
+        self.assertEqual(done.exception.code, "case_completed")
+
+    def test_skill_check_requires_roll_and_target(self):
+        state = start_case(self.case)
+        apply_choice(self.case, state, "take_quiet_brief")
+        with self.assertRaises(CaseEngineError) as missing_roll:
+            apply_choice(self.case, state, "search_pilings", target=40)
+        self.assertEqual(missing_roll.exception.code, "missing_roll")
+        with self.assertRaises(CaseEngineError) as missing_target:
+            apply_choice(self.case, state, "search_pilings", roll=20)
+        self.assertEqual(missing_target.exception.code, "missing_target")
+
+    def test_subtlety_and_seals_clamp(self):
+        state = start_case(self.case, subtlety=98, seals=0)
+        apply_choice(self.case, state, "take_quiet_brief")
+        self.assertEqual(state.subtlety, 100)
+        state = start_case(self.case, subtlety=4, seals=1)
+        apply_choice(self.case, state, "flash_authority")
+        self.assertEqual(state.seals, 0)
+        self.assertEqual(state.subtlety, 0)
+
+    def test_export_import_round_trip(self):
+        spec = FIXTURE["export_import"]
+        state = start_case(self.case, subtlety=spec["subtlety"], seals=spec["seals"])
+        _apply_steps(self.case, state, spec["steps"])
+        exported = export_case_progress(state)
+        restored = import_case_progress(json.loads(json.dumps(exported)))
+        self.assertEqual(export_case_progress(restored), exported)
+        expected = spec["expected"]
+        self.assertEqual(restored.current_scene_id, expected["current_scene_id"])
+        self.assertEqual(restored.clues_found, expected["clues_found"])
+        self.assertEqual(len(restored.step_log), expected["step_count"])
+
+
+class TestCaseParityFixtures(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.case = load_case()
+
+    def test_assist_and_resolve_fixtures(self):
+        for case in FIXTURE["assist"]:
+            self.assertEqual(assist_bonus(case["qualified_assistants"]), case["bonus"], case)
+        for case in FIXTURE["resolve_case_test"]:
+            result = resolve_case_test(case["roll"], case["target"])
+            self.assertEqual(result["success"], case["success"], case)
+            self.assertEqual(result["critical_success"], case["critical_success"], case)
+            self.assertEqual(result["critical_failure"], case["critical_failure"], case)
+
+    def test_gating_fixtures(self):
+        for case in FIXTURE["gating"]:
+            state = start_case(self.case, subtlety=case["subtlety"], seals=case["seals"])
+            _apply_steps(self.case, state, case["steps"])
+            self.assertEqual(_choice_ids(self.case, state), case["expected_choice_ids"], case["id"])
+
+    def test_skill_check_fixtures(self):
+        for case in FIXTURE["skill_checks"]:
+            state = start_case(self.case)
+            _apply_steps(self.case, state, case["steps"])
+            result = apply_choice(
+                self.case, state, case["choice_id"],
+                roll=case["roll"], target=case["target"],
+                qualified_assistants=case["qualified_assistants"],
+            )
+            expected = case["expected"]
+            self.assertEqual(result["success"], expected["success"], case["id"])
+            self.assertEqual(result["test"]["target"], expected["final_target"], case["id"])
+            self.assertEqual(result["test"]["assist_bonus"], expected["assist_bonus"], case["id"])
+            self.assertEqual(state.clues_found, expected["clues_found"], case["id"])
+            if "insanity_delta" in expected:
+                self.assertEqual(state.insanity_delta, expected["insanity_delta"], case["id"])
+            if "subtlety" in expected:
+                self.assertEqual(state.subtlety, expected["subtlety"], case["id"])
+
+    def test_playthrough_fixtures(self):
+        for case in FIXTURE["playthroughs"]:
+            state = start_case(self.case, subtlety=case["subtlety"], seals=case["seals"])
+            _apply_steps(self.case, state, case["steps"])
+            expected = case["expected"]
+            self.assertEqual(state.current_scene_id, expected["current_scene_id"], case["id"])
+            self.assertEqual(state.visited_scenes, expected["visited_scenes"], case["id"])
+            self.assertEqual(state.flags, expected["flags"], case["id"])
+            self.assertEqual(state.clues_found, expected["clues_found"], case["id"])
+            self.assertEqual(state.subtlety, expected["subtlety"], case["id"])
+            self.assertEqual(state.seals, expected["seals"], case["id"])
+            self.assertEqual(state.influence_delta, expected["influence_delta"], case["id"])
+            self.assertEqual(state.corruption_delta, expected["corruption_delta"], case["id"])
+            self.assertEqual(state.insanity_delta, expected["insanity_delta"], case["id"])
+            self.assertEqual(state.pending_encounter, expected["pending_encounter"], case["id"])
+            self.assertEqual(state.completed, expected["completed"], case["id"])
+            self.assertEqual(state.ending_id, expected["ending_id"], case["id"])
+            self.assertEqual(state.debrief, expected["debrief"], case["id"])
+            self.assertEqual(len(state.step_log), expected["step_count"], case["id"])

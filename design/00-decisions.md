@@ -2,6 +2,20 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-23 — Narrative case / mission engine
+- **Cases** live in `data/cases/*.json` as scene graphs with gated
+  choices, d100 skill checks, clue and flag effects, and terminal
+  debriefs. The first complete case is **The Ash-Ledger of Pier Nine**.
+- **Gating** uses `requires_flags`, `forbids_flags`, `requires_clues`,
+  `min_subtlety`, and `min_seals`. Subtlety starts from the caller
+  (default 50) and clamps 0–100; seals clamp at 0.
+- **Skill checks** add the choice modifier and +10 per qualified
+  assistant, capped at two assistants / +20. Roll 01 always succeeds;
+  roll 100 always fails.
+- **Encounters** are pending payloads that name bestiary adversary ids.
+  Progress export/import round-trips the run state. Details:
+  `design/12-narrative-case-engine-spec.md`.
+
 ## 2026-12-23 — Expanded grimdark bestiary and encounter threat
 - **Bestiary** lives in `data/bestiary.json`: 20 original adversaries,
   five per faction (`spire_underworld`, `hollow_cult`,

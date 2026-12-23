@@ -1,0 +1,530 @@
+"""Narrative case / mission engine for Lanternfall investigations.
+
+Python is the reference implementation. C# CaseEngine.cs must match these
+APIs and the fixtures in tests/case_engine_parity_fixtures.json.
+
+This module loads case JSON on its own so it does not depend on
+data_loader.py. Bestiary checks import prototype.bestiary only when asked.
+"""
+from __future__ import annotations
+
+import copy
+import json
+import pathlib
+from dataclasses import dataclass, field
+
+from .dice import resolve_test
+
+ASSIST_BONUS_PER = 10
+ASSIST_CAP = 2
+ASSIST_BONUS_MAX = 20
+SUBTLETY_MIN = 0
+SUBTLETY_MAX = 100
+SUBTLETY_DEFAULT = 50
+SEALS_MIN = 0
+DIFFICULTIES = ("routine", "standard", "perilous", "deadly")
+class CaseEngineError(ValueError):
+    """Structured case-load, gating, or progress failure."""
+
+    def __init__(self, code: str, message: str):
+        super().__init__(message)
+        self.code = code
+        self.message = message
+
+
+def default_data_dir() -> pathlib.Path:
+    return pathlib.Path(__file__).resolve().parents[1] / "data"
+
+
+def _require(condition, code, message):
+    if not condition:
+        raise CaseEngineError(code, message)
+
+
+def _as_int(value, code, message):
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise CaseEngineError(code, message)
+    return value
+
+
+def _as_str(value, code, message):
+    _require(isinstance(value, str) and value.strip(), code, message)
+    return value
+
+
+def _as_str_list(value, code, message):
+    if value is None:
+        return []
+    _require(isinstance(value, list), code, message)
+    out = []
+    for item in value:
+        _require(isinstance(item, str) and item.strip(), code, message)
+        out.append(item)
+    return out
+
+
+def _clamp(value, lo, hi):
+    return max(lo, min(hi, int(value)))
+
+
+def _assistant_count(qualified_assistants) -> int:
+    if qualified_assistants is None:
+        return 0
+    if isinstance(qualified_assistants, int):
+        return max(0, qualified_assistants)
+    return len(list(qualified_assistants))
+
+
+def assist_bonus(qualified_assistants=0) -> int:
+    counted = min(ASSIST_CAP, _assistant_count(qualified_assistants))
+    return min(ASSIST_BONUS_MAX, counted * ASSIST_BONUS_PER)
+
+
+def resolve_case_test(roll: int, target: int) -> dict:
+    """d100 roll-under with 01 auto-success and 100 auto-failure."""
+    _require(isinstance(roll, int) and not isinstance(roll, bool) and 1 <= roll <= 100,
+             "invalid_roll", "roll must be 1..100")
+    _require(isinstance(target, int) and not isinstance(target, bool),
+             "invalid_target", "target must be an integer")
+    if roll == 1:
+        return {
+            "roll": 1,
+            "target": target,
+            "success": True,
+            "critical_success": True,
+            "critical_failure": False,
+            "degrees_of_success": max(0, (target - 1) // 10) if target >= 1 else 0,
+            "degrees_of_failure": 0,
+        }
+    if roll == 100:
+        return {
+            "roll": 100,
+            "target": target,
+            "success": False,
+            "critical_success": False,
+            "critical_failure": True,
+            "degrees_of_success": 0,
+            "degrees_of_failure": max(0, (100 - target) // 10) if target < 100 else 0,
+        }
+    result = resolve_test(roll, target)
+    return {
+        "roll": result.roll,
+        "target": result.target,
+        "success": result.success,
+        "critical_success": result.critical_success,
+        "critical_failure": result.critical_failure,
+        "degrees_of_success": result.degrees_of_success,
+        "degrees_of_failure": result.degrees_of_failure,
+    }
+
+
+@dataclass
+class CaseRunState:
+    case_id: str
+    current_scene_id: str
+    visited_scenes: list = field(default_factory=list)
+    flags: list = field(default_factory=list)
+    clues_found: list = field(default_factory=list)
+    subtlety: int = SUBTLETY_DEFAULT
+    seals: int = 0
+    influence_delta: int = 0
+    corruption_delta: int = 0
+    insanity_delta: int = 0
+    pending_encounter: dict | None = None
+    completed: bool = False
+    ending_id: str | None = None
+    debrief: dict | None = None
+    step_log: list = field(default_factory=list)
+
+    def to_dict(self) -> dict:
+        return export_case_progress(self)
+
+
+def _choice_targets(choice: dict) -> list[str]:
+    targets = []
+    if choice.get("next_scene"):
+        targets.append(choice["next_scene"])
+    for branch_name in ("on_success", "on_failure"):
+        branch = choice.get(branch_name)
+        if isinstance(branch, dict) and branch.get("next_scene"):
+            targets.append(branch["next_scene"])
+    return targets
+
+
+def _validate_effects(effects, scene_ids, path):
+    if effects is None:
+        return
+    _require(isinstance(effects, dict), "invalid_effects", f"{path} effects must be an object")
+    for key in ("add_flags", "remove_flags", "add_clues"):
+        if key in effects:
+            _as_str_list(effects[key], "invalid_effects", f"{path}.{key} must be a string list")
+    for key in ("subtlety_delta", "seals_delta", "influence_delta", "corruption_delta", "insanity_delta"):
+        if key in effects:
+            _as_int(effects[key], "invalid_effects", f"{path}.{key} must be an integer")
+    if "next_scene" in effects and effects["next_scene"] is not None:
+        nxt = _as_str(effects["next_scene"], "invalid_next_scene", f"{path}.next_scene must be a scene id")
+        _require(nxt in scene_ids, "unknown_next_scene", f"{path} points to unknown scene {nxt!r}")
+    encounter = effects.get("encounter")
+    if encounter is not None:
+        _require(isinstance(encounter, dict), "invalid_encounter", f"{path}.encounter must be an object")
+        _as_str(encounter.get("encounter_id"), "invalid_encounter", f"{path}.encounter needs encounter_id")
+        ids = _as_str_list(encounter.get("adversary_ids"), "invalid_encounter",
+                           f"{path}.encounter.adversary_ids must be a string list")
+        _require(ids, "invalid_encounter", f"{path}.encounter needs adversary_ids")
+        difficulty = encounter.get("difficulty", "standard")
+        _require(difficulty in DIFFICULTIES, "invalid_encounter",
+                 f"{path}.encounter.difficulty must be one of {DIFFICULTIES}")
+
+
+def _validate_choice(choice, scene_ids, seen_choices, path):
+    _require(isinstance(choice, dict), "invalid_choice", f"{path} must be an object")
+    choice_id = _as_str(choice.get("id"), "missing_choice_id", f"{path} needs an id")
+    _require(choice_id not in seen_choices, "duplicate_choice", f"duplicate choice id {choice_id!r}")
+    seen_choices.add(choice_id)
+    _as_str(choice.get("label"), "missing_choice_label", f"choice {choice_id!r} needs a label")
+    for key in ("requires_flags", "forbids_flags", "requires_clues"):
+        if key in choice:
+            _as_str_list(choice[key], "invalid_gating", f"choice {choice_id!r}.{key} must be a string list")
+    for key in ("min_subtlety", "min_seals"):
+        if key in choice:
+            value = _as_int(choice[key], "invalid_gating", f"choice {choice_id!r}.{key} must be an integer")
+            _require(value >= 0, "invalid_gating", f"choice {choice_id!r}.{key} must be >= 0")
+    skill = choice.get("skill_check")
+    if skill is not None:
+        _require(isinstance(skill, dict), "invalid_skill_check", f"choice {choice_id!r} skill_check must be an object")
+        _as_str(skill.get("skill"), "invalid_skill_check", f"choice {choice_id!r} skill_check needs skill")
+        if "modifier" in skill:
+            _as_int(skill["modifier"], "invalid_skill_check", f"choice {choice_id!r} modifier must be an integer")
+        _require(isinstance(choice.get("on_success"), dict), "missing_branch",
+                 f"choice {choice_id!r} needs on_success")
+        _require(isinstance(choice.get("on_failure"), dict), "missing_branch",
+                 f"choice {choice_id!r} needs on_failure")
+        _as_str(choice["on_success"].get("next_scene"), "missing_next_scene",
+                f"choice {choice_id!r} on_success needs next_scene")
+        _as_str(choice["on_failure"].get("next_scene"), "missing_next_scene",
+                f"choice {choice_id!r} on_failure needs next_scene")
+        _validate_effects(choice["on_success"], scene_ids, f"choice {choice_id!r}.on_success")
+        _validate_effects(choice["on_failure"], scene_ids, f"choice {choice_id!r}.on_failure")
+    else:
+        nxt = _as_str(choice.get("next_scene"), "missing_next_scene",
+                      f"choice {choice_id!r} needs next_scene")
+        _require(nxt in scene_ids, "unknown_next_scene",
+                 f"choice {choice_id!r} points to unknown scene {nxt!r}")
+        _validate_effects(choice.get("effects"), scene_ids, f"choice {choice_id!r}")
+    for nxt in _choice_targets(choice):
+        _require(nxt in scene_ids, "unknown_next_scene",
+                 f"choice {choice_id!r} points to unknown scene {nxt!r}")
+
+
+def validate_case(payload: dict) -> dict:
+    """Raise CaseEngineError on the first schema or graph problem."""
+    _require(isinstance(payload, dict), "invalid_payload", "case file must be an object")
+    _as_str(payload.get("id"), "missing_id", "case needs an id")
+    _as_str(payload.get("title"), "missing_title", "case needs a title")
+    start = _as_str(payload.get("start_scene"), "missing_start_scene", "case needs start_scene")
+    scenes = payload.get("scenes")
+    _require(isinstance(scenes, dict) and scenes, "invalid_scenes", "scenes must be a non-empty object")
+    scene_ids = set()
+    for key, scene in scenes.items():
+        _require(isinstance(key, str) and key.strip(), "invalid_scene", "scene keys must be ids")
+        _require(isinstance(scene, dict), "invalid_scene", f"scene {key!r} must be an object")
+        scene_id = scene.get("id", key)
+        _require(scene_id == key, "scene_id_mismatch", f"scene key {key!r} must match id {scene_id!r}")
+        _require(scene_id not in scene_ids, "duplicate_scene", f"duplicate scene id {scene_id!r}")
+        scene_ids.add(scene_id)
+    _require(start in scene_ids, "unknown_start_scene", f"start_scene {start!r} does not exist")
+
+    clues = payload.get("clues", {})
+    _require(isinstance(clues, dict), "invalid_clues", "clues must be an object")
+    for clue_id, clue in clues.items():
+        _require(isinstance(clue_id, str) and clue_id.strip(), "invalid_clue", "clue ids must be strings")
+        _require(isinstance(clue, dict), "invalid_clue", f"clue {clue_id!r} must be an object")
+
+    seen_choices = set()
+    endings = []
+    for scene_id, scene in scenes.items():
+        _as_str(scene.get("title"), "missing_scene_title", f"scene {scene_id!r} needs a title")
+        _as_str(scene.get("text"), "missing_scene_text", f"scene {scene_id!r} needs text")
+        ending = bool(scene.get("ending"))
+        choices = scene.get("choices", [])
+        _require(isinstance(choices, list), "invalid_choices", f"scene {scene_id!r} choices must be a list")
+        if ending:
+            endings.append(scene_id)
+            debrief = scene.get("debrief")
+            _require(isinstance(debrief, dict), "invalid_debrief", f"ending {scene_id!r} needs a debrief")
+            _as_int(debrief.get("xp_reward"), "invalid_debrief", f"ending {scene_id!r} needs xp_reward")
+            _as_int(debrief.get("influence_reward"), "invalid_debrief",
+                    f"ending {scene_id!r} needs influence_reward")
+            _as_str(debrief.get("ending_tier"), "invalid_debrief", f"ending {scene_id!r} needs ending_tier")
+            _as_str(debrief.get("summary"), "invalid_debrief", f"ending {scene_id!r} needs summary")
+            _require(not choices, "ending_has_choices", f"ending {scene_id!r} must not offer choices")
+        else:
+            _require(choices, "scene_without_choices", f"scene {scene_id!r} needs at least one choice")
+            for index, choice in enumerate(choices):
+                _validate_choice(choice, scene_ids, seen_choices, f"scene {scene_id!r} choice {index}")
+    _require(endings, "no_ending", "case needs at least one terminal ending")
+    return payload
+
+
+def load_case(path=None) -> dict:
+    """Load and validate a case JSON file."""
+    target = pathlib.Path(path) if path else default_data_dir() / "cases" / "ash_ledger.json"
+    with open(target, encoding="utf-8") as handle:
+        payload = json.load(handle)
+    return validate_case(payload)
+
+
+def _bestiary_ids(bestiary) -> set[str]:
+    if bestiary is None:
+        from .bestiary import load_bestiary
+        bestiary = load_bestiary()
+    if isinstance(bestiary, dict):
+        adversaries = bestiary.get("adversaries", [])
+        return {entry["id"] for entry in adversaries}
+    adversaries = getattr(bestiary, "adversaries", None) or getattr(bestiary, "Adversaries", None)
+    _require(adversaries is not None, "invalid_bestiary", "bestiary must list adversaries")
+    ids = set()
+    for entry in adversaries:
+        if isinstance(entry, dict):
+            ids.add(entry["id"])
+        else:
+            ids.add(getattr(entry, "id", None) or getattr(entry, "Id"))
+    return ids
+
+
+def _iter_encounters(case_def: dict):
+    for scene in case_def["scenes"].values():
+        for choice in scene.get("choices") or []:
+            blobs = [choice.get("effects"), choice.get("on_success"), choice.get("on_failure")]
+            for blob in blobs:
+                if isinstance(blob, dict) and blob.get("encounter"):
+                    yield choice.get("id"), blob["encounter"]
+
+
+def validate_case_against_bestiary(case_def: dict, bestiary=None) -> dict:
+    """Verify every encounter adversary_id exists in the bestiary."""
+    case_def = validate_case(case_def)
+    known = _bestiary_ids(bestiary)
+    for choice_id, encounter in _iter_encounters(case_def):
+        for adversary_id in encounter.get("adversary_ids") or []:
+            _require(adversary_id in known, "unknown_adversary",
+                     f"choice {choice_id!r} references unknown adversary {adversary_id!r}")
+    return case_def
+
+
+def start_case(case_def: dict, subtlety: int = SUBTLETY_DEFAULT, seals: int = 0) -> CaseRunState:
+    case_def = validate_case(case_def)
+    subtlety = _clamp(_as_int(subtlety, "invalid_subtlety", "subtlety must be an integer"),
+                      SUBTLETY_MIN, SUBTLETY_MAX)
+    seals = max(SEALS_MIN, _as_int(seals, "invalid_seals", "seals must be an integer"))
+    start = case_def["start_scene"]
+    return CaseRunState(
+        case_id=case_def["id"],
+        current_scene_id=start,
+        visited_scenes=[start],
+        subtlety=subtlety,
+        seals=seals,
+    )
+
+
+def _scene(case_def, scene_id):
+    scene = case_def["scenes"].get(scene_id)
+    _require(scene is not None, "unknown_scene", f"unknown scene {scene_id!r}")
+    return scene
+
+
+def _choice_available(choice: dict, state: CaseRunState) -> bool:
+    flags = set(state.flags)
+    clues = set(state.clues_found)
+    if not set(choice.get("requires_flags") or []) <= flags:
+        return False
+    if set(choice.get("forbids_flags") or []) & flags:
+        return False
+    if not set(choice.get("requires_clues") or []) <= clues:
+        return False
+    if state.subtlety < int(choice.get("min_subtlety") or 0):
+        return False
+    if state.seals < int(choice.get("min_seals") or 0):
+        return False
+    return True
+
+
+def get_available_choices(case_def: dict, state: CaseRunState) -> list:
+    """Return choices in the current scene whose prerequisites are satisfied."""
+    if state.completed:
+        return []
+    scene = _scene(case_def, state.current_scene_id)
+    if scene.get("ending"):
+        return []
+    return [choice for choice in scene.get("choices") or [] if _choice_available(choice, state)]
+
+
+def _find_choice(case_def, state, choice_id):
+    scene = _scene(case_def, state.current_scene_id)
+    for choice in scene.get("choices") or []:
+        if choice.get("id") == choice_id:
+            return choice
+    raise CaseEngineError("unknown_choice", f"choice {choice_id!r} is not in scene {state.current_scene_id!r}")
+
+
+def _add_unique(items: list, values):
+    for value in values or []:
+        if value not in items:
+            items.append(value)
+
+
+def _apply_effects(state: CaseRunState, effects: dict | None):
+    effects = effects or {}
+    _add_unique(state.flags, effects.get("add_flags"))
+    remove = set(effects.get("remove_flags") or [])
+    if remove:
+        state.flags = [flag for flag in state.flags if flag not in remove]
+    _add_unique(state.clues_found, effects.get("add_clues"))
+    if "subtlety_delta" in effects:
+        state.subtlety = _clamp(state.subtlety + int(effects["subtlety_delta"]), SUBTLETY_MIN, SUBTLETY_MAX)
+    if "seals_delta" in effects:
+        state.seals = max(SEALS_MIN, state.seals + int(effects["seals_delta"]))
+    state.influence_delta += int(effects.get("influence_delta") or 0)
+    state.corruption_delta += int(effects.get("corruption_delta") or 0)
+    state.insanity_delta += int(effects.get("insanity_delta") or 0)
+    encounter = effects.get("encounter")
+    if encounter:
+        state.pending_encounter = {
+            "encounter_id": encounter["encounter_id"],
+            "adversary_ids": list(encounter["adversary_ids"]),
+            "difficulty": encounter.get("difficulty", "standard"),
+        }
+
+
+def _enter_scene(case_def, state: CaseRunState, scene_id: str):
+    state.current_scene_id = scene_id
+    if scene_id not in state.visited_scenes:
+        state.visited_scenes.append(scene_id)
+    scene = _scene(case_def, scene_id)
+    if scene.get("ending"):
+        state.completed = True
+        state.ending_id = scene_id
+        debrief = dict(scene["debrief"])
+        state.debrief = {
+            "xp_reward": int(debrief["xp_reward"]),
+            "influence_reward": int(debrief["influence_reward"]),
+            "ending_tier": debrief["ending_tier"],
+            "summary": debrief["summary"],
+        }
+
+
+def apply_choice(case_def: dict, state: CaseRunState, choice_id: str, roll=None, target=None,
+                 qualified_assistants=0) -> dict:
+    """Apply one available choice, resolving a skill check when the choice has one."""
+    _require(not state.completed, "case_completed", "case is already completed")
+    choice = _find_choice(case_def, state, choice_id)
+    available_ids = {entry["id"] for entry in get_available_choices(case_def, state)}
+    _require(choice_id in available_ids, "choice_unavailable",
+             f"choice {choice_id!r} is not available in scene {state.current_scene_id!r}")
+
+    from_scene = state.current_scene_id
+    skill = choice.get("skill_check")
+    test = None
+    success = None
+    if skill is not None:
+        _require(roll is not None, "missing_roll", f"choice {choice_id!r} needs a d100 roll")
+        _require(target is not None, "missing_target", f"choice {choice_id!r} needs a target")
+        modifier = int(skill.get("modifier") or 0)
+        bonus = assist_bonus(qualified_assistants)
+        final_target = int(target) + modifier + bonus
+        test = resolve_case_test(int(roll), final_target)
+        test["lead_target"] = int(target)
+        test["modifier"] = modifier
+        test["assist_bonus"] = bonus
+        test["assistants_counted"] = min(ASSIST_CAP, _assistant_count(qualified_assistants))
+        success = test["success"]
+        branch = choice["on_success"] if success else choice["on_failure"]
+        next_scene = branch["next_scene"]
+        _apply_effects(state, branch)
+    else:
+        next_scene = choice["next_scene"]
+        _apply_effects(state, choice.get("effects"))
+
+    _enter_scene(case_def, state, next_scene)
+    entry = {
+        "choice_id": choice_id,
+        "from_scene": from_scene,
+        "next_scene": next_scene,
+        "success": success,
+        "roll": None if test is None else test["roll"],
+        "target": None if test is None else test["target"],
+        "assist_bonus": 0 if test is None else test["assist_bonus"],
+        "pending_encounter": copy.deepcopy(state.pending_encounter),
+        "completed": state.completed,
+        "ending_id": state.ending_id,
+    }
+    state.step_log.append(entry)
+    return {
+        "ok": True,
+        "choice_id": choice_id,
+        "from_scene": from_scene,
+        "next_scene": next_scene,
+        "success": success,
+        "test": test,
+        "state": state,
+    }
+
+
+def export_case_progress(state: CaseRunState) -> dict:
+    """Serialize CaseRunState to a JSON-ready dict."""
+    return {
+        "case_id": state.case_id,
+        "current_scene_id": state.current_scene_id,
+        "visited_scenes": list(state.visited_scenes),
+        "flags": list(state.flags),
+        "clues_found": list(state.clues_found),
+        "subtlety": int(state.subtlety),
+        "seals": int(state.seals),
+        "influence_delta": int(state.influence_delta),
+        "corruption_delta": int(state.corruption_delta),
+        "insanity_delta": int(state.insanity_delta),
+        "pending_encounter": copy.deepcopy(state.pending_encounter),
+        "completed": bool(state.completed),
+        "ending_id": state.ending_id,
+        "debrief": copy.deepcopy(state.debrief),
+        "step_log": copy.deepcopy(state.step_log),
+    }
+
+
+def import_case_progress(data: dict) -> CaseRunState:
+    """Restore CaseRunState from export_case_progress output."""
+    _require(isinstance(data, dict), "invalid_progress", "progress payload must be an object")
+    for field_name in ("case_id", "current_scene_id"):
+        _as_str(data.get(field_name), "invalid_progress", f"progress needs {field_name}")
+    subtlety = _clamp(_as_int(data.get("subtlety", SUBTLETY_DEFAULT), "invalid_progress",
+                              "subtlety must be an integer"), SUBTLETY_MIN, SUBTLETY_MAX)
+    seals = max(SEALS_MIN, _as_int(data.get("seals", 0), "invalid_progress", "seals must be an integer"))
+    pending = data.get("pending_encounter")
+    if pending is not None:
+        _require(isinstance(pending, dict), "invalid_progress", "pending_encounter must be an object or null")
+        pending = {
+            "encounter_id": pending["encounter_id"],
+            "adversary_ids": list(pending.get("adversary_ids") or []),
+            "difficulty": pending.get("difficulty", "standard"),
+        }
+    debrief = data.get("debrief")
+    if debrief is not None:
+        _require(isinstance(debrief, dict), "invalid_progress", "debrief must be an object or null")
+        debrief = dict(debrief)
+    return CaseRunState(
+        case_id=data["case_id"],
+        current_scene_id=data["current_scene_id"],
+        visited_scenes=list(data.get("visited_scenes") or []),
+        flags=list(data.get("flags") or []),
+        clues_found=list(data.get("clues_found") or []),
+        subtlety=subtlety,
+        seals=seals,
+        influence_delta=int(data.get("influence_delta") or 0),
+        corruption_delta=int(data.get("corruption_delta") or 0),
+        insanity_delta=int(data.get("insanity_delta") or 0),
+        pending_encounter=pending,
+        completed=bool(data.get("completed")),
+        ending_id=data.get("ending_id"),
+        debrief=debrief,
+        step_log=list(data.get("step_log") or []),
+    )

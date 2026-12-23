@@ -1,0 +1,531 @@
+{
+  "$comment": "Original Lanternfall narrative case. Engines read scenes, gating, checks, encounters, and debriefs from here.",
+  "id": "ash_ledger",
+  "title": "The Ash-Ledger of Pier Nine",
+  "briefing": "Magister Ivelle wants the ash-ledger that left Pier Nine three nights ago. The harbour still smells of wet cinders. Someone is selling Hollow-touched ash by the tally, and the Lanternate wants the book before the next barge.",
+  "start_scene": "start_scene",
+  "clues": {
+    "ash_stain": {
+      "name": "Ash-Stain on the Pilings",
+      "category": "physical",
+      "description": "A grey tide-line that does not wash. The ash is warm, and it clings to iron like a fingerprint."
+    },
+    "hauler_whisper": {
+      "name": "Hauler's Whisper",
+      "category": "testimony",
+      "description": "Night crews were paid in sealed tins to look away when the unmarked barge kissed Pier Nine."
+    },
+    "ash_ledger_page": {
+      "name": "Ash-Ledger Page",
+      "category": "ledger",
+      "description": "A torn tally sheet: cinder lots, false weights, and a buyer mark shaped like a shuttered lantern."
+    },
+    "clerk_confession": {
+      "name": "Clerk's Confession",
+      "category": "testimony",
+      "description": "The tally clerk admits the ledger left with Broker Sallow, who keeps a second book under the cinder warehouse."
+    },
+    "cinder_brand": {
+      "name": "Cinder Brand",
+      "category": "physical",
+      "description": "A branding iron stamped with the same shuttered lantern. The handle is wrapped in prayer-cord."
+    },
+    "unlight_rite": {
+      "name": "Unlight Rite Notes",
+      "category": "hollow_trace",
+      "description": "Chalk circles under the pier. The ash is not cargo. It is a wick, and someone means to light it."
+    }
+  },
+  "scenes": {
+    "start_scene": {
+      "id": "start_scene",
+      "title": "A Shuttered Counting-House",
+      "text": "Rain needles the counting-house roof. Magister Ivelle lays a blank warrant on the table and does not sit. Pier Nine has gone quiet in the way docks go quiet when money is moving under the boards. She wants the ash-ledger, the names that signed it, and no lantern flashed unless the cell is already burned.",
+      "ending": false,
+      "choices": [
+        {
+          "id": "take_quiet_brief",
+          "label": "Take the brief and go quietly",
+          "next_scene": "pier_nine",
+          "effects": {
+            "add_flags": ["quiet_brief"],
+            "subtlety_delta": 5
+          }
+        },
+        {
+          "id": "flash_authority",
+          "label": "Spend a Lanternate seal and demand the harbour rolls",
+          "min_seals": 1,
+          "next_scene": "pier_nine",
+          "effects": {
+            "add_flags": ["flashed_seal"],
+            "seals_delta": -1,
+            "subtlety_delta": -10,
+            "influence_delta": 2
+          }
+        },
+        {
+          "id": "demand_escort",
+          "label": "Take a Lawkeeper escort onto the pier",
+          "next_scene": "pier_nine",
+          "effects": {
+            "add_flags": ["loud_arrival"],
+            "subtlety_delta": -5
+          }
+        }
+      ]
+    },
+    "pier_nine": {
+      "id": "pier_nine",
+      "title": "Pier Nine",
+      "text": "The pier is a spine of wet timber over black water. Ash-barges knock against the pilings. A watch-lamp swings, and every hauler finds a reason to look at the river instead of you.",
+      "ending": false,
+      "choices": [
+        {
+          "id": "search_pilings",
+          "label": "Search the pilings for ash that should have washed away",
+          "skill_check": { "skill": "awareness", "characteristic": "per", "modifier": 0 },
+          "on_success": {
+            "next_scene": "pier_nine",
+            "add_clues": ["ash_stain"],
+            "add_flags": ["searched_pilings"]
+          },
+          "on_failure": {
+            "next_scene": "pier_nine",
+            "subtlety_delta": -5
+          }
+        },
+        {
+          "id": "question_haulers",
+          "label": "Question the night haulers",
+          "skill_check": { "skill": "interrogation", "characteristic": "wp", "modifier": 0 },
+          "on_success": {
+            "next_scene": "pier_nine",
+            "add_clues": ["hauler_whisper"],
+            "add_flags": ["haulers_talked"]
+          },
+          "on_failure": {
+            "next_scene": "pier_nine",
+            "add_flags": ["haulers_hostile"],
+            "subtlety_delta": -5
+          }
+        },
+        {
+          "id": "bribe_watch",
+          "label": "Buy the watch-lamp's silence",
+          "min_subtlety": 30,
+          "skill_check": { "skill": "diplomacy", "characteristic": "fel", "modifier": 0 },
+          "on_success": {
+            "next_scene": "pier_nine",
+            "add_flags": ["watch_bribed"],
+            "subtlety_delta": 5
+          },
+          "on_failure": {
+            "next_scene": "pier_nine",
+            "add_flags": ["watch_alerted"],
+            "subtlety_delta": -10
+          }
+        },
+        {
+          "id": "follow_ash_stain",
+          "label": "Follow the ash-stain toward the tally office",
+          "requires_clues": ["ash_stain"],
+          "next_scene": "tally_office"
+        },
+        {
+          "id": "follow_hauler_word",
+          "label": "Follow the haulers' word to the tally office",
+          "requires_clues": ["hauler_whisper"],
+          "next_scene": "tally_office"
+        },
+        {
+          "id": "force_tally_door",
+          "label": "Use the flashed seal to open the tally office",
+          "requires_flags": ["flashed_seal"],
+          "next_scene": "tally_office",
+          "effects": { "subtlety_delta": -5 }
+        },
+        {
+          "id": "press_tally_anyway",
+          "label": "Walk into the tally office without a lead",
+          "next_scene": "tally_office",
+          "effects": { "subtlety_delta": -10 }
+        },
+        {
+          "id": "go_warehouse_from_search",
+          "label": "Follow the warm ash to the cinder warehouse",
+          "requires_flags": ["searched_pilings"],
+          "next_scene": "cinder_warehouse"
+        },
+        {
+          "id": "go_warehouse_loud",
+          "label": "March the escort to the cinder warehouse",
+          "requires_flags": ["loud_arrival"],
+          "next_scene": "cinder_warehouse",
+          "effects": { "subtlety_delta": -5 }
+        },
+        {
+          "id": "go_warehouse_blind",
+          "label": "Search the warehouse row without a trail",
+          "next_scene": "cinder_warehouse",
+          "effects": { "subtlety_delta": -5 }
+        },
+        {
+          "id": "abandon_case",
+          "label": "Withdraw and report the cell burned",
+          "next_scene": "cell_exposed",
+          "effects": {
+            "add_flags": ["withdrew_early"],
+            "subtlety_delta": -15
+          }
+        }
+      ]
+    },
+    "tally_office": {
+      "id": "tally_office",
+      "title": "Harbour Tally Office",
+      "text": "Ink, damp paper, and a stove that never quite heats the room. The ledger shelf has a clean gap where a book should sit. A clerk keeps one hand under the desk.",
+      "ending": false,
+      "choices": [
+        {
+          "id": "decode_ash_ledger",
+          "label": "Reconstruct the missing tally from carbon ghosts",
+          "skill_check": { "skill": "lore_fall", "characteristic": "int", "modifier": 0 },
+          "on_success": {
+            "next_scene": "tally_office",
+            "add_clues": ["ash_ledger_page"],
+            "add_flags": ["ledger_read"]
+          },
+          "on_failure": {
+            "next_scene": "tally_office",
+            "insanity_delta": 1
+          }
+        },
+        {
+          "id": "spend_seal_copy",
+          "label": "Spend a seal for a certified copy of the missing page",
+          "min_seals": 1,
+          "next_scene": "tally_office",
+          "effects": {
+            "add_clues": ["ash_ledger_page"],
+            "add_flags": ["ledger_copied"],
+            "seals_delta": -1
+          }
+        },
+        {
+          "id": "intimidate_clerk",
+          "label": "Press the clerk until the second book is named",
+          "skill_check": { "skill": "intimidation", "characteristic": "fel", "modifier": 0 },
+          "on_success": {
+            "next_scene": "tally_office",
+            "add_clues": ["clerk_confession"],
+            "add_flags": ["clerk_broken"]
+          },
+          "on_failure": {
+            "next_scene": "tally_office",
+            "add_flags": ["clerk_silent"],
+            "subtlety_delta": -5
+          }
+        },
+        {
+          "id": "tally_to_warehouse",
+          "label": "Leave for the cinder warehouse",
+          "next_scene": "cinder_warehouse"
+        },
+        {
+          "id": "tally_to_shrine",
+          "label": "Take the ledger page under the pier",
+          "requires_clues": ["ash_ledger_page"],
+          "next_scene": "unlight_shrine"
+        },
+        {
+          "id": "tally_to_pier",
+          "label": "Return to Pier Nine",
+          "next_scene": "pier_nine"
+        },
+        {
+          "id": "rush_confrontation",
+          "label": "Call the purge on the strength of the seal alone",
+          "requires_flags": ["flashed_seal"],
+          "next_scene": "confrontation",
+          "effects": { "subtlety_delta": -10 }
+        }
+      ]
+    },
+    "cinder_warehouse": {
+      "id": "cinder_warehouse",
+      "title": "Cinder Warehouse",
+      "text": "Sacks of grey ash stand in ranks like a congregation. The air tastes of hot metal. Somewhere behind the stacks, a brand-iron ticks as it cools.",
+      "ending": false,
+      "choices": [
+        {
+          "id": "infiltrate_stacks",
+          "label": "Slip between the ash-sacks and lift the brand",
+          "min_subtlety": 40,
+          "skill_check": { "skill": "sleight_of_hand", "characteristic": "agil", "modifier": 0 },
+          "on_success": {
+            "next_scene": "cinder_warehouse",
+            "add_clues": ["cinder_brand"],
+            "add_flags": ["infiltrated"]
+          },
+          "on_failure": {
+            "next_scene": "cinder_warehouse",
+            "add_flags": ["warehouse_spotted"],
+            "subtlety_delta": -10,
+            "encounter": {
+              "encounter_id": "warehouse_knives",
+              "adversary_ids": ["gutter_knife_pack"],
+              "difficulty": "routine"
+            }
+          }
+        },
+        {
+          "id": "force_warehouse",
+          "label": "Kick the warehouse doors and take the floor",
+          "next_scene": "cinder_warehouse",
+          "effects": {
+            "add_flags": ["warehouse_fight"],
+            "subtlety_delta": -15,
+            "encounter": {
+              "encounter_id": "warehouse_floor",
+              "adversary_ids": ["gutter_knife_pack", "ash_broker_runner"],
+              "difficulty": "standard"
+            }
+          }
+        },
+        {
+          "id": "take_brand_after_fight",
+          "label": "Take the branding iron from the emptied floor",
+          "requires_flags": ["warehouse_fight"],
+          "next_scene": "cinder_warehouse",
+          "effects": {
+            "add_clues": ["cinder_brand"],
+            "add_flags": ["brand_taken"]
+          }
+        },
+        {
+          "id": "question_broker",
+          "label": "Question the ash-broker runner",
+          "requires_flags": ["infiltrated"],
+          "skill_check": { "skill": "interrogation", "characteristic": "wp", "modifier": -10 },
+          "on_success": {
+            "next_scene": "cinder_warehouse",
+            "add_clues": ["clerk_confession"],
+            "add_flags": ["broker_talked"]
+          },
+          "on_failure": {
+            "next_scene": "cinder_warehouse",
+            "subtlety_delta": -5,
+            "encounter": {
+              "encounter_id": "broker_knives",
+              "adversary_ids": ["ash_broker_runner", "chem_needle_adept"],
+              "difficulty": "standard"
+            }
+          }
+        },
+        {
+          "id": "warehouse_to_shrine",
+          "label": "Follow the brand-mark under the pier",
+          "requires_clues": ["cinder_brand"],
+          "next_scene": "unlight_shrine"
+        },
+        {
+          "id": "warehouse_to_tally",
+          "label": "Return to the tally office",
+          "next_scene": "tally_office"
+        },
+        {
+          "id": "warehouse_to_confrontation",
+          "label": "Call the purge from the warehouse floor",
+          "next_scene": "confrontation"
+        }
+      ]
+    },
+    "unlight_shrine": {
+      "id": "unlight_shrine",
+      "title": "Shrine Under the Pier",
+      "text": "The tide is out. Under the boards, chalk circles drink the lantern-light. Ash has been packed into the grooves like a fuse. Someone has been singing here, and the song is not finished.",
+      "ending": false,
+      "choices": [
+        {
+          "id": "read_rite",
+          "label": "Read the chalk rite without stepping the circle",
+          "skill_check": { "skill": "lore_hollow", "characteristic": "int", "modifier": 0 },
+          "on_success": {
+            "next_scene": "unlight_shrine",
+            "add_clues": ["unlight_rite"],
+            "add_flags": ["rite_read"],
+            "insanity_delta": 1
+          },
+          "on_failure": {
+            "next_scene": "unlight_shrine",
+            "corruption_delta": 2,
+            "insanity_delta": 2
+          }
+        },
+        {
+          "id": "hold_nerve",
+          "label": "Hold your nerve while the tide knocks the piles",
+          "skill_check": { "skill": "mettle", "characteristic": "wp", "modifier": 0 },
+          "on_success": {
+            "next_scene": "unlight_shrine",
+            "add_flags": ["nerve_held"]
+          },
+          "on_failure": {
+            "next_scene": "unlight_shrine",
+            "insanity_delta": 3
+          }
+        },
+        {
+          "id": "ambush_choir",
+          "label": "Break the circle and take whoever is singing",
+          "next_scene": "unlight_shrine",
+          "effects": {
+            "add_flags": ["shrine_fight"],
+            "subtlety_delta": -10,
+            "insanity_delta": 1,
+            "encounter": {
+              "encounter_id": "shrine_choir",
+              "adversary_ids": ["unlight_initiate", "ash_preacher"],
+              "difficulty": "standard"
+            }
+          }
+        },
+        {
+          "id": "shrine_to_confrontation",
+          "label": "Carry the rite notes to the purge",
+          "requires_clues": ["unlight_rite"],
+          "next_scene": "confrontation"
+        },
+        {
+          "id": "shrine_fight_to_confrontation",
+          "label": "Drag the surviving singers to the purge",
+          "requires_flags": ["shrine_fight"],
+          "next_scene": "confrontation"
+        },
+        {
+          "id": "shrine_to_pier",
+          "label": "Climb back onto Pier Nine",
+          "next_scene": "pier_nine"
+        }
+      ]
+    },
+    "confrontation": {
+      "id": "confrontation",
+      "title": "The Purge at Pier Nine",
+      "text": "The barge is still tied. Ash-sacks wait in the rain. Whoever kept the ledger is close enough to hear boots on timber. The Magister's warrant is only as good as what you can put in her hand.",
+      "ending": false,
+      "choices": [
+        {
+          "id": "quiet_purge",
+          "label": "Close the pier quietly with ledger and brand in hand",
+          "requires_clues": ["ash_ledger_page", "cinder_brand"],
+          "min_subtlety": 40,
+          "next_scene": "clean_purge",
+          "effects": {
+            "add_flags": ["quiet_purge_done"],
+            "subtlety_delta": 10,
+            "influence_delta": 3
+          }
+        },
+        {
+          "id": "named_purge",
+          "label": "Name the rite and the buyer, then close the pier",
+          "requires_clues": ["ash_ledger_page", "unlight_rite"],
+          "min_subtlety": 35,
+          "forbids_flags": ["watch_alerted"],
+          "next_scene": "clean_purge",
+          "effects": {
+            "add_flags": ["named_purge_done"],
+            "subtlety_delta": 5,
+            "influence_delta": 2
+          }
+        },
+        {
+          "id": "loud_purge",
+          "label": "Storm the barge and take the book by force",
+          "next_scene": "compromised_victory",
+          "effects": {
+            "add_flags": ["loud_purge_done"],
+            "subtlety_delta": -20,
+            "corruption_delta": 1,
+            "encounter": {
+              "encounter_id": "barge_purge",
+              "adversary_ids": ["hollow_channeler", "candle_flayer"],
+              "difficulty": "perilous"
+            }
+          }
+        },
+        {
+          "id": "bargain_with_broker",
+          "label": "Offer the broker a quiet exit for the ledger",
+          "skill_check": { "skill": "diplomacy", "characteristic": "fel", "modifier": -10 },
+          "on_success": {
+            "next_scene": "compromised_victory",
+            "add_flags": ["broker_bargain"],
+            "influence_delta": 1,
+            "subtlety_delta": -5
+          },
+          "on_failure": {
+            "next_scene": "cell_exposed",
+            "add_flags": ["bargain_failed"],
+            "subtlety_delta": -25,
+            "encounter": {
+              "encounter_id": "exposed_cell",
+              "adversary_ids": ["cinder_pit_boss", "ash_vat_hulk"],
+              "difficulty": "deadly"
+            }
+          }
+        },
+        {
+          "id": "withdraw_exposed",
+          "label": "Withdraw before the cell is named in the harbour rolls",
+          "next_scene": "cell_exposed",
+          "effects": {
+            "add_flags": ["withdrew_late"],
+            "subtlety_delta": -15
+          }
+        }
+      ]
+    },
+    "clean_purge": {
+      "id": "clean_purge",
+      "title": "A Clean Purge",
+      "text": "The barge leaves empty. The ash-ledger sits in a sealed tin. Pier Nine will invent a story about a customs fire, and the Lanternate will not need to correct it.",
+      "ending": true,
+      "choices": [],
+      "debrief": {
+        "xp_reward": 450,
+        "influence_reward": 8,
+        "ending_tier": "clean",
+        "summary": "The cell closed Pier Nine without a harbour riot. The ash-ledger and the buyer mark reached Magister Ivelle intact."
+      }
+    },
+    "compromised_victory": {
+      "id": "compromised_victory",
+      "title": "A Compromised Victory",
+      "text": "The ledger is recovered, or enough of it to hang a name. The pier is loud with witnesses. Someone in the stacks now knows the shape of your cell, even if they do not yet know your Magister.",
+      "ending": true,
+      "choices": [],
+      "debrief": {
+        "xp_reward": 300,
+        "influence_reward": 4,
+        "ending_tier": "compromised",
+        "summary": "The ash trade on Pier Nine is broken for a season. The cell's cover is thinner, and the harbour will remember the noise."
+      }
+    },
+    "cell_exposed": {
+      "id": "cell_exposed",
+      "title": "The Cell Is Named",
+      "text": "The ledger is gone, burned, or never found. What remains is a pier full of people who can describe your coats. Magister Ivelle will not send this cell back to the docks until the names cool.",
+      "ending": true,
+      "choices": [],
+      "debrief": {
+        "xp_reward": 120,
+        "influence_reward": 0,
+        "ending_tier": "exposed",
+        "summary": "Pier Nine kept its book, or destroyed it. The cell is exposed, and the next investigation will start from a colder room."
+      }
+    }
+  }
+}
