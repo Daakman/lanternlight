@@ -16,12 +16,109 @@ public sealed class GameData
     public static GameData LoadFromDirectory(string dataDir)
     {
         var files = new Dictionary<string, JsonElement>(StringComparer.OrdinalIgnoreCase);
-        foreach (var key in new[] { "characteristics", "skills", "homeworlds", "careers", "weapons", "enemies", "combat" })
+        foreach (var key in new[] { "characteristics", "skills", "homeworlds", "careers", "weapons", "enemies", "combat", "talents", "progression" })
         {
             using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(dataDir, key + ".json")));
             files[key] = doc.RootElement.Clone();
         }
-        return new GameData(files);
+        var data = new GameData(files);
+        data.ValidateProgressionData();
+        return data;
+    }
+
+    /// <summary>Strict checks for the talent catalog and career-rank tables.</summary>
+    public void ValidateProgressionData()
+    {
+        var talents = _files["talents"].GetProperty("talents");
+        if (talents.GetArrayLength() is < 18 or > 24)
+            throw new InvalidDataException($"talents.json: expected 18-24 talents, found {talents.GetArrayLength()}");
+        var talentIds = new HashSet<string>();
+        var charIds = new HashSet<string>(_files["characteristics"].GetProperty("characteristics").EnumerateArray()
+            .Select(c => c.GetProperty("id").GetString()!));
+        var skillIds = new HashSet<string>(_files["skills"].GetProperty("skills").EnumerateArray()
+            .Select(s => s.GetProperty("id").GetString()!));
+        var categories = new HashSet<string> { "Combat", "Social", "Lore", "Stealth", "Resilience" };
+        foreach (var talent in talents.EnumerateArray())
+        {
+            foreach (var key in new[] { "id", "name", "category", "tier", "xp_cost", "prerequisites", "repeatable", "effects", "description" })
+                if (!talent.TryGetProperty(key, out _))
+                    throw new InvalidDataException($"talents.json: missing '{key}'");
+            var id = talent.GetProperty("id").GetString()!;
+            if (!talentIds.Add(id))
+                throw new InvalidDataException($"talents.json: duplicate id '{id}'");
+            if (!categories.Contains(talent.GetProperty("category").GetString()!))
+                throw new InvalidDataException($"talents.json: '{id}' has unknown category");
+            var tier = talent.GetProperty("tier").GetInt32();
+            if (tier is < 1 or > 3)
+                throw new InvalidDataException($"talents.json: '{id}' tier must be 1-3");
+            if (talent.GetProperty("xp_cost").GetInt32() <= 0)
+                throw new InvalidDataException($"talents.json: '{id}' needs a positive xp_cost");
+            if (talent.GetProperty("prerequisites").ValueKind != JsonValueKind.Object)
+                throw new InvalidDataException($"talents.json: '{id}' prerequisites must be an object");
+            if (talent.GetProperty("effects").ValueKind != JsonValueKind.Object)
+                throw new InvalidDataException($"talents.json: '{id}' effects must be an object");
+        }
+        foreach (var talent in talents.EnumerateArray())
+        {
+            var id = talent.GetProperty("id").GetString()!;
+            var prereq = talent.GetProperty("prerequisites");
+            foreach (var cid in JsonHelpers.IntMap(prereq, "characteristics").Keys)
+                if (!charIds.Contains(cid))
+                    throw new InvalidDataException($"talents.json: '{id}' requires unknown characteristic '{cid}'");
+            foreach (var skillId in JsonHelpers.StringList(prereq, "skills"))
+                if (!skillIds.Contains(skillId))
+                    throw new InvalidDataException($"talents.json: '{id}' requires unknown skill '{skillId}'");
+            foreach (var req in JsonHelpers.StringList(prereq, "talents"))
+                if (!talentIds.Contains(req))
+                    throw new InvalidDataException($"talents.json: '{id}' requires unknown talent '{req}'");
+        }
+
+        var prog = _files["progression"];
+        var ranks = prog.GetProperty("career_ranks");
+        if (ranks.GetArrayLength() != 8)
+            throw new InvalidDataException("progression.json: career_ranks must list ranks 1-8");
+        var charAdv = prog.GetProperty("characteristic_advance");
+        if (charAdv.GetProperty("max_advances").GetInt32() != 4 || charAdv.GetProperty("bonus_per_advance").GetInt32() != 5)
+            throw new InvalidDataException("progression.json: characteristic_advance must allow 4 advances of +5");
+        foreach (var aptitude in new[] { "primary", "secondary", "unaligned" })
+            if (charAdv.GetProperty("costs").GetProperty(aptitude).GetArrayLength() != 4)
+                throw new InvalidDataException($"progression.json: characteristic costs for {aptitude} must have 4 entries");
+        if (prog.GetProperty("skill_training").GetProperty("max_tier").GetInt32() != 3)
+            throw new InvalidDataException("progression.json: skill_training.max_tier must be 3");
+        foreach (var kind in new[] { "career", "non_career" })
+            if (prog.GetProperty("skill_training").GetProperty("costs").GetProperty(kind).GetArrayLength() != 3)
+                throw new InvalidDataException($"progression.json: skill costs for {kind} must have 3 entries");
+
+        var careerIds = _files["careers"].GetProperty("careers").EnumerateArray()
+            .Select(c => c.GetProperty("id").GetString()!).ToList();
+        var titles = prog.GetProperty("rank_titles");
+        var schemes = prog.GetProperty("career_schemes");
+        foreach (var careerId in careerIds)
+        {
+            if (!titles.TryGetProperty(careerId, out var titleList) || titleList.GetArrayLength() != 8)
+                throw new InvalidDataException($"progression.json: '{careerId}' needs 8 rank titles");
+            if (!schemes.TryGetProperty(careerId, out var scheme))
+                throw new InvalidDataException($"progression.json: missing career scheme for '{careerId}'");
+            foreach (var cid in JsonHelpers.StringList(scheme, "primary_characteristics")
+                         .Concat(JsonHelpers.StringList(scheme, "secondary_characteristics")))
+                if (!charIds.Contains(cid))
+                    throw new InvalidDataException($"progression.json: '{careerId}' lists unknown characteristic '{cid}'");
+            var rankMap = scheme.GetProperty("ranks");
+            for (var rank = 1; rank <= 8; rank++)
+            {
+                if (!rankMap.TryGetProperty(rank.ToString(), out var entry))
+                    throw new InvalidDataException($"progression.json: '{careerId}' missing rank {rank} scheme");
+                foreach (var cid in JsonHelpers.StringList(entry, "characteristics"))
+                    if (!charIds.Contains(cid))
+                        throw new InvalidDataException($"progression.json: '{careerId}' rank {rank} unknown characteristic '{cid}'");
+                foreach (var skillId in JsonHelpers.StringList(entry, "skills"))
+                    if (!skillIds.Contains(skillId))
+                        throw new InvalidDataException($"progression.json: '{careerId}' rank {rank} unknown skill '{skillId}'");
+                foreach (var talentId in JsonHelpers.StringList(entry, "talents"))
+                    if (!talentIds.Contains(talentId))
+                        throw new InvalidDataException($"progression.json: '{careerId}' rank {rank} unknown talent '{talentId}'");
+            }
+        }
     }
 
     /// <summary>Finds an entry by "id" in a JSON array of entries.</summary>

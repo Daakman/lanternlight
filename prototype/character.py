@@ -49,6 +49,16 @@ class Character:
     characteristic_advances: dict = field(default_factory=dict)
     skill_advances: dict = field(default_factory=dict)
     characteristic_id_by_name: dict = field(default_factory=dict, repr=False)
+    xp_total: int = 0
+    xp_spent: int = 0
+    career_rank: int = 1
+    career_rank_title: str = ""
+    skill_tiers: dict = field(default_factory=dict)
+    talent_counts: dict = field(default_factory=dict)
+
+    @property
+    def xp_available(self) -> int:
+        return max(0, self.xp_total - self.xp_spent)
 
     @property
     def dead(self) -> bool:
@@ -120,14 +130,21 @@ def character_to_dict(character: Character) -> dict:
         "armour_rating": character.armour_rating, "psychic": character.psychic,
         "characteristic_advances": dict(character.characteristic_advances),
         "skill_advances": dict(character.skill_advances),
+        "xp_total": character.xp_total, "xp_spent": character.xp_spent,
+        "career_rank": character.career_rank, "career_rank_title": character.career_rank_title,
+        "skill_tiers": dict(character.skill_tiers),
+        "talent_counts": dict(character.talent_counts),
     }
 
 
 def character_from_dict(data, payload: dict) -> Character:
-    return Character(
+    character = Character(
         **{k: payload[k] for k in payload if k != "characteristic_id_by_name"},
         characteristic_id_by_name={c["abbr"]: c["id"] for c in data["characteristics"]["characteristics"]},
     )
+    from .progression import ensure_progression_state
+    ensure_progression_state(character, data)
+    return character
 
 
 def default_allocation(data, homeworld, career):
@@ -181,7 +198,7 @@ def generate_character(data, rng, name, homeworld_id, career_id, allocations=Non
     for item in career.get("starting_gear", []):
         armour = max(armour, data["weapons"]["armour_ratings"].get(item, {}).get("rating", 0))
 
-    return Character(
+    character = Character(
         name=name, homeworld_id=homeworld_id, career_id=career_id,
         characteristics=chars, skills=skills,
         talents=list(dict.fromkeys(career.get("starting_talents", []))),
@@ -193,3 +210,6 @@ def generate_character(data, rng, name, homeworld_id, career_id, allocations=Non
         armour_rating=armour, psychic=bool(career.get("psychic", False)),
         characteristic_id_by_name={c["abbr"]: c["id"] for c in data["characteristics"]["characteristics"]},
     )
+    from .progression import ensure_progression_state
+    ensure_progression_state(character, data)
+    return character

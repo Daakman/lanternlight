@@ -1,0 +1,384 @@
+{
+  "$comment": "Original Lanternfall talent catalog. Costs, prerequisites, and effects are data-driven; engines never hard-code talent stats.",
+  "talents": [
+    {
+      "id": "quick_draw",
+      "name": "Quick Draw",
+      "category": "Combat",
+      "tier": 1,
+      "xp_cost": 100,
+      "prerequisites": {},
+      "repeatable": false,
+      "effects": {
+        "initiative_bonus": 2,
+        "notes": "Ready a carried weapon as a free action."
+      },
+      "description": "Steel clears leather before most foes finish drawing breath."
+    },
+    {
+      "id": "deadeye_shot",
+      "name": "Deadeye Shot",
+      "category": "Combat",
+      "tier": 2,
+      "xp_cost": 200,
+      "prerequisites": {
+        "characteristics": { "bs": 40 }
+      },
+      "repeatable": false,
+      "effects": {
+        "ranged_called_shot_bonus": 10,
+        "notes": "Called shots with a readied ranged weapon gain +10."
+      },
+      "description": "You pick the gap in armour, the lantern-glass, or the hand on the fuse."
+    },
+    {
+      "id": "lightning_reflexes",
+      "name": "Lightning Reflexes",
+      "category": "Combat",
+      "tier": 2,
+      "xp_cost": 200,
+      "prerequisites": {
+        "characteristics": { "agil": 40 }
+      },
+      "repeatable": false,
+      "effects": {
+        "initiative_bonus": 3,
+        "notes": "Add +3 to Initiative rolls."
+      },
+      "description": "Your body answers the threat while your mind is still naming it."
+    },
+    {
+      "id": "iron_jaw",
+      "name": "Iron Jaw",
+      "category": "Resilience",
+      "tier": 1,
+      "xp_cost": 100,
+      "prerequisites": {
+        "characteristics": { "tgh": 40 }
+      },
+      "repeatable": false,
+      "effects": {
+        "stun_resist_bonus": 10,
+        "notes": "Gain +10 on tests to shrug off stunning blows."
+      },
+      "description": "A cracked lip is a conversation, not a defeat."
+    },
+    {
+      "id": "sound_constitution",
+      "name": "Sound Constitution",
+      "category": "Resilience",
+      "tier": 1,
+      "xp_cost": 100,
+      "prerequisites": {},
+      "repeatable": true,
+      "max_ranks": 4,
+      "effects": {
+        "max_wounds": 1,
+        "notes": "Each purchase raises maximum wounds by 1 and grants the same current wound."
+      },
+      "description": "Hard living has thickened the hide. You can take one more wound than your frame first promised."
+    },
+    {
+      "id": "streetwise",
+      "name": "Streetwise",
+      "category": "Social",
+      "tier": 1,
+      "xp_cost": 100,
+      "prerequisites": {},
+      "repeatable": false,
+      "effects": {
+        "skill_bonus": { "wits": 10 },
+        "notes": "Gain +10 on Wits tests made among criminals, dock crews, and undercity markets."
+      },
+      "description": "You know which smile is a price, which silence is a warning, and which door is never locked."
+    },
+    {
+      "id": "peer_lanternate",
+      "name": "Peer (Lanternate)",
+      "category": "Social",
+      "tier": 2,
+      "xp_cost": 200,
+      "prerequisites": {
+        "min_rank": 2
+      },
+      "repeatable": false,
+      "effects": {
+        "fellowship_bonus_vs": "lanternate",
+        "notes": "Gain +10 on Fellowship tests when dealing with Lanternate officers and sworn acolytes."
+      },
+      "description": "The order's lesser seals open for you. Clerks lower their voices; archivists find the right ledger."
+    },
+    {
+      "id": "rapid_reload",
+      "name": "Rapid Reload",
+      "category": "Combat",
+      "tier": 1,
+      "xp_cost": 100,
+      "prerequisites": {},
+      "repeatable": false,
+      "effects": {
+        "reload_actions": 1,
+        "notes": "Reload a ready firearm in half the usual time."
+      },
+      "description": "Spent casings hit the floor while the next round is already seated."
+    },
+    {
+      "id": "two_weapon_wielder",
+      "name": "Two-Weapon Wielder",
+      "category": "Combat",
+      "tier": 2,
+      "xp_cost": 200,
+      "prerequisites": {
+        "characteristics": { "ws": 35, "agil": 35 }
+      },
+      "repeatable": false,
+      "effects": {
+        "offhand_penalty_reduction": 10,
+        "notes": "Reduce the penalty for fighting with a weapon in each hand by 10."
+      },
+      "description": "Left and right keep separate tempos and still arrive together."
+    },
+    {
+      "id": "step_aside",
+      "name": "Step Aside",
+      "category": "Combat",
+      "tier": 1,
+      "xp_cost": 100,
+      "prerequisites": {
+        "characteristics": { "agil": 40 }
+      },
+      "repeatable": false,
+      "effects": {
+        "extra_dodge": 1,
+        "notes": "Once per round, attempt a second dodge if the first failed."
+      },
+      "description": "The blow occupies the space you have already left."
+    },
+    {
+      "id": "nerves_of_steel",
+      "name": "Nerves of Steel",
+      "category": "Resilience",
+      "tier": 2,
+      "xp_cost": 200,
+      "prerequisites": {
+        "characteristics": { "wp": 40 }
+      },
+      "repeatable": false,
+      "effects": {
+        "pinning_immune": true,
+        "notes": "You are immune to pinning from nearby fire."
+      },
+      "description": "Rounds chew the masonry beside your ear. You keep counting exits."
+    },
+    {
+      "id": "true_grit",
+      "name": "True Grit",
+      "category": "Resilience",
+      "tier": 2,
+      "xp_cost": 200,
+      "prerequisites": {
+        "characteristics": { "tgh": 40 }
+      },
+      "repeatable": false,
+      "effects": {
+        "survive_on_zero_wounds": true,
+        "notes": "Once per session, remain standing at 0 wounds until the end of the round."
+      },
+      "description": "The body files a complaint. You finish the work anyway."
+    },
+    {
+      "id": "resistance_fear",
+      "name": "Resistance (Fear)",
+      "category": "Resilience",
+      "tier": 1,
+      "xp_cost": 100,
+      "prerequisites": {},
+      "repeatable": false,
+      "effects": {
+        "fear_test_bonus": 10,
+        "notes": "Gain +10 on Willpower tests to resist Fear."
+      },
+      "description": "You have already seen worse in the dark between the spires."
+    },
+    {
+      "id": "hard_target",
+      "name": "Hard Target",
+      "category": "Combat",
+      "tier": 2,
+      "xp_cost": 200,
+      "prerequisites": {
+        "characteristics": { "agil": 40 }
+      },
+      "repeatable": false,
+      "effects": {
+        "ranged_defence_bonus": 10,
+        "notes": "Ranged attacks against you suffer -10 while you moved this round."
+      },
+      "description": "You never arrive where the sights last settled."
+    },
+    {
+      "id": "foresight",
+      "name": "Foresight",
+      "category": "Lore",
+      "tier": 2,
+      "xp_cost": 200,
+      "prerequisites": {
+        "characteristics": { "int": 35 }
+      },
+      "repeatable": false,
+      "effects": {
+        "reroll_initiative": true,
+        "notes": "Once per combat, reroll Initiative and keep either result."
+      },
+      "description": "You read the room a heartbeat before it turns violent."
+    },
+    {
+      "id": "jaded",
+      "name": "Jaded",
+      "category": "Resilience",
+      "tier": 1,
+      "xp_cost": 100,
+      "prerequisites": {
+        "characteristics": { "wp": 30 }
+      },
+      "repeatable": false,
+      "effects": {
+        "shock_insanity_reduction": 1,
+        "notes": "Reduce Insanity gained from mundane gore or shock by 1, to a minimum of 0."
+      },
+      "description": "The first body shocked you. The tenth is evidence."
+    },
+    {
+      "id": "unshakeable_faith",
+      "name": "Unshakeable Faith",
+      "category": "Resilience",
+      "tier": 2,
+      "xp_cost": 200,
+      "prerequisites": {
+        "characteristics": { "wp": 35 }
+      },
+      "repeatable": false,
+      "effects": {
+        "corruption_resist_bonus": 10,
+        "notes": "Gain +10 on Willpower tests to resist the Fall's whispered bargains."
+      },
+      "description": "The Lanternlight is a nail through the palm of doubt. You hold."
+    },
+    {
+      "id": "mighty_shot",
+      "name": "Mighty Shot",
+      "category": "Combat",
+      "tier": 2,
+      "xp_cost": 200,
+      "prerequisites": {
+        "characteristics": { "bs": 40 }
+      },
+      "repeatable": false,
+      "effects": {
+        "ranged_damage_bonus": 2,
+        "notes": "Add +2 to damage with a carefully aimed ranged attack."
+      },
+      "description": "You wait for the breath, the pause, the unguarded plate."
+    },
+    {
+      "id": "keen_senses",
+      "name": "Keen Senses",
+      "category": "Lore",
+      "tier": 1,
+      "xp_cost": 100,
+      "prerequisites": {
+        "characteristics": { "per": 35 }
+      },
+      "repeatable": false,
+      "effects": {
+        "skill_bonus": { "awareness": 10 },
+        "notes": "Gain +10 on Awareness tests that rely on sight or hearing."
+      },
+      "description": "Dust on a latch, a draft from a sealed stair, a lie in the pause before a name."
+    },
+    {
+      "id": "shadow_step",
+      "name": "Shadow Step",
+      "category": "Stealth",
+      "tier": 2,
+      "xp_cost": 200,
+      "prerequisites": {
+        "characteristics": { "agil": 35 },
+        "skills": ["mobility"]
+      },
+      "repeatable": false,
+      "effects": {
+        "stealth_move_bonus": 10,
+        "notes": "Gain +10 on Mobility tests made to slip past watchers in dim light."
+      },
+      "description": "You travel the unlit seam of a room as if it were a corridor."
+    },
+    {
+      "id": "silvered_tongue",
+      "name": "Silvered Tongue",
+      "category": "Social",
+      "tier": 1,
+      "xp_cost": 100,
+      "prerequisites": {
+        "characteristics": { "fel": 35 }
+      },
+      "repeatable": false,
+      "effects": {
+        "skill_bonus": { "diplomacy": 10 },
+        "notes": "Gain +10 on Diplomacy tests when you have a minute to speak uninterrupted."
+      },
+      "description": "You leave people feeling the idea was theirs, and that they owe you for it."
+    },
+    {
+      "id": "catfall",
+      "name": "Catfall",
+      "category": "Stealth",
+      "tier": 1,
+      "xp_cost": 100,
+      "prerequisites": {
+        "characteristics": { "agil": 30 }
+      },
+      "repeatable": false,
+      "effects": {
+        "fall_distance_ignore": 3,
+        "notes": "Ignore the first 3 metres of a fall when landing on your feet."
+      },
+      "description": "Roofs, gantries, and chapel eaves are just slower stairs."
+    },
+    {
+      "id": "die_hard",
+      "name": "Die Hard",
+      "category": "Resilience",
+      "tier": 3,
+      "xp_cost": 300,
+      "prerequisites": {
+        "min_rank": 4,
+        "characteristics": { "tgh": 45, "wp": 40 },
+        "talents": ["true_grit"]
+      },
+      "repeatable": false,
+      "effects": {
+        "critical_survive": true,
+        "notes": "When a hit would fill the critical-damage pool, make a Toughness test to stay alive at the cap minus 1."
+      },
+      "description": "Death has signed the warrant. You appeal, loudly, with your pulse."
+    },
+    {
+      "id": "whisper_network",
+      "name": "Whisper Network",
+      "category": "Social",
+      "tier": 2,
+      "xp_cost": 200,
+      "prerequisites": {
+        "min_rank": 3,
+        "talents": ["streetwise"]
+      },
+      "repeatable": false,
+      "effects": {
+        "rumour_bonus": 10,
+        "notes": "Once per investigation site, gain +10 on a Wits or Diplomacy test to harvest street rumour."
+      },
+      "description": "A coin, a favour, a remembered name: the undercity talks if you know who is listening."
+    }
+  ]
+}

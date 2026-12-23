@@ -1,0 +1,514 @@
+{
+  "$comment": "Career ranks, XP costs, and per-career advance schemes. Rank is derived from lifetime xp_total, not remaining XP.",
+  "career_ranks": [
+    { "rank": 1, "xp_min": 0, "xp_max": 499 },
+    { "rank": 2, "xp_min": 500, "xp_max": 999 },
+    { "rank": 3, "xp_min": 1000, "xp_max": 1999 },
+    { "rank": 4, "xp_min": 2000, "xp_max": 2999 },
+    { "rank": 5, "xp_min": 3000, "xp_max": 5999 },
+    { "rank": 6, "xp_min": 6000, "xp_max": 7999 },
+    { "rank": 7, "xp_min": 8000, "xp_max": 9999 },
+    { "rank": 8, "xp_min": 10000, "xp_max": null }
+  ],
+  "characteristic_advance": {
+    "max_advances": 4,
+    "bonus_per_advance": 5,
+    "tiers": [
+      { "index": 0, "id": "simple", "name": "Simple", "bonus": 5 },
+      { "index": 1, "id": "intermediate", "name": "Intermediate", "bonus": 5 },
+      { "index": 2, "id": "trained", "name": "Trained", "bonus": 5 },
+      { "index": 3, "id": "expert", "name": "Expert", "bonus": 5 }
+    ],
+    "costs": {
+      "primary": [100, 250, 500, 750],
+      "secondary": [250, 500, 750, 1000],
+      "unaligned": [500, 750, 1000, 1500]
+    }
+  },
+  "skill_training": {
+    "max_tier": 3,
+    "tiers": [
+      { "tier": 1, "id": "trained", "name": "Trained", "bonus": 0 },
+      { "tier": 2, "id": "plus_10", "name": "+10", "bonus": 10 },
+      { "tier": 3, "id": "plus_20", "name": "+20", "bonus": 20 }
+    ],
+    "costs": {
+      "career": [100, 200, 300],
+      "non_career": [200, 300, 400]
+    }
+  },
+  "rank_titles": {
+    "lawkeeper": ["Constable", "Watch Sergeant", "Enforcer", "Marshal", "High Marshal", "Warden", "High Warden", "Lord Constable"],
+    "silent_blade": ["Hired Blade", "Knife", "Guild Assassin", "Night Captain", "Master of Silence", "Veiled Hand", "Dread Reaper", "Nameless"],
+    "scholar": ["Researcher", "Copyist", "Archivist", "Cipher Clerk", "Librarian", "Vault Scholar", "Grand Archivist", "Keeper of the Closed Stacks"],
+    "zealot": ["Devout", "Candle-Bearer", "Firebrand", "Oath Speaker", "Voice of the Lanternate", "Pyre Captain", "Martyr", "Living Brand"],
+    "line_trooper": ["Private", "Lance", "Corporal", "Sergeant", "Colour Sergeant", "Officer", "Captain of the Line", "Banneret"],
+    "herald": ["Itinerant Preacher", "Circuit Speaker", "Missionary", "Shrine Warden", "High Herald", "Lantern Voice", "Voice of the Lanternlight", "First Cantor"],
+    "aristocrat": ["Heir", "House Blade", "Scion", "Envoy", "Magnate", "High Envoy", "Regent", "Reach Magnate"],
+    "seer": ["Licensed Seer", "Bound Adept", "Adept", "Leashed Oracle", "Seer", "Hollow Listener", "Voice of the Hollow", "Magister's Eye"],
+    "undercity_runner": ["Runner", "Lookout", "Smuggler", "Tunnel Boss", "Fixer", "Dock Prince", "Kingpin", "Undercity Crown"],
+    "artificer": ["Apprentice", "Oil-Hand", "Technician", "Rite Engineer", "Master Technician", "Forge Savant", "High Artificer", "Prime Artificer"]
+  },
+  "career_schemes": {
+    "lawkeeper": {
+      "primary_characteristics": ["ws", "fel", "tgh"],
+      "secondary_characteristics": ["per", "wp", "str"],
+      "ranks": {
+        "1": {
+          "characteristics": ["ws", "fel", "tgh", "per"],
+          "skills": ["intimidation", "awareness", "athletics", "interrogation", "wits"],
+          "talents": ["quick_draw", "iron_jaw", "streetwise", "resistance_fear", "sound_constitution", "rapid_reload"]
+        },
+        "2": {
+          "characteristics": ["wp", "str"],
+          "skills": ["diplomacy", "survey"],
+          "talents": ["peer_lanternate", "jaded", "step_aside", "silvered_tongue"]
+        },
+        "3": {
+          "characteristics": ["agil", "bs"],
+          "skills": ["reflexes", "medicae"],
+          "talents": ["lightning_reflexes", "nerves_of_steel", "whisper_network", "keen_senses"]
+        },
+        "4": {
+          "characteristics": ["int"],
+          "skills": ["lore_fall"],
+          "talents": ["true_grit", "hard_target", "die_hard", "unshakeable_faith"]
+        },
+        "5": {
+          "characteristics": [],
+          "skills": ["lore_otherkin"],
+          "talents": ["deadeye_shot", "mighty_shot", "foresight"]
+        },
+        "6": {
+          "characteristics": [],
+          "skills": ["tenacity"],
+          "talents": ["two_weapon_wielder"]
+        },
+        "7": {
+          "characteristics": [],
+          "skills": ["resistance"],
+          "talents": ["catfall"]
+        },
+        "8": {
+          "characteristics": [],
+          "skills": ["lore_hollow"],
+          "talents": ["shadow_step"]
+        }
+      }
+    },
+    "silent_blade": {
+      "primary_characteristics": ["ws", "agil", "per"],
+      "secondary_characteristics": ["bs", "int", "fel"],
+      "ranks": {
+        "1": {
+          "characteristics": ["ws", "agil", "per", "bs"],
+          "skills": ["reflexes", "sleight_of_hand", "awareness", "mobility"],
+          "talents": ["quick_draw", "catfall", "step_aside", "sound_constitution", "rapid_reload"]
+        },
+        "2": {
+          "characteristics": ["int", "fel"],
+          "skills": ["wits", "athletics"],
+          "talents": ["shadow_step", "streetwise", "lightning_reflexes", "two_weapon_wielder"]
+        },
+        "3": {
+          "characteristics": ["wp", "str"],
+          "skills": ["interrogation", "survey"],
+          "talents": ["hard_target", "keen_senses", "jaded", "deadeye_shot"]
+        },
+        "4": {
+          "characteristics": ["tgh"],
+          "skills": ["lore_fall"],
+          "talents": ["mighty_shot", "nerves_of_steel", "true_grit", "die_hard"]
+        },
+        "5": {
+          "characteristics": [],
+          "skills": ["diplomacy"],
+          "talents": ["foresight", "resistance_fear"]
+        },
+        "6": {
+          "characteristics": [],
+          "skills": ["lore_otherkin"],
+          "talents": ["iron_jaw"]
+        },
+        "7": {
+          "characteristics": [],
+          "skills": ["demolition"],
+          "talents": ["whisper_network"]
+        },
+        "8": {
+          "characteristics": [],
+          "skills": ["lore_hollow"],
+          "talents": ["unshakeable_faith"]
+        }
+      }
+    },
+    "scholar": {
+      "primary_characteristics": ["int", "wp", "per"],
+      "secondary_characteristics": ["fel", "agil", "ws"],
+      "ranks": {
+        "1": {
+          "characteristics": ["int", "wp", "per", "fel"],
+          "skills": ["lore_fall", "lore_hollow", "lore_otherkin", "tech_use", "wits"],
+          "talents": ["keen_senses", "foresight", "jaded", "sound_constitution", "streetwise"]
+        },
+        "2": {
+          "characteristics": ["agil"],
+          "skills": ["awareness", "survey", "diplomacy"],
+          "talents": ["peer_lanternate", "silvered_tongue", "resistance_fear"]
+        },
+        "3": {
+          "characteristics": ["ws", "bs"],
+          "skills": ["interrogation", "medicae"],
+          "talents": ["whisper_network", "lightning_reflexes", "unshakeable_faith"]
+        },
+        "4": {
+          "characteristics": ["tgh"],
+          "skills": ["reflexes"],
+          "talents": ["nerves_of_steel", "true_grit", "die_hard"]
+        },
+        "5": {
+          "characteristics": [],
+          "skills": ["athletics"],
+          "talents": ["quick_draw", "deadeye_shot"]
+        },
+        "6": {
+          "characteristics": [],
+          "skills": ["sleight_of_hand"],
+          "talents": ["catfall"]
+        },
+        "7": {
+          "characteristics": [],
+          "skills": ["mobility"],
+          "talents": ["shadow_step"]
+        },
+        "8": {
+          "characteristics": [],
+          "skills": ["piloting"],
+          "talents": ["iron_jaw"]
+        }
+      }
+    },
+    "zealot": {
+      "primary_characteristics": ["wp", "fel", "tgh"],
+      "secondary_characteristics": ["ws", "str", "per"],
+      "ranks": {
+        "1": {
+          "characteristics": ["wp", "fel", "tgh", "ws"],
+          "skills": ["diplomacy", "lore_fall", "intimidation", "athletics"],
+          "talents": ["unshakeable_faith", "resistance_fear", "iron_jaw", "sound_constitution", "jaded"]
+        },
+        "2": {
+          "characteristics": ["str", "per"],
+          "skills": ["awareness", "wits"],
+          "talents": ["peer_lanternate", "true_grit", "silvered_tongue", "quick_draw"]
+        },
+        "3": {
+          "characteristics": ["agil", "bs"],
+          "skills": ["reflexes", "lore_hollow"],
+          "talents": ["nerves_of_steel", "lightning_reflexes", "step_aside"]
+        },
+        "4": {
+          "characteristics": ["int"],
+          "skills": ["interrogation"],
+          "talents": ["die_hard", "hard_target", "foresight"]
+        },
+        "5": {
+          "characteristics": [],
+          "skills": ["lore_otherkin"],
+          "talents": ["two_weapon_wielder", "rapid_reload"]
+        },
+        "6": {
+          "characteristics": [],
+          "skills": ["medicae"],
+          "talents": ["keen_senses"]
+        },
+        "7": {
+          "characteristics": [],
+          "skills": ["tenacity"],
+          "talents": ["streetwise"]
+        },
+        "8": {
+          "characteristics": [],
+          "skills": ["survey"],
+          "talents": ["whisper_network"]
+        }
+      }
+    },
+    "line_trooper": {
+      "primary_characteristics": ["bs", "tgh", "str"],
+      "secondary_characteristics": ["ws", "agil", "per"],
+      "ranks": {
+        "1": {
+          "characteristics": ["bs", "tgh", "str", "ws"],
+          "skills": ["awareness", "athletics", "reflexes", "tech_use", "lore_fall"],
+          "talents": ["rapid_reload", "quick_draw", "iron_jaw", "sound_constitution", "resistance_fear"]
+        },
+        "2": {
+          "characteristics": ["agil", "per"],
+          "skills": ["wits", "survey"],
+          "talents": ["deadeye_shot", "mighty_shot", "jaded", "step_aside"]
+        },
+        "3": {
+          "characteristics": ["wp", "fel"],
+          "skills": ["intimidation", "medicae"],
+          "talents": ["lightning_reflexes", "nerves_of_steel", "hard_target", "keen_senses"]
+        },
+        "4": {
+          "characteristics": ["int"],
+          "skills": ["demolition"],
+          "talents": ["true_grit", "die_hard", "two_weapon_wielder"]
+        },
+        "5": {
+          "characteristics": [],
+          "skills": ["lore_otherkin"],
+          "talents": ["foresight", "catfall"]
+        },
+        "6": {
+          "characteristics": [],
+          "skills": ["mobility"],
+          "talents": ["streetwise"]
+        },
+        "7": {
+          "characteristics": [],
+          "skills": ["tenacity"],
+          "talents": ["unshakeable_faith"]
+        },
+        "8": {
+          "characteristics": [],
+          "skills": ["piloting"],
+          "talents": ["peer_lanternate"]
+        }
+      }
+    },
+    "herald": {
+      "primary_characteristics": ["fel", "wp", "per"],
+      "secondary_characteristics": ["int", "agil", "tgh"],
+      "ranks": {
+        "1": {
+          "characteristics": ["fel", "wp", "per", "int"],
+          "skills": ["diplomacy", "lore_fall", "awareness", "wits"],
+          "talents": ["silvered_tongue", "unshakeable_faith", "streetwise", "resistance_fear", "sound_constitution"]
+        },
+        "2": {
+          "characteristics": ["agil", "tgh"],
+          "skills": ["survey", "lore_otherkin"],
+          "talents": ["peer_lanternate", "jaded", "keen_senses"]
+        },
+        "3": {
+          "characteristics": ["ws", "bs"],
+          "skills": ["intimidation", "lore_hollow"],
+          "talents": ["whisper_network", "foresight", "lightning_reflexes"]
+        },
+        "4": {
+          "characteristics": ["str"],
+          "skills": ["athletics"],
+          "talents": ["nerves_of_steel", "true_grit", "die_hard"]
+        },
+        "5": {
+          "characteristics": [],
+          "skills": ["interrogation"],
+          "talents": ["quick_draw", "iron_jaw"]
+        },
+        "6": {
+          "characteristics": [],
+          "skills": ["reflexes"],
+          "talents": ["step_aside"]
+        },
+        "7": {
+          "characteristics": [],
+          "skills": ["medicae"],
+          "talents": ["catfall"]
+        },
+        "8": {
+          "characteristics": [],
+          "skills": ["mobility"],
+          "talents": ["shadow_step"]
+        }
+      }
+    },
+    "aristocrat": {
+      "primary_characteristics": ["fel", "int", "bs"],
+      "secondary_characteristics": ["wp", "per", "agil"],
+      "ranks": {
+        "1": {
+          "characteristics": ["fel", "int", "bs", "wp"],
+          "skills": ["diplomacy", "interrogation", "tech_use", "wits"],
+          "talents": ["silvered_tongue", "streetwise", "quick_draw", "sound_constitution", "keen_senses"]
+        },
+        "2": {
+          "characteristics": ["per", "agil"],
+          "skills": ["awareness", "diplomacy"],
+          "talents": ["peer_lanternate", "deadeye_shot", "foresight"]
+        },
+        "3": {
+          "characteristics": ["ws", "tgh"],
+          "skills": ["lore_fall", "survey"],
+          "talents": ["whisper_network", "mighty_shot", "lightning_reflexes"]
+        },
+        "4": {
+          "characteristics": ["str"],
+          "skills": ["reflexes"],
+          "talents": ["hard_target", "nerves_of_steel", "die_hard"]
+        },
+        "5": {
+          "characteristics": [],
+          "skills": ["lore_otherkin"],
+          "talents": ["jaded", "resistance_fear"]
+        },
+        "6": {
+          "characteristics": [],
+          "skills": ["sleight_of_hand"],
+          "talents": ["two_weapon_wielder"]
+        },
+        "7": {
+          "characteristics": [],
+          "skills": ["piloting"],
+          "talents": ["catfall"]
+        },
+        "8": {
+          "characteristics": [],
+          "skills": ["lore_hollow"],
+          "talents": ["unshakeable_faith"]
+        }
+      }
+    },
+    "seer": {
+      "primary_characteristics": ["wp", "per", "int"],
+      "secondary_characteristics": ["fel", "agil", "tgh"],
+      "ranks": {
+        "1": {
+          "characteristics": ["wp", "per", "int", "fel"],
+          "skills": ["lore_hollow", "awareness", "mettle", "wits"],
+          "talents": ["foresight", "resistance_fear", "jaded", "sound_constitution", "keen_senses"]
+        },
+        "2": {
+          "characteristics": ["agil", "tgh"],
+          "skills": ["lore_fall", "diplomacy"],
+          "talents": ["peer_lanternate", "unshakeable_faith", "lightning_reflexes"]
+        },
+        "3": {
+          "characteristics": ["ws", "bs"],
+          "skills": ["lore_otherkin", "survey"],
+          "talents": ["nerves_of_steel", "whisper_network", "streetwise"]
+        },
+        "4": {
+          "characteristics": ["str"],
+          "skills": ["reflexes"],
+          "talents": ["true_grit", "die_hard", "step_aside"]
+        },
+        "5": {
+          "characteristics": [],
+          "skills": ["interrogation"],
+          "talents": ["silvered_tongue", "iron_jaw"]
+        },
+        "6": {
+          "characteristics": [],
+          "skills": ["athletics"],
+          "talents": ["quick_draw"]
+        },
+        "7": {
+          "characteristics": [],
+          "skills": ["mobility"],
+          "talents": ["catfall"]
+        },
+        "8": {
+          "characteristics": [],
+          "skills": ["tech_use"],
+          "talents": ["hard_target"]
+        }
+      }
+    },
+    "undercity_runner": {
+      "primary_characteristics": ["agil", "per", "fel"],
+      "secondary_characteristics": ["int", "ws", "bs"],
+      "ranks": {
+        "1": {
+          "characteristics": ["agil", "per", "fel", "int"],
+          "skills": ["sleight_of_hand", "awareness", "mobility", "demolition", "wits"],
+          "talents": ["streetwise", "catfall", "quick_draw", "sound_constitution", "step_aside"]
+        },
+        "2": {
+          "characteristics": ["ws", "bs"],
+          "skills": ["athletics", "reflexes"],
+          "talents": ["shadow_step", "lightning_reflexes", "silvered_tongue"]
+        },
+        "3": {
+          "characteristics": ["wp", "tgh"],
+          "skills": ["diplomacy", "survey"],
+          "talents": ["whisper_network", "hard_target", "keen_senses", "jaded"]
+        },
+        "4": {
+          "characteristics": ["str"],
+          "skills": ["intimidation"],
+          "talents": ["two_weapon_wielder", "true_grit", "die_hard"]
+        },
+        "5": {
+          "characteristics": [],
+          "skills": ["lore_fall"],
+          "talents": ["rapid_reload", "deadeye_shot"]
+        },
+        "6": {
+          "characteristics": [],
+          "skills": ["tech_use"],
+          "talents": ["mighty_shot"]
+        },
+        "7": {
+          "characteristics": [],
+          "skills": ["resistance"],
+          "talents": ["iron_jaw"]
+        },
+        "8": {
+          "characteristics": [],
+          "skills": ["piloting"],
+          "talents": ["nerves_of_steel"]
+        }
+      }
+    },
+    "artificer": {
+      "primary_characteristics": ["int", "agil", "tgh"],
+      "secondary_characteristics": ["bs", "per", "wp"],
+      "ranks": {
+        "1": {
+          "characteristics": ["int", "agil", "tgh", "bs"],
+          "skills": ["tech_use", "demolition", "resistance", "awareness"],
+          "talents": ["rapid_reload", "keen_senses", "iron_jaw", "sound_constitution", "quick_draw"]
+        },
+        "2": {
+          "characteristics": ["per", "wp"],
+          "skills": ["wits", "medicae", "survey"],
+          "talents": ["peer_lanternate", "jaded", "deadeye_shot"]
+        },
+        "3": {
+          "characteristics": ["ws", "str"],
+          "skills": ["athletics", "lore_hollow"],
+          "talents": ["lightning_reflexes", "mighty_shot", "foresight"]
+        },
+        "4": {
+          "characteristics": ["fel"],
+          "skills": ["lore_fall"],
+          "talents": ["true_grit", "die_hard", "nerves_of_steel"]
+        },
+        "5": {
+          "characteristics": [],
+          "skills": ["reflexes"],
+          "talents": ["hard_target", "step_aside"]
+        },
+        "6": {
+          "characteristics": [],
+          "skills": ["mobility"],
+          "talents": ["catfall"]
+        },
+        "7": {
+          "characteristics": [],
+          "skills": ["piloting"],
+          "talents": ["two_weapon_wielder"]
+        },
+        "8": {
+          "characteristics": [],
+          "skills": ["lore_otherkin"],
+          "talents": ["unshakeable_faith"]
+        }
+      }
+    }
+  }
+}

@@ -2,6 +2,20 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-23 — Talents, XP progression, and career ranks
+- **Eight career ranks** keyed off lifetime `xp_total` (0–499 through
+  10000+), with original titles per career in `data/progression.json`.
+- **Characteristic advances** are four +5 steps (Simple / Intermediate /
+  Trained / Expert) with aptitude costs 100/250/500/750 for primary
+  stats and higher costs for secondary and unaligned stats. Max +20.
+- **Skill training** is a Trained → +10 → +20 chain. Starting +10
+  skills count as already at the +10 tier.
+- **Talents** live in `data/talents.json` with prerequisites, optional
+  repeat ranks, and immediate effects (Sound Constitution: +1 wound).
+- Legacy `advance_characteristic` / `advance_skill` (+10, old XP chart)
+  stay in place so existing tests and saves keep working. New purchases
+  use the scheme APIs. Details: `design/05-progression-spec.md`.
+
 ## 2026-12-23 — Weapon & tactical combat upgrade
 - **Degrees of success/failure** added as computed properties on test
   results (`floor((target - roll) / 10)` on success, mirrored on

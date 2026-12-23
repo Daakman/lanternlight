@@ -207,7 +207,7 @@ class AdventureEngine:
     def apply_effects(self, effects):
         for key, amount in (effects or {}).items():
             if key == "xp":
-                award_xp(self.character, amount)
+                award_xp(self.character, amount, self.data)
             elif key == "corruption":
                 gain_corruption(self.character, amount)
             elif key == "insanity":
@@ -477,7 +477,7 @@ class AdventureEngine:
         payout = self.adv.get("debrief", {})
         bonus = payout.get("per_clue_xp", 20) * len(self.state["clues"])
         for member in self._party:
-            award_xp(member, payout.get("base_xp", 100) + bonus)
+            award_xp(member, payout.get("base_xp", 100) + bonus, self.data)
         title, text = evaluate_party_ending(self.state, self._party, self.adv)
         report(f"\n=== Debrief: {title} ===")
         report(text)

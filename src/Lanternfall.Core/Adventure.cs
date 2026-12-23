@@ -229,7 +229,7 @@ public sealed class AdventureEngine
             var amount = prop.Value.GetInt32();
             switch (prop.Name)
             {
-                case "xp": Progression.AwardXp(Character, amount); break;
+                case "xp": Progression.AwardXp(Character, amount, Data); break;
                 case "corruption": Progression.GainCorruption(Character, amount); break;
                 case "insanity": Progression.GainInsanity(Character, amount); break;
                 case "fate": Character.FatePoints = Math.Max(0, Character.FatePoints + amount); break;
@@ -543,7 +543,7 @@ public sealed class AdventureEngine
         var baseXp = payout.ValueKind == JsonValueKind.Object ? payout.IntOr("base_xp", 100) : 100;
         var perClue = payout.ValueKind == JsonValueKind.Object ? payout.IntOr("per_clue_xp", 20) : 20;
         var bonus = perClue * State.Clues.Count;
-        foreach (var member in Party) Progression.AwardXp(member, baseXp + bonus);
+        foreach (var member in Party) Progression.AwardXp(member, baseXp + bonus, Data);
         var (title, text) = EvaluatePartyEnding(State, Party);
         report($"\n=== Debrief: {title} ===");
         report(text);

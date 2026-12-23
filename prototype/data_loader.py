@@ -69,7 +69,106 @@ def validate_data(data):
         raise ValueError("combat.json: needs 'starting_wounds' and 'critical_damage' objects")
     if not isinstance(combat["critical_damage"].get("max"), int):
         raise ValueError("combat.json: critical_damage.max must be an integer")
+    _validate_talents(data, char_ids, skill_ids)
+    _validate_progression(data, char_ids, skill_ids)
     return data
+
+
+_TALENT_CATEGORIES = {"Combat", "Social", "Lore", "Stealth", "Resilience"}
+_TALENT_REQUIRED = ("id", "name", "category", "tier", "xp_cost", "prerequisites", "repeatable", "effects", "description")
+
+
+def _validate_talents(data, char_ids, skill_ids):
+    talents = _entries(data["talents"], "talents", "talents.json")
+    talent_ids = {t["id"] for t in talents}
+    if not 18 <= len(talents) <= 24:
+        raise ValueError(f"talents.json: expected 18-24 talents, found {len(talents)}")
+    for talent in talents:
+        for key in _TALENT_REQUIRED:
+            if key not in talent:
+                raise ValueError(f"talents.json: {talent['id']!r} missing {key!r}")
+        if talent["category"] not in _TALENT_CATEGORIES:
+            raise ValueError(f"talents.json: {talent['id']!r} has unknown category {talent['category']!r}")
+        if talent["tier"] not in (1, 2, 3):
+            raise ValueError(f"talents.json: {talent['id']!r} tier must be 1-3")
+        if not isinstance(talent["xp_cost"], int) or talent["xp_cost"] <= 0:
+            raise ValueError(f"talents.json: {talent['id']!r} needs a positive integer xp_cost")
+        if not isinstance(talent["repeatable"], bool):
+            raise ValueError(f"talents.json: {talent['id']!r} repeatable must be a bool")
+        if not isinstance(talent["prerequisites"], dict):
+            raise ValueError(f"talents.json: {talent['id']!r} prerequisites must be an object")
+        if not isinstance(talent["effects"], dict):
+            raise ValueError(f"talents.json: {talent['id']!r} effects must be an object")
+        if not isinstance(talent["description"], str) or not talent["description"].strip():
+            raise ValueError(f"talents.json: {talent['id']!r} needs a description")
+        prereq = talent["prerequisites"]
+        for cid in prereq.get("characteristics", {}):
+            if cid not in char_ids:
+                raise ValueError(f"talents.json: {talent['id']!r} requires unknown characteristic {cid!r}")
+        for skill_id in prereq.get("skills", []):
+            if skill_id not in skill_ids:
+                raise ValueError(f"talents.json: {talent['id']!r} requires unknown skill {skill_id!r}")
+        for req in prereq.get("talents", []):
+            if req not in talent_ids:
+                raise ValueError(f"talents.json: {talent['id']!r} requires unknown talent {req!r}")
+        if "min_rank" in prereq and prereq["min_rank"] not in range(1, 9):
+            raise ValueError(f"talents.json: {talent['id']!r} min_rank must be 1-8")
+
+
+def _validate_progression(data, char_ids, skill_ids):
+    prog = data["progression"]
+    ranks = prog.get("career_ranks")
+    if not isinstance(ranks, list) or len(ranks) != 8:
+        raise ValueError("progression.json: career_ranks must list ranks 1-8")
+    for i, band in enumerate(ranks, start=1):
+        if band.get("rank") != i or not isinstance(band.get("xp_min"), int):
+            raise ValueError(f"progression.json: career_ranks[{i}] is malformed")
+        if i < 8 and not isinstance(band.get("xp_max"), int):
+            raise ValueError(f"progression.json: rank {i} needs integer xp_max")
+    char_adv = prog.get("characteristic_advance")
+    if not isinstance(char_adv, dict) or char_adv.get("max_advances") != 4 or char_adv.get("bonus_per_advance") != 5:
+        raise ValueError("progression.json: characteristic_advance must allow 4 advances of +5")
+    costs = char_adv.get("costs", {})
+    for aptitude in ("primary", "secondary", "unaligned"):
+        if not isinstance(costs.get(aptitude), list) or len(costs[aptitude]) != 4:
+            raise ValueError(f"progression.json: characteristic costs for {aptitude} must have 4 entries")
+    skill_train = prog.get("skill_training")
+    if not isinstance(skill_train, dict) or skill_train.get("max_tier") != 3:
+        raise ValueError("progression.json: skill_training.max_tier must be 3")
+    for kind in ("career", "non_career"):
+        if not isinstance(skill_train.get("costs", {}).get(kind), list) or len(skill_train["costs"][kind]) != 3:
+            raise ValueError(f"progression.json: skill costs for {kind} must have 3 entries")
+    career_ids = {c["id"] for c in data["careers"]["careers"]}
+    titles = prog.get("rank_titles")
+    schemes = prog.get("career_schemes")
+    if not isinstance(titles, dict) or not isinstance(schemes, dict):
+        raise ValueError("progression.json: needs rank_titles and career_schemes objects")
+    talent_ids = {t["id"] for t in data["talents"]["talents"]}
+    for career_id in career_ids:
+        if career_id not in titles or len(titles[career_id]) != 8:
+            raise ValueError(f"progression.json: {career_id!r} needs 8 rank titles")
+        scheme = schemes.get(career_id)
+        if not isinstance(scheme, dict):
+            raise ValueError(f"progression.json: missing career scheme for {career_id!r}")
+        for cid in scheme.get("primary_characteristics", []) + scheme.get("secondary_characteristics", []):
+            if cid not in char_ids:
+                raise ValueError(f"progression.json: {career_id!r} lists unknown characteristic {cid!r}")
+        ranks_map = scheme.get("ranks")
+        if not isinstance(ranks_map, dict):
+            raise ValueError(f"progression.json: {career_id!r} needs a ranks object")
+        for rank in range(1, 9):
+            entry = ranks_map.get(str(rank))
+            if not isinstance(entry, dict):
+                raise ValueError(f"progression.json: {career_id!r} missing rank {rank} scheme")
+            for cid in entry.get("characteristics", []):
+                if cid not in char_ids:
+                    raise ValueError(f"progression.json: {career_id!r} rank {rank} unknown characteristic {cid!r}")
+            for skill_id in entry.get("skills", []):
+                if skill_id not in skill_ids:
+                    raise ValueError(f"progression.json: {career_id!r} rank {rank} unknown skill {skill_id!r}")
+            for talent_id in entry.get("talents", []):
+                if talent_id not in talent_ids:
+                    raise ValueError(f"progression.json: {career_id!r} rank {rank} unknown talent {talent_id!r}")
 
 
 def load_all(data_dir="data"):
@@ -82,6 +181,8 @@ def load_all(data_dir="data"):
         "weapons": load_json(d / "weapons.json"),
         "enemies": load_json(d / "enemies.json"),
         "combat": load_json(d / "combat.json"),
+        "talents": load_json(d / "talents.json"),
+        "progression": load_json(d / "progression.json"),
     })
 
 

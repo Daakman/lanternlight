@@ -1011,6 +1011,199 @@ Test("each party member keeps their own base armour", () =>
     True(e.Party.Select(m => m.ArmourRating).SequenceEqual(new[] { 0, 3, 1 }));
 });
 
+// -- progression parity fixtures (shared with prototype/tests/test_progression.py)
+JsonElement ProgressionFixtures()
+{
+    var root = Path.GetDirectoryName(FindDataDir())!;
+    return JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "tests", "progression_parity_fixtures.json"))).RootElement.Clone();
+}
+
+Character FixtureAdvanceCharacter(JsonElement? overrides = null)
+{
+    var fixtures = ProgressionFixtures();
+    var spec = fixtures.GetProperty("base_character");
+    var chars = spec.GetProperty("characteristics").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetInt32());
+    var skills = spec.GetProperty("skills").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetInt32());
+    var talents = spec.GetProperty("talents").EnumerateArray().Select(v => v.GetString()!).ToList();
+    var advances = new Dictionary<string, int>();
+    var skillTiers = new Dictionary<string, int>();
+    var talentCounts = new Dictionary<string, int>();
+    var xpTotal = spec.GetProperty("xp_total").GetInt32();
+    var maxWounds = spec.GetProperty("max_wounds").GetInt32();
+    var wounds = spec.GetProperty("wounds").GetInt32();
+    if (overrides is { ValueKind: JsonValueKind.Object } ov)
+    {
+        if (ov.TryGetProperty("characteristics", out var charOver))
+            foreach (var p in charOver.EnumerateObject()) chars[p.Name] = p.Value.GetInt32();
+        if (ov.TryGetProperty("skills", out var skillOver))
+            foreach (var p in skillOver.EnumerateObject()) skills[p.Name] = p.Value.GetInt32();
+        if (ov.TryGetProperty("talents", out var talentOver))
+            talents = talentOver.EnumerateArray().Select(v => v.GetString()!).ToList();
+        if (ov.TryGetProperty("characteristic_advances", out var advOver))
+            advances = advOver.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetInt32());
+        if (ov.TryGetProperty("skill_tiers", out var tierOver))
+            skillTiers = tierOver.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetInt32());
+        if (ov.TryGetProperty("talent_counts", out var countOver))
+            talentCounts = countOver.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetInt32());
+        if (ov.TryGetProperty("xp_total", out var xpOver)) xpTotal = xpOver.GetInt32();
+        if (ov.TryGetProperty("max_wounds", out var mw)) maxWounds = mw.GetInt32();
+        if (ov.TryGetProperty("wounds", out var w)) wounds = w.GetInt32();
+    }
+    var character = new Character
+    {
+        Name = spec.GetProperty("name").GetString()!,
+        HomeworldId = spec.GetProperty("homeworld_id").GetString()!,
+        CareerId = spec.GetProperty("career_id").GetString()!,
+        Characteristics = chars, Skills = skills, Talents = talents,
+        MaxWounds = maxWounds, Wounds = wounds,
+        Xp = xpTotal, XpTotal = xpTotal, XpSpent = 0,
+        CharacteristicAdvances = advances, SkillTiers = skillTiers, TalentCounts = talentCounts,
+    };
+    Progression.EnsureProgressionState(character, data);
+    return character;
+}
+
+Test("progression fixtures: rank thresholds", () =>
+{
+    foreach (var c in ProgressionFixtures().GetProperty("rank_thresholds").EnumerateArray())
+    {
+        var info = Progression.GetCareerRank(c.GetProperty("xp_total").GetInt32(), c.GetProperty("career_id").GetString(), data);
+        Eq(c.GetProperty("rank").GetInt32(), info.Rank, c.GetProperty("title").GetString() ?? "");
+        Eq(c.GetProperty("title").GetString(), info.Title);
+    }
+});
+Test("progression fixtures: award xp and rank-ups", () =>
+{
+    foreach (var c in ProgressionFixtures().GetProperty("award_xp").EnumerateArray())
+    {
+        var character = FixtureAdvanceCharacter();
+        if (c.TryGetProperty("amounts", out var amounts))
+            foreach (var amount in amounts.EnumerateArray()) Progression.AwardXp(character, amount.GetInt32(), data);
+        else
+            Progression.AwardXp(character, c.GetProperty("amount").GetInt32(), data);
+        var expected = c.GetProperty("expected");
+        Eq(expected.GetProperty("xp_total").GetInt32(), character.XpTotal, c.GetProperty("id").GetString() ?? "");
+        Eq(expected.GetProperty("xp_available").GetInt32(), character.XpAvailable);
+        Eq(expected.GetProperty("xp").GetInt32(), character.Xp);
+        Eq(expected.GetProperty("career_rank").GetInt32(), character.CareerRank);
+        Eq(expected.GetProperty("career_rank_title").GetString(), character.CareerRankTitle);
+    }
+});
+Test("progression fixtures: characteristic advances", () =>
+{
+    foreach (var c in ProgressionFixtures().GetProperty("characteristic_advances").EnumerateArray())
+    {
+        var character = FixtureAdvanceCharacter(c);
+        var charId = c.GetProperty("char_id").GetString()!;
+        var check = Progression.CanBuyCharacteristicAdvance(character, charId, data);
+        var expected = c.GetProperty("expected");
+        Eq(expected.GetProperty("ok").GetBoolean(), check.Ok, c.GetProperty("id").GetString() ?? "");
+        if (expected.TryGetProperty("cost", out var cost)) Eq(cost.GetInt32(), check.Cost ?? -1);
+        if (expected.TryGetProperty("reason_contains", out var reason))
+            True(check.Reason.Contains(reason.GetString()!), check.Reason);
+        if (c.GetProperty("buy").GetBoolean())
+        {
+            True(Progression.BuyCharacteristicAdvance(character, charId, data));
+            Eq(expected.GetProperty("characteristic").GetInt32(), character.Characteristics[charId]);
+            Eq(expected.GetProperty("advances").GetInt32(), character.CharacteristicAdvances[charId]);
+            Eq(expected.GetProperty("xp_spent").GetInt32(), character.XpSpent);
+            Eq(expected.GetProperty("xp_available").GetInt32(), character.XpAvailable);
+            Eq(expected.GetProperty("aptitude").GetString(), check.Aptitude);
+            Eq(expected.GetProperty("tier").GetString(), check.Tier);
+        }
+        else True(!Progression.BuyCharacteristicAdvance(character, charId, data));
+    }
+});
+Test("progression fixtures: skill advances", () =>
+{
+    foreach (var c in ProgressionFixtures().GetProperty("skill_advances").EnumerateArray())
+    {
+        var character = FixtureAdvanceCharacter(c);
+        var skillId = c.GetProperty("skill_id").GetString()!;
+        int? tier = c.TryGetProperty("tier", out var tierEl) ? tierEl.GetInt32() : null;
+        var check = Progression.CanBuySkillAdvance(character, skillId, data, tier);
+        var expected = c.GetProperty("expected");
+        Eq(expected.GetProperty("ok").GetBoolean(), check.Ok, c.GetProperty("id").GetString() ?? "");
+        if (expected.TryGetProperty("cost", out var cost)) Eq(cost.GetInt32(), check.Cost ?? -1);
+        if (expected.TryGetProperty("reason_contains", out var reason))
+            True(check.Reason.Contains(reason.GetString()!), check.Reason);
+        if (c.GetProperty("buy").GetBoolean())
+        {
+            True(Progression.BuySkillAdvance(character, skillId, data, tier));
+            Eq(expected.GetProperty("skill_bonus").GetInt32(), character.Skills[skillId]);
+            Eq(expected.GetProperty("skill_tier").GetInt32(), character.SkillTiers[skillId]);
+            Eq(expected.GetProperty("xp_spent").GetInt32(), character.XpSpent);
+            Eq(expected.GetProperty("xp_available").GetInt32(), character.XpAvailable);
+        }
+        else True(!Progression.BuySkillAdvance(character, skillId, data, tier));
+    }
+});
+Test("progression fixtures: talents", () =>
+{
+    foreach (var c in ProgressionFixtures().GetProperty("talents").EnumerateArray())
+    {
+        var character = FixtureAdvanceCharacter(c);
+        var talentId = c.GetProperty("talent_id").GetString()!;
+        var check = Progression.CanBuyTalent(character, talentId, data);
+        var expected = c.GetProperty("expected");
+        Eq(expected.GetProperty("ok").GetBoolean(), check.Ok, $"{c.GetProperty("id").GetString()}: {check.Reason}");
+        if (expected.TryGetProperty("cost", out var cost)) Eq(cost.GetInt32(), check.Cost ?? -1);
+        if (expected.TryGetProperty("reason_contains", out var reason))
+            True(check.Reason.Contains(reason.GetString()!), check.Reason);
+        if (c.GetProperty("buy").GetBoolean())
+        {
+            True(Progression.BuyTalent(character, talentId, data), check.Reason);
+            Eq(expected.GetProperty("owned").GetInt32(), character.TalentCounts[talentId]);
+            if (expected.TryGetProperty("xp_available", out var xpAvail)) Eq(xpAvail.GetInt32(), character.XpAvailable);
+            if (expected.TryGetProperty("max_wounds", out var mw))
+            {
+                Eq(mw.GetInt32(), character.MaxWounds);
+                Eq(expected.GetProperty("wounds").GetInt32(), character.Wounds);
+            }
+            if (expected.TryGetProperty("wits_bonus", out var wits)) Eq(wits.GetInt32(), character.Skills.GetValueOrDefault("wits"));
+            if (expected.TryGetProperty("career_rank", out var rank)) Eq(rank.GetInt32(), character.CareerRank);
+        }
+        else True(!Progression.BuyTalent(character, talentId, data));
+    }
+});
+Test("progression fixtures: list available advances", () =>
+{
+    foreach (var c in ProgressionFixtures().GetProperty("list_available").EnumerateArray())
+    {
+        var character = FixtureAdvanceCharacter(c);
+        var listing = Progression.ListAvailableAdvances(character, data);
+        var expected = c.GetProperty("expected");
+        Eq(expected.GetProperty("career_rank").GetInt32(), (int)listing["career_rank"]);
+        Eq(expected.GetProperty("career_rank_title").GetString(), (string)listing["career_rank_title"]);
+        Eq(expected.GetProperty("xp_available").GetInt32(), (int)listing["xp_available"]);
+        var characteristics = (List<Dictionary<string, object?>>)listing["characteristics"];
+        var charIds = characteristics.Select(r => (string)r["id"]!).ToList();
+        True(charIds.SequenceEqual(expected.GetProperty("characteristic_ids").EnumerateArray().Select(v => v.GetString()!)));
+        var ws = characteristics.Single(r => (string)r["id"]! == "ws");
+        Eq(expected.GetProperty("ws_eligible").GetBoolean(), (bool)ws["eligible"]!);
+        Eq(expected.GetProperty("ws_cost").GetInt32(), (int)ws["cost"]!);
+        Eq(expected.GetProperty("int_listed").GetBoolean(), charIds.Contains("int"));
+        var skills = (List<Dictionary<string, object?>>)listing["skills"];
+        var wits = skills.Single(r => (string)r["id"]! == "wits");
+        Eq(expected.GetProperty("wits_eligible").GetBoolean(), (bool)wits["eligible"]!);
+        Eq(expected.GetProperty("wits_cost").GetInt32(), (int)wits["cost"]!);
+        var awareness = skills.Single(r => (string)r["id"]! == "awareness");
+        Eq(expected.GetProperty("awareness_next_tier").GetInt32(), (int)awareness["next_tier"]!);
+        var talents = (List<Dictionary<string, object?>>)listing["talents"];
+        var talentIds = talents.Select(r => (string)r["id"]!).ToList();
+        var streetwise = talents.Single(r => (string)r["id"]! == "streetwise");
+        Eq(expected.GetProperty("streetwise_eligible").GetBoolean(), (bool)streetwise["eligible"]!);
+        Eq(expected.GetProperty("peer_listed").GetBoolean(), talentIds.Contains("peer_lanternate"));
+        Eq(expected.GetProperty("deadeye_listed").GetBoolean(), talentIds.Contains("deadeye_shot"));
+    }
+});
+Test("progression data files load", () =>
+{
+    True(data["talents"].ValueKind == JsonValueKind.Object);
+    True(data["progression"].ValueKind == JsonValueKind.Object);
+    Eq(24, data["talents"].GetProperty("talents").GetArrayLength());
+});
+
 var failures = 0;
 foreach (var (name, body) in tests)
 {

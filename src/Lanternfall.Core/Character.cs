@@ -36,6 +36,14 @@ public sealed class Character
     public Dictionary<string, int> CharacteristicAdvances { get; init; } = [];
     public Dictionary<string, int> SkillAdvances { get; init; } = [];
     public Dictionary<string, string> CharacteristicIdByName { get; init; } = [];
+    public int XpTotal { get; set; }
+    public int XpSpent { get; set; }
+    public int CareerRank { get; set; } = 1;
+    public string CareerRankTitle { get; set; } = "";
+    public Dictionary<string, int> SkillTiers { get; init; } = [];
+    public Dictionary<string, int> TalentCounts { get; init; } = [];
+
+    public int XpAvailable => Math.Max(0, XpTotal - XpSpent);
 
     public bool Dead => CriticalDamage >= MaxCriticalDamage;
     public bool Incapacitated => Wounds <= 0 || Dead;
@@ -151,7 +159,7 @@ public sealed class Character
             .Select(item => armourRatings.TryGetProperty(item, out var r) ? r.GetProperty("rating").GetInt32() : 0)
             .DefaultIfEmpty(0).Max();
 
-        return new Character
+        var character = new Character
         {
             Name = name, HomeworldId = homeworldId, CareerId = careerId,
             Characteristics = chars, Skills = skills,
@@ -165,6 +173,8 @@ public sealed class Character
             CharacteristicIdByName = charsData.GetProperty("characteristics").EnumerateArray()
                 .ToDictionary(c => c.GetProperty("abbr").GetString()!, c => c.GetProperty("id").GetString()!),
         };
+        Progression.EnsureProgressionState(character, data);
+        return character;
     }
 
     /// <summary>JSON-serialisable snapshot for save/load (Phase 2 port).</summary>
@@ -181,35 +191,50 @@ public sealed class Character
         ["armour_rating"] = ArmourRating, ["psychic"] = Psychic,
         ["characteristic_advances"] = new Dictionary<string, int>(CharacteristicAdvances),
         ["skill_advances"] = new Dictionary<string, int>(SkillAdvances),
+        ["xp_total"] = XpTotal, ["xp_spent"] = XpSpent,
+        ["career_rank"] = CareerRank, ["career_rank_title"] = CareerRankTitle,
+        ["skill_tiers"] = new Dictionary<string, int>(SkillTiers),
+        ["talent_counts"] = new Dictionary<string, int>(TalentCounts),
     };
 
     /// <summary>Save-file counterpart of <see cref="ToDictionary"/>, reading
     /// the JSON shape written by <c>AdventureEngine.Save</c>.</summary>
-    public static Character FromJsonElement(GameData data, JsonElement payload) => new()
+    public static Character FromJsonElement(GameData data, JsonElement payload)
     {
-        Name = payload.GetProperty("name").GetString()!,
-        HomeworldId = payload.GetProperty("homeworld_id").GetString()!,
-        CareerId = payload.GetProperty("career_id").GetString()!,
-        Characteristics = IntMap(payload.GetProperty("characteristics")),
-        Skills = IntMap(payload.GetProperty("skills")),
-        Talents = StringList(payload.GetProperty("talents")),
-        Traits = StringList(payload.GetProperty("traits")),
-        Gear = StringList(payload.GetProperty("gear")),
-        MaxWounds = payload.GetProperty("max_wounds").GetInt32(),
-        Wounds = payload.GetProperty("wounds").GetInt32(),
-        CriticalDamage = payload.GetProperty("critical_damage").GetInt32(),
-        MaxCriticalDamage = payload.GetProperty("max_critical_damage").GetInt32(),
-        Corruption = payload.GetProperty("corruption").GetInt32(),
-        Insanity = payload.GetProperty("insanity").GetInt32(),
-        FatePoints = payload.GetProperty("fate_points").GetInt32(),
-        Xp = payload.GetProperty("xp").GetInt32(),
-        ArmourRating = payload.GetProperty("armour_rating").GetInt32(),
-        Psychic = payload.GetProperty("psychic").GetBoolean(),
-        CharacteristicAdvances = IntMap(payload.GetProperty("characteristic_advances")),
-        SkillAdvances = IntMap(payload.GetProperty("skill_advances")),
-        CharacteristicIdByName = data["characteristics"].GetProperty("characteristics").EnumerateArray()
-            .ToDictionary(c => c.GetProperty("abbr").GetString()!, c => c.GetProperty("id").GetString()!),
-    };
+        var character = new Character
+        {
+            Name = payload.GetProperty("name").GetString()!,
+            HomeworldId = payload.GetProperty("homeworld_id").GetString()!,
+            CareerId = payload.GetProperty("career_id").GetString()!,
+            Characteristics = IntMap(payload.GetProperty("characteristics")),
+            Skills = IntMap(payload.GetProperty("skills")),
+            Talents = StringList(payload.GetProperty("talents")),
+            Traits = StringList(payload.GetProperty("traits")),
+            Gear = StringList(payload.GetProperty("gear")),
+            MaxWounds = payload.GetProperty("max_wounds").GetInt32(),
+            Wounds = payload.GetProperty("wounds").GetInt32(),
+            CriticalDamage = payload.GetProperty("critical_damage").GetInt32(),
+            MaxCriticalDamage = payload.GetProperty("max_critical_damage").GetInt32(),
+            Corruption = payload.GetProperty("corruption").GetInt32(),
+            Insanity = payload.GetProperty("insanity").GetInt32(),
+            FatePoints = payload.GetProperty("fate_points").GetInt32(),
+            Xp = payload.GetProperty("xp").GetInt32(),
+            ArmourRating = payload.GetProperty("armour_rating").GetInt32(),
+            Psychic = payload.GetProperty("psychic").GetBoolean(),
+            CharacteristicAdvances = IntMap(payload.GetProperty("characteristic_advances")),
+            SkillAdvances = IntMap(payload.GetProperty("skill_advances")),
+            CharacteristicIdByName = data["characteristics"].GetProperty("characteristics").EnumerateArray()
+                .ToDictionary(c => c.GetProperty("abbr").GetString()!, c => c.GetProperty("id").GetString()!),
+            XpTotal = JsonHelpers.IntOr(payload, "xp_total", 0),
+            XpSpent = JsonHelpers.IntOr(payload, "xp_spent", 0),
+            CareerRank = JsonHelpers.IntOr(payload, "career_rank", 1),
+            CareerRankTitle = payload.TryGetProperty("career_rank_title", out var title) ? title.GetString() ?? "" : "",
+            SkillTiers = payload.TryGetProperty("skill_tiers", out var tiers) ? IntMap(tiers) : [],
+            TalentCounts = payload.TryGetProperty("talent_counts", out var counts) ? IntMap(counts) : [],
+        };
+        Progression.EnsureProgressionState(character, data);
+        return character;
+    }
 
     private static Dictionary<string, int> IntMap(JsonElement map) =>
         map.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetInt32());
@@ -222,7 +247,11 @@ public sealed class Character
         static Dictionary<string, int> IntMap(object value) =>
             ((IEnumerable<KeyValuePair<string, int>>)value).ToDictionary(kv => kv.Key, kv => kv.Value);
         static List<string> StrList(object value) => ((IEnumerable<string>)value).ToList();
-        return new Character
+        int IntOr(string key, int fallback) => payload.TryGetValue(key, out var value) ? Convert.ToInt32(value) : fallback;
+        string StrOr(string key, string fallback) => payload.TryGetValue(key, out var value) ? (string)value : fallback;
+        Dictionary<string, int> MapOr(string key) =>
+            payload.TryGetValue(key, out var value) ? IntMap(value) : [];
+        var character = new Character
         {
             Name = (string)payload["name"], HomeworldId = (string)payload["homeworld_id"], CareerId = (string)payload["career_id"],
             Characteristics = IntMap(payload["characteristics"]), Skills = IntMap(payload["skills"]),
@@ -236,6 +265,11 @@ public sealed class Character
             SkillAdvances = IntMap(payload["skill_advances"]),
             CharacteristicIdByName = data["characteristics"].GetProperty("characteristics").EnumerateArray()
                 .ToDictionary(c => c.GetProperty("abbr").GetString()!, c => c.GetProperty("id").GetString()!),
+            XpTotal = IntOr("xp_total", 0), XpSpent = IntOr("xp_spent", 0),
+            CareerRank = IntOr("career_rank", 1), CareerRankTitle = StrOr("career_rank_title", ""),
+            SkillTiers = MapOr("skill_tiers"), TalentCounts = MapOr("talent_counts"),
         };
+        Progression.EnsureProgressionState(character, data);
+        return character;
     }
 }
