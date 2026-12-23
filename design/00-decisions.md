@@ -2,6 +2,21 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-23 — Hollow-Taint and Mental Fracture
+- **Corruption** uses stages at 30 / 60 / 90 / 100. Crossing 30, 60, or
+  90 forces a Willpower test or a Minor / Major / Severe Blight. 100
+  sets `lost_to_hollow`.
+- **Insanity** uses stages at 10 / 40 / 60 / 80 / 100. Each crossing
+  rolls Trauma, then a Willpower test that can assign or escalate a
+  Disorder. 100 sets `mind_shattered`.
+- **Fear** ratings 1–4 apply Willpower modifiers 0 / −10 / −20 / −30.
+  A failed Fear test rolls Shock as `d100 + 10 × Degrees of Failure`.
+  Resistance (Fear), Unshakeable Faith, and Jaded apply from
+  `data/talents.json`.
+- Purification can reduce Corruption; Blights persist unless a named
+  cleansing succeeds. Legacy `gain_corruption` / `gain_insanity` meter
+  helpers stay in place. Details: `design/06-corruption-and-insanity-spec.md`.
+
 ## 2026-12-23 — Talents, XP progression, and career ranks
 - **Eight career ranks** keyed off lifetime `xp_total` (0–499 through
   10000+), with original titles per career in `data/progression.json`.

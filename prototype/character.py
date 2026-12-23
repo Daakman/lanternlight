@@ -55,6 +55,10 @@ class Character:
     career_rank_title: str = ""
     skill_tiers: dict = field(default_factory=dict)
     talent_counts: dict = field(default_factory=dict)
+    blights: list = field(default_factory=list)
+    disorders: list = field(default_factory=list)
+    lost_to_hollow: bool = False
+    mind_shattered: bool = False
 
     @property
     def xp_available(self) -> int:
@@ -134,6 +138,10 @@ def character_to_dict(character: Character) -> dict:
         "career_rank": character.career_rank, "career_rank_title": character.career_rank_title,
         "skill_tiers": dict(character.skill_tiers),
         "talent_counts": dict(character.talent_counts),
+        "blights": list(character.blights),
+        "disorders": [dict(entry) if isinstance(entry, dict) else entry for entry in character.disorders],
+        "lost_to_hollow": bool(character.lost_to_hollow),
+        "mind_shattered": bool(character.mind_shattered),
     }
 
 
@@ -143,7 +151,9 @@ def character_from_dict(data, payload: dict) -> Character:
         characteristic_id_by_name={c["abbr"]: c["id"] for c in data["characteristics"]["characteristics"]},
     )
     from .progression import ensure_progression_state
+    from .corruption import ensure_affliction_state
     ensure_progression_state(character, data)
+    ensure_affliction_state(character)
     return character
 
 
@@ -211,5 +221,7 @@ def generate_character(data, rng, name, homeworld_id, career_id, allocations=Non
         characteristic_id_by_name={c["abbr"]: c["id"] for c in data["characteristics"]["characteristics"]},
     )
     from .progression import ensure_progression_state
+    from .corruption import ensure_affliction_state
     ensure_progression_state(character, data)
+    ensure_affliction_state(character)
     return character

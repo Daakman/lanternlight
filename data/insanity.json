@@ -1,0 +1,372 @@
+{
+  "$comment": "Original Lanternfall Mental Fracture, Trauma, Disorder, Fear, and Shock rules.",
+  "meter": "insanity",
+  "min": 0,
+  "max": 100,
+  "thresholds": [10, 40, 60, 80],
+  "shattered_at": 100,
+  "stages": [
+    {
+      "id": "steady",
+      "label": "Steady",
+      "min": 0,
+      "max": 9,
+      "threshold": null,
+      "trauma_severity": null,
+      "disorder_severity": null,
+      "willpower_test": false
+    },
+    {
+      "id": "unsettled",
+      "label": "Unsettled",
+      "min": 10,
+      "max": 39,
+      "threshold": 10,
+      "trauma_severity": "minor",
+      "disorder_severity": "minor",
+      "willpower_test": true
+    },
+    {
+      "id": "disturbed",
+      "label": "Disturbed",
+      "min": 40,
+      "max": 59,
+      "threshold": 40,
+      "trauma_severity": "moderate",
+      "disorder_severity": "minor",
+      "escalate_existing": true,
+      "willpower_test": true
+    },
+    {
+      "id": "unhinged",
+      "label": "Unhinged",
+      "min": 60,
+      "max": 79,
+      "threshold": 60,
+      "trauma_severity": "severe",
+      "disorder_severity": "severe",
+      "willpower_test": true
+    },
+    {
+      "id": "deranged",
+      "label": "Deranged",
+      "min": 80,
+      "max": 99,
+      "threshold": 80,
+      "trauma_severity": "acute",
+      "disorder_severity": "acute",
+      "willpower_test": true
+    },
+    {
+      "id": "shattered_mind",
+      "label": "Shattered Mind",
+      "min": 100,
+      "max": 100,
+      "threshold": 100,
+      "trauma_severity": null,
+      "disorder_severity": null,
+      "willpower_test": false,
+      "mind_shattered": true
+    }
+  ],
+  "severity_order": ["minor", "severe", "acute"],
+  "trauma": [
+    {
+      "id": "flinch",
+      "name": "Flinch",
+      "min": 1,
+      "max": 15,
+      "immediate": { "next_test_penalty": 0 },
+      "willpower_test": false,
+      "description": "A hitch in the breath. The moment passes if you let it."
+    },
+    {
+      "id": "cold_sweat",
+      "name": "Cold Sweat",
+      "min": 16,
+      "max": 30,
+      "immediate": { "next_test_penalty": 10 },
+      "willpower_test": true,
+      "mitigated": { "next_test_penalty": 0 },
+      "description": "The body files a protest. A steady mind can still finish the sentence."
+    },
+    {
+      "id": "ringing_silence",
+      "name": "Ringing Silence",
+      "min": 31,
+      "max": 45,
+      "immediate": { "perception_penalty": 10, "rounds": 1 },
+      "willpower_test": true,
+      "mitigated": { "perception_penalty": 0, "rounds": 0 },
+      "description": "Sound drops out. You watch mouths move and miss the warning."
+    },
+    {
+      "id": "locked_stance",
+      "name": "Locked Stance",
+      "min": 46,
+      "max": 60,
+      "immediate": { "cannot_act_rounds": 1 },
+      "willpower_test": true,
+      "mitigated": { "cannot_act_rounds": 0 },
+      "description": "The feet forget their orders. One round is spent remembering how to stand."
+    },
+    {
+      "id": "scream_or_bolt",
+      "name": "Scream or Bolt",
+      "min": 61,
+      "max": 75,
+      "immediate": { "flee_or_scream": true },
+      "willpower_test": true,
+      "mitigated": { "flee_or_scream": false, "next_test_penalty": 10 },
+      "description": "The throat or the legs choose for you. Either choice is loud."
+    },
+    {
+      "id": "blank_hour",
+      "name": "Blank Hour",
+      "min": 76,
+      "max": 88,
+      "immediate": { "lost_time_hours": 1, "insanity_points": 1 },
+      "willpower_test": true,
+      "mitigated": { "lost_time_hours": 0, "insanity_points": 0 },
+      "description": "A stretch of the case is simply gone. The notebook does not remember writing itself."
+    },
+    {
+      "id": "hollow_echo",
+      "name": "Hollow Echo",
+      "min": 89,
+      "max": 100,
+      "immediate": { "insanity_points": 2, "willpower_penalty_hours": 1 },
+      "willpower_test": true,
+      "mitigated": { "insanity_points": 1, "willpower_penalty_hours": 0 },
+      "description": "Something answers from inside the skull. Even a successful stand leaves a bruise."
+    }
+  ],
+  "disorders": [
+    {
+      "id": "hollow_dread",
+      "name": "Hollow-Dread",
+      "min": 1,
+      "max": 8,
+      "modifiers": {
+        "minor": { "fear_test_penalty": 10 },
+        "severe": { "fear_test_penalty": 20 },
+        "acute": { "fear_test_penalty": 30, "cannot_face_hollow_alone": true }
+      },
+      "description": "The dark between lamps is no longer empty. It is waiting, and it knows your rank."
+    },
+    {
+      "id": "compulsive_vigil",
+      "name": "Compulsive Vigil",
+      "min": 9,
+      "max": 16,
+      "modifiers": {
+        "minor": { "sleep_hours_required": 8, "fatigue_if_short": true },
+        "severe": { "cannot_sleep_without_watch": true },
+        "acute": { "willpower_penalty_if_unwatched": 20 }
+      },
+      "description": "Someone must watch the door. If no one volunteers, you will not close your eyes."
+    },
+    {
+      "id": "paranoia_of_the_reach",
+      "name": "Paranoia of the Reach",
+      "min": 17,
+      "max": 24,
+      "modifiers": {
+        "minor": { "fellowship_penalty": 5 },
+        "severe": { "fellowship_penalty": 10, "trust_party": false },
+        "acute": { "fellowship_penalty": 20, "must_test_to_accept_aid": true }
+      },
+      "description": "Every kindness is a ledger entry. Every ally is a future witness for the other side."
+    },
+    {
+      "id": "lantern_fixation",
+      "name": "Lantern-Fixation",
+      "min": 25,
+      "max": 32,
+      "modifiers": {
+        "minor": { "must_keep_light": true },
+        "severe": { "willpower_penalty_in_dark": 10 },
+        "acute": { "cannot_enter_dark_without_test": true }
+      },
+      "description": "The wick is a contract. When it gutters, the contract is broken and so are you."
+    },
+    {
+      "id": "night_terrors",
+      "name": "Night Terrors",
+      "min": 33,
+      "max": 40,
+      "modifiers": {
+        "minor": { "rest_willpower_penalty": 5 },
+        "severe": { "rest_willpower_penalty": 10, "party_sleep_disrupted": true },
+        "acute": { "no_natural_rest": true }
+      },
+      "description": "Sleep opens a door the waking mind had nailed shut. You wake already running."
+    },
+    {
+      "id": "ashen_silence",
+      "name": "Ashen Silence",
+      "min": 41,
+      "max": 48,
+      "modifiers": {
+        "minor": { "speech_tests_penalty": 10 },
+        "severe": { "cannot_initiate_speech": true },
+        "acute": { "mute_until_treated": true }
+      },
+      "description": "Words taste of ash. Reports come out as nods, then as nothing at all."
+    },
+    {
+      "id": "counting_rite",
+      "name": "Counting Rite",
+      "min": 49,
+      "max": 56,
+      "modifiers": {
+        "minor": { "must_count_exits": true },
+        "severe": { "first_action_delay": true },
+        "acute": { "lose_surprise": true, "initiative_penalty": 3 }
+      },
+      "description": "Steps, rivets, teeth in a smile: the count must finish before the work can start."
+    },
+    {
+      "id": "crowd_flinch",
+      "name": "Crowd-Flinch",
+      "min": 57,
+      "max": 64,
+      "modifiers": {
+        "minor": { "wits_penalty_in_crowds": 10 },
+        "severe": { "cannot_enter_crowd_without_test": true },
+        "acute": { "flee_from_crowd": true }
+      },
+      "description": "A market is a press of possible knives. You take the long street, then the longer one."
+    },
+    {
+      "id": "echo_memory",
+      "name": "Echo Memory",
+      "min": 65,
+      "max": 72,
+      "modifiers": {
+        "minor": { "lore_penalty": 5 },
+        "severe": { "false_recall": true },
+        "acute": { "cannot_trust_own_notes": true }
+      },
+      "description": "The scene replays with one detail changed. You argue with your own notebook."
+    },
+    {
+      "id": "mercy_refusal",
+      "name": "Mercy Refusal",
+      "min": 73,
+      "max": 80,
+      "modifiers": {
+        "minor": { "cannot_accept_surrender_without_test": true },
+        "severe": { "must_finish_downed_foes": true },
+        "acute": { "fellowship_penalty": 15, "allies_fear_you": true }
+      },
+      "description": "Mercy looks like a door left open. You close every door, including the ones that were never threats."
+    },
+    {
+      "id": "doorward_obsession",
+      "name": "Doorward Obsession",
+      "min": 81,
+      "max": 90,
+      "modifiers": {
+        "minor": { "must_check_locks": true },
+        "severe": { "cannot_leave_unchecked_room": true },
+        "acute": { "willpower_penalty_if_rushed": 20 }
+      },
+      "description": "Every latch is a confession. You test it twice, then once more for the Hollow."
+    },
+    {
+      "id": "whisper_bargain",
+      "name": "Whisper Bargain",
+      "min": 91,
+      "max": 100,
+      "modifiers": {
+        "minor": { "corruption_gain_bonus": 1 },
+        "severe": { "willpower_penalty_vs_fall": 10 },
+        "acute": { "must_test_to_refuse_bargain": true }
+      },
+      "description": "A reasonable voice offers a shorter path. It always knows the price you can almost pay."
+    }
+  ],
+  "duplicate_disorder": "escalate",
+  "fear_ratings": [
+    { "rating": 1, "label": "Unsettling", "modifier": 0 },
+    { "rating": 2, "label": "Frightening", "modifier": -10 },
+    { "rating": 3, "label": "Horrifying", "modifier": -20 },
+    { "rating": 4, "label": "Mind-Rending", "modifier": -30 }
+  ],
+  "shock_roll": "d100_plus_10_per_dof",
+  "shock": [
+    {
+      "id": "startled",
+      "name": "Startled",
+      "min": 1,
+      "max": 20,
+      "insanity_points": 0,
+      "effects": { "next_test_penalty": 0 },
+      "description": "A sharp breath. You keep the weapon up."
+    },
+    {
+      "id": "shaken",
+      "name": "Shaken",
+      "min": 21,
+      "max": 40,
+      "insanity_points": 0,
+      "effects": { "next_test_penalty": 10 },
+      "description": "The hands remember the sight after the eyes have left it."
+    },
+    {
+      "id": "reeling",
+      "name": "Reeling",
+      "min": 41,
+      "max": 60,
+      "insanity_points": 1,
+      "effects": { "half_action_only": true },
+      "description": "The world tilts. You can still act, but only at half pace."
+    },
+    {
+      "id": "terrified",
+      "name": "Terrified",
+      "min": 61,
+      "max": 80,
+      "insanity_points": 1,
+      "effects": { "flee_or_cower": true },
+      "description": "Courage becomes a rumour. Distance or a corner looks like safety."
+    },
+    {
+      "id": "broken_nerve",
+      "name": "Broken Nerve",
+      "min": 81,
+      "max": 100,
+      "insanity_points": 2,
+      "effects": { "cannot_act_rounds": 1, "insanity_points": 2 },
+      "description": "The nerve simply parts. One round is lost to shaking and prayer."
+    },
+    {
+      "id": "catatonic",
+      "name": "Catatonic",
+      "min": 101,
+      "max": 120,
+      "insanity_points": 3,
+      "effects": { "helpless_rounds": 2 },
+      "description": "You sit inside the body and cannot find the door."
+    },
+    {
+      "id": "mind_rending",
+      "name": "Mind-Rending Shock",
+      "min": 121,
+      "max": 140,
+      "insanity_points": 4,
+      "effects": { "helpless_rounds": 3, "gain_disorder": true },
+      "description": "Something in the mind tears along an old seam."
+    },
+    {
+      "id": "collapse",
+      "name": "Collapse",
+      "min": 141,
+      "max": 999,
+      "insanity_points": 5,
+      "effects": { "helpless_rounds": 4, "gain_disorder": true },
+      "description": "The self folds. Allies drag a breathing weight out of the dark."
+    }
+  ]
+}

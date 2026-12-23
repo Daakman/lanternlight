@@ -1,0 +1,296 @@
+{
+  "$comment": "Deterministic Python/C# parity cases for Hollow-Taint, Mental Fracture, Fear, and Shock. Combat fixtures stay in tests/parity_fixtures.json.",
+  "base_character": {
+    "name": "Fixture Acolyte",
+    "homeworld_id": "spire_city",
+    "career_id": "lawkeeper",
+    "characteristics": {
+      "ws": 40, "bs": 35, "str": 35, "tgh": 40, "agil": 35, "int": 30, "per": 35, "wp": 40, "fel": 35
+    },
+    "skills": {},
+    "talents": [],
+    "max_wounds": 12,
+    "wounds": 12,
+    "corruption": 0,
+    "insanity": 0
+  },
+  "corruption_stages": [
+    { "corruption": 0, "id": "untouched", "label": "Untouched / Faint Stain" },
+    { "corruption": 29, "id": "untouched", "label": "Untouched / Faint Stain" },
+    { "corruption": 30, "id": "tainted", "label": "Tainted" },
+    { "corruption": 59, "id": "tainted", "label": "Tainted" },
+    { "corruption": 60, "id": "deeply_blighted", "label": "Deeply Blighted" },
+    { "corruption": 89, "id": "deeply_blighted", "label": "Deeply Blighted" },
+    { "corruption": 90, "id": "hollow_touched", "label": "Hollow-Touched" },
+    { "corruption": 99, "id": "hollow_touched", "label": "Hollow-Touched" },
+    { "corruption": 100, "id": "lost_to_hollow", "label": "Lost to the Hollow" }
+  ],
+  "insanity_stages": [
+    { "insanity": 0, "id": "steady", "label": "Steady" },
+    { "insanity": 9, "id": "steady", "label": "Steady" },
+    { "insanity": 10, "id": "unsettled", "label": "Unsettled" },
+    { "insanity": 39, "id": "unsettled", "label": "Unsettled" },
+    { "insanity": 40, "id": "disturbed", "label": "Disturbed" },
+    { "insanity": 59, "id": "disturbed", "label": "Disturbed" },
+    { "insanity": 60, "id": "unhinged", "label": "Unhinged" },
+    { "insanity": 79, "id": "unhinged", "label": "Unhinged" },
+    { "insanity": 80, "id": "deranged", "label": "Deranged" },
+    { "insanity": 99, "id": "deranged", "label": "Deranged" },
+    { "insanity": 100, "id": "shattered_mind", "label": "Shattered Mind" }
+  ],
+  "gain_corruption": [
+    {
+      "id": "gain_without_threshold",
+      "corruption": 10,
+      "points": 5,
+      "values": [],
+      "expected": {
+        "new": 15,
+        "thresholds_crossed": [],
+        "blights": [],
+        "lost_to_hollow": false,
+        "stage_id": "untouched"
+      }
+    },
+    {
+      "id": "cross_30_willpower_pass",
+      "corruption": 28,
+      "points": 5,
+      "values": [1, 10],
+      "expected": {
+        "new": 33,
+        "thresholds_crossed": [30],
+        "test_roll": 20,
+        "test_target": 40,
+        "test_success": true,
+        "blights": [],
+        "lost_to_hollow": false,
+        "stage_id": "tainted"
+      }
+    },
+    {
+      "id": "cross_30_willpower_fail_minor_blight",
+      "corruption": 28,
+      "points": 5,
+      "values": [7, 10, 0, 5],
+      "expected": {
+        "new": 33,
+        "thresholds_crossed": [30],
+        "test_roll": 80,
+        "test_success": false,
+        "blight_roll": 5,
+        "blight_id": "hollow_chill",
+        "blight_severity": "minor",
+        "blights": ["hollow_chill"],
+        "lost_to_hollow": false,
+        "stage_id": "tainted"
+      }
+    },
+    {
+      "id": "cross_30_and_60_two_blights",
+      "corruption": 25,
+      "points": 40,
+      "values": [7, 10, 1, 2, 8, 10, 3, 10],
+      "expected": {
+        "new": 65,
+        "thresholds_crossed": [30, 60],
+        "blights": ["ashen_veins", "pale_hunger"],
+        "lost_to_hollow": false,
+        "stage_id": "deeply_blighted"
+      }
+    },
+    {
+      "id": "unshakeable_faith_raises_corruption_target",
+      "corruption": 28,
+      "points": 5,
+      "talents": ["unshakeable_faith"],
+      "values": [4, 5],
+      "expected": {
+        "new": 33,
+        "test_roll": 45,
+        "test_target": 50,
+        "test_success": true,
+        "thresholds_crossed": [30],
+        "blights": [],
+        "lost_to_hollow": false,
+        "stage_id": "tainted"
+      }
+    },
+    {
+      "id": "cross_90_then_lost_to_hollow",
+      "corruption": 85,
+      "points": 20,
+      "values": [0, 10],
+      "expected": {
+        "new": 100,
+        "thresholds_crossed": [90],
+        "test_success": true,
+        "blights": [],
+        "lost_to_hollow": true,
+        "stage_id": "lost_to_hollow"
+      }
+    },
+    {
+      "id": "zero_to_100_three_failed_thresholds",
+      "corruption": 0,
+      "points": 100,
+      "values": [8, 10, 0, 8, 8, 10, 1, 10, 8, 10, 4, 10],
+      "expected": {
+        "new": 100,
+        "thresholds_crossed": [30, 60, 90],
+        "blights": ["hollow_chill", "whispering_static", "glass_nerves"],
+        "lost_to_hollow": true,
+        "stage_id": "lost_to_hollow"
+      }
+    }
+  ],
+  "gain_insanity": [
+    {
+      "id": "gain_without_threshold",
+      "insanity": 0,
+      "points": 5,
+      "values": [],
+      "expected": {
+        "new": 5,
+        "thresholds_crossed": [],
+        "disorders": [],
+        "mind_shattered": false,
+        "stage_id": "steady"
+      }
+    },
+    {
+      "id": "cross_10_trauma_and_disorder_pass",
+      "insanity": 8,
+      "points": 5,
+      "values": [0, 10, 1, 10],
+      "expected": {
+        "new": 13,
+        "thresholds_crossed": [10],
+        "trauma_id": "flinch",
+        "disorder_test_success": true,
+        "disorders": [],
+        "mind_shattered": false,
+        "stage_id": "unsettled"
+      }
+    },
+    {
+      "id": "cross_10_gains_minor_disorder",
+      "insanity": 8,
+      "points": 5,
+      "values": [0, 10, 7, 10, 0, 5],
+      "expected": {
+        "new": 13,
+        "thresholds_crossed": [10],
+        "trauma_id": "flinch",
+        "disorder_test_success": false,
+        "disorder_id": "hollow_dread",
+        "disorder_severity": "minor",
+        "disorders": [{ "id": "hollow_dread", "severity": "minor" }],
+        "mind_shattered": false,
+        "stage_id": "unsettled"
+      }
+    },
+    {
+      "id": "cross_40_escalates_existing_disorder",
+      "insanity": 35,
+      "points": 10,
+      "disorders": [{ "id": "hollow_dread", "severity": "minor" }],
+      "values": [0, 10, 7, 10, 1, 10],
+      "expected": {
+        "new": 45,
+        "thresholds_crossed": [40],
+        "disorder_escalated": true,
+        "disorders": [{ "id": "hollow_dread", "severity": "severe" }],
+        "mind_shattered": false,
+        "stage_id": "disturbed"
+      }
+    },
+    {
+      "id": "cross_80_then_shattered_mind",
+      "insanity": 75,
+      "points": 30,
+      "values": [0, 10, 1, 10],
+      "expected": {
+        "new": 100,
+        "thresholds_crossed": [80],
+        "disorders": [],
+        "mind_shattered": true,
+        "stage_id": "shattered_mind"
+      }
+    }
+  ],
+  "fear": [
+    {
+      "id": "fear_1_pass",
+      "fear_rating": 1,
+      "values": [0, 10],
+      "expected": { "target": 40, "roll": 10, "success": true, "rating_modifier": 0, "shock_id": null }
+    },
+    {
+      "id": "fear_2_pass",
+      "fear_rating": 2,
+      "values": [0, 10],
+      "expected": { "target": 30, "roll": 10, "success": true, "rating_modifier": -10, "shock_id": null }
+    },
+    {
+      "id": "fear_3_pass",
+      "fear_rating": 3,
+      "values": [0, 10],
+      "expected": { "target": 20, "roll": 10, "success": true, "rating_modifier": -20, "shock_id": null }
+    },
+    {
+      "id": "fear_4_pass",
+      "fear_rating": 4,
+      "values": [0, 10],
+      "expected": { "target": 10, "roll": 10, "success": true, "rating_modifier": -30, "shock_id": null }
+    },
+    {
+      "id": "fear_2_fail_dof_scaled_shock",
+      "fear_rating": 2,
+      "values": [4, 10, 2, 5],
+      "expected": {
+        "target": 30,
+        "roll": 50,
+        "success": false,
+        "degrees_of_failure": 2,
+        "shock_roll": 25,
+        "shock_total": 45,
+        "shock_id": "reeling",
+        "insanity_awarded": 1,
+        "insanity": 1
+      }
+    },
+    {
+      "id": "resistance_fear_bonus_on_rating_4",
+      "fear_rating": 4,
+      "talents": ["resistance_fear"],
+      "values": [1, 5],
+      "expected": { "target": 20, "talent_bonus": 10, "roll": 15, "success": true }
+    },
+    {
+      "id": "unshakeable_faith_bonus_on_fear",
+      "fear_rating": 4,
+      "talents": ["Unshakeable Faith"],
+      "values": [1, 5],
+      "expected": { "target": 20, "talent_bonus": 10, "roll": 15, "success": true }
+    },
+    {
+      "id": "jaded_reduces_shock_insanity",
+      "fear_rating": 1,
+      "talents": ["jaded"],
+      "values": [6, 10, 5, 10],
+      "expected": {
+        "target": 40,
+        "roll": 70,
+        "success": false,
+        "degrees_of_failure": 3,
+        "shock_roll": 60,
+        "shock_total": 90,
+        "shock_id": "broken_nerve",
+        "jaded_reduction": 1,
+        "insanity_awarded": 1,
+        "insanity": 1
+      }
+    }
+  ]
+}

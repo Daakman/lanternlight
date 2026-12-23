@@ -71,6 +71,8 @@ def validate_data(data):
         raise ValueError("combat.json: critical_damage.max must be an integer")
     _validate_talents(data, char_ids, skill_ids)
     _validate_progression(data, char_ids, skill_ids)
+    _validate_corruption(data)
+    _validate_insanity(data)
     return data
 
 
@@ -171,6 +173,89 @@ def _validate_progression(data, char_ids, skill_ids):
                     raise ValueError(f"progression.json: {career_id!r} rank {rank} unknown talent {talent_id!r}")
 
 
+def _validate_d100_table(entries, filename, key, allow_over_100=False):
+    if not isinstance(entries, list) or not entries:
+        raise ValueError(f"{filename}: {key!r} must be a non-empty list")
+    covered = set()
+    seen = set()
+    ceiling = 999 if allow_over_100 else 100
+    for entry in entries:
+        if not isinstance(entry, dict) or "id" not in entry:
+            raise ValueError(f"{filename}: {key!r} entry missing id")
+        if entry["id"] in seen:
+            raise ValueError(f"{filename}: duplicate {key} id {entry['id']!r}")
+        seen.add(entry["id"])
+        lo, hi = entry.get("min"), entry.get("max")
+        if not isinstance(lo, int) or not isinstance(hi, int) or lo < 1 or hi < lo or hi > ceiling:
+            raise ValueError(f"{filename}: {key} {entry['id']!r} has a bad min/max band")
+        for n in range(lo, hi + 1):
+            if n in covered and n <= 100:
+                raise ValueError(f"{filename}: {key} bands overlap at {n}")
+            covered.add(n)
+    if not allow_over_100:
+        missing = [n for n in range(1, 101) if n not in covered]
+        if missing:
+            raise ValueError(f"{filename}: {key} does not cover d100 roll {missing[0]}")
+    elif 1 not in covered or 100 not in covered:
+        raise ValueError(f"{filename}: {key} must cover 1-100 and may extend above 100")
+
+
+def _validate_stages(payload, filename, expected_ids):
+    stages = payload.get("stages")
+    if not isinstance(stages, list) or [s.get("id") for s in stages] != list(expected_ids):
+        raise ValueError(f"{filename}: stages must be {list(expected_ids)}")
+    covered = set()
+    for stage in stages:
+        lo, hi = stage.get("min"), stage.get("max")
+        if not isinstance(lo, int) or not isinstance(hi, int) or lo > hi:
+            raise ValueError(f"{filename}: stage {stage.get('id')!r} has a bad range")
+        for n in range(lo, hi + 1):
+            if n in covered:
+                raise ValueError(f"{filename}: stage ranges overlap at {n}")
+            covered.add(n)
+        if not isinstance(stage.get("label"), str) or not stage["label"]:
+            raise ValueError(f"{filename}: stage {stage.get('id')!r} needs a label")
+    if covered != set(range(0, 101)):
+        raise ValueError(f"{filename}: stages must cover 0-100")
+
+
+def _validate_corruption(data):
+    payload = data["corruption"]
+    if payload.get("thresholds") != [30, 60, 90] or payload.get("lost_at") != 100:
+        raise ValueError("corruption.json: thresholds must be [30, 60, 90] and lost_at 100")
+    _validate_stages(payload, "corruption.json",
+                     ("untouched", "tainted", "deeply_blighted", "hollow_touched", "lost_to_hollow"))
+    blights = payload.get("blights")
+    if not isinstance(blights, list) or not 10 <= len(blights) <= 12:
+        raise ValueError("corruption.json: blights must list 10-12 entries")
+    _validate_d100_table(blights, "corruption.json", "blights")
+    if not isinstance(payload.get("purification"), dict):
+        raise ValueError("corruption.json: missing purification rules")
+
+
+def _validate_insanity(data):
+    payload = data["insanity"]
+    if payload.get("thresholds") != [10, 40, 60, 80] or payload.get("shattered_at") != 100:
+        raise ValueError("insanity.json: thresholds must be [10, 40, 60, 80] and shattered_at 100")
+    _validate_stages(payload, "insanity.json",
+                     ("steady", "unsettled", "disturbed", "unhinged", "deranged", "shattered_mind"))
+    disorders = payload.get("disorders")
+    if not isinstance(disorders, list) or not 10 <= len(disorders) <= 12:
+        raise ValueError("insanity.json: disorders must list 10-12 entries")
+    _validate_d100_table(disorders, "insanity.json", "disorders")
+    _validate_d100_table(payload.get("trauma"), "insanity.json", "trauma")
+    _validate_d100_table(payload.get("shock"), "insanity.json", "shock", allow_over_100=True)
+    ratings = payload.get("fear_ratings")
+    if not isinstance(ratings, list) or [r.get("rating") for r in ratings] != [1, 2, 3, 4]:
+        raise ValueError("insanity.json: fear_ratings must list ratings 1-4")
+    if [r.get("modifier") for r in ratings] != [0, -10, -20, -30]:
+        raise ValueError("insanity.json: fear rating modifiers must be 0, -10, -20, -30")
+    for disorder in disorders:
+        mods = disorder.get("modifiers")
+        if not isinstance(mods, dict) or set(mods) != {"minor", "severe", "acute"}:
+            raise ValueError(f"insanity.json: {disorder['id']!r} needs minor/severe/acute modifiers")
+
+
 def load_all(data_dir="data"):
     d = pathlib.Path(data_dir)
     return validate_data({
@@ -183,6 +268,8 @@ def load_all(data_dir="data"):
         "combat": load_json(d / "combat.json"),
         "talents": load_json(d / "talents.json"),
         "progression": load_json(d / "progression.json"),
+        "corruption": load_json(d / "corruption.json"),
+        "insanity": load_json(d / "insanity.json"),
     })
 
 

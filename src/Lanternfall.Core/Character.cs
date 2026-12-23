@@ -11,6 +11,13 @@ public sealed record DamageOutcome(
     bool Incapacitated,
     bool Dead);
 
+/// <summary>One Mental Fracture disorder and its current severity.</summary>
+public sealed class DisorderState
+{
+    public required string Id { get; set; }
+    public string Severity { get; set; } = "minor";
+}
+
 /// <summary>Character generation and state. Data-driven: everything comes from
 /// data/*.json. Ported from prototype/character.py.</summary>
 public sealed class Character
@@ -42,6 +49,10 @@ public sealed class Character
     public string CareerRankTitle { get; set; } = "";
     public Dictionary<string, int> SkillTiers { get; init; } = [];
     public Dictionary<string, int> TalentCounts { get; init; } = [];
+    public List<string> Blights { get; init; } = [];
+    public List<DisorderState> Disorders { get; init; } = [];
+    public bool LostToHollow { get; set; }
+    public bool MindShattered { get; set; }
 
     public int XpAvailable => Math.Max(0, XpTotal - XpSpent);
 
@@ -174,6 +185,7 @@ public sealed class Character
                 .ToDictionary(c => c.GetProperty("abbr").GetString()!, c => c.GetProperty("id").GetString()!),
         };
         Progression.EnsureProgressionState(character, data);
+        Lanternfall.Core.Corruption.EnsureAfflictionState(character);
         return character;
     }
 
@@ -195,6 +207,10 @@ public sealed class Character
         ["career_rank"] = CareerRank, ["career_rank_title"] = CareerRankTitle,
         ["skill_tiers"] = new Dictionary<string, int>(SkillTiers),
         ["talent_counts"] = new Dictionary<string, int>(TalentCounts),
+        ["blights"] = Blights.ToList(),
+        ["disorders"] = Disorders.Select(d => new Dictionary<string, string> { ["id"] = d.Id, ["severity"] = d.Severity }).ToList(),
+        ["lost_to_hollow"] = LostToHollow,
+        ["mind_shattered"] = MindShattered,
     };
 
     /// <summary>Save-file counterpart of <see cref="ToDictionary"/>, reading
@@ -231,9 +247,31 @@ public sealed class Character
             CareerRankTitle = payload.TryGetProperty("career_rank_title", out var title) ? title.GetString() ?? "" : "",
             SkillTiers = payload.TryGetProperty("skill_tiers", out var tiers) ? IntMap(tiers) : [],
             TalentCounts = payload.TryGetProperty("talent_counts", out var counts) ? IntMap(counts) : [],
+            Blights = payload.TryGetProperty("blights", out var blights) ? StringList(blights) : [],
+            Disorders = payload.TryGetProperty("disorders", out var disorders) ? ReadDisorders(disorders) : [],
+            LostToHollow = JsonHelpers.BoolOr(payload, "lost_to_hollow", false),
+            MindShattered = JsonHelpers.BoolOr(payload, "mind_shattered", false),
         };
         Progression.EnsureProgressionState(character, data);
+        Lanternfall.Core.Corruption.EnsureAfflictionState(character);
         return character;
+    }
+
+    private static List<DisorderState> ReadDisorders(JsonElement array)
+    {
+        var result = new List<DisorderState>();
+        foreach (var item in array.EnumerateArray())
+        {
+            if (item.ValueKind == JsonValueKind.String)
+                result.Add(new DisorderState { Id = item.GetString()!, Severity = "minor" });
+            else
+                result.Add(new DisorderState
+                {
+                    Id = item.GetProperty("id").GetString()!,
+                    Severity = item.TryGetProperty("severity", out var sev) ? sev.GetString() ?? "minor" : "minor",
+                });
+        }
+        return result;
     }
 
     private static Dictionary<string, int> IntMap(JsonElement map) =>
@@ -268,8 +306,36 @@ public sealed class Character
             XpTotal = IntOr("xp_total", 0), XpSpent = IntOr("xp_spent", 0),
             CareerRank = IntOr("career_rank", 1), CareerRankTitle = StrOr("career_rank_title", ""),
             SkillTiers = MapOr("skill_tiers"), TalentCounts = MapOr("talent_counts"),
+            Blights = payload.TryGetValue("blights", out var blightVal) ? StrList(blightVal) : [],
+            Disorders = payload.TryGetValue("disorders", out var disorderVal) ? DictDisorders(disorderVal) : [],
+            LostToHollow = payload.TryGetValue("lost_to_hollow", out var lost) && Convert.ToBoolean(lost),
+            MindShattered = payload.TryGetValue("mind_shattered", out var shattered) && Convert.ToBoolean(shattered),
         };
         Progression.EnsureProgressionState(character, data);
+        Lanternfall.Core.Corruption.EnsureAfflictionState(character);
         return character;
+    }
+
+    private static List<DisorderState> DictDisorders(object value)
+    {
+        var result = new List<DisorderState>();
+        if (value is IEnumerable<DisorderState> states)
+            return states.Select(s => new DisorderState { Id = s.Id, Severity = s.Severity }).ToList();
+        if (value is IEnumerable<Dictionary<string, string>> maps)
+        {
+            foreach (var map in maps)
+                result.Add(new DisorderState { Id = map["id"], Severity = map.GetValueOrDefault("severity", "minor") });
+            return result;
+        }
+        foreach (var item in (IEnumerable<object>)value)
+        {
+            if (item is DisorderState state)
+                result.Add(state);
+            else if (item is Dictionary<string, string> map)
+                result.Add(new DisorderState { Id = map["id"], Severity = map.GetValueOrDefault("severity", "minor") });
+            else if (item is string id)
+                result.Add(new DisorderState { Id = id, Severity = "minor" });
+        }
+        return result;
     }
 }

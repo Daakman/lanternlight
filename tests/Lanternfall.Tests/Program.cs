@@ -1204,6 +1204,178 @@ Test("progression data files load", () =>
     Eq(24, data["talents"].GetProperty("talents").GetArrayLength());
 });
 
+// -- corruption / insanity parity (shared with prototype/tests/test_corruption_insanity.py)
+JsonElement AfflictionFixtures()
+{
+    var root = Path.GetDirectoryName(FindDataDir())!;
+    return JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "tests", "corruption_insanity_parity_fixtures.json"))).RootElement.Clone();
+}
+
+Character FixtureAfflictionCharacter(JsonElement spec)
+{
+    var fixtures = AfflictionFixtures();
+    var baseSpec = fixtures.GetProperty("base_character");
+    var chars = baseSpec.GetProperty("characteristics").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetInt32());
+    if (spec.TryGetProperty("characteristics", out var charOver))
+        foreach (var p in charOver.EnumerateObject()) chars[p.Name] = p.Value.GetInt32();
+    var talents = spec.TryGetProperty("talents", out var talentOver)
+        ? talentOver.EnumerateArray().Select(v => v.GetString()!).ToList()
+        : baseSpec.GetProperty("talents").EnumerateArray().Select(v => v.GetString()!).ToList();
+    var character = new Character
+    {
+        Name = baseSpec.GetProperty("name").GetString()!,
+        HomeworldId = baseSpec.GetProperty("homeworld_id").GetString()!,
+        CareerId = baseSpec.GetProperty("career_id").GetString()!,
+        Characteristics = chars,
+        Skills = [],
+        Talents = talents,
+        MaxWounds = baseSpec.GetProperty("max_wounds").GetInt32(),
+        Wounds = baseSpec.GetProperty("wounds").GetInt32(),
+        Corruption = spec.TryGetProperty("corruption", out var corr) ? corr.GetInt32() : 0,
+        Insanity = spec.TryGetProperty("insanity", out var ins) ? ins.GetInt32() : 0,
+        Blights = spec.TryGetProperty("blights", out var blights)
+            ? blights.EnumerateArray().Select(v => v.GetString()!).ToList() : [],
+        Disorders = spec.TryGetProperty("disorders", out var disorders)
+            ? disorders.EnumerateArray().Select(d => new DisorderState
+            {
+                Id = d.GetProperty("id").GetString()!,
+                Severity = d.GetProperty("severity").GetString()!,
+            }).ToList() : [],
+    };
+    Progression.EnsureProgressionState(character, data);
+    Corruption.EnsureAfflictionState(character);
+    return character;
+}
+
+int[] FixtureValues(JsonElement spec) =>
+    spec.GetProperty("values").EnumerateArray().Select(v => v.GetInt32()).ToArray();
+
+Test("affliction fixtures: corruption stages", () =>
+{
+    foreach (var c in AfflictionFixtures().GetProperty("corruption_stages").EnumerateArray())
+    {
+        var stage = Corruption.GetCorruptionStage(c.GetProperty("corruption").GetInt32(), data);
+        Eq(c.GetProperty("id").GetString(), stage.Id);
+        Eq(c.GetProperty("label").GetString(), stage.Label);
+    }
+});
+Test("affliction fixtures: insanity stages", () =>
+{
+    foreach (var c in AfflictionFixtures().GetProperty("insanity_stages").EnumerateArray())
+    {
+        var stage = Insanity.GetInsanityStage(c.GetProperty("insanity").GetInt32(), data);
+        Eq(c.GetProperty("id").GetString(), stage.Id);
+        Eq(c.GetProperty("label").GetString(), stage.Label);
+    }
+});
+Test("affliction fixtures: gain corruption", () =>
+{
+    foreach (var c in AfflictionFixtures().GetProperty("gain_corruption").EnumerateArray())
+    {
+        var character = FixtureAfflictionCharacter(c);
+        var result = Corruption.GainCorruption(new StubRng(FixtureValues(c)), character, c.GetProperty("points").GetInt32(), data);
+        var expected = c.GetProperty("expected");
+        var id = c.GetProperty("id").GetString() ?? "";
+        Eq(expected.GetProperty("new").GetInt32(), result.New, id);
+        True(result.ThresholdsCrossed.SequenceEqual(expected.GetProperty("thresholds_crossed").EnumerateArray().Select(v => v.GetInt32())), id);
+        True(character.Blights.SequenceEqual(expected.GetProperty("blights").EnumerateArray().Select(v => v.GetString()!)), id);
+        Eq(expected.TryGetProperty("lost_to_hollow", out var lost) && lost.GetBoolean(), character.LostToHollow, id);
+        if (expected.TryGetProperty("stage_id", out var stageId))
+            Eq(stageId.GetString(), result.Stage.Id, id);
+        if (result.Tests.Count > 0)
+        {
+            var test = result.Tests[0];
+            if (expected.TryGetProperty("test_roll", out var roll)) Eq(roll.GetInt32(), test.Roll, id);
+            if (expected.TryGetProperty("test_target", out var target)) Eq(target.GetInt32(), test.Target, id);
+            if (expected.TryGetProperty("test_success", out var success)) Eq(success.GetBoolean(), test.Success, id);
+            if (expected.TryGetProperty("blight_id", out var blightId))
+            {
+                Eq(blightId.GetString(), test.BlightId, id);
+                Eq(expected.GetProperty("blight_roll").GetInt32(), test.BlightRoll ?? -1, id);
+                Eq(expected.GetProperty("blight_severity").GetString(), test.BlightSeverity, id);
+            }
+        }
+    }
+});
+Test("affliction fixtures: gain insanity", () =>
+{
+    foreach (var c in AfflictionFixtures().GetProperty("gain_insanity").EnumerateArray())
+    {
+        var character = FixtureAfflictionCharacter(c);
+        var result = Insanity.GainInsanity(new StubRng(FixtureValues(c)), character, c.GetProperty("points").GetInt32(), data);
+        var expected = c.GetProperty("expected");
+        var id = c.GetProperty("id").GetString() ?? "";
+        Eq(expected.GetProperty("new").GetInt32(), result.New, id);
+        True(result.ThresholdsCrossed.SequenceEqual(expected.GetProperty("thresholds_crossed").EnumerateArray().Select(v => v.GetInt32())), id);
+        var expectedDisorders = expected.GetProperty("disorders").EnumerateArray()
+            .Select(d => (d.GetProperty("id").GetString()!, d.GetProperty("severity").GetString()!)).ToList();
+        True(character.Disorders.Select(d => (d.Id, d.Severity)).SequenceEqual(expectedDisorders), id);
+        Eq(expected.TryGetProperty("mind_shattered", out var shattered) && shattered.GetBoolean(), character.MindShattered, id);
+        if (expected.TryGetProperty("stage_id", out var stageId))
+            Eq(stageId.GetString(), result.Stage.Id, id);
+        if (result.Events.Count > 0)
+        {
+            var ev = result.Events[0];
+            if (expected.TryGetProperty("trauma_id", out var traumaId)) Eq(traumaId.GetString(), ev.Trauma.Id, id);
+            if (expected.TryGetProperty("disorder_test_success", out var dts)) Eq(dts.GetBoolean(), ev.DisorderTestSuccess, id);
+            if (expected.TryGetProperty("disorder_id", out var disorderId))
+            {
+                Eq(disorderId.GetString(), ev.Disorder!.Id, id);
+                Eq(expected.GetProperty("disorder_severity").GetString(), ev.Disorder.Severity, id);
+            }
+            if (expected.TryGetProperty("disorder_escalated", out var esc) && esc.GetBoolean())
+                True(ev.Disorder!.Escalated, id);
+        }
+    }
+});
+Test("affliction fixtures: fear and shock", () =>
+{
+    foreach (var c in AfflictionFixtures().GetProperty("fear").EnumerateArray())
+    {
+        var character = FixtureAfflictionCharacter(c);
+        var result = Insanity.ResolveFearTest(new StubRng(FixtureValues(c)), character, c.GetProperty("fear_rating").GetInt32(), data);
+        var expected = c.GetProperty("expected");
+        var id = c.GetProperty("id").GetString() ?? "";
+        Eq(expected.GetProperty("target").GetInt32(), result.Target, id);
+        Eq(expected.GetProperty("roll").GetInt32(), result.Roll, id);
+        Eq(expected.GetProperty("success").GetBoolean(), result.Success, id);
+        if (expected.TryGetProperty("rating_modifier", out var rm)) Eq(rm.GetInt32(), result.RatingModifier, id);
+        if (expected.TryGetProperty("talent_bonus", out var tb)) Eq(tb.GetInt32(), result.TalentBonus, id);
+        if (expected.TryGetProperty("degrees_of_failure", out var dof)) Eq(dof.GetInt32(), result.DegreesOfFailure, id);
+        if (expected.TryGetProperty("shock_id", out var shockId) && shockId.ValueKind == JsonValueKind.String)
+        {
+            Eq(shockId.GetString(), result.ShockId, id);
+            Eq(expected.GetProperty("shock_roll").GetInt32(), result.ShockRoll ?? -1, id);
+            Eq(expected.GetProperty("shock_total").GetInt32(), result.ShockTotal ?? -1, id);
+            Eq(expected.GetProperty("insanity_awarded").GetInt32(), result.InsanityAwarded, id);
+            Eq(expected.GetProperty("insanity").GetInt32(), character.Insanity, id);
+        }
+        else if (expected.TryGetProperty("shock_id", out var none) && none.ValueKind == JsonValueKind.Null)
+            True(result.ShockId is null, id);
+        if (expected.TryGetProperty("jaded_reduction", out var jaded)) Eq(jaded.GetInt32(), result.JadedReduction, id);
+    }
+});
+Test("affliction data files load", () =>
+{
+    True(data["corruption"].ValueKind == JsonValueKind.Object);
+    True(data["insanity"].ValueKind == JsonValueKind.Object);
+    Eq(12, data["corruption"].GetProperty("blights").GetArrayLength());
+    Eq(12, data["insanity"].GetProperty("disorders").GetArrayLength());
+});
+Test("legacy saves hydrate empty affliction fields", () =>
+{
+    var generated = Character.GenerateCharacter(data, new RandomRng(6), "Test", "foundry_world", "scholar");
+    var payload = generated.ToDictionary();
+    payload.Remove("blights");
+    payload.Remove("disorders");
+    payload.Remove("lost_to_hollow");
+    payload.Remove("mind_shattered");
+    var restored = Character.FromDictionary(data, payload);
+    Eq(0, restored.Blights.Count);
+    Eq(0, restored.Disorders.Count);
+    True(!restored.LostToHollow && !restored.MindShattered);
+});
+
 var failures = 0;
 foreach (var (name, body) in tests)
 {

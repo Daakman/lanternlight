@@ -1,0 +1,176 @@
+{
+  "$comment": "Original Lanternfall Hollow-Taint rules. Engines read thresholds, tables, and purification costs from here.",
+  "meter": "corruption",
+  "min": 0,
+  "max": 100,
+  "thresholds": [30, 60, 90],
+  "lost_at": 100,
+  "stages": [
+    {
+      "id": "untouched",
+      "label": "Untouched / Faint Stain",
+      "min": 0,
+      "max": 29,
+      "threshold": null,
+      "blight_severity": null,
+      "willpower_test": false
+    },
+    {
+      "id": "tainted",
+      "label": "Tainted",
+      "min": 30,
+      "max": 59,
+      "threshold": 30,
+      "blight_severity": "minor",
+      "willpower_test": true
+    },
+    {
+      "id": "deeply_blighted",
+      "label": "Deeply Blighted",
+      "min": 60,
+      "max": 89,
+      "threshold": 60,
+      "blight_severity": "major",
+      "willpower_test": true
+    },
+    {
+      "id": "hollow_touched",
+      "label": "Hollow-Touched",
+      "min": 90,
+      "max": 99,
+      "threshold": 90,
+      "blight_severity": "severe",
+      "willpower_test": true
+    },
+    {
+      "id": "lost_to_hollow",
+      "label": "Lost to the Hollow",
+      "min": 100,
+      "max": 100,
+      "threshold": 100,
+      "blight_severity": null,
+      "willpower_test": false,
+      "lost_to_hollow": true
+    }
+  ],
+  "blights": [
+    {
+      "id": "hollow_chill",
+      "name": "Hollow Chill",
+      "min": 1,
+      "max": 8,
+      "effects": { "toughness_test_penalty": 10 },
+      "description": "A cold that no cloak answers. The bones remember a winter that never ended."
+    },
+    {
+      "id": "ashen_veins",
+      "name": "Ashen Veins",
+      "min": 9,
+      "max": 16,
+      "effects": { "max_wounds_penalty": 1 },
+      "description": "Grey threads crawl under the skin. A cut weeps dust before it weeps blood."
+    },
+    {
+      "id": "whispering_static",
+      "name": "Whispering Static",
+      "min": 17,
+      "max": 24,
+      "effects": { "perception_penalty": 10 },
+      "description": "Every quiet room hisses. Names arrive a heartbeat after the mouths that spoke them."
+    },
+    {
+      "id": "lantern_shy",
+      "name": "Lantern-Shy",
+      "min": 25,
+      "max": 32,
+      "effects": { "awareness_penalty_in_light": 10 },
+      "description": "Honest flame makes the eyes water. You read a room better when the wick is dying."
+    },
+    {
+      "id": "pale_hunger",
+      "name": "Pale Hunger",
+      "min": 33,
+      "max": 40,
+      "effects": { "fellowship_penalty": 5, "rations_per_day": 2 },
+      "description": "Bread tastes of wet paper. You eat twice and remain hollow."
+    },
+    {
+      "id": "brittle_marrow",
+      "name": "Brittle Marrow",
+      "min": 41,
+      "max": 48,
+      "effects": { "strength_penalty": 5, "cannot_brace": true },
+      "description": "The skeleton rings like cheap porcelain. A braced stance is a promise the bones will not keep."
+    },
+    {
+      "id": "glass_nerves",
+      "name": "Glass Nerves",
+      "min": 49,
+      "max": 56,
+      "effects": { "agility_test_penalty": 5 },
+      "description": "Every startle arrives as a crack. Fine work becomes a negotiation with your own hands."
+    },
+    {
+      "id": "ink_black_tears",
+      "name": "Ink-Black Tears",
+      "min": 57,
+      "max": 64,
+      "effects": { "fellowship_penalty": 10 },
+      "description": "Grief stains the cheeks like spilled ledger-ink. Strangers step back before they know why."
+    },
+    {
+      "id": "echoing_pulse",
+      "name": "Echoing Pulse",
+      "min": 65,
+      "max": 72,
+      "effects": { "initiative_penalty": 2 },
+      "description": "Your heartbeat answers a second drum. You move when the echo says so, not when the fight begins."
+    },
+    {
+      "id": "hollow_scent",
+      "name": "Hollow Scent",
+      "min": 73,
+      "max": 80,
+      "effects": { "wits_penalty_in_crowds": 10 },
+      "description": "Crowds smell the stain. Dogs whine. Clerks forget the form they were filling."
+    },
+    {
+      "id": "unquiet_shadow",
+      "name": "Unquiet Shadow",
+      "min": 81,
+      "max": 90,
+      "effects": { "stealth_penalty": 10 },
+      "description": "Your shadow lags, then hurries. Watchers notice the delay even when they miss the body."
+    },
+    {
+      "id": "lantern_burn_scars",
+      "name": "Lantern-Burn Scars",
+      "min": 91,
+      "max": 100,
+      "effects": { "willpower_penalty": 5 },
+      "description": "Old oaths sit on the skin as pale brands. Doubt finds the scar and presses."
+    }
+  ],
+  "duplicate_blight": "reroll_then_first_unowned",
+  "max_blight_rerolls": 12,
+  "purification": {
+    "blights_persist": true,
+    "cannot_restore_lost": true,
+    "lanternate_rite": {
+      "willpower_test": true,
+      "corruption_removed_on_success": 5,
+      "corruption_removed_on_failure": 0,
+      "notes": "A Lanternate rite may scrape Hollow-Taint from the soul. Blights remain unless a dedicated cleansing names them."
+    },
+    "penance_xp": {
+      "xp_cost_per_point": 50,
+      "max_points_per_rite": 3,
+      "notes": "Spent XP and public penance can buy back a few points of Hollow-Taint. The rite never restores a character Lost to the Hollow."
+    },
+    "cleanse_blight": {
+      "willpower_test": true,
+      "xp_cost": 200,
+      "notes": "A named cleansing can lift one Blight after a successful Willpower test and the XP cost. Failure spends the XP and leaves the Blight."
+    }
+  }
+}

@@ -16,14 +16,42 @@ public sealed class GameData
     public static GameData LoadFromDirectory(string dataDir)
     {
         var files = new Dictionary<string, JsonElement>(StringComparer.OrdinalIgnoreCase);
-        foreach (var key in new[] { "characteristics", "skills", "homeworlds", "careers", "weapons", "enemies", "combat", "talents", "progression" })
+        foreach (var key in new[] { "characteristics", "skills", "homeworlds", "careers", "weapons", "enemies", "combat", "talents", "progression", "corruption", "insanity" })
         {
             using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(dataDir, key + ".json")));
             files[key] = doc.RootElement.Clone();
         }
         var data = new GameData(files);
         data.ValidateProgressionData();
+        data.ValidateAfflictionData();
         return data;
+    }
+
+    /// <summary>Strict checks for Hollow-Taint and Mental Fracture tables.</summary>
+    public void ValidateAfflictionData()
+    {
+        var corruption = _files["corruption"];
+        if (!corruption.GetProperty("thresholds").EnumerateArray().Select(v => v.GetInt32()).SequenceEqual(new[] { 30, 60, 90 })
+            || corruption.GetProperty("lost_at").GetInt32() != 100)
+            throw new InvalidDataException("corruption.json: thresholds must be [30, 60, 90] and lost_at 100");
+        var blightCount = corruption.GetProperty("blights").GetArrayLength();
+        if (blightCount is < 10 or > 12)
+            throw new InvalidDataException("corruption.json: blights must list 10-12 entries");
+        if (!corruption.TryGetProperty("purification", out _))
+            throw new InvalidDataException("corruption.json: missing purification rules");
+
+        var insanity = _files["insanity"];
+        if (!insanity.GetProperty("thresholds").EnumerateArray().Select(v => v.GetInt32()).SequenceEqual(new[] { 10, 40, 60, 80 })
+            || insanity.GetProperty("shattered_at").GetInt32() != 100)
+            throw new InvalidDataException("insanity.json: thresholds must be [10, 40, 60, 80] and shattered_at 100");
+        var disorderCount = insanity.GetProperty("disorders").GetArrayLength();
+        if (disorderCount is < 10 or > 12)
+            throw new InvalidDataException("insanity.json: disorders must list 10-12 entries");
+        var ratings = insanity.GetProperty("fear_ratings").EnumerateArray().ToList();
+        if (ratings.Count != 4
+            || !ratings.Select(r => r.GetProperty("rating").GetInt32()).SequenceEqual(new[] { 1, 2, 3, 4 })
+            || !ratings.Select(r => r.GetProperty("modifier").GetInt32()).SequenceEqual(new[] { 0, -10, -20, -30 }))
+            throw new InvalidDataException("insanity.json: fear ratings must be 1-4 with modifiers 0/-10/-20/-30");
     }
 
     /// <summary>Strict checks for the talent catalog and career-rank tables.</summary>
