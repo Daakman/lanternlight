@@ -28,6 +28,8 @@ public partial class Shell : Control
     ScrollContainer _bodyScroll = null!;
     VBoxContainer _body = null!;
     LineEdit? _nameEdit;
+    ShellScreen? _lastScreen;
+    int _lastCharGenStep = -1;
     string _selectedMemberId = "";
     string _selectedActionId = "recuperate";
     string _selectedFactionId = "";
@@ -90,8 +92,12 @@ public partial class Shell : Control
 
     void Render()
     {
-        foreach (var child in _body.GetChildren())
+        _nameEdit = null;
+        foreach (var child in _body.GetChildren().ToArray())
+        {
+            _body.RemoveChild(child);
             child.QueueFree();
+        }
         _error.Text = _shell.LastError;
         _status.Text = _shell.Screen switch
         {
@@ -104,6 +110,11 @@ public partial class Shell : Control
             ShellScreen.Load => "Load Saved Game",
             _ => "Lanternfall",
         };
+        var chargenStep = _shell.Screen == ShellScreen.CharGen ? _shell.CharGenScreen().Step : -1;
+        var resetScroll = _lastScreen != _shell.Screen
+            || (_shell.Screen == ShellScreen.CharGen && _lastCharGenStep != chargenStep);
+        _lastScreen = _shell.Screen;
+        _lastCharGenStep = chargenStep;
         switch (_shell.Screen)
         {
             case ShellScreen.Title: RenderTitle(); break;
@@ -114,6 +125,8 @@ public partial class Shell : Control
             case ShellScreen.Epilogue: RenderEpilogue(); break;
             case ShellScreen.Load: RenderLoad(); break;
         }
+        if (resetScroll)
+            _bodyScroll.ScrollVertical = 0;
     }
 
     void RenderTitle()
@@ -175,8 +188,9 @@ public partial class Shell : Control
                         var row = new HBoxContainer();
                         var stat = id;
                         row.AddChild(MakeLabel($"{stat.ToUpperInvariant()}  {view.Characteristics.GetValueOrDefault(stat, 25 + view.PointBuy.GetValueOrDefault(stat))}", 14, Parchment));
-                        row.AddChild(MakeButton("-", () => { _shell.SetPointBuy(stat, view.PointBuy.GetValueOrDefault(stat) - 1); Render(); }));
-                        row.AddChild(MakeButton("+", () => { _shell.SetPointBuy(stat, view.PointBuy.GetValueOrDefault(stat) + 1); Render(); }));
+                        var spent = view.PointBuy.GetValueOrDefault(stat);
+                        row.AddChild(MakeButton("-", () => { _shell.SetPointBuy(stat, spent - 1); Render(); }, spent > 0));
+                        row.AddChild(MakeButton("+", () => { _shell.SetPointBuy(stat, spent + 1); Render(); }, spent < 15 && view.PointBuyRemaining > 0));
                         _body.AddChild(row);
                     }
                 }
@@ -197,8 +211,8 @@ public partial class Shell : Control
             case 7:
                 foreach (var recruit in view.Recruits)
                     _body.AddChild(MakeWrap($"{recruit.Name} · {recruit.Role} · Wounds {recruit.Wounds}/{recruit.MaxWounds}"));
-                _body.AddChild(MakeButton("Add a companion", () => { _shell.AddCompanion(); Render(); }));
-                _body.AddChild(MakeButton("Begin the Emberreach Arc", () => { _shell.FinishCharGen(); Render(); }));
+                _body.AddChild(MakeButton("Add a companion", () => { _shell.AddCompanion(); Render(); }, view.Recruits.Count is > 0 and < 4));
+                _body.AddChild(MakeButton("Begin the Emberreach Arc", () => { _shell.FinishCharGen(); Render(); }, view.CanFinish || view.Recruits.Count == 0));
                 break;
         }
         var nav = new HBoxContainer();
@@ -211,7 +225,8 @@ public partial class Shell : Control
         if (view.Step < 7)
             nav.AddChild(MakeButton("Continue", () =>
             {
-                if (_nameEdit is not null) _shell.SetCharGenName(_nameEdit.Text);
+                if (view.Step == 0 && _nameEdit is not null && GodotObject.IsInstanceValid(_nameEdit))
+                    _shell.SetCharGenName(_nameEdit.Text);
                 _shell.AdvanceCharGen();
                 Render();
             }, view.CanAdvance || view.Step == 6));
@@ -225,20 +240,22 @@ public partial class Shell : Control
         foreach (var faction in view.Factions)
             _body.AddChild(MakeLabel($"{faction.Name}: {faction.Standing} ({faction.Tier})", 13, Parchment));
         _body.AddChild(MakeLabel("Retinue", 16, Gold));
+        if (view.Party.Count > 0 && view.Party.All(member => member.Id != _selectedMemberId))
+            _selectedMemberId = view.Party[0].Id;
         foreach (var member in view.Party)
         {
             var id = member.Id;
+            var mark = _selectedMemberId == id ? "▸ " : "";
             _body.AddChild(MakeButton(
-                $"{member.Name}  Wounds {member.Wounds}/{member.MaxWounds}  Taint {member.Corruption}  Fracture {member.Insanity}  [{(string.IsNullOrEmpty(member.Assignment) ? "unassigned" : member.Assignment)}]",
+                $"{mark}{member.Name}  Wounds {member.Wounds}/{member.MaxWounds}  Taint {member.Corruption}  Fracture {member.Insanity}  [{(string.IsNullOrEmpty(member.Assignment) ? "unassigned" : member.Assignment)}]",
                 () => { _selectedMemberId = id; Render(); }));
         }
-        if (string.IsNullOrEmpty(_selectedMemberId) && view.Party.Count > 0)
-            _selectedMemberId = view.Party[0].Id;
         _body.AddChild(MakeLabel("Downtime action", 14, Gold));
         foreach (var action in view.Actions)
         {
             var actionId = action.Id;
-            _body.AddChild(MakeButton(action.Label, () =>
+            var mark = _selectedActionId == actionId ? "▸ " : "";
+            _body.AddChild(MakeButton($"{mark}{action.Label}", () =>
             {
                 _selectedActionId = actionId;
                 if (actionId != "cultivate_contacts")
@@ -246,7 +263,7 @@ public partial class Shell : Control
                 if (!string.IsNullOrEmpty(_selectedMemberId) && actionId != "cultivate_contacts")
                     _shell.AssignDowntime(_selectedMemberId, _selectedActionId, null);
                 Render();
-            }));
+            }, !string.IsNullOrEmpty(_selectedMemberId)));
         }
         if (_selectedActionId == "cultivate_contacts")
         {
@@ -254,13 +271,14 @@ public partial class Shell : Control
             foreach (var faction in view.Factions)
             {
                 var factionId = faction.Id;
-                _body.AddChild(MakeButton(faction.Name, () =>
+                var mark = _selectedFactionId == factionId ? "▸ " : "";
+                _body.AddChild(MakeButton($"{mark}{faction.Name}", () =>
                 {
                     _selectedFactionId = factionId;
                     if (!string.IsNullOrEmpty(_selectedMemberId))
                         _shell.AssignDowntime(_selectedMemberId, "cultivate_contacts", _selectedFactionId);
                     Render();
-                }));
+                }, !string.IsNullOrEmpty(_selectedMemberId)));
             }
         }
         if (!string.IsNullOrEmpty(view.NextTierId))
@@ -273,7 +291,7 @@ public partial class Shell : Control
         }
         _body.AddChild(MakeButton("Assign remaining to Recuperate", () => { _shell.AssignAllDowntime(); Render(); }));
         _body.AddChild(MakeButton("Resolve Cycle", () => { _shell.ResolveDowntime(); Render(); }));
-        _body.AddChild(MakeButton(view.LaunchLabel, () => { _shell.LaunchNextCase(); Render(); }));
+        _body.AddChild(MakeButton(view.LaunchLabel, () => { _shell.LaunchNextCase(); Render(); }, view.CanLaunchCase));
         _body.AddChild(MakeButton("Save Game", () => { _shell.SaveGame(_loadSlot); Render(); }));
         _body.AddChild(MakeButton("Return to Title", () => { _shell.GoTitle(); Render(); }));
     }
@@ -324,9 +342,13 @@ public partial class Shell : Control
             if (tile.HasLos && tile.UnitId is not null) button.TooltipText = "Line of sight";
             button.Pressed += () =>
             {
-                _shell.ClickTile(x, y);
-                _selectedBattleTargetId = _shell.SelectedTargetId ?? "";
-                Render();
+                try
+                {
+                    _shell.ClickTile(x, y);
+                    _selectedBattleTargetId = _shell.SelectedTargetId ?? "";
+                    Render();
+                }
+                catch (Exception ex) { _error.Text = ex.Message; }
             };
             grid.AddChild(button);
         }
@@ -400,7 +422,11 @@ public partial class Shell : Control
         button.AddThemeColorOverride("font_disabled_color", Muted);
         var style = new StyleBoxFlat { BgColor = PanelIron, BorderColor = Gold, BorderWidthBottom = 1, BorderWidthTop = 1, BorderWidthLeft = 1, BorderWidthRight = 1, ContentMarginLeft = 10, ContentMarginRight = 10, ContentMarginTop = 6, ContentMarginBottom = 6 };
         button.AddThemeStyleboxOverride("normal", style);
-        button.Pressed += pressed;
+        button.Pressed += () =>
+        {
+            try { pressed(); }
+            catch (Exception ex) { _error.Text = ex.Message; }
+        };
         return button;
     }
 

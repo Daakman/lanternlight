@@ -79,6 +79,37 @@ static class GameShellTests
             True(view.Choices.Count > 0);
         });
 
+        Test("chargen back from a later recruit returns to the retinue step", () =>
+        {
+            var shell = Fresh();
+            shell.StartNewCampaign();
+            shell.SetCharGenName("Acolyte Vale");
+            True(shell.AdvanceCharGen());
+            shell.SelectHomeworld("lantern_archive");
+            True(shell.AdvanceCharGen());
+            shell.SelectBackground("archive_copyist");
+            True(shell.AdvanceCharGen());
+            shell.SelectCareer("case_scribe");
+            True(shell.AdvanceCharGen());
+            shell.SetStatMode("rolled");
+            shell.RollCharacteristics();
+            True(shell.AdvanceCharGen());
+            var gen = shell.CharGenScreen();
+            shell.SelectSkill(gen.Skills[0].Id);
+            shell.SelectTalent(gen.Talents[0].Id);
+            True(shell.AdvanceCharGen());
+            shell.RollOmenPackage();
+            True(shell.AdvanceCharGen());
+            Eq(7, shell.CharGenScreen().Step);
+            shell.AddCompanion();
+            True(shell.CharGenScreen().Recruits.Count >= 2);
+            shell.BackCharGen();
+            Eq(0, shell.CharGenScreen().Step);
+            True(shell.CharGenScreen().Recruits.Count >= 1);
+            shell.BackCharGen();
+            Eq(7, shell.CharGenScreen().Step);
+        });
+
         Test("point-buy chargen spends sixty points", () =>
         {
             var shell = Fresh();

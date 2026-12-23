@@ -442,6 +442,11 @@ public sealed class GameShell
             _draft.Step = 0;
             return;
         }
+        if (_draft.Step == 0 && _recruits.Count > 0)
+        {
+            _draft.Step = 7;
+            return;
+        }
         _draft.Step = Math.Max(0, _draft.Step - 1);
     }
 
