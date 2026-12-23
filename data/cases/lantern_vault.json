@@ -3,7 +3,7 @@
   "id": "lantern_vault",
   "title": "The Sealed Lantern Vault",
   "briefing": "Magister Ivelle lays the last warrant. The ash-ledger of Pier Nine and the hymn of St. Vael both point to a sealed vault under the Curia annex. Someone inside the Lanternate has been selling Hollow-touched ash, and the cell is meant to open the door.",
-  "start_scene": "start_scene",
+  "start_scene": "magister_briefing",
   "clues": {
     "curia_docket": {
       "name": "Curia Docket",
@@ -42,38 +42,29 @@
     }
   },
   "scenes": {
-    "start_scene": {
-      "id": "start_scene",
-      "title": "The Last Warrant",
-      "text": "The counting-house is colder than the last two briefs, and the shutters have been nailed against more than rain. Magister Ivelle sets three tins on the table: ash, hymn, and a blank vault key. The Curia annex will take a quiet approach, a flashed seal, or a Curia escort if Pier Nine closed clean. A Saint Vael survivor can guide you to the parish refuge if the choir was silenced cleanly. She wants the conspiracy named, the vault sealed or opened on her terms, and no lantern flashed unless the cell is already burned.",
+    "magister_briefing": {
+      "id": "magister_briefing",
+      "title": "The Magister's Study",
+      "text": "The counting-house is colder than the last two briefs, and the last warrant lies under the shutters that have been nailed against more than rain. Magister Ivelle sets three tins on the table: ash, hymn, and a blank vault key. The ash-ledger of Pier Nine and the hymn of Saint Vael both point to a sealed vault under the Curia annex. A Curia escort or a Saint Vael survivor can still open quieter doors if those cases closed clean. She wants the conspiracy named, the vault sealed or opened on her terms, and no lantern flashed unless the cell is already burned.",
       "ending": false,
       "choices": [
         {
-          "id": "take_vault_brief",
-          "label": "Take the brief and approach the annex quietly",
-          "next_scene": "curia_annex",
-          "effects": {
-            "add_flags": [
-              "quiet_vault_brief"
-            ],
-            "subtlety_delta": 5
-          },
-          "outcome_text": "You take the last warrant and walk to the annex as if you belonged to the rain. The clerks do not look up."
+          "id": "ask_why_vault",
+          "label": "Ask why the vault is under warrant",
+          "next_scene": "magister_briefing",
+          "outcome_text": "Ivelle sets the three tins in a line: ash, hymn, and a blank key. Pier Nine and Saint Vael both point under the Curia annex, and someone inside the Lanternate has been selling the wick."
         },
         {
-          "id": "flash_vault_seal",
-          "label": "Spend a Lanternate seal and demand the annex rolls",
-          "min_seals": 1,
-          "next_scene": "curia_annex",
-          "effects": {
-            "add_flags": [
-              "flashed_vault_seal"
-            ],
-            "seals_delta": -1,
-            "subtlety_delta": -10,
-            "influence_delta": 2
-          },
-          "outcome_text": "The seal opens the annex rolls and every mouth in the Curia stairwell. Emberreach now knows a Lanternate coat has come to count the vault."
+          "id": "ask_vault_seal",
+          "label": "Ask what a seal would buy at the annex",
+          "next_scene": "magister_briefing",
+          "outcome_text": "A flashed seal opens the annex rolls and every mouth in the Curia stairwell. Ivelle wants the conspiracy named on her terms, not announced to the clerks."
+        },
+        {
+          "id": "ask_prior_cases",
+          "label": "Ask what the last two cases already proved",
+          "next_scene": "magister_briefing",
+          "outcome_text": "The ash-ledger named a buyer. The choir cipher named a vault slate. Together they are enough to open a door, if the cell still carries what those cases left behind."
         },
         {
           "id": "trust_curia_path",
@@ -123,15 +114,48 @@
             "subtlety_delta": 5
           },
           "outcome_text": "The Saint Vael cipher is enough. You follow the rests toward the vault, and a vault cipher finds its way into your notes before the iron door."
+        },
+        {
+          "id": "depart_for_annex",
+          "label": "Depart for the Curia annex",
+          "next_scene": "curia_annex",
+          "outcome_text": "You take the last warrant and leave the colder study for the annex. The vault key stays blank until the cell earns the lock."
         }
       ]
     },
     "curia_annex": {
       "id": "curia_annex",
       "title": "Curia Annex",
-      "text": "The annex smells of wax and cold ink, and clerks keep their eyes on the ledgers while one annex clerk hides a vault-stair tally under his blotter. A sealed docket sits on the high desk, routed through Pier Nine ash-lots. The annex watch walks the grille with a lamp that never quite reaches the stair. Behind a locked grille, a stair goes down farther than the building should allow. The parish refuge is a side street away, and the ash-broker exchange keeps a shuttered lantern sign two alleys east.",
+      "text": "The annex smells of wax and cold ink, and clerks keep their eyes on the ledgers while one annex clerk hides a vault-stair tally under his blotter. A sealed docket sits on the high desk, routed through Pier Nine ash-lots. The annex watch walks the grille with a lamp that never quite reaches the stair. Behind a locked grille, a stair goes down farther than the building should allow. You can approach quietly or spend a Lanternate seal on the annex rolls, while the parish refuge and the ash-broker exchange wait in the side streets.",
       "ending": false,
       "choices": [
+        {
+          "id": "take_vault_brief",
+          "label": "Approach the annex quietly",
+          "next_scene": "curia_annex",
+          "effects": {
+            "add_flags": [
+              "quiet_vault_brief"
+            ],
+            "subtlety_delta": 5
+          },
+          "outcome_text": "You keep the last warrant close and walk the annex as if you belonged to the rain. The clerks do not look up."
+        },
+        {
+          "id": "flash_vault_seal",
+          "label": "Spend a Lanternate seal and demand the annex rolls",
+          "min_seals": 1,
+          "next_scene": "curia_annex",
+          "effects": {
+            "add_flags": [
+              "flashed_vault_seal"
+            ],
+            "seals_delta": -1,
+            "subtlety_delta": -10,
+            "influence_delta": 2
+          },
+          "outcome_text": "The seal opens the annex rolls and every mouth in the Curia stairwell. Emberreach now knows a Lanternate coat has come to count the vault."
+        },
         {
           "id": "read_curia_docket",
           "label": "Read the sealed docket without lifting it",

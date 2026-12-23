@@ -2,6 +2,19 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-23 — Magister briefings before field work, and a compact tactical grid
+- **Each Emberreach case** opens on `magister_briefing` in the Magister's
+  Study. Magister Ivelle briefs the cell, answers optional questions, and
+  only then sends the acolytes into the field. Spending a Lanternate seal
+  or calling an escort is a field choice after departure, not the first
+  encounter.
+- **Campaign carry-over leads** (Pier Nine buyer mark, Curia escort,
+  Saint Vael guide, choir cipher) stay on the briefing so a prior clean
+  close can still open a quieter road.
+- **Tactical grid** uses a two-column battle view: grid and a two-line
+  legend on the left, combat actions, roster, and a short log on the
+  right, so a 1280×720 window does not need a vertical legend wall.
+
 ## 2026-12-23 — Resolved case choices, Lantern-Spark rerolls, and readable tactical grid
 - **Resolved choices** are stored per scene on case state and persist
   through save/load. Same-scene investigation choices leave the list

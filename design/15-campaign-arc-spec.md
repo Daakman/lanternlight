@@ -16,7 +16,7 @@ character, and data-loader files stay unchanged.
 `data/cases/cinder_choir.json` is a quarantined Cinder Parish
 investigation. Ash-choir hymns spread Hollow-Taint and Mental Fracture.
 
-Twelve scenes: `start_scene`, `cordon_gate`, `ash_chapel`, `hymn_loft`,
+Twelve scenes: `magister_briefing`, `cordon_gate`, `ash_chapel`, `hymn_loft`,
 `quarantine_ward`, `parish_scriptorium`, `cinder_ossuary`,
 `choir_master`, `confrontation`, and three endings — `clean_silence`,
 `fractured_silence`, and `parish_consumed`.
@@ -28,8 +28,9 @@ checks, Subtlety pressure, clue discovery, and bestiary encounters
 `chem_needle_adept`, `choir_of_cinders`, `hollow_channeler`,
 `bone_lantern_fiend`).
 
-A campaign start may inject the bonus clue `pier_nine_mark` from a
-clean Pier Nine close. That clue unlocks `use_pier_nine_mark`.
+Each case opens on `magister_briefing`. A campaign start may inject the
+bonus clue `pier_nine_mark` from a clean Pier Nine close. That clue
+unlocks `use_pier_nine_mark` on the Case 2 briefing.
 
 ## 2. Case 3 — The Sealed Lantern Vault
 
@@ -37,7 +38,7 @@ clean Pier Nine close. That clue unlocks `use_pier_nine_mark`.
 uncovers the Curia / Ash-Broker conspiracy behind Pier Nine and the
 Cinder Choir.
 
-Twelve scenes: `start_scene`, `curia_annex`, `broker_exchange`,
+Twelve scenes: `magister_briefing`, `curia_annex`, `broker_exchange`,
 `parish_refuge`, `vault_approach`, `vault_stacks`,
 `conspiracy_chamber`, `hollow_well`, `confrontation`, and three
 endings — `vault_sealed`, `fractured_pact`, and `lantern_unmade`.

@@ -3,7 +3,7 @@
   "id": "cinder_choir",
   "title": "The Cinder Choir of St. Vael",
   "briefing": "Magister Ivelle seals a second warrant. Cinder Parish of St. Vael is under quarantine. Ash-choir hymns are leaving the chapel, and the people who hear them wake with Hollow-Taint in the blood and Mental Fracture behind the eyes.",
-  "start_scene": "start_scene",
+  "start_scene": "magister_briefing",
   "clues": {
     "quarantine_seal": {
       "name": "Quarantine Seal",
@@ -42,50 +42,29 @@
     }
   },
   "scenes": {
-    "start_scene": {
-      "id": "start_scene",
-      "title": "A Sealed Parish Warrant",
-      "text": "Rain ticks on the counting-house shutters, and the second warrant lies beside a cold cup. Magister Ivelle does not sit, because Saint Vael's bells have been silent for six nights and the quarantine cordon still hears singing. A Hollow Watcher escort waits if the cell wants a louder road to the parish. The Pier Nine buyer mark, if you still carry it, would open quieter doors than any seal. She wants the hymn stopped, the choir named, and no lantern flashed unless the cell is already burned.",
+    "magister_briefing": {
+      "id": "magister_briefing",
+      "title": "The Magister's Study",
+      "text": "Rain ticks on the counting-house shutters, and the second warrant lies beside a cold cup. Magister Ivelle does not sit, because Saint Vael's bells have been silent for six nights and the quarantine cordon still hears singing. Ash-choir hymns are leaving the chapel, and the people who hear them wake marked. The Pier Nine buyer mark, if you still carry it, would open quieter doors than any seal. She wants the hymn stopped, the choir named, and no lantern flashed unless the cell is already burned.",
       "ending": false,
       "choices": [
         {
-          "id": "take_cordon_brief",
-          "label": "Take the brief and approach the cordon quietly",
-          "next_scene": "cordon_gate",
-          "effects": {
-            "add_flags": [
-              "quiet_cordon"
-            ],
-            "subtlety_delta": 5
-          },
-          "outcome_text": "You take the warrant and walk to the cordon as if you belonged to the rain. The watch-lamps do not lift."
+          "id": "ask_why_parish",
+          "label": "Ask why Saint Vael is under warrant",
+          "next_scene": "magister_briefing",
+          "outcome_text": "Ivelle does not sit. The bells have been silent for six nights, and the people who hear the ash-choir wake with Hollow-Taint in the blood. The parish is already catching."
         },
         {
-          "id": "flash_parish_seal",
-          "label": "Spend a Lanternate seal and demand the quarantine rolls",
-          "min_seals": 1,
-          "next_scene": "cordon_gate",
-          "effects": {
-            "add_flags": [
-              "flashed_parish_seal"
-            ],
-            "seals_delta": -1,
-            "subtlety_delta": -10,
-            "influence_delta": 2
-          },
-          "outcome_text": "The seal opens the quarantine rolls and every mouth on the parish street. Saint Vael now knows a Lanternate coat has come to count the living."
+          "id": "ask_parish_seal",
+          "label": "Ask what a seal would buy at the cordon",
+          "next_scene": "magister_briefing",
+          "outcome_text": "A flashed seal opens the quarantine rolls and every mouth on the parish street. Ivelle would rather the hymn stop quietly than have Saint Vael count Lanternate coats."
         },
         {
-          "id": "take_watch_escort",
-          "label": "Take a Hollow Watcher escort to the cordon",
-          "next_scene": "cordon_gate",
-          "effects": {
-            "add_flags": [
-              "watcher_escort"
-            ],
-            "subtlety_delta": -5
-          },
-          "outcome_text": "Hollow Watchers fall in beside you. Their lamps are honest, and the cordon hears them coming."
+          "id": "ask_pier_nine_link",
+          "label": "Ask how Pier Nine touches this parish",
+          "next_scene": "magister_briefing",
+          "outcome_text": "The buyer mark from the ash-ledger, if the last case closed clean, is a quieter key than any seal. Ivelle wants the hymn named as a wick, not as parish weather."
         },
         {
           "id": "use_pier_nine_mark",
@@ -105,15 +84,60 @@
             "subtlety_delta": 5
           },
           "outcome_text": "The shuttered-lantern mark from Pier Nine is enough. The cordon watch looks at the wax, not at you, and a quarantine seal finds its way into your notes."
+        },
+        {
+          "id": "depart_for_cordon",
+          "label": "Depart for the Cinder Parish cordon",
+          "next_scene": "cordon_gate",
+          "outcome_text": "You take the second warrant and leave the study for Saint Vael. Rain follows the cell to the quarantine chain."
         }
       ]
     },
     "cordon_gate": {
       "id": "cordon_gate",
       "title": "Cinder Parish Cordon",
-      "text": "The cordon is a rope of wet chain and parish cloth, and a quarantine seal is stamped on the chain-post in wax that has not cooled. Watch-lamps burn low over the cordon watch, who keep their eyes on the ash rather than on you. Beyond the rope, ash drifts from chapel eaves, and someone is humming a rest that lasts too long. A gap in the chain would buy a quiet hour; a flashed seal would buy the rolls and every witness on the street. The fracture ward lies off the parish lane, if the watch can be made to name it.",
+      "text": "The cordon is a rope of wet chain and parish cloth, and a quarantine seal is stamped on the chain-post in wax that has not cooled. Watch-lamps burn low over the cordon watch, who keep their eyes on the ash rather than on you. Beyond the rope, ash drifts from chapel eaves, and someone is humming a rest that lasts too long. You can approach quietly, spend a Lanternate seal on the quarantine rolls, or call a Hollow Watcher escort whose lamps the street will count. The fracture ward lies off the parish lane, if the watch can be made to name it.",
       "ending": false,
       "choices": [
+        {
+          "id": "take_cordon_brief",
+          "label": "Approach the cordon quietly",
+          "next_scene": "cordon_gate",
+          "effects": {
+            "add_flags": [
+              "quiet_cordon"
+            ],
+            "subtlety_delta": 5
+          },
+          "outcome_text": "You keep the warrant close and walk the cordon as if you belonged to the rain. The watch-lamps do not lift."
+        },
+        {
+          "id": "flash_parish_seal",
+          "label": "Spend a Lanternate seal and demand the quarantine rolls",
+          "min_seals": 1,
+          "next_scene": "cordon_gate",
+          "effects": {
+            "add_flags": [
+              "flashed_parish_seal"
+            ],
+            "seals_delta": -1,
+            "subtlety_delta": -10,
+            "influence_delta": 2
+          },
+          "outcome_text": "The seal opens the quarantine rolls and every mouth on the parish street. Saint Vael now knows a Lanternate coat has come to count the living."
+        },
+        {
+          "id": "take_watch_escort",
+          "label": "Call a Hollow Watcher escort to the cordon",
+          "next_scene": "cordon_gate",
+          "effects": {
+            "add_flags": [
+              "watcher_escort"
+            ],
+            "subtlety_delta": -5
+          },
+          "outcome_text": "Hollow Watchers fall in beside you. Their lamps are honest, and the cordon hears them coming."
+        },
         {
           "id": "inspect_cordon_seal",
           "label": "Inspect the quarantine seal on the chain-post",

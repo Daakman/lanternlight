@@ -345,22 +345,29 @@ public partial class Shell : Control
         }
 
         if (!string.IsNullOrEmpty(view.StatusBanner))
-            _body.AddChild(MakeLabel(view.StatusBanner, 20, view.Status == "victory" ? Gold : Danger));
-        _body.AddChild(MakeLabel($"{view.MapName}  ·  {view.TurnOrderStrip}", 16, Gold));
+            _body.AddChild(MakeLabel(view.StatusBanner, 18, view.Status == "victory" ? Gold : Danger));
         if (!string.IsNullOrEmpty(view.Intro))
-            _body.AddChild(MakeWrap(view.Intro));
-        _body.AddChild(MakeLabel($"Objective: {view.Objective}", 15, Gold));
-        _body.AddChild(MakeWrap(view.TurnPrompt));
+            _body.AddChild(MakeLabel(view.Intro, 12, Muted));
 
-        var boardRow = new HBoxContainer();
-        boardRow.AddThemeConstantOverride("separation", 12);
+        var battleRow = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        battleRow.AddThemeConstantOverride("separation", 12);
+
+        var left = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        left.AddThemeConstantOverride("separation", 4);
+        left.AddChild(MakeLabel($"Objective: {view.Objective}", 14, Gold));
+        left.AddChild(MakeLabel($"{view.MapName}  ·  {view.TurnOrderStrip}", 13, Gold));
+        left.AddChild(MakeLabel(view.TurnPrompt, 12, Parchment));
+
         var grid = new GridContainer { Columns = Math.Max(1, view.Width) };
+        grid.AddThemeConstantOverride("h_separation", 2);
+        grid.AddThemeConstantOverride("v_separation", 2);
         foreach (var tile in view.Tiles)
         {
             var x = tile.X;
             var y = tile.Y;
             var text = tile.UnitLabel ?? TerrainGlyph(tile.Terrain);
-            var button = new Button { Text = text, CustomMinimumSize = new Vector2(42, 42), TooltipText = tile.Tooltip };
+            var button = new Button { Text = text, CustomMinimumSize = new Vector2(30, 30), TooltipText = tile.Tooltip };
+            button.AddThemeFontSizeOverride("font_size", 11);
             var bg = tile.IsAlly ? Ally : tile.IsFoe ? Foe : tile.Cover ? new Color("3a3424") : TileOpen;
             var border = tile.Active || tile.IsTarget ? Amber : tile.Reachable ? Gold : Muted;
             var borderWidth = tile.Active || tile.IsTarget ? 3 : 1;
@@ -379,45 +386,52 @@ public partial class Shell : Control
             };
             grid.AddChild(button);
         }
-        boardRow.AddChild(grid);
-        var legend = new VBoxContainer();
-        legend.AddChild(MakeLabel("Legend", 14, Gold));
+        left.AddChild(grid);
         foreach (var line in view.Legend)
-            legend.AddChild(MakeLabel(line, 12, Parchment));
-        boardRow.AddChild(legend);
-        _body.AddChild(boardRow);
+            left.AddChild(MakeLabel(line, 12, Parchment));
+        battleRow.AddChild(left);
 
-        _body.AddChild(MakeLabel("Combatants", 14, Gold));
+        var right = new VBoxContainer { CustomMinimumSize = new Vector2(360, 0), SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        right.AddThemeConstantOverride("separation", 4);
+        right.AddChild(MakeLabel("Combat Actions", 14, Gold));
+        right.AddChild(MakeLabel("Click a reachable tile to move, or a hostile tile to target.", 11, Muted));
+        var actionRowA = new HBoxContainer();
+        actionRowA.AddThemeConstantOverride("separation", 4);
+        actionRowA.AddChild(MakeCompactButton("Attack", () => { _shell.Attack(string.IsNullOrEmpty(_selectedBattleTargetId) ? null : _selectedBattleTargetId); Render(); }, view.PlayerTurn));
+        actionRowA.AddChild(MakeCompactButton("Aim", () => { _shell.Aim(); Render(); }, view.PlayerTurn));
+        actionRowA.AddChild(MakeCompactButton("Half Move", () => { _shell.BeginPendingAction("half_move"); Render(); }, view.PlayerTurn));
+        actionRowA.AddChild(MakeCompactButton("Full Move", () => { _shell.BeginPendingAction("full_move"); Render(); }, view.PlayerTurn));
+        right.AddChild(actionRowA);
+        var actionRowB = new HBoxContainer();
+        actionRowB.AddThemeConstantOverride("separation", 4);
+        actionRowB.AddChild(MakeCompactButton("Reload", () => { _shell.Reload(); Render(); }, view.PlayerTurn));
+        actionRowB.AddChild(MakeCompactButton("Stance", () => { _shell.DefensiveStance(); Render(); }, view.PlayerTurn));
+        actionRowB.AddChild(MakeCompactButton("Disengage", () => { _shell.BeginPendingAction("disengage"); Render(); }, view.PlayerTurn));
+        actionRowB.AddChild(MakeCompactButton("End Turn", () => { _shell.EndTurn(); Render(); }, view.PlayerTurn));
+        right.AddChild(actionRowB);
+        if (!view.PlayerTurn && view.Status == "active")
+            right.AddChild(MakeCompactButton(view.EnemyTurnLabel, () => { _shell.StepAiUntilPlayer(); Render(); }));
+        if (view.Status != "active")
+            right.AddChild(MakeCompactButton(view.LeaveLabel, () => { _shell.LeaveBattle(); Render(); }));
+
+        right.AddChild(MakeLabel("Unit Roster", 14, Gold));
         foreach (var row in view.Roster)
         {
             var unitId = row.UnitId;
             var mark = row.Active ? "★ " : row.IsTarget ? "◎ " : "";
             var status = row.Alive ? "" : "  DOWN";
-            var text = $"{mark}{row.Callsign}  {row.Name}  Wounds {row.Wounds}/{row.MaxWounds}  Ammo {row.Ammo}  {row.Cover}{status}";
+            var text = $"{mark}{row.Callsign}  {row.Name}  {row.Wounds}/{row.MaxWounds}  {row.Cover}{status}";
             if (row.IsFoe && row.Alive)
-                _body.AddChild(MakeButton($"Target {text}", () => { _shell.SelectTarget(unitId); Render(); }));
+                right.AddChild(MakeCompactButton($"Target {text}", () => { _shell.SelectTarget(unitId); Render(); }));
             else
-                _body.AddChild(MakeLabel(text, 13, row.IsFoe ? Danger : Parchment));
+                right.AddChild(MakeLabel(text, 12, row.IsFoe ? Danger : Parchment));
         }
 
-        var actions = new HBoxContainer();
-        actions.AddThemeConstantOverride("separation", 6);
-        actions.AddChild(MakeButton("Half Move", () => { _shell.BeginPendingAction("half_move"); Render(); }, view.PlayerTurn));
-        actions.AddChild(MakeButton("Full Move", () => { _shell.BeginPendingAction("full_move"); Render(); }, view.PlayerTurn));
-        actions.AddChild(MakeButton("Aim", () => { _shell.Aim(); Render(); }, view.PlayerTurn));
-        actions.AddChild(MakeButton("Attack", () => { _shell.Attack(string.IsNullOrEmpty(_selectedBattleTargetId) ? null : _selectedBattleTargetId); Render(); }, view.PlayerTurn));
-        actions.AddChild(MakeButton("Reload", () => { _shell.Reload(); Render(); }, view.PlayerTurn));
-        actions.AddChild(MakeButton("Defensive Stance", () => { _shell.DefensiveStance(); Render(); }, view.PlayerTurn));
-        actions.AddChild(MakeButton("Disengage", () => { _shell.BeginPendingAction("disengage"); Render(); }, view.PlayerTurn));
-        actions.AddChild(MakeButton("End Turn", () => { _shell.EndTurn(); Render(); }, view.PlayerTurn));
-        _body.AddChild(actions);
-        if (!view.PlayerTurn && view.Status == "active")
-            _body.AddChild(MakeButton(view.EnemyTurnLabel, () => { _shell.StepAiUntilPlayer(); Render(); }));
-        if (view.Status != "active")
-            _body.AddChild(MakeButton(view.LeaveLabel, () => { _shell.LeaveBattle(); Render(); }));
-        _body.AddChild(MakeLabel("Combat Log", 14, Gold));
-        foreach (var line in view.CombatLog.TakeLast(12))
-            _body.AddChild(MakeLabel(line, 12, Muted));
+        right.AddChild(MakeLabel("Combat Log", 14, Gold));
+        foreach (var line in view.CombatLog.TakeLast(6))
+            right.AddChild(MakeLabel(line, 11, Muted));
+        battleRow.AddChild(right);
+        _body.AddChild(battleRow);
     }
 
     static StyleBoxFlat TileStyle(Color bg, Color border, int width) => new()
@@ -489,6 +503,15 @@ public partial class Shell : Control
             try { pressed(); }
             catch (Exception ex) { _error.Text = ex.Message; }
         };
+        return button;
+    }
+
+    Button MakeCompactButton(string text, Action pressed, bool enabled = true)
+    {
+        var button = MakeButton(text, pressed, enabled);
+        button.AddThemeFontSizeOverride("font_size", 12);
+        var style = new StyleBoxFlat { BgColor = PanelIron, BorderColor = Gold, BorderWidthBottom = 1, BorderWidthTop = 1, BorderWidthLeft = 1, BorderWidthRight = 1, ContentMarginLeft = 6, ContentMarginRight = 6, ContentMarginTop = 3, ContentMarginBottom = 3 };
+        button.AddThemeStyleboxOverride("normal", style);
         return button;
     }
 

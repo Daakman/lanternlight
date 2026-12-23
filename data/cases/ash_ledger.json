@@ -3,7 +3,7 @@
   "id": "ash_ledger",
   "title": "The Ash-Ledger of Pier Nine",
   "briefing": "Magister Ivelle wants the ash-ledger that left Pier Nine three nights ago. The harbour still smells of wet cinders. Someone is selling Hollow-touched ash by the tally, and the Lanternate wants the book before the next barge.",
-  "start_scene": "start_scene",
+  "start_scene": "magister_briefing",
   "clues": {
     "ash_stain": {
       "name": "Ash-Stain on the Pilings",
@@ -37,15 +37,47 @@
     }
   },
   "scenes": {
-    "start_scene": {
-      "id": "start_scene",
-      "title": "A Shuttered Counting-House",
-      "text": "Rain needles the counting-house roof and ticks in the gutters like a clerk's pen. Magister Ivelle lays a blank warrant on the scarred table and does not sit; the wax is still warm from her seal-box. Pier Nine has gone quiet in the way docks go quiet when money is moving under the boards, and the harbour rolls sit in a locked drawer she has not yet opened. A Lawkeeper escort waits in the alley if the cell wants noise instead of cover. She wants the ash-ledger, the names that signed it, and no lantern flashed unless the cell is already burned.",
+    "magister_briefing": {
+      "id": "magister_briefing",
+      "title": "The Magister's Study",
+      "text": "Rain needles the counting-house roof and ticks in the gutters like a clerk's pen. Magister Ivelle lays a blank warrant on the scarred table and does not sit; the wax is still warm from her seal-box. Pier Nine has gone quiet because the ash-ledger left three nights ago, and someone is selling Hollow-touched ash by the tally before the next barge. Your Lanternate seal can open harbour drawers, but flashing it spends Subtlety the cell cannot buy back. She wants the book, the names that signed it, and no lantern shown unless the cell is already burned.",
+      "ending": false,
+      "choices": [
+        {
+          "id": "ask_why_pier_nine",
+          "label": "Ask why Pier Nine matters",
+          "next_scene": "magister_briefing",
+          "outcome_text": "Ivelle taps the warrant. The ledger left Pier Nine with the ash, and the next barge will carry both if the cell waits. The harbour is the wick, not a rumour."
+        },
+        {
+          "id": "ask_seal_authority",
+          "label": "Ask what the Lanternate seal can demand",
+          "next_scene": "magister_briefing",
+          "outcome_text": "The seal opens locked drawers and makes clerks stand. Once shown, it cannot be unshown, and every witness on the quay will spend the cell's Subtlety for you."
+        },
+        {
+          "id": "ask_if_cell_burns",
+          "label": "Ask what happens if the cell is named",
+          "next_scene": "magister_briefing",
+          "outcome_text": "If the harbour can describe your coats, Ivelle will not send this cell back to the docks until the names cool. A burned cell starts the next case from a colder room."
+        },
+        {
+          "id": "depart_for_pier_nine",
+          "label": "Depart for Pier Nine",
+          "next_scene": "pier_nine",
+          "outcome_text": "You take the warrant and leave the study for the harbour. The rain is already on the pier, and the counting-house door shuts behind the cell."
+        }
+      ]
+    },
+    "pier_nine": {
+      "id": "pier_nine",
+      "title": "Pier Nine",
+      "text": "The pier is a spine of wet timber over black water, and the pilings below wear a grey tide-line that the river has not washed clean. Ash-barges knock against those pilings while night haulers work the crates with their collars up, finding every reason to look at the river instead of you. A watch-lamp swings from the tally-office eave, throwing a thin gold coin of light across the boards, and beyond the lamp the tally office door sits shut. Farther down the warehouse row the cinder warehouse breathes heat through a cracked hatch. You can work the pier quietly, spend a Lanternate seal on the harbour rolls, or call a Lawkeeper escort whose boots the whole pier will count.",
       "ending": false,
       "choices": [
         {
           "id": "take_quiet_brief",
-          "label": "Take the brief and go quietly",
+          "label": "Work the pier quietly, without a lantern",
           "next_scene": "pier_nine",
           "effects": {
             "add_flags": [
@@ -53,7 +85,7 @@
             ],
             "subtlety_delta": 5
           },
-          "outcome_text": "You fold the warrant into a dry inner pocket and leave the counting-house without a lantern. Rain takes your footprints before the alley can keep them."
+          "outcome_text": "You keep the warrant in a dry inner pocket and walk the pier without a lantern. Rain takes your footprints before the boards can keep them."
         },
         {
           "id": "flash_authority",
@@ -72,7 +104,7 @@
         },
         {
           "id": "demand_escort",
-          "label": "Take a Lawkeeper escort onto the pier",
+          "label": "Call a Lawkeeper escort onto the pier",
           "next_scene": "pier_nine",
           "effects": {
             "add_flags": [
@@ -81,15 +113,7 @@
             "subtlety_delta": -5
           },
           "outcome_text": "Lawkeeper boots fall in behind you. The escort is honest, loud, and already a story the pier will tell before you reach the first piling."
-        }
-      ]
-    },
-    "pier_nine": {
-      "id": "pier_nine",
-      "title": "Pier Nine",
-      "text": "The pier is a spine of wet timber over black water, and the pilings below wear a grey tide-line that the river has not washed clean. Ash-barges knock against those pilings while night haulers work the crates with their collars up, finding every reason to look at the river instead of you. A watch-lamp swings from the tally-office eave, throwing a thin gold coin of light across the boards. Beyond the lamp the tally office door sits shut, and farther down the warehouse row the cinder warehouse breathes heat through a cracked hatch. If a Lawkeeper escort came with you, their boots are already loud enough for the whole pier to count.",
-      "ending": false,
-      "choices": [
+        },
         {
           "id": "search_pilings",
           "label": "Search the pilings for ash that should have washed away",

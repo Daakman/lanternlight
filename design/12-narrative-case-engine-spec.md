@@ -163,9 +163,12 @@ resolved choices, any pending Lantern-Spark reroll, and spent reroll ids.
 
 ## 7. The Ash-Ledger of Pier Nine
 
-Nine scenes: `start_scene`, `pier_nine`, `tally_office`,
+Nine scenes: `magister_briefing`, `pier_nine`, `tally_office`,
 `cinder_warehouse`, `unlight_shrine`, `confrontation`, and three
 endings — `clean_purge`, `compromised_victory`, and `cell_exposed`.
+The case opens in the Magister's Study. Optional briefing questions
+resolve once, then `Depart for Pier Nine` sends the cell to the harbour.
+Quiet work, a flashed seal, and a Lawkeeper escort are pier choices.
 
 The case exercises every gate, assisted and unassisted skill checks,
 Subtlety / seals / Influence / Corruption / Insanity shifts, clue

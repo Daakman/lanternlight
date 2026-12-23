@@ -279,6 +279,7 @@ static class CampaignTests
             var campaign = Campaign.LoadCampaign();
             var state = Campaign.StartCampaign(campaign, seals: 1);
             ThrowsCode(() => Campaign.ResolveCampaignDowntime(campaign, state), "not_downtime_chapter");
+            Campaign.ApplyCampaignChoice(campaign, state, "depart_for_pier_nine");
             Campaign.ApplyCampaignChoice(campaign, state, "demand_escort");
             Campaign.ApplyCampaignChoice(campaign, state, "abandon_case");
             ThrowsCode(() => Campaign.ApplyCampaignChoice(campaign, state, "quiet_purge"), "not_case_chapter");

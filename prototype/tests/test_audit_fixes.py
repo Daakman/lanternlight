@@ -54,6 +54,7 @@ class TestAuditFixes(unittest.TestCase):
 
     def test_h1_pending_encounter_blocks_progression_until_victory(self):
         state = start_case(self.case, seals=0)
+        apply_choice(self.case, state, "depart_for_pier_nine")
         apply_choice(self.case, state, "demand_escort")
         apply_choice(self.case, state, "go_warehouse_blind")
         apply_choice(self.case, state, "force_warehouse")

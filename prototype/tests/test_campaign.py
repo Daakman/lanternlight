@@ -146,6 +146,7 @@ class TestCampaignCases(unittest.TestCase):
     def _assert_grounded_narrative(self, case):
         required = {
             "cinder_choir": {
+                "magister_briefing": ("Ivelle", "Saint Vael", "warrant", "seal"),
                 "cordon_gate": ("quarantine seal", "watch", "chapel", "fracture ward"),
                 "ash_chapel": ("pew", "loft", "scriptorium", "ward"),
                 "hymn_loft": ("slate", "prayer-cord", "ossuary", "choir-master"),
@@ -155,6 +156,7 @@ class TestCampaignCases(unittest.TestCase):
                 "choir_master": ("choir-master", "fracture", "loft", "ossuary"),
             },
             "lantern_vault": {
+                "magister_briefing": ("Ivelle", "vault", "warrant", "Curia"),
                 "curia_annex": ("docket", "clerk", "watch", "stair", "grille"),
                 "broker_exchange": ("broker", "second book", "tin", "door"),
                 "parish_refuge": ("witness", "survivor", "husk", "hymn"),
@@ -298,6 +300,7 @@ class TestCampaignRunner(unittest.TestCase):
         with self.assertRaises(CampaignError) as downtime:
             resolve_campaign_downtime(campaign, state)
         self.assertEqual(downtime.exception.code, "not_downtime_chapter")
+        apply_campaign_choice(campaign, state, "depart_for_pier_nine")
         apply_campaign_choice(campaign, state, "demand_escort")
         apply_campaign_choice(campaign, state, "abandon_case")
         with self.assertRaises(CampaignError) as case_phase:

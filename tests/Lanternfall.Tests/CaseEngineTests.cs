@@ -64,6 +64,7 @@ static class CaseEngineTests
         {
             var caseDef = CaseDef();
             var state = CaseEngine.StartCase(caseDef);
+            CaseEngine.ApplyChoice(caseDef, state, "depart_for_pier_nine");
             var quiet = CaseEngine.ApplyChoice(caseDef, state, "take_quiet_brief");
             True(quiet.Narrative.Length > 40, quiet.Narrative);
             var search = CaseEngine.ApplyChoice(caseDef, state, "search_pilings", roll: 1, target: 40);
@@ -90,7 +91,7 @@ static class CaseEngineTests
             ThrowsCode(() => CaseEngine.ValidateCase(ToElement(payload)), "unknown_start_scene");
 
             payload = JsonNodeClone(CaseDef());
-            payload["scenes"]!["start_scene"]!["choices"]![0]!["next_scene"] = "nowhere";
+            payload["scenes"]!["magister_briefing"]!["choices"]![0]!["next_scene"] = "nowhere";
             ThrowsCode(() => CaseEngine.ValidateCase(ToElement(payload)), "unknown_next_scene");
         });
 
@@ -113,7 +114,7 @@ static class CaseEngineTests
                         {
                             ["id"] = "leave_" + scene.Key,
                             ["label"] = "Leave",
-                            ["next_scene"] = "start_scene",
+                            ["next_scene"] = "magister_briefing",
                         }
                     });
                 }
@@ -133,6 +134,7 @@ static class CaseEngineTests
         {
             var caseDef = CaseDef();
             var state = CaseEngine.StartCase(caseDef, seals: 0);
+            CaseEngine.ApplyChoice(caseDef, state, "depart_for_pier_nine");
             ThrowsCode(() => CaseEngine.ApplyChoice(caseDef, state, "flash_authority"), "choice_unavailable");
             CaseEngine.ApplyChoice(caseDef, state, "demand_escort");
             CaseEngine.ApplyChoice(caseDef, state, "abandon_case");
@@ -144,6 +146,7 @@ static class CaseEngineTests
         {
             var caseDef = CaseDef();
             var state = CaseEngine.StartCase(caseDef);
+            CaseEngine.ApplyChoice(caseDef, state, "depart_for_pier_nine");
             CaseEngine.ApplyChoice(caseDef, state, "take_quiet_brief");
             ThrowsCode(() => CaseEngine.ApplyChoice(caseDef, state, "search_pilings", target: 40), "missing_roll");
             ThrowsCode(() => CaseEngine.ApplyChoice(caseDef, state, "search_pilings", roll: 20), "missing_target");
@@ -153,9 +156,11 @@ static class CaseEngineTests
         {
             var caseDef = CaseDef();
             var state = CaseEngine.StartCase(caseDef, subtlety: 98, seals: 0);
+            CaseEngine.ApplyChoice(caseDef, state, "depart_for_pier_nine");
             CaseEngine.ApplyChoice(caseDef, state, "take_quiet_brief");
             Eq(100, state.Subtlety);
             state = CaseEngine.StartCase(caseDef, subtlety: 4, seals: 1);
+            CaseEngine.ApplyChoice(caseDef, state, "depart_for_pier_nine");
             CaseEngine.ApplyChoice(caseDef, state, "flash_authority");
             Eq(0, state.Seals);
             Eq(0, state.Subtlety);
@@ -180,6 +185,7 @@ static class CaseEngineTests
         CaseRunState AtTallyOffice(JsonElement caseDef)
         {
             var state = CaseEngine.StartCase(caseDef);
+            CaseEngine.ApplyChoice(caseDef, state, "depart_for_pier_nine");
             CaseEngine.ApplyChoice(caseDef, state, "take_quiet_brief");
             CaseEngine.ApplyChoice(caseDef, state, "search_pilings", 20, 50);
             CaseEngine.ApplyChoice(caseDef, state, "follow_ash_stain");

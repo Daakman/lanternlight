@@ -3,73 +3,212 @@
   "load_case": {
     "id": "ash_ledger",
     "title": "The Ash-Ledger of Pier Nine",
-    "start_scene": "start_scene",
+    "start_scene": "magister_briefing",
     "scene_count": 9,
-    "ending_ids": ["clean_purge", "compromised_victory", "cell_exposed"]
+    "ending_ids": [
+      "clean_purge",
+      "compromised_victory",
+      "cell_exposed"
+    ]
   },
   "assist": [
-    { "qualified_assistants": 0, "bonus": 0 },
-    { "qualified_assistants": 1, "bonus": 10 },
-    { "qualified_assistants": 2, "bonus": 20 },
-    { "qualified_assistants": 3, "bonus": 20 }
+    {
+      "qualified_assistants": 0,
+      "bonus": 0
+    },
+    {
+      "qualified_assistants": 1,
+      "bonus": 10
+    },
+    {
+      "qualified_assistants": 2,
+      "bonus": 20
+    },
+    {
+      "qualified_assistants": 3,
+      "bonus": 20
+    }
   ],
   "resolve_case_test": [
-    { "roll": 1, "target": 5, "success": true, "critical_success": true, "critical_failure": false },
-    { "roll": 100, "target": 100, "success": false, "critical_success": false, "critical_failure": true },
-    { "roll": 40, "target": 40, "success": true, "critical_success": false, "critical_failure": false },
-    { "roll": 41, "target": 40, "success": false, "critical_success": false, "critical_failure": false }
+    {
+      "roll": 1,
+      "target": 5,
+      "success": true,
+      "critical_success": true,
+      "critical_failure": false
+    },
+    {
+      "roll": 100,
+      "target": 100,
+      "success": false,
+      "critical_success": false,
+      "critical_failure": true
+    },
+    {
+      "roll": 40,
+      "target": 40,
+      "success": true,
+      "critical_success": false,
+      "critical_failure": false
+    },
+    {
+      "roll": 41,
+      "target": 40,
+      "success": false,
+      "critical_success": false,
+      "critical_failure": false
+    }
   ],
   "gating": [
+    {
+      "id": "briefing_opens_before_the_field",
+      "subtlety": 50,
+      "seals": 0,
+      "steps": [],
+      "expected_choice_ids": [
+        "ask_why_pier_nine",
+        "ask_seal_authority",
+        "ask_if_cell_burns",
+        "depart_for_pier_nine"
+      ]
+    },
     {
       "id": "flash_requires_seal",
       "subtlety": 50,
       "seals": 0,
-      "steps": [],
-      "expected_choice_ids": ["take_quiet_brief", "demand_escort"]
+      "steps": [
+        {
+          "choice_id": "depart_for_pier_nine"
+        }
+      ],
+      "expected_choice_ids": [
+        "take_quiet_brief",
+        "demand_escort",
+        "search_pilings",
+        "question_haulers",
+        "bribe_watch",
+        "press_tally_anyway",
+        "go_warehouse_blind",
+        "abandon_case"
+      ]
     },
     {
       "id": "flash_available_with_seal",
       "subtlety": 50,
       "seals": 1,
-      "steps": [],
-      "expected_choice_ids": ["take_quiet_brief", "flash_authority", "demand_escort"]
+      "steps": [
+        {
+          "choice_id": "depart_for_pier_nine"
+        }
+      ],
+      "expected_choice_ids": [
+        "take_quiet_brief",
+        "flash_authority",
+        "demand_escort",
+        "search_pilings",
+        "question_haulers",
+        "bribe_watch",
+        "press_tally_anyway",
+        "go_warehouse_blind",
+        "abandon_case"
+      ]
     },
     {
       "id": "quiet_purge_locked_without_clues",
       "subtlety": 50,
       "seals": 0,
       "steps": [
-        { "choice_id": "demand_escort" },
-        { "choice_id": "go_warehouse_blind" },
-        { "choice_id": "warehouse_to_confrontation" }
+        {
+          "choice_id": "depart_for_pier_nine"
+        },
+        {
+          "choice_id": "demand_escort"
+        },
+        {
+          "choice_id": "go_warehouse_blind"
+        },
+        {
+          "choice_id": "warehouse_to_confrontation"
+        }
       ],
-      "expected_choice_ids": ["loud_purge", "bargain_with_broker", "withdraw_exposed"]
+      "expected_choice_ids": [
+        "loud_purge",
+        "bargain_with_broker",
+        "withdraw_exposed"
+      ]
     },
     {
       "id": "quiet_and_named_purge_unlocked",
       "subtlety": 50,
       "seals": 2,
       "steps": [
-        { "choice_id": "take_quiet_brief" },
-        { "choice_id": "search_pilings", "roll": 20, "target": 50 },
-        { "choice_id": "follow_ash_stain" },
-        { "choice_id": "decode_ash_ledger", "roll": 48, "target": 40, "qualified_assistants": 1 },
-        { "choice_id": "tally_to_warehouse" },
-        { "choice_id": "infiltrate_stacks", "roll": 25, "target": 45 },
-        { "choice_id": "warehouse_to_shrine" },
-        { "choice_id": "read_rite", "roll": 30, "target": 45 },
-        { "choice_id": "shrine_to_confrontation" }
+        {
+          "choice_id": "depart_for_pier_nine"
+        },
+        {
+          "choice_id": "take_quiet_brief"
+        },
+        {
+          "choice_id": "search_pilings",
+          "roll": 20,
+          "target": 50
+        },
+        {
+          "choice_id": "follow_ash_stain"
+        },
+        {
+          "choice_id": "decode_ash_ledger",
+          "roll": 48,
+          "target": 40,
+          "qualified_assistants": 1
+        },
+        {
+          "choice_id": "tally_to_warehouse"
+        },
+        {
+          "choice_id": "infiltrate_stacks",
+          "roll": 25,
+          "target": 45
+        },
+        {
+          "choice_id": "warehouse_to_shrine"
+        },
+        {
+          "choice_id": "read_rite",
+          "roll": 30,
+          "target": 45
+        },
+        {
+          "choice_id": "shrine_to_confrontation"
+        }
       ],
-      "expected_choice_ids": ["quiet_purge", "named_purge", "loud_purge", "bargain_with_broker", "withdraw_exposed"]
+      "expected_choice_ids": [
+        "quiet_purge",
+        "named_purge",
+        "loud_purge",
+        "bargain_with_broker",
+        "withdraw_exposed"
+      ]
     }
   ],
   "skill_checks": [
     {
       "id": "decode_fails_without_assist",
       "steps": [
-        { "choice_id": "take_quiet_brief" },
-        { "choice_id": "search_pilings", "roll": 20, "target": 50 },
-        { "choice_id": "follow_ash_stain" }
+        {
+          "choice_id": "depart_for_pier_nine"
+        },
+        {
+          "choice_id": "take_quiet_brief"
+        },
+        {
+          "choice_id": "search_pilings",
+          "roll": 20,
+          "target": 50
+        },
+        {
+          "choice_id": "follow_ash_stain"
+        }
       ],
       "choice_id": "decode_ash_ledger",
       "roll": 48,
@@ -79,16 +218,29 @@
         "success": false,
         "final_target": 40,
         "assist_bonus": 0,
-        "clues_found": ["ash_stain"],
+        "clues_found": [
+          "ash_stain"
+        ],
         "insanity_delta": 1
       }
     },
     {
       "id": "decode_succeeds_with_one_assist",
       "steps": [
-        { "choice_id": "take_quiet_brief" },
-        { "choice_id": "search_pilings", "roll": 20, "target": 50 },
-        { "choice_id": "follow_ash_stain" }
+        {
+          "choice_id": "depart_for_pier_nine"
+        },
+        {
+          "choice_id": "take_quiet_brief"
+        },
+        {
+          "choice_id": "search_pilings",
+          "roll": 20,
+          "target": 50
+        },
+        {
+          "choice_id": "follow_ash_stain"
+        }
       ],
       "choice_id": "decode_ash_ledger",
       "roll": 48,
@@ -98,13 +250,23 @@
         "success": true,
         "final_target": 50,
         "assist_bonus": 10,
-        "clues_found": ["ash_stain", "ash_ledger_page"],
+        "clues_found": [
+          "ash_stain",
+          "ash_ledger_page"
+        ],
         "insanity_delta": 0
       }
     },
     {
       "id": "search_auto_success_on_01",
-      "steps": [{ "choice_id": "take_quiet_brief" }],
+      "steps": [
+        {
+          "choice_id": "depart_for_pier_nine"
+        },
+        {
+          "choice_id": "take_quiet_brief"
+        }
+      ],
       "choice_id": "search_pilings",
       "roll": 1,
       "target": 5,
@@ -113,13 +275,22 @@
         "success": true,
         "final_target": 5,
         "assist_bonus": 0,
-        "clues_found": ["ash_stain"],
+        "clues_found": [
+          "ash_stain"
+        ],
         "insanity_delta": 0
       }
     },
     {
       "id": "search_auto_fail_on_100",
-      "steps": [{ "choice_id": "take_quiet_brief" }],
+      "steps": [
+        {
+          "choice_id": "depart_for_pier_nine"
+        },
+        {
+          "choice_id": "take_quiet_brief"
+        }
+      ],
       "choice_id": "search_pilings",
       "roll": 100,
       "target": 90,
@@ -139,22 +310,74 @@
       "subtlety": 50,
       "seals": 2,
       "steps": [
-        { "choice_id": "take_quiet_brief" },
-        { "choice_id": "search_pilings", "roll": 20, "target": 50 },
-        { "choice_id": "follow_ash_stain" },
-        { "choice_id": "decode_ash_ledger", "roll": 48, "target": 40, "qualified_assistants": 1 },
-        { "choice_id": "tally_to_warehouse" },
-        { "choice_id": "infiltrate_stacks", "roll": 25, "target": 45 },
-        { "choice_id": "warehouse_to_shrine" },
-        { "choice_id": "read_rite", "roll": 30, "target": 45 },
-        { "choice_id": "shrine_to_confrontation" },
-        { "choice_id": "quiet_purge" }
+        {
+          "choice_id": "depart_for_pier_nine"
+        },
+        {
+          "choice_id": "take_quiet_brief"
+        },
+        {
+          "choice_id": "search_pilings",
+          "roll": 20,
+          "target": 50
+        },
+        {
+          "choice_id": "follow_ash_stain"
+        },
+        {
+          "choice_id": "decode_ash_ledger",
+          "roll": 48,
+          "target": 40,
+          "qualified_assistants": 1
+        },
+        {
+          "choice_id": "tally_to_warehouse"
+        },
+        {
+          "choice_id": "infiltrate_stacks",
+          "roll": 25,
+          "target": 45
+        },
+        {
+          "choice_id": "warehouse_to_shrine"
+        },
+        {
+          "choice_id": "read_rite",
+          "roll": 30,
+          "target": 45
+        },
+        {
+          "choice_id": "shrine_to_confrontation"
+        },
+        {
+          "choice_id": "quiet_purge"
+        }
       ],
       "expected": {
         "current_scene_id": "clean_purge",
-        "visited_scenes": ["start_scene", "pier_nine", "tally_office", "cinder_warehouse", "unlight_shrine", "confrontation", "clean_purge"],
-        "flags": ["quiet_brief", "searched_pilings", "ledger_read", "infiltrated", "rite_read", "quiet_purge_done"],
-        "clues_found": ["ash_stain", "ash_ledger_page", "cinder_brand", "unlight_rite"],
+        "visited_scenes": [
+          "magister_briefing",
+          "pier_nine",
+          "tally_office",
+          "cinder_warehouse",
+          "unlight_shrine",
+          "confrontation",
+          "clean_purge"
+        ],
+        "flags": [
+          "quiet_brief",
+          "searched_pilings",
+          "ledger_read",
+          "infiltrated",
+          "rite_read",
+          "quiet_purge_done"
+        ],
+        "clues_found": [
+          "ash_stain",
+          "ash_ledger_page",
+          "cinder_brand",
+          "unlight_rite"
+        ],
         "subtlety": 65,
         "seals": 2,
         "influence_delta": 3,
@@ -169,7 +392,7 @@
           "ending_tier": "clean",
           "summary": "The cell closed Pier Nine without a harbour riot. The ash-ledger and the buyer mark reached Magister Ivelle intact."
         },
-        "step_count": 10
+        "step_count": 11
       }
     },
     {
@@ -177,20 +400,55 @@
       "subtlety": 50,
       "seals": 2,
       "steps": [
-        { "choice_id": "flash_authority" },
-        { "choice_id": "press_tally_anyway" },
-        { "choice_id": "spend_seal_copy" },
-        { "choice_id": "tally_to_warehouse" },
-        { "choice_id": "force_warehouse" },
-        { "choice_id": "take_brand_after_fight" },
-        { "choice_id": "warehouse_to_confrontation" },
-        { "choice_id": "loud_purge" }
+        {
+          "choice_id": "depart_for_pier_nine"
+        },
+        {
+          "choice_id": "flash_authority"
+        },
+        {
+          "choice_id": "press_tally_anyway"
+        },
+        {
+          "choice_id": "spend_seal_copy"
+        },
+        {
+          "choice_id": "tally_to_warehouse"
+        },
+        {
+          "choice_id": "force_warehouse"
+        },
+        {
+          "choice_id": "take_brand_after_fight"
+        },
+        {
+          "choice_id": "warehouse_to_confrontation"
+        },
+        {
+          "choice_id": "loud_purge"
+        }
       ],
       "expected": {
         "current_scene_id": "compromised_victory",
-        "visited_scenes": ["start_scene", "pier_nine", "tally_office", "cinder_warehouse", "confrontation", "compromised_victory"],
-        "flags": ["flashed_seal", "ledger_copied", "warehouse_fight", "brand_taken", "loud_purge_done"],
-        "clues_found": ["ash_ledger_page", "cinder_brand"],
+        "visited_scenes": [
+          "magister_briefing",
+          "pier_nine",
+          "tally_office",
+          "cinder_warehouse",
+          "confrontation",
+          "compromised_victory"
+        ],
+        "flags": [
+          "flashed_seal",
+          "ledger_copied",
+          "warehouse_fight",
+          "brand_taken",
+          "loud_purge_done"
+        ],
+        "clues_found": [
+          "ash_ledger_page",
+          "cinder_brand"
+        ],
         "subtlety": 0,
         "seals": 0,
         "influence_delta": 2,
@@ -198,7 +456,10 @@
         "insanity_delta": 0,
         "pending_encounter": {
           "encounter_id": "barge_purge",
-          "adversary_ids": ["hollow_channeler", "candle_flayer"],
+          "adversary_ids": [
+            "hollow_channeler",
+            "candle_flayer"
+          ],
           "difficulty": "perilous"
         },
         "completed": true,
@@ -209,7 +470,7 @@
           "ending_tier": "compromised",
           "summary": "The ash trade on Pier Nine is broken for a season. The cell's cover is thinner, and the harbour will remember the noise."
         },
-        "step_count": 8
+        "step_count": 9
       }
     },
     {
@@ -217,17 +478,44 @@
       "subtlety": 50,
       "seals": 0,
       "steps": [
-        { "choice_id": "demand_escort" },
-        { "choice_id": "search_pilings", "roll": 90, "target": 40 },
-        { "choice_id": "go_warehouse_blind" },
-        { "choice_id": "force_warehouse" },
-        { "choice_id": "warehouse_to_confrontation" },
-        { "choice_id": "withdraw_exposed" }
+        {
+          "choice_id": "depart_for_pier_nine"
+        },
+        {
+          "choice_id": "demand_escort"
+        },
+        {
+          "choice_id": "search_pilings",
+          "roll": 90,
+          "target": 40
+        },
+        {
+          "choice_id": "go_warehouse_blind"
+        },
+        {
+          "choice_id": "force_warehouse"
+        },
+        {
+          "choice_id": "warehouse_to_confrontation"
+        },
+        {
+          "choice_id": "withdraw_exposed"
+        }
       ],
       "expected": {
         "current_scene_id": "cell_exposed",
-        "visited_scenes": ["start_scene", "pier_nine", "cinder_warehouse", "confrontation", "cell_exposed"],
-        "flags": ["loud_arrival", "warehouse_fight", "withdrew_late"],
+        "visited_scenes": [
+          "magister_briefing",
+          "pier_nine",
+          "cinder_warehouse",
+          "confrontation",
+          "cell_exposed"
+        ],
+        "flags": [
+          "loud_arrival",
+          "warehouse_fight",
+          "withdrew_late"
+        ],
         "clues_found": [],
         "subtlety": 5,
         "seals": 0,
@@ -243,7 +531,7 @@
           "ending_tier": "exposed",
           "summary": "Pier Nine kept its book, or destroyed it. The cell is exposed, and the next investigation will start from a colder room."
         },
-        "step_count": 6
+        "step_count": 7
       }
     }
   ],
@@ -251,15 +539,32 @@
     "subtlety": 50,
     "seals": 2,
     "steps": [
-      { "choice_id": "take_quiet_brief" },
-      { "choice_id": "search_pilings", "roll": 20, "target": 50 }
+      {
+        "choice_id": "depart_for_pier_nine"
+      },
+      {
+        "choice_id": "take_quiet_brief"
+      },
+      {
+        "choice_id": "search_pilings",
+        "roll": 20,
+        "target": 50
+      }
     ],
     "expected": {
       "case_id": "ash_ledger",
       "current_scene_id": "pier_nine",
-      "visited_scenes": ["start_scene", "pier_nine"],
-      "flags": ["quiet_brief", "searched_pilings"],
-      "clues_found": ["ash_stain"],
+      "visited_scenes": [
+        "magister_briefing",
+        "pier_nine"
+      ],
+      "flags": [
+        "quiet_brief",
+        "searched_pilings"
+      ],
+      "clues_found": [
+        "ash_stain"
+      ],
       "subtlety": 55,
       "seals": 2,
       "influence_delta": 0,
@@ -269,7 +574,7 @@
       "completed": false,
       "ending_id": null,
       "debrief": null,
-      "step_count": 2
+      "step_count": 3
     }
   }
 }

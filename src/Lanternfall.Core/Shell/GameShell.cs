@@ -288,16 +288,8 @@ public sealed class GameShell
             LeaveLabel = _battleReturn == "case" ? "Return to Case" : _battleReturn == "hub" ? "Return to Safe House" : "Return to Title",
             Legend =
             [
-                "# Wall (blocks LoS)",
-                "H High Cover (+4 AP)",
-                "c Low Cover (+2 AP)",
-                ", Difficult",
-                "! Hazard",
-                "· Open",
-                "★ Active Turn",
-                "Green = You / Allies",
-                "Red = Hostiles",
-                "◎ Selected Target",
+                "Terrain: # Wall  ·  H High Cover  ·  c Low Cover  ·  , Difficult  ·  ! Hazard  ·  · Open",
+                "Units: ★ Active Turn  ·  Green = You/Allies  ·  Red = Hostiles  ·  ◎ Target",
             ],
             CombatLog = encounter.CombatLog.Select(entry => FormatLog(encounter, callsigns, entry)).Concat(_shellLog).TakeLast(40).ToList(),
         };

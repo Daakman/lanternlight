@@ -73,7 +73,7 @@ class TestCaseData(unittest.TestCase):
     def setUpClass(cls):
         cls.case = load_case()
 
-    def test_ash_ledger_loads_nine_scenes_and_three_endings(self):
+    def test_ash_ledger_loads_opening_briefing_and_three_endings(self):
         expected = FIXTURE["load_case"]
         self.assertEqual(self.case["id"], expected["id"])
         self.assertEqual(self.case["title"], expected["title"])
@@ -107,6 +107,7 @@ class TestCaseData(unittest.TestCase):
 
     def test_scenes_are_grounded_and_choices_have_narrative(self):
         _assert_case_prose(self.case, {
+            "magister_briefing": ("Ivelle", "Pier Nine", "ash-ledger", "seal"),
             "pier_nine": ("piling", "hauler", "watch-lamp", "tally office", "warehouse"),
             "tally_office": ("clerk", "ledger", "warehouse", "pier"),
             "cinder_warehouse": ("ash-sack", "brand", "broker", "door"),
@@ -115,6 +116,7 @@ class TestCaseData(unittest.TestCase):
 
     def test_choice_narrative_returns_branch_prose(self):
         state = start_case(self.case)
+        apply_choice(self.case, state, "depart_for_pier_nine")
         apply_choice(self.case, state, "take_quiet_brief")
         result = apply_choice(self.case, state, "search_pilings", roll=1, target=40)
         self.assertTrue(result["narrative"])
@@ -133,7 +135,7 @@ class TestCaseValidation(unittest.TestCase):
 
     def test_unknown_next_scene(self):
         payload = json.loads((ROOT / "data" / "cases" / "ash_ledger.json").read_text(encoding="utf-8"))
-        payload["scenes"]["start_scene"]["choices"][0]["next_scene"] = "nowhere"
+        payload["scenes"]["magister_briefing"]["choices"][0]["next_scene"] = "nowhere"
         with self.assertRaises(CaseEngineError) as err:
             validate_case(payload)
         self.assertEqual(err.exception.code, "unknown_next_scene")
@@ -153,7 +155,7 @@ class TestCaseValidation(unittest.TestCase):
                 scene["choices"] = [{
                     "id": f"leave_{scene['id']}",
                     "label": "Leave",
-                    "next_scene": "start_scene",
+                    "next_scene": "magister_briefing",
                 }]
         with self.assertRaises(CaseEngineError) as err:
             validate_case(payload)
@@ -174,6 +176,7 @@ class TestCasePlay(unittest.TestCase):
 
     def test_unavailable_and_completed_choices_raise(self):
         state = start_case(self.case, seals=0)
+        apply_choice(self.case, state, "depart_for_pier_nine")
         with self.assertRaises(CaseEngineError) as err:
             apply_choice(self.case, state, "flash_authority")
         self.assertEqual(err.exception.code, "choice_unavailable")
@@ -186,6 +189,7 @@ class TestCasePlay(unittest.TestCase):
 
     def test_skill_check_requires_roll_and_target(self):
         state = start_case(self.case)
+        apply_choice(self.case, state, "depart_for_pier_nine")
         apply_choice(self.case, state, "take_quiet_brief")
         with self.assertRaises(CaseEngineError) as missing_roll:
             apply_choice(self.case, state, "search_pilings", target=40)
@@ -196,9 +200,11 @@ class TestCasePlay(unittest.TestCase):
 
     def test_subtlety_and_seals_clamp(self):
         state = start_case(self.case, subtlety=98, seals=0)
+        apply_choice(self.case, state, "depart_for_pier_nine")
         apply_choice(self.case, state, "take_quiet_brief")
         self.assertEqual(state.subtlety, 100)
         state = start_case(self.case, subtlety=4, seals=1)
+        apply_choice(self.case, state, "depart_for_pier_nine")
         apply_choice(self.case, state, "flash_authority")
         self.assertEqual(state.seals, 0)
         self.assertEqual(state.subtlety, 0)
@@ -224,6 +230,7 @@ class TestResolvedChoicesAndRerolls(unittest.TestCase):
 
     def _at_tally_office(self):
         state = start_case(self.case)
+        apply_choice(self.case, state, "depart_for_pier_nine")
         apply_choice(self.case, state, "take_quiet_brief")
         apply_choice(self.case, state, "search_pilings", roll=20, target=50)
         apply_choice(self.case, state, "follow_ash_stain")

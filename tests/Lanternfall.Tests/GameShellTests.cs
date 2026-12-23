@@ -135,10 +135,10 @@ static class GameShellTests
                 var shell = Fresh(saveDir);
                 Eq(ShellScreen.Title, shell.Screen);
                 FinishWizard(shell);
-                Eq("start_scene", shell.Case().SceneId);
+                Eq("magister_briefing", shell.Case().SceneId);
 
                 PlayChoices(shell,
-                    "take_quiet_brief", "search_pilings", "follow_ash_stain", "decode_ash_ledger",
+                    "depart_for_pier_nine", "take_quiet_brief", "search_pilings", "follow_ash_stain", "decode_ash_ledger",
                     "tally_to_warehouse", "infiltrate_stacks", "warehouse_to_shrine", "read_rite",
                     "shrine_to_confrontation", "quiet_purge");
                 True(shell.CampaignState!.CompletedEndings.Count >= 1, "case 1 recorded");
@@ -209,6 +209,7 @@ static class GameShellTests
             var shell = Fresh();
             FinishWizard(shell);
             shell.ForcedRoll = 1;
+            True(shell.ChooseCase("depart_for_pier_nine"));
             True(shell.ChooseCase("take_quiet_brief"));
             shell.ForcedRoll = 1;
             True(shell.ChooseCase("search_pilings"));
@@ -225,6 +226,7 @@ static class GameShellTests
         {
             var shell = Fresh();
             FinishWizard(shell);
+            True(shell.ChooseCase("depart_for_pier_nine"));
             True(shell.ChooseCase("take_quiet_brief"));
             shell.ForcedRoll = 1;
             True(shell.ChooseCase("search_pilings"));
@@ -248,7 +250,7 @@ static class GameShellTests
         {
             var shell = Fresh();
             FinishWizard(shell);
-            PlayChoices(shell, "take_quiet_brief", "search_pilings", "follow_ash_stain", "decode_ash_ledger",
+            PlayChoices(shell, "depart_for_pier_nine", "take_quiet_brief", "search_pilings", "follow_ash_stain", "decode_ash_ledger",
                 "tally_to_warehouse");
             shell.ForcedRoll = 1;
             True(shell.ChooseCase("force_warehouse") || shell.Screen == ShellScreen.Battle, shell.LastError);
@@ -278,7 +280,7 @@ static class GameShellTests
         {
             var shell = Fresh();
             FinishWizard(shell);
-            PlayChoices(shell, "take_quiet_brief", "search_pilings", "follow_ash_stain", "decode_ash_ledger",
+            PlayChoices(shell, "depart_for_pier_nine", "take_quiet_brief", "search_pilings", "follow_ash_stain", "decode_ash_ledger",
                 "tally_to_warehouse", "infiltrate_stacks", "warehouse_to_shrine", "read_rite",
                 "shrine_to_confrontation", "quiet_purge");
             var before = shell.CampaignState!.Hub.Influence;
@@ -295,6 +297,7 @@ static class GameShellTests
         {
             var shell = Fresh();
             FinishWizard(shell);
+            True(shell.ChooseCase("depart_for_pier_nine"));
             True(shell.ChooseCase("take_quiet_brief"));
             var view = shell.Case();
             True(view.Choices.Any(choice => choice.NeedsTest), "expected a skill-test choice");
@@ -316,6 +319,7 @@ static class GameShellTests
         {
             var shell = Fresh();
             FinishWizard(shell);
+            True(shell.ChooseCase("depart_for_pier_nine"));
             True(shell.ChooseCase("take_quiet_brief"));
             True(shell.LastMessage.Contains("warrant", StringComparison.OrdinalIgnoreCase) || shell.LastMessage.Length > 40);
             True(!shell.LastMessage.Contains("Rolled", StringComparison.OrdinalIgnoreCase));

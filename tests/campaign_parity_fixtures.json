@@ -30,7 +30,7 @@
     "cinder_choir": {
       "id": "cinder_choir",
       "title": "The Cinder Choir of St. Vael",
-      "start_scene": "start_scene",
+      "start_scene": "magister_briefing",
       "scene_count": 12,
       "ending_ids": [
         "clean_silence",
@@ -41,7 +41,7 @@
     "lantern_vault": {
       "id": "lantern_vault",
       "title": "The Sealed Lantern Vault",
-      "start_scene": "start_scene",
+      "start_scene": "magister_briefing",
       "scene_count": 12,
       "ending_ids": [
         "vault_sealed",
@@ -58,6 +58,9 @@
       "subtlety": 55,
       "seals": 2,
       "steps": [
+        {
+          "choice_id": "depart_for_cordon"
+        },
         {
           "choice_id": "take_cordon_brief"
         },
@@ -108,7 +111,7 @@
       "expected": {
         "current_scene_id": "clean_silence",
         "visited_scenes": [
-          "start_scene",
+          "magister_briefing",
           "cordon_gate",
           "ash_chapel",
           "hymn_loft",
@@ -147,7 +150,7 @@
           "ending_tier": "clean",
           "summary": "The cell silenced St. Vael without a parish riot. The choir cipher and the ossuary brand reached Magister Ivelle intact."
         },
-        "step_count": 12
+        "step_count": 13
       }
     },
     {
@@ -157,6 +160,9 @@
       "subtlety": 50,
       "seals": 0,
       "steps": [
+        {
+          "choice_id": "depart_for_cordon"
+        },
         {
           "choice_id": "take_watch_escort"
         },
@@ -190,7 +196,7 @@
       "expected": {
         "current_scene_id": "fractured_silence",
         "visited_scenes": [
-          "start_scene",
+          "magister_briefing",
           "cordon_gate",
           "ash_chapel",
           "hymn_loft",
@@ -228,7 +234,7 @@
           "ending_tier": "compromised",
           "summary": "The ash-choir of St. Vael is broken for a season. The cell's cover is thinner, and the parish will remember the noise."
         },
-        "step_count": 9
+        "step_count": 10
       }
     },
     {
@@ -239,6 +245,9 @@
       "seals": 0,
       "steps": [
         {
+          "choice_id": "depart_for_cordon"
+        },
+        {
           "choice_id": "take_cordon_brief"
         },
         {
@@ -248,7 +257,7 @@
       "expected": {
         "current_scene_id": "parish_consumed",
         "visited_scenes": [
-          "start_scene",
+          "magister_briefing",
           "cordon_gate",
           "parish_consumed"
         ],
@@ -271,7 +280,7 @@
           "ending_tier": "exposed",
           "summary": "St. Vael kept its hymn, or finished it. The cell is exposed, and the last investigation will start from a colder room."
         },
-        "step_count": 2
+        "step_count": 3
       }
     },
     {
@@ -281,6 +290,9 @@
       "subtlety": 55,
       "seals": 2,
       "steps": [
+        {
+          "choice_id": "depart_for_annex"
+        },
         {
           "choice_id": "take_vault_brief"
         },
@@ -318,7 +330,7 @@
       "expected": {
         "current_scene_id": "vault_sealed",
         "visited_scenes": [
-          "start_scene",
+          "magister_briefing",
           "curia_annex",
           "vault_approach",
           "vault_stacks",
@@ -352,7 +364,7 @@
           "ending_tier": "clean",
           "summary": "The cell sealed the Lantern Vault without a Curia riot. The conspiracy ledger and the vault cipher reached Magister Ivelle intact."
         },
-        "step_count": 9
+        "step_count": 10
       }
     },
     {
@@ -362,6 +374,9 @@
       "subtlety": 50,
       "seals": 0,
       "steps": [
+        {
+          "choice_id": "depart_for_annex"
+        },
         {
           "choice_id": "take_vault_brief"
         },
@@ -389,7 +404,7 @@
       "expected": {
         "current_scene_id": "fractured_pact",
         "visited_scenes": [
-          "start_scene",
+          "magister_briefing",
           "curia_annex",
           "vault_approach",
           "vault_stacks",
@@ -427,7 +442,7 @@
           "ending_tier": "compromised",
           "summary": "The vault trade is broken for a season. The cell's cover is thinner, and the Curia will remember the noise."
         },
-        "step_count": 7
+        "step_count": 8
       }
     },
     {
@@ -438,6 +453,9 @@
       "seals": 0,
       "steps": [
         {
+          "choice_id": "depart_for_annex"
+        },
+        {
           "choice_id": "take_vault_brief"
         },
         {
@@ -447,7 +465,7 @@
       "expected": {
         "current_scene_id": "lantern_unmade",
         "visited_scenes": [
-          "start_scene",
+          "magister_briefing",
           "curia_annex",
           "lantern_unmade"
         ],
@@ -470,7 +488,7 @@
           "ending_tier": "exposed",
           "summary": "The Lantern Vault kept its book, or destroyed it. The cell is exposed, and the Emberreach Arc closes on a colder room."
         },
-        "step_count": 2
+        "step_count": 3
       }
     },
     {
@@ -520,7 +538,7 @@
       "expected": {
         "current_scene_id": "vault_sealed",
         "visited_scenes": [
-          "start_scene",
+          "magister_briefing",
           "curia_annex",
           "vault_approach",
           "vault_stacks",
@@ -658,7 +676,7 @@
       "phase": "case",
       "chapter_index": 0,
       "current_case_id": "ash_ledger",
-      "scene": "start_scene"
+      "scene": "magister_briefing"
     }
   },
   "after_case1_clean": {
@@ -762,6 +780,9 @@
       "tainted": false,
       "cases": [
         [
+          {
+            "choice_id": "depart_for_pier_nine"
+          },
           {
             "choice_id": "take_quiet_brief"
           },
@@ -936,6 +957,9 @@
       "cases": [
         [
           {
+            "choice_id": "depart_for_pier_nine"
+          },
+          {
             "choice_id": "demand_escort"
           },
           {
@@ -944,6 +968,9 @@
         ],
         [
           {
+            "choice_id": "depart_for_cordon"
+          },
+          {
             "choice_id": "take_cordon_brief"
           },
           {
@@ -951,6 +978,9 @@
           }
         ],
         [
+          {
+            "choice_id": "depart_for_annex"
+          },
           {
             "choice_id": "take_vault_brief"
           },
@@ -1027,6 +1057,9 @@
       "cases": [
         [
           {
+            "choice_id": "depart_for_pier_nine"
+          },
+          {
             "choice_id": "demand_escort"
           },
           {
@@ -1035,6 +1068,9 @@
         ],
         [
           {
+            "choice_id": "depart_for_cordon"
+          },
+          {
             "choice_id": "take_cordon_brief"
           },
           {
@@ -1042,6 +1078,9 @@
           }
         ],
         [
+          {
+            "choice_id": "depart_for_annex"
+          },
           {
             "choice_id": "take_vault_brief"
           },
@@ -1118,6 +1157,9 @@
       "cases": [
         [
           {
+            "choice_id": "depart_for_pier_nine"
+          },
+          {
             "choice_id": "take_quiet_brief"
           },
           {
@@ -1161,6 +1203,9 @@
         ],
         [
           {
+            "choice_id": "depart_for_cordon"
+          },
+          {
             "choice_id": "take_cordon_brief"
           },
           {
@@ -1197,6 +1242,9 @@
           }
         ],
         [
+          {
+            "choice_id": "depart_for_annex"
+          },
           {
             "choice_id": "take_vault_brief"
           },
@@ -1302,6 +1350,9 @@
       "cases": [
         [
           {
+            "choice_id": "depart_for_pier_nine"
+          },
+          {
             "choice_id": "take_quiet_brief"
           },
           {
@@ -1385,6 +1436,9 @@
           }
         ],
         [
+          {
+            "choice_id": "depart_for_annex"
+          },
           {
             "choice_id": "take_vault_brief"
           },
@@ -1478,6 +1532,9 @@
       "cases": [
         [
           {
+            "choice_id": "depart_for_pier_nine"
+          },
+          {
             "choice_id": "take_quiet_brief"
           },
           {
@@ -1519,6 +1576,9 @@
         ],
         [
           {
+            "choice_id": "depart_for_cordon"
+          },
+          {
             "choice_id": "take_cordon_brief"
           },
           {
@@ -1550,6 +1610,9 @@
           }
         ],
         [
+          {
+            "choice_id": "depart_for_annex"
+          },
           {
             "choice_id": "take_vault_brief"
           },

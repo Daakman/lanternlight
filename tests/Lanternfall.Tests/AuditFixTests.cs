@@ -72,6 +72,7 @@ static class AuditFixTests
         {
             var caseDef = CaseEngine.LoadCase(Path.Combine(FindDataDir(), "cases", "ash_ledger.json"));
             var state = CaseEngine.StartCase(caseDef, seals: 0);
+            CaseEngine.ApplyChoice(caseDef, state, "depart_for_pier_nine");
             CaseEngine.ApplyChoice(caseDef, state, "demand_escort");
             CaseEngine.ApplyChoice(caseDef, state, "go_warehouse_blind");
             CaseEngine.ApplyChoice(caseDef, state, "force_warehouse");
@@ -90,6 +91,7 @@ static class AuditFixTests
         {
             var shell = Fresh();
             FinishWizard(shell);
+            Choose(shell, "depart_for_pier_nine");
             Choose(shell, "demand_escort");
             Choose(shell, "go_warehouse_blind");
             Choose(shell, "force_warehouse");
@@ -123,6 +125,7 @@ static class AuditFixTests
             {
                 var shell = Fresh(saveDir);
                 FinishWizard(shell);
+                Choose(shell, "depart_for_pier_nine");
                 Choose(shell, "demand_escort");
                 Choose(shell, "go_warehouse_blind");
                 Choose(shell, "force_warehouse");
@@ -185,6 +188,7 @@ static class AuditFixTests
         {
             var shell = Fresh();
             FinishWizard(shell);
+            Choose(shell, "depart_for_pier_nine");
             Choose(shell, "demand_escort");
             Choose(shell, "go_warehouse_blind");
             Choose(shell, "force_warehouse");
@@ -212,6 +216,7 @@ static class AuditFixTests
             var shell = Fresh();
             FinishWizard(shell);
             var lead = shell.Party!.Members[0];
+            Choose(shell, "depart_for_pier_nine");
             Choose(shell, "demand_escort");
             Choose(shell, "go_warehouse_blind");
             Choose(shell, "force_warehouse");
@@ -295,6 +300,7 @@ static class AuditFixTests
                 shell.CampaignState.CaseState!.Seals = 2;
                 shell.Party!.Seals = 2;
                 var start = shell.Party.Seals;
+                Choose(shell, "depart_for_pier_nine");
                 Choose(shell, "flash_authority");
                 Eq(start - 1, shell.Party.Seals);
                 Eq(shell.CampaignState!.Seals, shell.Party.Seals);
