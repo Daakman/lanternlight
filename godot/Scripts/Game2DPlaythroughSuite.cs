@@ -1,0 +1,167 @@
+using Godot;
+using Lanternfall.Core;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+
+/// <summary>
+/// Headless Game2D playthrough: boots Game2D.tscn, finishes chargen,
+/// walks Pier Nine into the Cinder Warehouse fight, and drives the
+/// isometric board through tile clicks, target clicks, the action bar,
+/// and Dodge/Parry. Exit code 0 = all strategies passed.
+/// </summary>
+public partial class Game2DPlaythroughSuite : Control
+{
+    static readonly Regex OddsLeak = new(
+        @"target\s+\d|\b\d+\s*%|\bodds\b|difficulty\s*[+\-−]?\d",
+        RegexOptions.IgnoreCase);
+
+    static async Task ChargenAndCaseOverlay(Game2DUiHarness h)
+    {
+        await h.FinishCharGen("Enforcer kit");
+        h.Assert(h.Shell.Party!.Members[0].Snapshot.EquippedWeapon == "enforcer_rifle", "enforcer kit did not equip");
+        var text = h.VisibleText();
+        h.Assert(!OddsLeak.IsMatch(text), "chargen/case leaked odds: " + text);
+        h.Assert(h.ButtonLabels().Any(label => label.Contains("[Travel →")), "travel choice unmarked");
+        foreach (var label in h.ButtonLabels())
+            h.Assert(!OddsLeak.IsMatch(label), "choice leaked odds: " + label);
+        h.Assert(!Regex.IsMatch(text.Replace("cellar", ""), @"\bcell\b", RegexOptions.IgnoreCase), "player-facing cell wording");
+    }
+
+    static async Task SafeHouseAndLoadout(Game2DUiHarness h)
+    {
+        await h.FinishCharGen();
+        await h.Press("Safe House");
+        h.Assert(h.Screen == ShellScreen.Hub, "Safe House button did not open the hub");
+        var text = h.VisibleText();
+        h.Assert(text.Contains("Influence"), "Influence missing");
+        h.Assert(text.Contains("Leave the Safe House"), "Leave missing");
+        h.Assert(text.Contains("Acolyte Bren"), "Bren missing from roster");
+        await h.Press("Inspect Loadout");
+        h.Assert(h.VisibleText().Contains("Weapon:"), "safe house loadout missing weapon");
+        await h.Press("Return to the Safe House");
+        await h.Press("Leave the Safe House");
+        h.Assert(h.Screen == ShellScreen.Case, "Leave did not return to the case");
+    }
+
+    static async Task WarehouseBoardCombat(Game2DUiHarness h)
+    {
+        await h.FinishCharGen();
+        await h.Choose("[Travel → Pier Nine]");
+        await h.Choose("plain clothes");
+        h.ForceRoll(1);
+        await h.Choose("Search the pilings");
+        await h.Choose("Follow the ash-stain");
+        h.ForceRoll(1);
+        await h.Choose("missing tally");
+        await h.Choose("Leave for the cinder warehouse");
+        await h.Press("Kick the warehouse doors");
+        h.Assert(h.Screen == ShellScreen.Battle, "warehouse fight did not open");
+        h.Assert(h.Ui.BoardVisible, "isometric board was not shown");
+        h.Assert(h.Ui.Board.View.Width > 0 && h.Ui.Board.View.Height > 0, "board dimensions missing");
+        h.Assert(h.Ui.Board.TokenCount > 0, "unit tokens missing");
+        h.Assert(h.Ui.Board.View.Tiles.Any(tile => tile.Impassable), "walls missing from board view");
+        h.Assert(h.Ui.Board.View.Tiles.Any(tile => tile.HalfCover || tile.FullCover), "cover props missing");
+        var hud = h.VisibleText();
+        h.Assert(hud.Contains("Combat Log"), "combat log missing");
+        h.Assert(hud.Contains("Retinue"), "retinue strip missing");
+        h.Assert(h.Ui.Hud.HotbarLabels().Any(label => label.Contains("Attack")), "Attack hotbar missing");
+        h.Assert(h.Ui.Hud.HotbarLabels().Any(label => label.Contains("Aim")), "Aim hotbar missing");
+        h.Assert(h.Ui.Hud.HotbarLabels().Any(label => label.Contains("Reload")), "Reload hotbar missing");
+        h.Assert(h.Ui.Hud.HotbarLabels().Any(label => label.Contains("Overwatch") || label.Contains("End Turn")), "hotbar incomplete");
+
+        if (!h.Shell.Battle().PlayerTurn && !h.Shell.Battle().PendingReaction)
+            h.Shell.StepAiUntilPlayer();
+        if (h.Shell.Battle().PendingReaction)
+            await h.React(h.Shell.Battle().CanParry ? "parry" : "dodge");
+
+        if (h.Shell.Battle().PlayerTurn)
+        {
+            var actor = TacticalLoop.CurrentCombatant(h.Shell.Encounter!)!;
+            var beforeX = actor.X;
+            var beforeY = actor.Y;
+            var reachable = h.Shell.ReachableMoveTiles();
+            h.Assert(reachable.Count > 0, "no reachable tiles on player turn");
+            h.Assert(h.Ui.Board.View.Tiles.Any(tile => tile.Reachable), "reachable overlay missing");
+            var dest = reachable.First(tile => h.Shell.Encounter!.Board.UnitAt(tile.X, tile.Y) is null);
+            await h.ClickTile(dest.X, dest.Y);
+            actor = h.Shell.Encounter!.Combatants[actor.Id];
+            h.Assert(actor.X != beforeX || actor.Y != beforeY, "tile click did not move the active unit");
+        }
+
+        if (h.Screen == ShellScreen.Battle && h.Shell.Battle().PlayerTurn && !h.Shell.Battle().PendingReaction)
+        {
+            var attackable = h.Shell.AttackableEnemyIds();
+            if (attackable.Count > 0)
+            {
+                var before = h.Shell.Battle().ActionBudget;
+                await h.ClickTarget(attackable[0]);
+                var after = h.VisibleText();
+                h.Assert(h.Shell.Battle().ActionBudget != before || h.Shell.Battle().PendingReaction || h.Screen != ShellScreen.Battle || after.Contains("HIT") || after.Contains("MISS") || after.Contains("Dodge") || after.Contains("Attack"),
+                    "target click did not resolve an attack");
+            }
+            else
+            {
+                await h.Hotbar("aim");
+            }
+        }
+
+        if (h.Screen == ShellScreen.Battle && h.Shell.Battle().PendingReaction)
+        {
+            var prompt = h.VisibleText();
+            h.Assert(prompt.Contains("Dodge") || prompt.Contains("Take the Hit"), "reaction modal missing: " + prompt);
+            await h.React(h.Shell.Battle().CanParry ? "parry" : "dodge");
+        }
+
+        if (h.Screen == ShellScreen.Battle && h.Shell.Encounter is { Status: "active" } && h.Shell.Battle().PlayerTurn)
+        {
+            await h.Hotbar("end_turn");
+        }
+
+        await h.FightToEnd();
+        h.Assert(h.Screen == ShellScreen.Case, "victory/defeat did not return to the case");
+        h.Assert(!h.Ui.BoardVisible, "board stayed visible after returning to the case");
+    }
+
+    public override async void _Ready()
+    {
+        var strategies = new List<(string Name, Func<Game2DUiHarness, Task> Run)>
+        {
+            ("chargen overlay and case choices", ChargenAndCaseOverlay),
+            ("safe house and loadout overlays", SafeHouseAndLoadout),
+            ("pier nine warehouse isometric combat", WarehouseBoardCombat),
+        };
+        var failures = 0;
+        foreach (var (name, run) in strategies)
+        {
+            Game2DUiHarness? harness = null;
+            try
+            {
+                harness = await Game2DUiHarness.Boot(this);
+                await run(harness);
+                GD.Print($"GAME2D SUITE OK: {name}");
+            }
+            catch (Exception e)
+            {
+                failures++;
+                GD.Print($"GAME2D SUITE FAIL: {name}: {e.Message}");
+            }
+            finally
+            {
+                harness?.Dispose();
+            }
+        }
+        if (failures == 0)
+        {
+            GD.Print("GAME2D SUITE ALL PASSED");
+            GetTree().Quit(0);
+        }
+        else
+        {
+            GD.Print($"GAME2D SUITE FAILED: {failures}/{strategies.Count} strategies failed");
+            GetTree().Quit(1);
+        }
+    }
+}

@@ -13,7 +13,7 @@ dotnet run --project tests/Lanternfall.Tests
 if errorlevel 1 exit /b 1
 
 echo.
-echo [3/4] Running Godot headless UI playthrough suites (Silent Bell + Emberreach Shell)...
+echo [3/4] Running Godot headless UI playthrough suites (Emberreach Shell + Game2D)...
 call "%~dp0godot\Run Playthrough Test.bat"
 if errorlevel 1 exit /b 1
 

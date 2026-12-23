@@ -2,6 +2,12 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-23 — Fresh 2D isometric rebuild, PR 1
+- **Old Silent Bell Godot world** (`Main.tscn`, `WorldBuilder`, `PlaythroughSuite`, `UiHarness`) is removed. The Python/C# adventure engines stay because unit tests and the CLI/GUI still use them.
+- **`Game2D.tscn`** is a new isometric front-end over `GameShell`. `Shell.tscn` remains the project main scene until a later cutover.
+- **Isometric math** (`IsoMath`, `IsoBoardView`) lives in `Lanternfall.Core` so tile projection, picking, and board view-models are unit-tested without Godot.
+- **Click-to-move** spends a Half Move when the destination is inside the half budget, otherwise a Full Move. Combat rules stay in `TacticalLoop`.
+
 ## 2026-12-23 — Fuzz crash fixes, save hardening, and content validation
 - **Bestiary loads** use the configured data folder, including campaign start.
 - **0-wound units** lose the turn immediately; reachable-tile queries skip them.

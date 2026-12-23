@@ -73,12 +73,10 @@
       interaction (gates fire travel choices; NPCs/props open the scene
       panel); fate-reroll button in the panel; builds clean (0 warnings)
       and runs headless. Launchers fixed (FOR /R discovery).
-- [x] Automated UI playthrough suite (`godot/PlaythroughSuite.cs` +
-      `godot/UiHarness.cs`, `godot/Run Playthrough Test.bat`): 10
-      strategy runs through the real UI headlessly (stances, routes,
-      approaches, failure branches, timeouts); caught and fixed the
-      log-freeze and a Debrief crash (GetArrayLength on the clues
-      object).
+- [x] Automated UI playthrough suite for the retired Silent Bell Godot
+      world. That world and its suite were removed in the 2D isometric
+      rebuild; `godot/Run Playthrough Test.bat` now runs the Emberreach
+      Shell suite and the Game2D isometric suite.
 - [x] Phase 3b: tile-tactical combat on the grid (grid, movement, range
       bands, cover, initiative, enemy AI) in `prototype/tactical_grid.py`,
       `prototype/tactical_loop.py`, and the matching C# engines. The Godot

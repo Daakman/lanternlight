@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://lanternfall_game2d"]
+
+[ext_resource type="Script" path="res://Scripts/Game2D/Game2D.cs" id="1_game2d"]
+
+[node name="Game2D" type="Node2D"]
+script = ExtResource("1_game2d")

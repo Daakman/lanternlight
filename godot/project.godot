@@ -1,7 +1,7 @@
 ; Engine configuration file.
-; Lanternfall - Godot 4.8 (Mono/C#) port. Phase 3: engine first, 3D later.
-; Data stays in the repo-root data/ folder (single source of truth);
-; Main.cs resolves it relative to the project folder.
+; Lanternfall - Godot 4.8 (Mono/C#) project.
+; Data stays in the repo-root data/ folder (single source of truth).
+; Shell.tscn is the current main scene; Game2D.tscn is the isometric rebuild.
 
 config_version=5
 

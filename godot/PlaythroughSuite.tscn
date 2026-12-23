@@ -1,6 +1,0 @@
-[gd_scene load_steps=2 format=3 uid="uid://lanternfall_playthrough_suite"]
-
-[ext_resource type="Script" path="res://PlaythroughSuite.cs" id="1_suite"]
-
-[node name="PlaythroughSuite" type="Node3D"]
-script = ExtResource("1_suite")

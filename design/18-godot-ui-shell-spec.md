@@ -35,9 +35,9 @@ Saves use `SaveLoad.SaveSlot` / `LoadSlot`. The party and investigation patch tr
 
 - Dark charcoal / iron panels, lantern-gold accents, parchment text.
 - No external paid assets.
-- Existing `Main.tscn` Silent Bell world and `PlaythroughSuite.tscn` stay intact.
+- `Game2D.tscn` is the fresh isometric rebuild over the same `GameShell`.
 - `EmberreachPlaythroughSuite.tscn` drives the real `Shell.tscn` campaign UI headlessly.
-- Project main scene is the new shell so opening the Godot project starts the campaign UI.
+- Project main scene stays `Shell.tscn` until the isometric cutover.
 
 ## 5. Tests
 
@@ -45,7 +45,7 @@ Saves use `SaveLoad.SaveSlot` / `LoadSlot`. The party and investigation patch tr
 
 `tests/Lanternfall.Tests/EmberreachPlaythroughTests.cs` is the automated Emberreach playthrough suite. It runs in CI on every PR through `dotnet run --project tests/Lanternfall.Tests` and walks chargen kits, the Magister dialogue submenu, Safe House return, Loadout, all three cases, and tactical combat.
 
-`godot/EmberreachPlaythroughSuite.tscn` boots the real `Shell.tscn` UI headlessly and clicks the same campaign controls. `godot/Run Playthrough Test.bat` runs both the Silent Bell suite and this Emberreach suite.
+`godot/EmberreachPlaythroughSuite.tscn` boots the real `Shell.tscn` UI headlessly and clicks the same campaign controls. `godot/Game2DPlaythroughSuite.tscn` boots `Game2D.tscn` and drives the isometric board. `godot/Run Playthrough Test.bat` runs both suites.
 
 ## 5.1 Blind-playtester CLI for `@QA Bot`
 

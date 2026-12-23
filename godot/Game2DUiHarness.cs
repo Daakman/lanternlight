@@ -1,0 +1,218 @@
+using Godot;
+using Lanternfall.Core;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
+/// <summary>
+/// Drives one running Game2D.tscn through overlay buttons and the
+/// isometric board handlers. Used by Game2DPlaythroughSuite.
+/// </summary>
+public sealed class Game2DUiHarness : IDisposable
+{
+    readonly Game2D _ui;
+    readonly SceneTree _tree;
+    readonly GameShell _shell;
+    bool _disposed;
+
+    public GameShell Shell => _shell;
+    public Game2D Ui => _ui;
+    public ShellScreen Screen => _shell.Screen;
+
+    public static async Task<Game2DUiHarness> Boot(Node parent)
+    {
+        var ui = GD.Load<PackedScene>("res://Game2D.tscn").Instantiate<Game2D>();
+        parent.AddChild(ui);
+        var harness = new Game2DUiHarness(parent, ui);
+        await harness.Frames(4);
+        return harness;
+    }
+
+    Game2DUiHarness(Node parent, Game2D ui)
+    {
+        _tree = parent.GetTree();
+        _ui = ui;
+        _shell = ui.Shell;
+    }
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        _ui.GetParent()?.RemoveChild(_ui);
+        _ui.Free();
+    }
+
+    public async Task Frames(int n = 2)
+    {
+        for (var i = 0; i < n; i++)
+            await new SignalAwaiter(_tree, SceneTree.SignalName.ProcessFrame, _ui);
+    }
+
+    public void Assert(bool cond, string msg)
+    {
+        if (!cond) throw new InvalidOperationException("GAME2D SUITE FAIL: " + msg);
+    }
+
+    public string VisibleText()
+    {
+        var bits = new List<string>();
+        CollectText(_ui, bits);
+        return string.Join("\n", bits.Where(line => !string.IsNullOrWhiteSpace(line)));
+    }
+
+    public List<string> ButtonLabels() =>
+        FindButtons(_ui).Select(button => button.Text).Where(text => !string.IsNullOrWhiteSpace(text)).ToList();
+
+    public async Task Press(string substring, bool required = true)
+    {
+        var buttons = FindButtons(_ui).Where(button => !button.Disabled).ToList();
+        var target = buttons.FirstOrDefault(button =>
+                         button.Text.Equals(substring, StringComparison.OrdinalIgnoreCase))
+                     ?? buttons.FirstOrDefault(button =>
+                         button.Text.StartsWith(substring, StringComparison.OrdinalIgnoreCase))
+                     ?? buttons.FirstOrDefault(button =>
+                         button.Text.Contains(substring, StringComparison.OrdinalIgnoreCase));
+        if (target is null)
+        {
+            if (!required) return;
+            var available = string.Join(" | ", buttons.Select(button => button.Text.Split('\n')[0]));
+            throw new InvalidOperationException($"GAME2D SUITE FAIL: button '{substring}' not found. Available: {available}");
+        }
+        GD.Print($"  press: {target.Text.Split('\n')[0]}");
+        target.EmitSignal(Button.SignalName.Pressed);
+        await Frames(3);
+    }
+
+    public async Task FinishCharGen(string kitLabel = "Enforcer kit")
+    {
+        await Press("Start New Emberreach Campaign");
+        Assert(Screen == ShellScreen.CharGen, "chargen did not start");
+        await Press("Continue");
+        await Press("Lantern Archive");
+        await Press("Continue");
+        await Press("Archive Copyist");
+        await Press("Continue");
+        await Press("Case-Scribe");
+        await Press("Continue");
+        await Press("Rolled characteristics");
+        await Press("Continue");
+        var skills = _shell.CharGenScreen().Skills;
+        var talents = _shell.CharGenScreen().Talents;
+        await Press(skills[0].Label);
+        await Press(talents[0].Label);
+        await Press("Continue");
+        await Press("Roll wounds, Lantern-Sparks, and omen");
+        await Press("Continue");
+        Assert(VisibleText().Contains("Choose starting equipment"), "starting equipment step missing");
+        await Press(kitLabel);
+        await Press("Continue");
+        var retinue = VisibleText();
+        Assert(retinue.Contains("retinue"), "step 9 missing retinue wording: " + retinue);
+        Assert(!System.Text.RegularExpressions.Regex.IsMatch(retinue.Replace("cellar", ""), @"\bcell\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase),
+            "step 9 still says cell");
+        await Press("Begin the Emberreach Arc");
+        Assert(Screen == ShellScreen.Case, "campaign did not open");
+        Assert(VisibleText().Contains("Magister"), "did not open in the Magister's Study");
+    }
+
+    public void ForceRoll(int roll) => _shell.ForcedRoll = roll;
+
+    public async Task Choose(string substring)
+    {
+        ForceRoll(1);
+        await Press(substring);
+        if (Screen == ShellScreen.Battle)
+            await FightToEnd();
+    }
+
+    public async Task ClickTile(int x, int y)
+    {
+        GD.Print($"  tile: {x},{y}");
+        _ui.ClickBoardTile(x, y);
+        await Frames(2);
+    }
+
+    public async Task ClickTarget(string unitId)
+    {
+        GD.Print($"  target: {unitId}");
+        _ui.ClickTarget(unitId);
+        await Frames(2);
+    }
+
+    public async Task Hotbar(string actionId)
+    {
+        GD.Print($"  hotbar: {actionId}");
+        _ui.PressHotbar(actionId);
+        await Frames(2);
+    }
+
+    public async Task React(string choice)
+    {
+        GD.Print($"  reaction: {choice}");
+        _ui.ResolveBoardReaction(choice);
+        await Frames(2);
+    }
+
+    public async Task FightToEnd()
+    {
+        var guard = 0;
+        while (Screen == ShellScreen.Battle && _shell.Encounter is { Status: "active" } && guard++ < 80)
+        {
+            if (_shell.Battle().PendingReaction)
+            {
+                await React(_shell.Battle().CanParry ? "parry" : "dodge");
+                continue;
+            }
+            if (_shell.Battle().PlayerTurn)
+            {
+                var attackable = _shell.AttackableEnemyIds();
+                if (attackable.Count > 0 && _shell.Battle().Actions.First(a => a.Id == "attack").Enabled)
+                {
+                    await ClickTarget(attackable[0]);
+                    continue;
+                }
+                var reachable = _shell.ReachableMoveTiles();
+                if (reachable.Count > 0)
+                {
+                    var dest = reachable[0];
+                    await ClickTile(dest.X, dest.Y);
+                    continue;
+                }
+                await Hotbar("end_turn");
+                continue;
+            }
+            await Frames(2);
+        }
+        Assert(Screen == ShellScreen.Battle, "fight left the board before a banner");
+        var text = VisibleText();
+        Assert(text.Contains("VICTORY") || text.Contains("DEFEAT"), "missing victory/defeat banner: " + text);
+        await Press("Return");
+        Assert(Screen is ShellScreen.Case or ShellScreen.Hub or ShellScreen.Epilogue, "fight did not return cleanly");
+    }
+
+    static void CollectText(Node node, List<string> bits)
+    {
+        if (node is Label label && !string.IsNullOrWhiteSpace(label.Text))
+            bits.Add(label.Text);
+        if (node is Button button && !string.IsNullOrWhiteSpace(button.Text))
+            bits.Add(button.Text);
+        foreach (var child in node.GetChildren())
+            CollectText(child, bits);
+    }
+
+    static List<Button> FindButtons(Node node)
+    {
+        var found = new List<Button>();
+        CollectButtons(node, found);
+        return found;
+    }
+
+    static void CollectButtons(Node node, List<Button> found)
+    {
+        if (node is Button button) found.Add(button);
+        foreach (var child in node.GetChildren())
+            CollectButtons(child, found);
+    }
+}

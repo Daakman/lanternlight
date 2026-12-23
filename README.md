@@ -7,10 +7,10 @@ third-party IP is used (see `design/03-ip-and-naming.md`).
 
 ## Status
 
-**Phases 0–2 complete; Phase 3 (Godot 4 / C#) engine port done.**
-"The Silent Bell" — a full investigation adventure with party combat,
-fate rerolls, a notebook, and multiple endings — is playable end-to-end
-in three front-ends: a text CLI, a Tkinter GUI, and the Godot build.
+**Phases 0–3b complete.** The Emberreach campaign is playable in the
+Godot C# shell (`godot/Shell.tscn`). A fresh 2D isometric rebuild lives
+at `godot/Game2D.tscn` and is driven by the same `GameShell` controller.
+"The Silent Bell" remains available through the text CLI and Tkinter GUI.
 See `design/04-roadmap.md` for what's next.
 
 ## Decisions locked

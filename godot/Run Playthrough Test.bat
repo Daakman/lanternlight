@@ -1,7 +1,7 @@
 @echo off
 REM Automated UI playthrough test: builds the project, then drives the
-REM real Godot UI headlessly through "The Silent Bell" (PlaythroughSuite.tscn)
-REM and the Emberreach Shell.tscn campaign (EmberreachPlaythroughSuite.tscn).
+REM Emberreach Shell.tscn campaign (EmberreachPlaythroughSuite.tscn) and
+REM the fresh Game2D.tscn isometric board (Game2DPlaythroughSuite.tscn).
 REM Exits 0 on pass, 1 on fail. No window opens.
 REM Requires GODOT_EXE, or Godot under %USERPROFILE%\Godot / %ProgramFiles%\Godot.
 setlocal
@@ -25,7 +25,7 @@ if not defined GODOT_EXE (
 )
 dotnet build Lanternfall.csproj -v minimal
 if errorlevel 1 exit /b 1
-"%GODOT_EXE%" --headless --path "%PROJ%" res://PlaythroughSuite.tscn
-if errorlevel 1 exit /b 1
 "%GODOT_EXE%" --headless --path "%PROJ%" res://EmberreachPlaythroughSuite.tscn
+if errorlevel 1 exit /b 1
+"%GODOT_EXE%" --headless --path "%PROJ%" res://Game2DPlaythroughSuite.tscn
 exit /b %errorlevel%

@@ -1305,6 +1305,89 @@ public sealed class GameShell
     public bool EndTurn() => ExecuteBattle("end_turn", null, null, null);
     public string? SelectedTargetId => _selectedTargetId;
 
+    public List<(int X, int Y)> ReachableMoveTiles()
+    {
+        var tiles = new List<(int X, int Y)>();
+        if (Encounter is null || Screen != ShellScreen.Battle) return tiles;
+        var battle = Battle();
+        if (!battle.PlayerTurn || battle.PendingReaction || battle.Status != "active") return tiles;
+        var current = TacticalLoop.CurrentCombatant(Encounter);
+        if (current is null || !current.Alive || current.Wounds <= 0) return tiles;
+        var budget = current.HalfActionsLeft >= 2
+            ? MoveBudget(current, "full_move")
+            : current.HalfActionsLeft >= 1 ? MoveBudget(current, "half_move") : 0;
+        if (budget <= 0) return tiles;
+        foreach (var tile in TacticalGrid.ReachableTiles(Encounter.Board, current.Id, _maps, budget))
+        {
+            if (tile.X == current.X && tile.Y == current.Y) continue;
+            tiles.Add((tile.X, tile.Y));
+        }
+        return tiles;
+    }
+
+    public List<string> AttackableEnemyIds()
+    {
+        var ids = new List<string>();
+        if (Encounter is null || Screen != ShellScreen.Battle) return ids;
+        var battle = Battle();
+        if (!battle.PlayerTurn || battle.PendingReaction || battle.Status != "active") return ids;
+        var current = TacticalLoop.CurrentCombatant(Encounter);
+        if (current is null || !current.Alive || current.Wounds <= 0) return ids;
+        var origin = Encounter.Board.GetUnit(current.Id);
+        foreach (var combatant in Encounter.Combatants.Values)
+        {
+            if (!combatant.Alive || combatant.Wounds <= 0) continue;
+            if (TacticalLoop.IsPlayerFaction(combatant.Faction, _turnOrder)) continue;
+            var unit = Encounter.Board.GetUnit(combatant.Id);
+            var dist = TacticalGrid.ChebyshevDistance(origin.X, origin.Y, unit.X, unit.Y);
+            var los = dist <= 1 || TacticalGrid.HasLineOfSight(Encounter.Board, origin.X, origin.Y, unit.X, unit.Y, _maps);
+            if (los && dist <= Math.Max(1, current.WeaponRange))
+                ids.Add(combatant.Id);
+        }
+        return ids;
+    }
+
+    public Dictionary<string, (int Ammo, int Clip, bool Melee)> UnitAmmo()
+    {
+        var ammo = new Dictionary<string, (int Ammo, int Clip, bool Melee)>(StringComparer.Ordinal);
+        if (Encounter is null) return ammo;
+        foreach (var combatant in Encounter.Combatants.Values)
+        {
+            var melee = combatant.WeaponRange <= 1 || combatant.WeaponClip <= 0;
+            ammo[combatant.Id] = (combatant.Ammo, combatant.WeaponClip, melee);
+        }
+        return ammo;
+    }
+
+    public bool TryMoveTo(int x, int y)
+    {
+        try
+        {
+            var encounter = Encounter ?? throw new InvalidOperationException("no encounter");
+            StepAiUntilPlayer();
+            if (encounter.Status != "active") return FinishBattleIfOver();
+            if (encounter.PendingReaction is not null) { Fail("resolve the waiting reaction first"); return false; }
+            var current = TacticalLoop.CurrentCombatant(encounter);
+            if (current is null || !TacticalLoop.IsPlayerFaction(current.Faction, _turnOrder))
+            { Fail("not your turn"); return false; }
+            var occupant = encounter.Board.UnitAt(x, y);
+            if (occupant is not null) { Fail("that tile is occupied"); return false; }
+            var halfBudget = MoveBudget(current, "half_move");
+            var fullBudget = MoveBudget(current, "full_move");
+            var halfReach = TacticalGrid.ReachableTiles(encounter.Board, current.Id, _maps, halfBudget)
+                .Any(tile => tile.X == x && tile.Y == y);
+            var fullReach = TacticalGrid.ReachableTiles(encounter.Board, current.Id, _maps, fullBudget)
+                .Any(tile => tile.X == x && tile.Y == y);
+            if (current.HalfActionsLeft >= 1 && halfReach)
+                return HalfMove(x, y);
+            if (current.HalfActionsLeft >= 2 && fullReach)
+                return FullMove(x, y);
+            Fail("that tile is out of reach");
+            return false;
+        }
+        catch (Exception ex) { Fail(ex.Message); return false; }
+    }
+
     public bool StepAi()
     {
         try
