@@ -2,6 +2,17 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-23 — Between-case downtime, safe houses, and campaign hub
+- **Downtime data** lives in `data/downtime.json`: four safe-house tiers,
+  six modular upgrades, eight weekly actions, five original factions, and
+  rumour hooks. Influence pays install costs and weekly upkeep.
+- **Campaign hub** copies `MemberSnapshot` / `CellParty` state without
+  changing party or save files. Cycles apply upkeep, heat decay, seeded
+  d100 action tests, standing shifts, recovery, and rumour leads.
+- **Faction standing** runs −100 to +100 with named tiers from `hunted`
+  to `sworn_ally`. Python and C# share the 32-bit LCG. Details:
+  `design/14-downtime-and-safehouse-spec.md`.
+
 ## 2026-12-23 — Character creation wizard
 - **Wizard data** lives in `data/chargen.json`: six original homeworlds,
   six backgrounds, six careers, and a 10-band omen table covering 01–100.

@@ -1,0 +1,229 @@
+{
+  "$comment": "Deterministic Python/C# parity cases for downtime, safe houses, faction standing, and campaign hub cycles.",
+  "lcg_next": [
+    { "state": 1, "expected": 1015568748 },
+    { "state": 42, "expected": 1083814273 },
+    { "state": 0, "expected": 1013904223 }
+  ],
+  "faction_tiers": [
+    { "standing": -100, "id": "hunted" },
+    { "standing": -60, "id": "hunted" },
+    { "standing": -59, "id": "hostile" },
+    { "standing": -20, "id": "hostile" },
+    { "standing": -19, "id": "wary" },
+    { "standing": 0, "id": "wary" },
+    { "standing": 19, "id": "wary" },
+    { "standing": 20, "id": "tolerated" },
+    { "standing": 49, "id": "tolerated" },
+    { "standing": 50, "id": "trusted" },
+    { "standing": 79, "id": "trusted" },
+    { "standing": 80, "id": "sworn_ally" },
+    { "standing": 100, "id": "sworn_ally" }
+  ],
+  "party_members": [
+    {
+      "id": "vess",
+      "name": "Vess",
+      "role": "acolyte",
+      "formation_slot": "mid",
+      "active": true,
+      "snapshot": {
+        "name": "Vess",
+        "max_wounds": 12,
+        "wounds": 7,
+        "fatigue": 2,
+        "critical_damage": 1,
+        "corruption": 18,
+        "insanity": 9,
+        "influence": 28,
+        "xp": 0,
+        "xp_total": 0,
+        "characteristics": { "ws": 40, "bs": 40, "str": 35, "tgh": 42, "agil": 38, "int": 40, "per": 41, "wp": 44, "fel": 36 },
+        "skills": { "resistance": 10, "mettle": 10, "awareness": 10, "lore_fall": 10, "tech_use": 10, "diplomacy": 10 },
+        "inventory": []
+      }
+    },
+    {
+      "id": "anael",
+      "name": "Anael",
+      "role": "acolyte",
+      "formation_slot": "mid",
+      "active": true,
+      "snapshot": {
+        "name": "Anael",
+        "max_wounds": 12,
+        "wounds": 11,
+        "fatigue": 1,
+        "critical_damage": 1,
+        "corruption": 4,
+        "insanity": 2,
+        "influence": 28,
+        "xp": 0,
+        "xp_total": 0,
+        "characteristics": { "ws": 35, "bs": 38, "str": 30, "tgh": 36, "agil": 40, "int": 45, "per": 39, "wp": 40, "fel": 42 },
+        "skills": { "resistance": 0, "mettle": 10, "awareness": 10, "lore_fall": 20, "tech_use": 10, "diplomacy": 10 },
+        "inventory": []
+      }
+    }
+  ],
+  "create_hub": {
+    "campaign_id": "ash_ledger",
+    "seed": 42,
+    "influence": 40,
+    "investigation_state": { "subtlety": 44, "heat": 6 },
+    "expected": {
+      "safehouse_tier": "cellar_bolt_hole",
+      "subtlety": 44,
+      "heat": 6,
+      "influence": 40,
+      "member_ids": ["vess", "anael"]
+    }
+  },
+  "upgrade_and_install": {
+    "influence_start": 40,
+    "upgrade_to": "dockside_loft",
+    "install": ["apothecary_bench", "watch_post"],
+    "expected_influence": 20,
+    "expected_tier": "dockside_loft",
+    "expected_upgrades": ["apothecary_bench", "watch_post"]
+  },
+  "cycles": [
+    {
+      "id": "recuperate_and_rumors",
+      "setup": {
+        "campaign_id": "ash_ledger",
+        "seed": 42,
+        "influence": 40,
+        "investigation_state": { "subtlety": 44, "heat": 6 },
+        "upgrade_to": "dockside_loft",
+        "install": ["apothecary_bench", "watch_post"],
+        "assignments": [
+          { "member_id": "vess", "action_id": "recuperate" },
+          { "member_id": "anael", "action_id": "gather_rumors" }
+        ]
+      },
+      "expected": {
+        "cycle": 1,
+        "upkeep_paid": 6,
+        "upkeep_unpaid": false,
+        "heat": 2,
+        "subtlety": 45,
+        "influence": 14,
+        "vess_roll": 10,
+        "vess_target": 62,
+        "vess_success": true,
+        "vess_wounds": 12,
+        "vess_fatigue": 0,
+        "vess_healed": 5,
+        "anael_roll": 6,
+        "anael_target": 49,
+        "anael_success": true,
+        "rumor_id": "cinder_vigil_bells",
+        "lead_id": "rumor_0_anael_cinder_vigil_bells",
+        "cinder_standing": 1
+      }
+    },
+    {
+      "id": "purge_and_contacts",
+      "setup": {
+        "campaign_id": "ash_ledger",
+        "seed": 7,
+        "influence": 50,
+        "investigation_state": { "subtlety": 50, "heat": 4 },
+        "upgrade_to": "dockside_loft",
+        "install": ["warded_hearth", "armoury_locker"],
+        "damaged_gear": { "vess": ["sunlance_rifle", "field_kit"] },
+        "assignments": [
+          { "member_id": "vess", "action_id": "purge_taint" },
+          { "member_id": "anael", "action_id": "cultivate_contacts", "faction_id": "dock_guilds" }
+        ]
+      },
+      "expected": {
+        "cycle": 1,
+        "upkeep_paid": 6,
+        "heat": 2,
+        "subtlety": 51,
+        "influence": 23,
+        "vess_roll": 59,
+        "vess_target": 64,
+        "vess_success": true,
+        "vess_corruption": 15,
+        "vess_reduced": 3,
+        "anael_roll": 71,
+        "anael_success": false,
+        "dock_standing": -2,
+        "anael_tier": "wary"
+      }
+    },
+    {
+      "id": "unpaid_upkeep",
+      "setup": {
+        "campaign_id": "night_watch",
+        "seed": 99,
+        "influence": 1,
+        "investigation_state": { "subtlety": 30, "heat": 2 },
+        "assignments": [
+          { "member_id": "vess", "action_id": "lay_low" },
+          { "member_id": "anael", "action_id": "steady_mind" }
+        ]
+      },
+      "expected": {
+        "cycle": 1,
+        "upkeep_paid": 0,
+        "upkeep_unpaid": true,
+        "heat": 4,
+        "subtlety": 29,
+        "influence": 1,
+        "vess_success": false,
+        "anael_success": true,
+        "anael_insanity": 0
+      }
+    },
+    {
+      "id": "drill_and_maintenance",
+      "setup": {
+        "campaign_id": "ash_ledger",
+        "seed": 13,
+        "influence": 45,
+        "investigation_state": { "subtlety": 55, "heat": 1 },
+        "upgrade_to": "dockside_loft",
+        "install": ["cipher_desk", "armoury_locker"],
+        "damaged_gear": { "anael": ["lockpick_roll"] },
+        "assignments": [
+          { "member_id": "vess", "action_id": "drill_and_study", "skill_id": "awareness" },
+          { "member_id": "anael", "action_id": "field_maintenance" }
+        ]
+      },
+      "expected": {
+        "cycle": 1,
+        "upkeep_paid": 6,
+        "heat": 0,
+        "influence": 19,
+        "vess_success": true,
+        "vess_xp": 30,
+        "vess_xp_gained": 30,
+        "prepared_skill": "awareness",
+        "prepared_bonus": 20,
+        "anael_success": false,
+        "repaired": [],
+        "restocked": []
+      }
+    }
+  ],
+  "save_adapter": {
+    "campaign_id": "ash_ledger",
+    "slot_name": "slot1",
+    "saved_at_utc": "2026-12-23T00:00:00Z",
+    "seed": 7,
+    "investigation_state": { "subtlety": 44, "heat": 6 },
+    "expected_member_ids": ["vess", "anael"],
+    "expected_subtlety": 44,
+    "expected_heat": 6
+  },
+  "standing_adjust": [
+    { "faction_id": "ash_brokers", "start": 0, "delta": 12, "standing": 12, "tier": "wary" },
+    { "faction_id": "lanternate_curia", "start": 0, "delta": 80, "standing": 80, "tier": "sworn_ally" },
+    { "faction_id": "hollow_watchers", "start": 0, "delta": -70, "standing": -70, "tier": "hunted" },
+    { "faction_id": "cinder_parishes", "start": 95, "delta": 20, "standing": 100, "tier": "sworn_ally" }
+  ]
+}

@@ -1555,6 +1555,7 @@ tests.AddRange(PartySaveTests.RunAll());
 tests.AddRange(BestiaryTests.RunAll());
 tests.AddRange(CaseEngineTests.RunAll());
 tests.AddRange(CharGenTests.RunAll());
+tests.AddRange(DowntimeTests.RunAll());
 
 var failures = 0;
 foreach (var (name, body) in tests)

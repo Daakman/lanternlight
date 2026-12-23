@@ -1,0 +1,387 @@
+{
+  "$comment": "Original Lanternfall between-case downtime, safe-house, and campaign-hub rules. Engines read tiers, upgrades, actions, factions, rumours, and LCG constants from here; never hard-code them.",
+  "cycle_days": 7,
+  "lcg": {
+    "multiplier": 1664525,
+    "increment": 1013904223,
+    "modulus_mask": 4294967295,
+    "cycle_mix": 2246822519,
+    "fnv_offset": 2166136261,
+    "fnv_prime": 16777619
+  },
+  "hub_defaults": {
+    "starting_tier": "cellar_bolt_hole",
+    "influence": 25,
+    "influence_min": 0,
+    "influence_max": 100,
+    "subtlety": 50,
+    "subtlety_min": 0,
+    "subtlety_max": 100,
+    "heat": 0,
+    "heat_min": 0,
+    "heat_max": 20,
+    "passive_heat_decay": 1,
+    "unpaid_upkeep_heat": 3,
+    "over_capacity_heal_half": true
+  },
+  "reputation": {
+    "min": -100,
+    "max": 100,
+    "default": 0,
+    "tiers": [
+      { "id": "hunted", "label": "Hunted", "min": -100, "max": -60 },
+      { "id": "hostile", "label": "Hostile", "min": -59, "max": -20 },
+      { "id": "wary", "label": "Wary", "min": -19, "max": 19 },
+      { "id": "tolerated", "label": "Tolerated", "min": 20, "max": 49 },
+      { "id": "trusted", "label": "Trusted", "min": 50, "max": 79 },
+      { "id": "sworn_ally", "label": "Sworn Ally", "min": 80, "max": 100 }
+    ]
+  },
+  "factions": [
+    {
+      "id": "lanternate_curia",
+      "name": "Lanternate Curia",
+      "description": "The sealed offices that brief Magisters, audit cells, and keep the Lanternate's quiet ledgers."
+    },
+    {
+      "id": "dock_guilds",
+      "name": "Dock Guilds",
+      "description": "Pier bosses, lighter crews, and tally-keepers who decide which crates leave Emberreach unseen."
+    },
+    {
+      "id": "cinder_parishes",
+      "name": "Cinder Parishes",
+      "description": "Ash-chapel congregations that tend the dead, hide fugitives, and watch for unquiet rites."
+    },
+    {
+      "id": "ash_brokers",
+      "name": "Ash Brokers",
+      "description": "Grey-market factors who trade favours, sealed names, and salvage from burned stacks."
+    },
+    {
+      "id": "hollow_watchers",
+      "name": "Hollow Watchers",
+      "description": "A thin order that charts Hollow stains and treats every unwarded lantern as a risk."
+    }
+  ],
+  "safehouse_tiers": [
+    {
+      "id": "cellar_bolt_hole",
+      "name": "Cellar Bolt-Hole",
+      "rank": 1,
+      "capacity": 2,
+      "upkeep_influence": 2,
+      "upgrade_cost": 0,
+      "upgrade_slots": 2,
+      "bonuses": {
+        "recuperate_heal": 0,
+        "fatigue_clear": 1,
+        "taint_reduce": 0,
+        "fracture_reduce": 0,
+        "heat_decay": 0,
+        "subtlety_recover": 0,
+        "test_modifier": 0
+      },
+      "description": "A rented coal cellar with one locked grate and a borrowed cot."
+    },
+    {
+      "id": "dockside_loft",
+      "name": "Dockside Loft",
+      "rank": 2,
+      "capacity": 3,
+      "upkeep_influence": 4,
+      "upgrade_cost": 8,
+      "upgrade_slots": 3,
+      "bonuses": {
+        "recuperate_heal": 1,
+        "fatigue_clear": 2,
+        "taint_reduce": 0,
+        "fracture_reduce": 0,
+        "heat_decay": 1,
+        "subtlety_recover": 1,
+        "test_modifier": 0
+      },
+      "description": "A loft above a quiet lighter berth, reached by a stair the guilds forget to count."
+    },
+    {
+      "id": "parish_crypt",
+      "name": "Parish Crypt",
+      "rank": 3,
+      "capacity": 4,
+      "upkeep_influence": 6,
+      "upgrade_cost": 12,
+      "upgrade_slots": 4,
+      "bonuses": {
+        "recuperate_heal": 1,
+        "fatigue_clear": 2,
+        "taint_reduce": 1,
+        "fracture_reduce": 1,
+        "heat_decay": 1,
+        "subtlety_recover": 1,
+        "test_modifier": 5
+      },
+      "description": "A sealed undercroft beneath a cinder chapel, warded by ash-salt and borrowed silence."
+    },
+    {
+      "id": "sanctified_manor",
+      "name": "Sanctified Manor",
+      "rank": 4,
+      "capacity": 6,
+      "upkeep_influence": 10,
+      "upgrade_cost": 18,
+      "upgrade_slots": 6,
+      "bonuses": {
+        "recuperate_heal": 2,
+        "fatigue_clear": 3,
+        "taint_reduce": 1,
+        "fracture_reduce": 1,
+        "heat_decay": 2,
+        "subtlety_recover": 2,
+        "test_modifier": 10
+      },
+      "description": "A shuttered river manor whose hearths still hold a Lanternate blessing."
+    }
+  ],
+  "upgrades": [
+    {
+      "id": "apothecary_bench",
+      "name": "Apothecary Bench",
+      "min_tier": "cellar_bolt_hole",
+      "influence_cost": 6,
+      "upkeep_influence": 1,
+      "bonuses": {
+        "recuperate_heal": 2,
+        "fatigue_clear": 1,
+        "recuperate_test": 10
+      },
+      "description": "Mortar, tinctures, and a clean board for knitting wounds between cases."
+    },
+    {
+      "id": "warded_hearth",
+      "name": "Warded Hearth",
+      "min_tier": "dockside_loft",
+      "influence_cost": 8,
+      "upkeep_influence": 1,
+      "bonuses": {
+        "taint_reduce": 1,
+        "fracture_reduce": 1,
+        "taint_test": 10,
+        "fracture_test": 10
+      },
+      "description": "A salt-ringed hearth that steadies prayer, discipline, and sleepless watches."
+    },
+    {
+      "id": "cipher_desk",
+      "name": "Cipher Desk",
+      "min_tier": "dockside_loft",
+      "influence_cost": 7,
+      "upkeep_influence": 1,
+      "bonuses": {
+        "study_test": 10,
+        "rumor_test": 10,
+        "study_xp": 10,
+        "prepared_bonus": 10
+      },
+      "description": "A locked writing desk for drills, copied ciphers, and case preparation."
+    },
+    {
+      "id": "armoury_locker",
+      "name": "Armoury Locker",
+      "min_tier": "cellar_bolt_hole",
+      "influence_cost": 5,
+      "upkeep_influence": 1,
+      "bonuses": {
+        "maintenance_test": 10,
+        "restock_count": 1,
+        "repair_count": 1
+      },
+      "description": "An iron locker for oil, patches, spare dressings, and tagged weapons."
+    },
+    {
+      "id": "watch_post",
+      "name": "Watch Post",
+      "min_tier": "dockside_loft",
+      "influence_cost": 6,
+      "upkeep_influence": 1,
+      "bonuses": {
+        "heat_decay": 2,
+        "lay_low_subtlety": 2,
+        "lay_low_test": 10
+      },
+      "description": "A shuttered lookout that notes who asks after the cell and when the street goes quiet."
+    },
+    {
+      "id": "whisper_relay",
+      "name": "Whisper Relay",
+      "min_tier": "parish_crypt",
+      "influence_cost": 9,
+      "upkeep_influence": 1,
+      "bonuses": {
+        "contact_test": 10,
+        "rumor_test": 5,
+        "influence_gain": 1,
+        "standing_gain": 2
+      },
+      "description": "A chain of parish runners and dock messengers who carry sealed notes after dusk."
+    }
+  ],
+  "actions": [
+    {
+      "id": "recuperate",
+      "name": "Recuperate",
+      "characteristic": "tgh",
+      "skill_id": "resistance",
+      "requires_test": true,
+      "heal_base": 2,
+      "heal_fail": 1,
+      "use_toughness_bonus": true,
+      "critical_reduce_success": 1,
+      "fatigue_clear_fail": 1,
+      "description": "Rest, bind wounds, and burn Fatigue out of the blood."
+    },
+    {
+      "id": "purge_taint",
+      "name": "Purge Hollow-Taint",
+      "characteristic": "wp",
+      "skill_id": "mettle",
+      "requires_test": true,
+      "reduce_base": 2,
+      "fail_insanity": 1,
+      "description": "A week of discipline and warding to scrape Hollow-Taint from the soul."
+    },
+    {
+      "id": "steady_mind",
+      "name": "Steady the Mind",
+      "characteristic": "wp",
+      "skill_id": "mettle",
+      "requires_test": true,
+      "reduce_base": 2,
+      "fail_insanity": 0,
+      "description": "Quiet watches, confession, and drill to ease Mental Fracture."
+    },
+    {
+      "id": "lay_low",
+      "name": "Lay Low",
+      "characteristic": "per",
+      "skill_id": "awareness",
+      "requires_test": true,
+      "heat_decay": 2,
+      "subtlety_gain": 3,
+      "subtlety_fail_loss": 1,
+      "stack_cap": 2,
+      "description": "Stay off the streets, change routes, and let cell heat cool."
+    },
+    {
+      "id": "drill_and_study",
+      "name": "Drill and Study",
+      "characteristic": "int",
+      "skill_id": "lore_fall",
+      "requires_test": true,
+      "xp_success": 20,
+      "xp_fail": 5,
+      "prepared_bonus": 10,
+      "default_skill_id": "lore_fall",
+      "description": "Train a skill, copy notes, and bank a bonus for the next case."
+    },
+    {
+      "id": "field_maintenance",
+      "name": "Field Maintenance",
+      "characteristic": "int",
+      "skill_id": "tech_use",
+      "requires_test": true,
+      "repair_count": 1,
+      "restock_count": 1,
+      "description": "Repair tagged gear and restock dressings and draughts."
+    },
+    {
+      "id": "cultivate_contacts",
+      "name": "Cultivate Contacts",
+      "characteristic": "fel",
+      "skill_id": "diplomacy",
+      "requires_test": true,
+      "requires_faction": true,
+      "standing_success": 5,
+      "standing_fail": -2,
+      "influence_success": 2,
+      "influence_fail": 0,
+      "description": "Spend the week with a faction, trading favours for standing and Influence."
+    },
+    {
+      "id": "gather_rumors",
+      "name": "Gather Rumours",
+      "characteristic": "per",
+      "skill_id": "awareness",
+      "requires_test": true,
+      "subtlety_fail_loss": 4,
+      "standing_success": 1,
+      "description": "Listen in markets and chapels for the next case hook, at some risk of being noticed."
+    }
+  ],
+  "consumable_restock": ["field_dressing", "vigil_draught", "field_apothecary_kit"],
+  "rumors": [
+    {
+      "id": "ash_ledger_gap",
+      "title": "A Missing Tally on Pier Nine",
+      "hook": "A dock clerk swears one ash-ledger page was cut out before the night count.",
+      "threat_hint": "moderate",
+      "faction_id": "dock_guilds",
+      "subtlety_risk": 3
+    },
+    {
+      "id": "cinder_vigil_bells",
+      "title": "Bells After the Last Watch",
+      "hook": "Parish sextons heard a second bell after the chapel was locked.",
+      "threat_hint": "low",
+      "faction_id": "cinder_parishes",
+      "subtlety_risk": 2
+    },
+    {
+      "id": "hollow_watch_lantern",
+      "title": "An Unwarded Lantern",
+      "hook": "Watchers marked a river lantern that burned without oil for three nights.",
+      "threat_hint": "severe",
+      "faction_id": "hollow_watchers",
+      "subtlety_risk": 5
+    },
+    {
+      "id": "curia_sealed_writ",
+      "title": "A Writ That Never Arrived",
+      "hook": "A Curia runner vanished between the archive stair and the Magister's door.",
+      "threat_hint": "moderate",
+      "faction_id": "lanternate_curia",
+      "subtlety_risk": 3
+    },
+    {
+      "id": "broker_salt_debt",
+      "title": "Salt-Debt on the Ash Market",
+      "hook": "Brokers are calling in a debt paid in names rather than crowns.",
+      "threat_hint": "moderate",
+      "faction_id": "ash_brokers",
+      "subtlety_risk": 4
+    },
+    {
+      "id": "loft_missing_runner",
+      "title": "The Lighter Crew's Empty Cot",
+      "hook": "A guild runner did not return from a night crossing and left a sealed token.",
+      "threat_hint": "low",
+      "faction_id": "dock_guilds",
+      "subtlety_risk": 2
+    },
+    {
+      "id": "crypt_unquiet_names",
+      "title": "Names Recited in the Undercroft",
+      "hook": "Someone has been reading burial names aloud after the parish sleeps.",
+      "threat_hint": "severe",
+      "faction_id": "cinder_parishes",
+      "subtlety_risk": 5
+    },
+    {
+      "id": "manor_guest_list",
+      "title": "A Guest List With One Extra Hand",
+      "hook": "A river-manor invitation lists a guest no household servant remembers admitting.",
+      "threat_hint": "low",
+      "faction_id": "lanternate_curia",
+      "subtlety_risk": 2
+    }
+  ]
+}
