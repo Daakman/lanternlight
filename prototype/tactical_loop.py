@@ -434,9 +434,11 @@ class TacticalEncounterState:
     turn_begun: bool = False
     map_id: str = ""
     seed: int = 0
+    interactive_player_reactions: bool = False
+    pending_reaction: dict | None = None
 
     def to_dict(self) -> dict:
-        return {
+        payload = {
             "round_number": self.round_number,
             "turn_index": self.turn_index,
             "initiative_order": list(self.initiative_order),
@@ -449,6 +451,11 @@ class TacticalEncounterState:
             "map_id": self.map_id,
             "seed": self.seed,
         }
+        if self.interactive_player_reactions:
+            payload["interactive_player_reactions"] = True
+        if self.pending_reaction:
+            payload["pending_reaction"] = dict(self.pending_reaction)
+        return payload
 
     @classmethod
     def from_dict(cls, payload: dict, catalog: dict | None = None, grid_catalog: dict | None = None):
@@ -484,6 +491,9 @@ class TacticalEncounterState:
             turn_begun=_as_bool(payload.get("turn_begun", False), "invalid_state", "turn_begun must be a boolean"),
             map_id=str(payload.get("map_id") or board.map_id),
             seed=_as_int(payload.get("seed", 0), "invalid_state", "seed must be an integer"),
+            interactive_player_reactions=_as_bool(payload.get("interactive_player_reactions", False), "invalid_state",
+                                                 "interactive_player_reactions must be a boolean"),
+            pending_reaction=dict(payload["pending_reaction"]) if isinstance(payload.get("pending_reaction"), dict) else None,
         )
 
 
@@ -888,6 +898,81 @@ def resolve_attack(state: TacticalEncounterState, attacker_id: str, defender_id:
     roll = rng.d100()
     test = _resolve_test(roll, target)
     hit = test["success"]
+    if catalog["actions"]["standard_attack"].get("consumes_aim"):
+        attacker.aim_bonus = 0
+    if attack_kind == "ranged":
+        attacker.weapon_spent = True
+    if hit and not opportunity and _should_pause_player_reaction(state, attacker, defender, reaction, catalog):
+        pending = {
+            "attacker_id": attacker_id,
+            "defender_id": defender_id,
+            "kind": attack_kind,
+            "melee": use_melee,
+            "ws_bonus": ws_bonus,
+            "opportunity": opportunity,
+            "roll": roll,
+            "target": target,
+            "cover_ap": cover_ap,
+            "range_band": context.get("range_band"),
+            "total_bs_modifier": context.get("total_bs_modifier", 0),
+            "gang_bonus": context.get("gang_bonus", 0),
+            "distance": distance,
+        }
+        state.pending_reaction = pending
+        _log(state, {
+            "type": "incoming_attack",
+            "attacker_id": attacker_id,
+            "defender_id": defender_id,
+            "kind": attack_kind,
+            "hit": True,
+            "cover_ap": cover_ap,
+        })
+        return {
+            "ok": True,
+            "pending_reaction": True,
+            "attacker_id": attacker_id,
+            "defender_id": defender_id,
+            "kind": attack_kind,
+            "opportunity": opportunity,
+            "hit": True,
+            "roll": roll,
+            "target": target,
+            "damage_roll": 0,
+            "damage_dealt": 0,
+            "defender_wounds": defender.wounds,
+            "defender_alive": defender.alive,
+            "cover_ap": cover_ap,
+            "range_band": context.get("range_band"),
+            "total_bs_modifier": context.get("total_bs_modifier", 0),
+            "gang_bonus": context.get("gang_bonus", 0),
+            "reaction": None,
+            "distance": distance,
+        }
+    return _finish_attack(
+        state, attacker, defender, rng, catalog,
+        attack_kind=attack_kind, opportunity=opportunity, hit=hit, roll=roll, target=target,
+        cover_ap=cover_ap, range_band=context.get("range_band"),
+        total_bs_modifier=context.get("total_bs_modifier", 0),
+        gang_bonus=context.get("gang_bonus", 0), distance=distance, reaction=reaction,
+    )
+
+
+def _should_pause_player_reaction(state: TacticalEncounterState, attacker: Combatant, defender: Combatant,
+                                  requested: str | None, catalog: dict) -> bool:
+    return (
+        bool(state.interactive_player_reactions)
+        and requested is None
+        and defender.reaction_available
+        and defender.alive
+        and is_player_faction(defender.faction, catalog)
+        and not is_player_faction(attacker.faction, catalog)
+    )
+
+
+def _finish_attack(state: TacticalEncounterState, attacker: Combatant, defender: Combatant, rng: LcgRng,
+                   catalog: dict, *, attack_kind: str, opportunity: bool, hit: bool, roll: int, target: int,
+                   cover_ap: int, range_band, total_bs_modifier: int, gang_bonus: int, distance: int,
+                   reaction: str | None) -> dict:
     reaction_result = None
     if hit:
         reaction_result = _maybe_react(state, defender, attack_kind, reaction, rng, catalog)
@@ -895,19 +980,16 @@ def resolve_attack(state: TacticalEncounterState, attacker_id: str, defender_id:
             hit = False
     damage_roll = 0
     damage_dealt = 0
+    soak = 0
     if hit:
         damage_roll = rng.die(attacker.weapon_damage_sides) + attacker.weapon_bonus
         soak = characteristic_bonus(defender.tgh) + max(0, _armour_for(defender, "body") + cover_ap - attacker.weapon_pen)
         damage_dealt = max(catalog["combat"]["minimum_damage"], damage_roll - soak)
         _apply_wounds(state, defender, damage_dealt, catalog)
-    if catalog["actions"]["standard_attack"].get("consumes_aim"):
-        attacker.aim_bonus = 0
-    if attack_kind == "ranged":
-        attacker.weapon_spent = True
     result = {
         "ok": True,
-        "attacker_id": attacker_id,
-        "defender_id": defender_id,
+        "attacker_id": attacker.id,
+        "defender_id": defender.id,
         "kind": attack_kind,
         "opportunity": opportunity,
         "hit": hit,
@@ -918,18 +1000,48 @@ def resolve_attack(state: TacticalEncounterState, attacker_id: str, defender_id:
         "defender_wounds": defender.wounds,
         "defender_alive": defender.alive,
         "cover_ap": cover_ap,
-        "range_band": context.get("range_band"),
-        "total_bs_modifier": context.get("total_bs_modifier", 0),
-        "gang_bonus": context.get("gang_bonus", 0),
+        "soak": soak,
+        "armour": _armour_for(defender, "body"),
+        "toughness_bonus": characteristic_bonus(defender.tgh),
+        "range_band": range_band,
+        "total_bs_modifier": total_bs_modifier,
+        "gang_bonus": gang_bonus,
         "reaction": reaction_result,
         "distance": distance,
     }
     _log(state, {"type": "opportunity_attack" if opportunity else "attack", **{
         key: result[key] for key in (
             "attacker_id", "defender_id", "kind", "hit", "roll", "target",
-            "damage_dealt", "defender_wounds", "range_band",
+            "damage_dealt", "defender_wounds", "range_band", "cover_ap", "soak",
+            "armour", "toughness_bonus",
         )
     }})
+    return result
+
+
+def resolve_pending_reaction(state: TacticalEncounterState, choice: str, catalog: dict | None = None) -> dict:
+    data = _catalog(catalog)
+    pending = state.pending_reaction
+    _require(isinstance(pending, dict), "no_pending_reaction", "no reaction is waiting")
+    _require(choice in ("dodge", "parry", "take_hit"), "invalid_reaction", "choice must be dodge, parry, or take_hit")
+    attacker = state.combatants[pending["attacker_id"]]
+    defender = state.combatants[pending["defender_id"]]
+    if choice == "parry":
+        _require(pending.get("kind") == "melee", "invalid_reaction", "parry is only available against melee attacks")
+    rng = LcgRng(state.rng_state, data)
+    reaction = None if choice == "take_hit" else choice
+    result = _finish_attack(
+        state, attacker, defender, rng, data,
+        attack_kind=pending["kind"], opportunity=bool(pending.get("opportunity")),
+        hit=True, roll=int(pending["roll"]), target=int(pending["target"]),
+        cover_ap=int(pending.get("cover_ap") or 0), range_band=pending.get("range_band"),
+        total_bs_modifier=int(pending.get("total_bs_modifier") or 0),
+        gang_bonus=int(pending.get("gang_bonus") or 0), distance=int(pending.get("distance") or 0),
+        reaction=reaction,
+    )
+    state.rng_state = rng.state
+    state.pending_reaction = None
+    result["choice"] = choice
     return result
 
 
@@ -995,6 +1107,7 @@ def execute_action(state: TacticalEncounterState, action_id: str, catalog: dict 
     data = _catalog(catalog)
     grid = grid_catalog if grid_catalog is not None else load_tactical_maps()
     _require(state.status == "active", "encounter_over", f"encounter status is {state.status}")
+    _require(not state.pending_reaction, "pending_reaction", "resolve the waiting reaction first")
     if not state.turn_begun:
         begin_turn(state, data, grid)
         if state.status != "active":
@@ -1238,7 +1351,7 @@ def run_ai_turn(state: TacticalEncounterState, catalog: dict | None = None,
     role = _map_ai_role(combatant.ai_role, data)
 
     def act(action_id, **kwargs):
-        if state.status != "active":
+        if state.status != "active" or state.pending_reaction:
             return None
         current = current_combatant(state)
         if current is None or current.id != combatant.id:
@@ -1320,9 +1433,19 @@ def run_ai_turn(state: TacticalEncounterState, catalog: dict | None = None,
                     else:
                         unit.movement_points = _half_move_points(combatant, data)
                         act("half_move", dest_x=dest[0], dest_y=dest[1])
-            if enemy.alive and combatant.half_actions_left >= 1:
-                act("standard_attack", target_id=enemy.id)
+        if enemy.alive and combatant.half_actions_left >= 1:
+            act("standard_attack", target_id=enemy.id)
 
+    if state.pending_reaction:
+        return {
+            "ok": True,
+            "unit_id": combatant.id,
+            "intent": intent,
+            "role": role,
+            "actions": actions,
+            "status": state.status,
+            "pending_reaction": True,
+        }
     if state.status == "active" and current_combatant(state) is not None and current_combatant(state).id == combatant.id:
         act("end_turn")
     return {

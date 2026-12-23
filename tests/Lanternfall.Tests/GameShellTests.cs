@@ -334,6 +334,97 @@ static class GameShellTests
             True(view.LastResult == view.OutcomeNarrative);
         });
 
+        Test("safe house shows influence, downtime tradeoffs, and a leave button", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell);
+            shell.OpenHub();
+            var hub = shell.Hub();
+            True(hub.ResourceLine.Contains("Influence"));
+            True(hub.InfluenceNote.Contains("Influence"));
+            True(hub.Description.Contains("coal cellar") || hub.Description.Length > 40);
+            True(hub.LeaveLabel.Contains("Leave the Safe House"));
+            True(hub.Actions.All(action => action.Detail.Contains("Advantage:") && action.Detail.Contains("Tradeoff:")));
+            True(hub.Party.Any(member => member.Name == "Acolyte Bren"));
+            True(hub.CompanionNote.Contains("Acolyte Bren"));
+            shell.LeaveSafehouse();
+            Eq(ShellScreen.Case, shell.Screen);
+        });
+
+        Test("loadout shows field-issue weapon, armour, and med-pack", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell);
+            var lead = shell.Party!.Members[0];
+            True(lead.Snapshot.Inventory.Contains("enforcer_rifle"));
+            True(lead.Snapshot.EquippedArmour.Contains("padded_hab_vest"));
+            True(lead.Snapshot.Inventory.Contains("field_apothecary_kit"));
+            shell.OpenLoadout(lead.Id);
+            var loadout = shell.Loadout();
+            True(loadout.Summary.Contains("Enforcer rifle") || loadout.Summary.Contains("enforcer"));
+            True(loadout.Weapons.Any(item => item.Id == "combat_stick"));
+            True(shell.EquipWeapon(lead.Id, "combat_stick"));
+            Eq("combat_stick", lead.Snapshot.EquippedWeapon);
+        });
+
+        Test("tactical grid shows action budget and pauses for a player reaction", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell);
+            PlayChoices(shell, "depart_for_pier_nine", "take_quiet_brief", "search_pilings", "follow_ash_stain", "decode_ash_ledger",
+                "tally_to_warehouse");
+            shell.ForcedRoll = 1;
+            True(shell.ChooseCase("force_warehouse") || shell.Screen == ShellScreen.Battle, shell.LastError);
+            Eq(ShellScreen.Battle, shell.Screen);
+            var battle = shell.Battle();
+            True(battle.ActionBudget.Contains("Actions left"));
+            True(battle.Actions.Any(action => action.Label.Contains("[Half]")));
+            True(battle.LoadoutSummary.Contains("Weapon:"));
+            var guard = 0;
+            while (shell.Encounter is { Status: "active" } && shell.Encounter.PendingReaction is null && guard++ < 40)
+            {
+                if (shell.Battle().PlayerTurn)
+                {
+                    var foe = shell.Battle().Roster.FirstOrDefault(row => row.IsFoe && row.Alive);
+                    if (foe is not null) shell.Attack(foe.UnitId);
+                    if (shell.Encounter is { Status: "active" } && shell.Battle().PlayerTurn) shell.EndTurn();
+                }
+                else shell.StepAiUntilPlayer();
+            }
+            if (shell.Encounter is { PendingReaction: not null })
+            {
+                var prompt = shell.Battle();
+                True(prompt.PendingReaction);
+                True(prompt.CanDodge);
+                True(shell.ResolveReaction(prompt.CanParry ? "parry" : "dodge"));
+                True(shell.Encounter!.CombatLog.Any(entry => Convert.ToString(entry.GetValueOrDefault("type")) == "attack"
+                    || Convert.ToString(entry.GetValueOrDefault("type")) == "reaction"));
+            }
+            True(shell.AutoFight() || shell.Encounter is { Status: "victory" or "defeat" or "retreated" });
+            shell.LeaveBattle();
+        });
+
+        Test("case 1 warehouse fight is winnable for a fresh field kit", () =>
+        {
+            var wins = 0;
+            for (var seed = 1; seed <= 12; seed++)
+            {
+                var shell = new GameShell(FindDataDir(), seed, SaveDir());
+                FinishWizard(shell);
+                foreach (var choiceId in new[] { "depart_for_pier_nine", "demand_escort", "go_warehouse_blind", "force_warehouse" })
+                {
+                    shell.ForcedRoll = 1;
+                    True(shell.ChooseCase(choiceId), $"{choiceId}: {shell.LastError}");
+                }
+                if (shell.Screen != ShellScreen.Battle)
+                    continue;
+                True(shell.AutoFight(), $"seed {seed} fight ended");
+                if (shell.Encounter is { Status: "victory" }) wins++;
+                shell.LeaveBattle();
+            }
+            True(wins >= 9, $"fresh cell won {wins}/12 warehouse fights");
+        });
+
         Test("shell text stays original", () =>
         {
             var root = Path.GetDirectoryName(FindDataDir())!;

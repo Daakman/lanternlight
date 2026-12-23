@@ -12,6 +12,11 @@ save envelopes from `party.py` and `save_load.py`; those files stay
 unchanged. Callers copy member snapshots into the hub, resolve a cycle,
 then write snapshots back.
 
+The Safe House screen reads `hub_copy` for the place description, the
+Influence earning note, and the Leave labels. Each downtime action
+lists `description`, `benefits`, and `costs` so the UI can show what
+the week does and what it spends.
+
 ## 1. Campaign hub
 
 `create_hub` builds a `CampaignHubState`:

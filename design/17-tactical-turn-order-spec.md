@@ -57,6 +57,9 @@ Each turn grants **2 Half Actions** (or **1 Full Action**) and the unit's
 
 Reactions: `dodge` (Agility −20), `parry` (Weapon Skill, melee only),
 `opportunity_attack` (melee strike that spends the reactor's Reaction).
+When `interactive_player_reactions` is set, an enemy hit on a player
+unit with a Reaction remaining pauses in `pending_reaction` until
+`resolve_pending_reaction` chooses dodge, parry, or take_hit.
 
 `half_move`, `full_move`, and `charge` ask
 `TacticalBoard.disengage_triggers_opportunity_attack` before moving.

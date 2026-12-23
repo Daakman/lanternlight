@@ -164,6 +164,10 @@ lists, rolls 18 d10 faces, picks talent and skill options, then rolls
 wounds, sparks, and omen. Python and C# produce the same acolyte for
 any `(name, seed)`.
 
+Every new acolyte also receives the `field_issue` kit from
+`data/chargen.json`: Enforcer rifle equipped, combat stick carried,
+padded hab-vest worn (body AP 2), and a Field Apothecary Kit.
+
 ## 11. Parity
 
 Both engines load `tests/chargen_parity_fixtures.json` and must agree

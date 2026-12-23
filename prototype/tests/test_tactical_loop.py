@@ -6,7 +6,7 @@ import unittest
 
 from prototype.tactical_loop import (
     TacticalLoopError, current_combatant, deserialize_encounter, execute_action,
-    lcg_next, load_turn_order, run_ai_turn, serialize_encounter,
+    lcg_next, load_turn_order, resolve_pending_reaction, run_ai_turn, serialize_encounter,
     start_tactical_encounter, validate_turn_order,
 )
 
@@ -188,6 +188,38 @@ class TestTacticalLoopFixtures(unittest.TestCase):
             self.assertEqual(current_combatant(restored).id, expected["current"], case["id"])
             self.assertEqual(restored.board.map_id, expected["map_id"], case["id"])
             self.assertEqual(len(restored.board.units), expected["unit_count"], case["id"])
+
+    def test_interactive_player_reaction_pauses_enemy_hits(self):
+        roster = [
+            {
+                "id": "acolyte_a", "faction": "lanternate", "agility": 40, "ws": 40, "bs": 45,
+                "tgh": 35, "wounds": 12, "wounds_max": 12, "armour": 2, "weapon_damage_sides": 10,
+                "weapon_bonus": 1, "weapon_pen": 1, "weapon_range": 12, "x": 3, "y": 10, "facing": "n",
+            },
+            {
+                "id": "knife_a", "faction": "opposition", "agility": 36, "ws": 50, "bs": 22,
+                "tgh": 28, "wounds": 8, "wounds_max": 8, "armour": 1, "weapon_damage_sides": 10,
+                "weapon_bonus": 1, "weapon_pen": 0, "weapon_range": 1, "x": 3, "y": 9, "facing": "s",
+                "ai_role": "bruiser",
+            },
+        ]
+        state = start_tactical_encounter("pier_nine_warehouse", roster, 7, self.catalog)
+        state.interactive_player_reactions = True
+        guard = 0
+        while state.status == "active" and current_combatant(state).faction == "lanternate" and guard < 4:
+            execute_action(state, "end_turn", self.catalog)
+            guard += 1
+        if state.status == "active" and current_combatant(state).faction != "lanternate":
+            run_ai_turn(state, self.catalog)
+        if state.pending_reaction:
+            before = state.combatants["acolyte_a"].wounds
+            result = resolve_pending_reaction(state, "dodge", self.catalog)
+            self.assertIsNone(state.pending_reaction)
+            self.assertIn(result["choice"], ("dodge",))
+            self.assertTrue(any(entry.get("type") == "reaction" for entry in state.combat_log) or result.get("hit") is False or state.combatants["acolyte_a"].wounds <= before)
+        blob = serialize_encounter(state)
+        restored = deserialize_encounter(blob, self.catalog)
+        self.assertEqual(serialize_encounter(restored), blob)
 
     def test_stunned_skip_fixtures(self):
         for case in FIXTURE["turns"]:

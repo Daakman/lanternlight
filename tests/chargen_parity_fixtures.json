@@ -481,7 +481,11 @@
         ],
         "gear": [
           "case_ledger",
-          "glow_rod"
+          "glow_rod",
+          "enforcer_rifle",
+          "combat_stick",
+          "padded_hab_vest",
+          "field_apothecary_kit"
         ],
         "max_wounds": 11,
         "wounds": 11,
@@ -499,11 +503,19 @@
         "fate_current": 3,
         "inventory": [
           "case_ledger",
-          "glow_rod"
+          "glow_rod",
+          "enforcer_rifle",
+          "combat_stick",
+          "padded_hab_vest",
+          "field_apothecary_kit"
         ],
         "equipped_gear": [
           "case_ledger",
-          "glow_rod"
+          "glow_rod",
+          "enforcer_rifle",
+          "combat_stick",
+          "padded_hab_vest",
+          "field_apothecary_kit"
         ],
         "influence": 25
       },
@@ -610,7 +622,11 @@
         "gear": [
           "climbing_rig",
           "filter_plugs",
-          "rebreather_mask"
+          "rebreather_mask",
+          "enforcer_rifle",
+          "combat_stick",
+          "padded_hab_vest",
+          "field_apothecary_kit"
         ],
         "max_wounds": 16,
         "wounds": 16,
@@ -629,12 +645,20 @@
         "inventory": [
           "climbing_rig",
           "filter_plugs",
-          "rebreather_mask"
+          "rebreather_mask",
+          "enforcer_rifle",
+          "combat_stick",
+          "padded_hab_vest",
+          "field_apothecary_kit"
         ],
         "equipped_gear": [
           "climbing_rig",
           "filter_plugs",
-          "rebreather_mask"
+          "rebreather_mask",
+          "enforcer_rifle",
+          "combat_stick",
+          "padded_hab_vest",
+          "field_apothecary_kit"
         ],
         "influence": 25
       },
@@ -754,7 +778,11 @@
         "gear": [
           "lockpick_roll",
           "glow_rod",
-          "signal_lens"
+          "signal_lens",
+          "enforcer_rifle",
+          "combat_stick",
+          "padded_hab_vest",
+          "field_apothecary_kit"
         ],
         "max_wounds": 8,
         "wounds": 8,
@@ -773,12 +801,20 @@
         "inventory": [
           "lockpick_roll",
           "glow_rod",
-          "signal_lens"
+          "signal_lens",
+          "enforcer_rifle",
+          "combat_stick",
+          "padded_hab_vest",
+          "field_apothecary_kit"
         ],
         "equipped_gear": [
           "lockpick_roll",
           "glow_rod",
-          "signal_lens"
+          "signal_lens",
+          "enforcer_rifle",
+          "combat_stick",
+          "padded_hab_vest",
+          "field_apothecary_kit"
         ],
         "influence": 25
       },
@@ -866,7 +902,11 @@
         "gear": [
           "climbing_rig",
           "filter_plugs",
-          "rebreather_mask"
+          "rebreather_mask",
+          "enforcer_rifle",
+          "combat_stick",
+          "padded_hab_vest",
+          "field_apothecary_kit"
         ],
         "max_wounds": 12,
         "wounds": 12,
@@ -885,12 +925,20 @@
         "inventory": [
           "climbing_rig",
           "filter_plugs",
-          "rebreather_mask"
+          "rebreather_mask",
+          "enforcer_rifle",
+          "combat_stick",
+          "padded_hab_vest",
+          "field_apothecary_kit"
         ],
         "equipped_gear": [
           "climbing_rig",
           "filter_plugs",
-          "rebreather_mask"
+          "rebreather_mask",
+          "enforcer_rifle",
+          "combat_stick",
+          "padded_hab_vest",
+          "field_apothecary_kit"
         ],
         "influence": 25
       },
@@ -996,7 +1044,11 @@
         "gear": [
           "climbing_rig",
           "filter_plugs",
-          "rebreather_mask"
+          "rebreather_mask",
+          "enforcer_rifle",
+          "combat_stick",
+          "padded_hab_vest",
+          "field_apothecary_kit"
         ],
         "max_wounds": 10,
         "wounds": 10,
@@ -1015,12 +1067,20 @@
         "inventory": [
           "climbing_rig",
           "filter_plugs",
-          "rebreather_mask"
+          "rebreather_mask",
+          "enforcer_rifle",
+          "combat_stick",
+          "padded_hab_vest",
+          "field_apothecary_kit"
         ],
         "equipped_gear": [
           "climbing_rig",
           "filter_plugs",
-          "rebreather_mask"
+          "rebreather_mask",
+          "enforcer_rifle",
+          "combat_stick",
+          "padded_hab_vest",
+          "field_apothecary_kit"
         ],
         "influence": 25
       },
@@ -1126,7 +1186,11 @@
         "gear": [
           "lockpick_roll",
           "glow_rod",
-          "vigil_chrono"
+          "vigil_chrono",
+          "enforcer_rifle",
+          "combat_stick",
+          "padded_hab_vest",
+          "field_apothecary_kit"
         ],
         "max_wounds": 11,
         "wounds": 11,
@@ -1145,12 +1209,20 @@
         "inventory": [
           "lockpick_roll",
           "glow_rod",
-          "vigil_chrono"
+          "vigil_chrono",
+          "enforcer_rifle",
+          "combat_stick",
+          "padded_hab_vest",
+          "field_apothecary_kit"
         ],
         "equipped_gear": [
           "lockpick_roll",
           "glow_rod",
-          "vigil_chrono"
+          "vigil_chrono",
+          "enforcer_rifle",
+          "combat_stick",
+          "padded_hab_vest",
+          "field_apothecary_kit"
         ],
         "influence": 25
       },
@@ -1256,7 +1328,11 @@
         "gear": [
           "case_ledger",
           "far_glass",
-          "hooded_lantern"
+          "hooded_lantern",
+          "enforcer_rifle",
+          "combat_stick",
+          "padded_hab_vest",
+          "field_apothecary_kit"
         ],
         "max_wounds": 11,
         "wounds": 11,
@@ -1275,12 +1351,20 @@
         "inventory": [
           "case_ledger",
           "far_glass",
-          "hooded_lantern"
+          "hooded_lantern",
+          "enforcer_rifle",
+          "combat_stick",
+          "padded_hab_vest",
+          "field_apothecary_kit"
         ],
         "equipped_gear": [
           "case_ledger",
           "far_glass",
-          "hooded_lantern"
+          "hooded_lantern",
+          "enforcer_rifle",
+          "combat_stick",
+          "padded_hab_vest",
+          "field_apothecary_kit"
         ],
         "influence": 25
       },

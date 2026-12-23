@@ -555,6 +555,18 @@ def build_character(data, name, homeworld_id, background_id, career_id, stat_mod
         + list(background.get("starting_gear") or [])
         + list(career.get("starting_gear") or [])
     )
+    issue = payload.get("field_issue") or {}
+    for item in list(issue.get("weapons") or []) + list(issue.get("armour") or []) + list(issue.get("gear") or []):
+        if item not in gear:
+            gear.append(item)
+    equipped_weapon = str(issue.get("equipped_weapon") or "")
+    equipped_armour = list(issue.get("equipped_armour") or issue.get("armour") or [])
+    armour_body = int(rules.get("starting_armour_body") or 0)
+    consumable_uses = {}
+    if "field_apothecary_kit" in gear:
+        consumable_uses["field_apothecary_kit"] = 3
+    if "field_dressing" in gear:
+        consumable_uses["field_dressing"] = 1
 
     wounds = homeworld["wounds_base"] + wounds_roll + int(omen.get("wounds_delta") or 0)
     wounds = max(rules["wounds_min"], wounds)
@@ -587,6 +599,11 @@ def build_character(data, name, homeworld_id, background_id, career_id, stat_mod
         fate_current=sparks,
         inventory=list(gear),
         equipped_gear=list(gear),
+        equipped_armour=list(equipped_armour),
+        equipped_weapon=equipped_weapon,
+        consumable_uses=consumable_uses,
+        armour_rating=armour_body,
+        armour_by_location={"body": armour_body} if armour_body else {},
         influence=int(rules["starting_influence"]),
     )
     summary = CharGenSummary(

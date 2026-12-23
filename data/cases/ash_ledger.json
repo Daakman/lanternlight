@@ -40,7 +40,7 @@
     "magister_briefing": {
       "id": "magister_briefing",
       "title": "The Magister's Study",
-      "text": "Rain needles the counting-house roof and ticks in the gutters like a clerk's pen. Magister Ivelle lays a blank warrant on the scarred table and does not sit; the wax is still warm from her seal-box. Pier Nine has gone quiet because the ash-ledger left three nights ago, and someone is selling Hollow-touched ash by the tally before the next barge. Your Lanternate seal can open harbour drawers, but flashing it spends Subtlety the cell cannot buy back. She wants the book, the names that signed it, and no lantern shown unless the cell is already burned.",
+      "text": "Rain needles the counting-house roof and ticks in the gutters like a clerk's pen. Magister Ivelle lays a blank warrant on the scarred table and does not sit, because Pier Nine has gone quiet and the ash-ledger left three nights ago. Your Lanternate Seal is a badge of office, not a coin: present it and harbour drawers open, but every witness spends Subtlety the cell cannot buy back. Acolyte Bren waits by the door with a field kit as the cell's field acolyte, and he can walk with you or keep the Safe House. She wants the book, the names that signed it, and the Seal kept in a pocket unless the cell is already burned.",
       "ending": false,
       "choices": [
         {
@@ -51,9 +51,9 @@
         },
         {
           "id": "ask_seal_authority",
-          "label": "Ask what the Lanternate seal can demand",
+          "label": "Ask what presenting the Lanternate Seal can demand",
           "next_scene": "magister_briefing",
-          "outcome_text": "The seal opens locked drawers and makes clerks stand. Once shown, it cannot be unshown, and every witness on the quay will spend the cell's Subtlety for you."
+          "outcome_text": "The Seal is a warrant badge. Presenting it opens locked drawers and makes clerks stand. Once shown, it cannot be unshown, and every witness on the quay will spend the cell's Subtlety for you."
         },
         {
           "id": "ask_if_cell_burns",
@@ -72,12 +72,12 @@
     "pier_nine": {
       "id": "pier_nine",
       "title": "Pier Nine",
-      "text": "The pier is a spine of wet timber over black water, and the pilings below wear a grey tide-line that the river has not washed clean. Ash-barges knock against those pilings while night haulers work the crates with their collars up, finding every reason to look at the river instead of you. A watch-lamp swings from the tally-office eave, throwing a thin gold coin of light across the boards, and beyond the lamp the tally office door sits shut. Farther down the warehouse row the cinder warehouse breathes heat through a cracked hatch. You can work the pier quietly, spend a Lanternate seal on the harbour rolls, or call a Lawkeeper escort whose boots the whole pier will count.",
+      "text": "The pier is a spine of wet timber over black water, and the pilings below wear a grey tide-line that the river has not washed clean. Ash-barges knock against those pilings while night haulers work the crates with their collars up, finding every reason to look at the river instead of you. A watch-lamp swings from the tally-office eave, throwing a thin gold coin of light across the boards, and beyond the lamp the tally office door sits shut. Farther down the warehouse row the cinder warehouse breathes heat through a cracked hatch. You can work the pier in plain clothes without invoking the Lanternate's name, present the Lanternate Seal and demand the harbour rolls, or call a Lawkeeper escort whose boots the whole pier will count.",
       "ending": false,
       "choices": [
         {
           "id": "take_quiet_brief",
-          "label": "Work the pier quietly, without a lantern",
+          "label": "Work the pier in plain clothes, without invoking the Lanternate",
           "next_scene": "pier_nine",
           "effects": {
             "add_flags": [
@@ -85,11 +85,11 @@
             ],
             "subtlety_delta": 5
           },
-          "outcome_text": "You keep the warrant in a dry inner pocket and walk the pier without a lantern. Rain takes your footprints before the boards can keep them."
+          "outcome_text": "You keep the warrant and the Lanternate Seal in a dry inner pocket and walk the pier in plain clothes, without invoking the order's name. Rain takes your footprints before the boards can keep them."
         },
         {
           "id": "flash_authority",
-          "label": "Spend a Lanternate seal and demand the harbour rolls",
+          "label": "Present the Lanternate Seal and demand the harbour rolls",
           "min_seals": 1,
           "next_scene": "pier_nine",
           "effects": {
@@ -100,7 +100,7 @@
             "subtlety_delta": -10,
             "influence_delta": 2
           },
-          "outcome_text": "The seal hits the harbour clerk's blotter like a dropped iron. Rolls come out of the drawer, and every window on the quay now knows a Lanternate coat is walking."
+          "outcome_text": "The Seal hits the harbour clerk's blotter like a dropped iron badge. Rolls come out of the drawer, and every window on the quay now knows a Lanternate coat is walking."
         },
         {
           "id": "demand_escort",
@@ -211,7 +211,7 @@
         },
         {
           "id": "force_tally_door",
-          "label": "Use the flashed seal to open the tally office",
+          "label": "Use the presented Lanternate Seal to open the tally office",
           "requires_flags": [
             "flashed_seal"
           ],
@@ -219,7 +219,7 @@
           "effects": {
             "subtlety_delta": -5
           },
-          "outcome_text": "The flashed seal opens the tally office without a knock. Clerks stand, chairs scrape, and the harbour rolls now have a Lanternate hour written in them."
+          "outcome_text": "The presented Seal opens the tally office without a knock. Clerks stand, chairs scrape, and the harbour rolls now have a Lanternate hour written in them."
         },
         {
           "id": "press_tally_anyway",
@@ -228,7 +228,7 @@
           "effects": {
             "subtlety_delta": -10
           },
-          "outcome_text": "You walk into the tally office with no lead and no seal. The clerk's hand stays under the desk, and the room decides you are a problem."
+          "outcome_text": "You walk into the tally office with no lead and without presenting the Lanternate Seal. The clerk's hand stays under the desk, and the room decides you are a problem."
         },
         {
           "id": "go_warehouse_from_search",
@@ -277,7 +277,7 @@
     "tally_office": {
       "id": "tally_office",
       "title": "Harbour Tally Office",
-      "text": "Ink, damp paper, and a stove that never quite heats the harbour tally office. The ledger shelf has a clean gap where a book should sit, and carbon ghosts of the missing tally still ghost the blotter if you tilt it to the lamp. A clerk keeps one hand under the desk and will not look at the second book he swears does not exist. Through the rain-streaked window you can see Pier Nine, the warehouse row, and the black gap under the boards where the tide goes out. A Lanternate seal on the desk would buy a certified copy; without one, the clerk's silence is the only lock on the room.",
+      "text": "Ink, damp paper, and a stove that never quite heats the harbour tally office. The ledger shelf has a clean gap where a book should sit, and carbon ghosts of the missing tally still ghost the blotter if you tilt it to the lamp. A clerk keeps one hand under the desk and will not look at the second book he swears does not exist. Through the rain-streaked window you can see Pier Nine, the warehouse row, and the black gap under the boards where the tide goes out. Presenting the Lanternate Seal on the desk would compel a certified copy; without that badge of office, the clerk's silence is the only lock on the room.",
       "ending": false,
       "choices": [
         {
@@ -306,7 +306,7 @@
         },
         {
           "id": "spend_seal_copy",
-          "label": "Spend a seal for a certified copy of the missing page",
+          "label": "Present the Lanternate Seal and compel a certified copy of the missing page",
           "min_seals": 1,
           "next_scene": "tally_office",
           "effects": {
@@ -318,7 +318,7 @@
             ],
             "seals_delta": -1
           },
-          "outcome_text": "The seal buys a certified copy of the missing page. The clerk hates you for it, and the copy is still warm from the press."
+          "outcome_text": "The presented Seal compels a certified copy of the missing page. The clerk hates you for it, and the copy is still warm from the press."
         },
         {
           "id": "intimidate_clerk",
@@ -370,7 +370,7 @@
         },
         {
           "id": "rush_confrontation",
-          "label": "Call the purge on the strength of the seal alone",
+          "label": "Call the purge on the strength of the presented Seal alone",
           "requires_flags": [
             "flashed_seal"
           ],
@@ -378,7 +378,7 @@
           "effects": {
             "subtlety_delta": -10
           },
-          "outcome_text": "The seal is all the warrant you have. You call the purge anyway, and the barge hears boots before it hears a name."
+          "outcome_text": "The presented Seal is all the warrant you have. You call the purge anyway, and the barge hears boots before it hears a name."
         }
       ]
     },
@@ -436,7 +436,7 @@
               "encounter_id": "warehouse_floor",
               "adversary_ids": [
                 "gutter_knife_pack",
-                "ash_broker_runner"
+                "gutter_knife_pack"
               ],
               "difficulty": "standard"
             }

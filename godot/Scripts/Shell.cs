@@ -110,6 +110,7 @@ public partial class Shell : Control
             ShellScreen.Battle => "Tactical Grid",
             ShellScreen.Epilogue => "Campaign Epilogue",
             ShellScreen.Load => "Load Saved Game",
+            ShellScreen.Loadout => "Loadout",
             _ => "Lanternfall",
         };
         var chargenStep = _shell.Screen == ShellScreen.CharGen ? _shell.CharGenScreen().Step : -1;
@@ -126,6 +127,7 @@ public partial class Shell : Control
             case ShellScreen.Battle: RenderBattle(); break;
             case ShellScreen.Epilogue: RenderEpilogue(); break;
             case ShellScreen.Load: RenderLoad(); break;
+            case ShellScreen.Loadout: RenderLoadout(); break;
         }
         if (resetScroll)
             _bodyScroll.ScrollVertical = 0;
@@ -238,7 +240,14 @@ public partial class Shell : Control
     void RenderHub()
     {
         var view = _shell.Hub();
-        _body.AddChild(MakeWrap($"{view.SafehouseName}  ·  Influence {view.Influence}  ·  Subtlety {view.Subtlety}  ·  Heat {view.Heat}  ·  Cycle {view.Cycle}"));
+        _body.AddChild(MakeLabel(view.SafehouseName, 18, Gold));
+        _body.AddChild(MakeLabel(view.ResourceLine, 16, Gold));
+        _body.AddChild(MakeWrap(view.Description));
+        _body.AddChild(MakeWrap(view.InfluenceNote));
+        _body.AddChild(MakeButton(view.LeaveLabel, () => { _shell.LeaveSafehouse(); Render(); }, view.CanLeave));
+        _body.AddChild(MakeButton("Inspect Loadout", () => { _shell.OpenLoadout(); Render(); }));
+        if (!string.IsNullOrEmpty(view.CompanionNote))
+            _body.AddChild(MakeWrap(view.CompanionNote));
         foreach (var faction in view.Factions)
             _body.AddChild(MakeLabel($"{faction.Name}: {faction.Standing} ({faction.Tier})", 13, Parchment));
         _body.AddChild(MakeLabel("Retinue", 16, Gold));
@@ -248,9 +257,16 @@ public partial class Shell : Control
         {
             var id = member.Id;
             var mark = _selectedMemberId == id ? "▸ " : "";
+            var duty = member.Active ? "accompanying" : "Safe House";
             _body.AddChild(MakeButton(
-                $"{mark}{member.Name}  Wounds {member.Wounds}/{member.MaxWounds}  Taint {member.Corruption}  Fracture {member.Insanity}  [{(string.IsNullOrEmpty(member.Assignment) ? "unassigned" : member.Assignment)}]",
+                $"{mark}{member.Name}  {member.Role}  Wounds {member.Wounds}/{member.MaxWounds}  Taint {member.Corruption}  Fracture {member.Insanity}  [{(string.IsNullOrEmpty(member.Assignment) ? "unassigned" : member.Assignment)}]  {duty}",
                 () => { _selectedMemberId = id; Render(); }));
+        }
+        if (view.Party.Any(member => member.Name == "Acolyte Bren"))
+        {
+            var bren = view.Party.First(member => member.Name == "Acolyte Bren");
+            _body.AddChild(MakeButton(bren.Active ? "Leave Acolyte Bren at the Safe House" : "Take Acolyte Bren with the cell",
+                () => { _shell.ToggleBrenAccompanying(); Render(); }));
         }
         _body.AddChild(MakeLabel("Downtime action", 14, Gold));
         foreach (var action in view.Actions)
@@ -266,6 +282,8 @@ public partial class Shell : Control
                     _shell.AssignDowntime(_selectedMemberId, _selectedActionId, null);
                 Render();
             }, !string.IsNullOrEmpty(_selectedMemberId)));
+            if (!string.IsNullOrEmpty(action.Detail))
+                _body.AddChild(MakeWrap(action.Detail));
         }
         if (_selectedActionId == "cultivate_contacts")
         {
@@ -293,7 +311,7 @@ public partial class Shell : Control
         }
         _body.AddChild(MakeButton("Assign remaining to Recuperate", () => { _shell.AssignAllDowntime(); Render(); }));
         _body.AddChild(MakeButton("Resolve Cycle", () => { _shell.ResolveDowntime(); Render(); }));
-        _body.AddChild(MakeButton(view.LaunchLabel, () => { _shell.LaunchNextCase(); Render(); }, view.CanLaunchCase));
+        _body.AddChild(MakeButton(view.LeaveLabel, () => { _shell.LeaveSafehouse(); Render(); }, view.CanLeave));
         _body.AddChild(MakeButton("Save Game", () => { _shell.SaveGame(_loadSlot); Render(); }));
         _body.AddChild(MakeButton("Return to Title", () => { _shell.GoTitle(); Render(); }));
     }
@@ -304,7 +322,12 @@ public partial class Shell : Control
         _body.AddChild(MakeLabel(view.CaseTitle, 18, Gold));
         _body.AddChild(MakeLabel(view.SceneTitle, 16, Parchment));
         _body.AddChild(MakeWrap(view.Prose));
-        _body.AddChild(MakeLabel($"Subtlety {view.Subtlety}  ·  Seals {view.Seals}  ·  Lantern-Sparks {view.LanternSparks}  ·  Clues: {(view.Clues.Count == 0 ? "none" : string.Join(", ", view.Clues))}", 13, Muted));
+        _body.AddChild(MakeLabel($"Subtlety {view.Subtlety}  ·  {view.SealLabel}  ·  Lantern-Sparks {view.LanternSparks}  ·  Clues: {(view.Clues.Count == 0 ? "none" : string.Join(", ", view.Clues))}", 13, Muted));
+        if (!string.IsNullOrEmpty(view.LoadoutSummary))
+            _body.AddChild(MakeWrap(view.LoadoutSummary));
+        if (!string.IsNullOrEmpty(view.CompanionNote))
+            _body.AddChild(MakeWrap(view.CompanionNote));
+        _body.AddChild(MakeButton("Inspect Loadout", () => { _shell.OpenLoadout(); Render(); }));
         var outcome = string.IsNullOrEmpty(view.OutcomeNarrative) ? view.LastResult : view.OutcomeNarrative;
         if (!string.IsNullOrEmpty(outcome))
         {
@@ -338,7 +361,7 @@ public partial class Shell : Control
     {
         var guard = 0;
         var view = _shell.Battle();
-        while (!view.PlayerTurn && view.Status == "active" && guard++ < 32)
+        while (!view.PlayerTurn && !view.PendingReaction && view.Status == "active" && guard++ < 32)
         {
             _shell.StepAiUntilPlayer();
             view = _shell.Battle();
@@ -394,22 +417,41 @@ public partial class Shell : Control
         var right = new VBoxContainer { CustomMinimumSize = new Vector2(360, 0), SizeFlagsHorizontal = SizeFlags.ExpandFill };
         right.AddThemeConstantOverride("separation", 4);
         right.AddChild(MakeLabel("Combat Actions", 14, Gold));
+        if (!string.IsNullOrEmpty(view.ActionBudget))
+            right.AddChild(MakeLabel(view.ActionBudget, 13, Gold));
+        if (!string.IsNullOrEmpty(view.LoadoutSummary))
+            right.AddChild(MakeWrap(view.LoadoutSummary));
+        right.AddChild(MakeCompactButton("Inspect Loadout", () => { _shell.OpenLoadout(); Render(); }));
         right.AddChild(MakeLabel("Click a reachable tile to move, or a hostile tile to target.", 11, Muted));
-        var actionRowA = new HBoxContainer();
-        actionRowA.AddThemeConstantOverride("separation", 4);
-        actionRowA.AddChild(MakeCompactButton("Attack", () => { _shell.Attack(string.IsNullOrEmpty(_selectedBattleTargetId) ? null : _selectedBattleTargetId); Render(); }, view.PlayerTurn));
-        actionRowA.AddChild(MakeCompactButton("Aim", () => { _shell.Aim(); Render(); }, view.PlayerTurn));
-        actionRowA.AddChild(MakeCompactButton("Half Move", () => { _shell.BeginPendingAction("half_move"); Render(); }, view.PlayerTurn));
-        actionRowA.AddChild(MakeCompactButton("Full Move", () => { _shell.BeginPendingAction("full_move"); Render(); }, view.PlayerTurn));
-        right.AddChild(actionRowA);
-        var actionRowB = new HBoxContainer();
-        actionRowB.AddThemeConstantOverride("separation", 4);
-        actionRowB.AddChild(MakeCompactButton("Reload", () => { _shell.Reload(); Render(); }, view.PlayerTurn));
-        actionRowB.AddChild(MakeCompactButton("Stance", () => { _shell.DefensiveStance(); Render(); }, view.PlayerTurn));
-        actionRowB.AddChild(MakeCompactButton("Disengage", () => { _shell.BeginPendingAction("disengage"); Render(); }, view.PlayerTurn));
-        actionRowB.AddChild(MakeCompactButton("End Turn", () => { _shell.EndTurn(); Render(); }, view.PlayerTurn));
-        right.AddChild(actionRowB);
-        if (!view.PlayerTurn && view.Status == "active")
+        if (view.PendingReaction)
+        {
+            right.AddChild(MakeWrap(view.ReactionPrompt));
+            right.AddChild(MakeCompactButton("Dodge [Reaction]", () => { _shell.ResolveReaction("dodge"); Render(); }, view.CanDodge));
+            right.AddChild(MakeCompactButton("Parry [Reaction]", () => { _shell.ResolveReaction("parry"); Render(); }, view.CanParry));
+            right.AddChild(MakeCompactButton("Take the Hit", () => { _shell.ResolveReaction("take_hit"); Render(); }));
+        }
+        else
+        {
+            var actionRowA = new HBoxContainer();
+            actionRowA.AddThemeConstantOverride("separation", 4);
+            foreach (var action in view.Actions.Take(4))
+            {
+                var captured = action;
+                actionRowA.AddChild(MakeCompactButton(captured.Label, () => { InvokeBattleAction(captured.Id); Render(); }, captured.Enabled));
+            }
+            right.AddChild(actionRowA);
+            var actionRowB = new HBoxContainer();
+            actionRowB.AddThemeConstantOverride("separation", 4);
+            foreach (var action in view.Actions.Skip(4))
+            {
+                var captured = action;
+                actionRowB.AddChild(MakeCompactButton(captured.Label, () => { InvokeBattleAction(captured.Id); Render(); }, captured.Enabled));
+            }
+            right.AddChild(actionRowB);
+            foreach (var action in view.Actions.Where(a => !a.Enabled && !string.IsNullOrEmpty(a.Reason)))
+                right.AddChild(MakeLabel($"{action.Label}: {action.Reason}", 11, Muted));
+        }
+        if (!view.PlayerTurn && !view.PendingReaction && view.Status == "active")
             right.AddChild(MakeCompactButton(view.EnemyTurnLabel, () => { _shell.StepAiUntilPlayer(); Render(); }));
         if (view.Status != "active")
             right.AddChild(MakeCompactButton(view.LeaveLabel, () => { _shell.LeaveBattle(); Render(); }));
@@ -428,7 +470,7 @@ public partial class Shell : Control
         }
 
         right.AddChild(MakeLabel("Combat Log", 14, Gold));
-        foreach (var line in view.CombatLog.TakeLast(6))
+        foreach (var line in view.CombatLog.TakeLast(10))
             right.AddChild(MakeLabel(line, 11, Muted));
         battleRow.AddChild(right);
         _body.AddChild(battleRow);
@@ -447,6 +489,59 @@ public partial class Shell : Control
         ContentMarginTop = 2,
         ContentMarginBottom = 2,
     };
+
+    void RenderLoadout()
+    {
+        var view = _shell.Loadout();
+        _body.AddChild(MakeLabel(view.MemberName, 18, Gold));
+        _body.AddChild(MakeWrap(view.Summary));
+        foreach (var member in view.Party)
+        {
+            var id = member.Id;
+            var mark = view.MemberId == id ? "▸ " : "";
+            _body.AddChild(MakeButton($"{mark}{member.Name}", () => { _shell.OpenLoadout(id); Render(); }));
+        }
+        _body.AddChild(MakeLabel("Weapons", 14, Gold));
+        foreach (var weapon in view.Weapons)
+        {
+            var id = weapon.Id;
+            _body.AddChild(MakeButton($"Equip {weapon.Label}", () => { _shell.EquipWeapon(view.MemberId, id); Render(); }, weapon.Enabled));
+            if (!string.IsNullOrEmpty(weapon.Detail))
+                _body.AddChild(MakeWrap(weapon.Detail));
+        }
+        _body.AddChild(MakeLabel("Armour", 14, Gold));
+        foreach (var armour in view.Armour)
+        {
+            var id = armour.Id;
+            _body.AddChild(MakeButton($"Equip {armour.Label}", () => { _shell.EquipArmourPiece(view.MemberId, id); Render(); }, armour.Enabled));
+            if (!string.IsNullOrEmpty(armour.Detail))
+                _body.AddChild(MakeWrap(armour.Detail));
+        }
+        _body.AddChild(MakeLabel("Gear", 14, Gold));
+        foreach (var gear in view.Gear)
+            _body.AddChild(MakeWrap($"{gear.Label}: {gear.Detail}"));
+        foreach (var item in view.Consumables)
+        {
+            var id = item.Id;
+            _body.AddChild(MakeButton(item.Label, () => { _shell.UseConsumable(view.MemberId, id); Render(); }, item.Enabled));
+        }
+        _body.AddChild(MakeButton(view.ReturnLabel, () => { _shell.CloseLoadout(); Render(); }));
+    }
+
+    void InvokeBattleAction(string actionId)
+    {
+        switch (actionId)
+        {
+            case "attack": _shell.Attack(string.IsNullOrEmpty(_selectedBattleTargetId) ? null : _selectedBattleTargetId); break;
+            case "aim": _shell.Aim(); break;
+            case "half_move": _shell.BeginPendingAction("half_move"); break;
+            case "full_move": _shell.BeginPendingAction("full_move"); break;
+            case "reload": _shell.Reload(); break;
+            case "stance": _shell.DefensiveStance(); break;
+            case "disengage": _shell.BeginPendingAction("disengage"); break;
+            case "end_turn": _shell.EndTurn(); break;
+        }
+    }
 
     void RenderEpilogue()
     {

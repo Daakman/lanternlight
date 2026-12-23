@@ -2,6 +2,21 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-23 — Playtest Safe House, loadout, Seal wording, and tactical reactions
+- **Safe House** shows Influence, Subtlety, Heat, Lantern-Sparks, and XP
+  at the top, explains how Influence is earned, describes the cellar,
+  lists downtime advantages and tradeoffs, and always offers a Leave
+  button back to the case or the next case.
+- **Acolyte Bren** is assigned by Magister Ivelle in the briefing. The
+  player can take him onto the case or leave him at the Safe House.
+- **Lanternate Seal** is a badge of office. Case copy says present /
+  invoke the Seal. Remaining formal invocations stay gated by `min_seals`.
+- **Field issue** gives every new acolyte an Enforcer rifle, combat
+  stick, padded hab-vest, and Field Apothecary Kit.
+- **Tactical Grid** shows remaining Half/Full actions and Reaction,
+  labels action costs, logs enemy attacks, and pauses for Dodge / Parry
+  / Take the Hit when a player unit is hit.
+
 ## 2026-12-23 — Magister briefings before field work, and a compact tactical grid
 - **Each Emberreach case** opens on `magister_briefing` in the Magister's
   Study. Magister Ivelle briefs the cell, answers optional questions, and

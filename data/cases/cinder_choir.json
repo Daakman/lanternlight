@@ -45,7 +45,7 @@
     "magister_briefing": {
       "id": "magister_briefing",
       "title": "The Magister's Study",
-      "text": "Rain ticks on the counting-house shutters, and the second warrant lies beside a cold cup. Magister Ivelle does not sit, because Saint Vael's bells have been silent for six nights and the quarantine cordon still hears singing. Ash-choir hymns are leaving the chapel, and the people who hear them wake marked. The Pier Nine buyer mark, if you still carry it, would open quieter doors than any seal. She wants the hymn stopped, the choir named, and no lantern flashed unless the cell is already burned.",
+      "text": "Rain ticks on the counting-house shutters, and the second warrant lies beside a cold cup. Magister Ivelle does not sit, because Saint Vael's bells have been silent for six nights and the quarantine cordon still hears singing. Ash-choir hymns are leaving the chapel, and the people who hear them wake marked. The Pier Nine buyer mark, if you still carry it, would open quieter doors than any Seal, and Acolyte Bren remains the cell's field acolyte if you brought him from the Safe House. She wants the hymn stopped, the choir named, and the Seal kept hidden unless the cell is already burned.",
       "ending": false,
       "choices": [
         {
@@ -56,15 +56,15 @@
         },
         {
           "id": "ask_parish_seal",
-          "label": "Ask what a seal would buy at the cordon",
+          "label": "Ask what presenting the Lanternate Seal would compel at the cordon",
           "next_scene": "magister_briefing",
-          "outcome_text": "A flashed seal opens the quarantine rolls and every mouth on the parish street. Ivelle would rather the hymn stop quietly than have Saint Vael count Lanternate coats."
+          "outcome_text": "Presenting the Lanternate Seal opens the quarantine rolls and every mouth on the parish street. Ivelle would rather the hymn stop quietly than have Saint Vael count Lanternate coats."
         },
         {
           "id": "ask_pier_nine_link",
           "label": "Ask how Pier Nine touches this parish",
           "next_scene": "magister_briefing",
-          "outcome_text": "The buyer mark from the ash-ledger, if the last case closed clean, is a quieter key than any seal. Ivelle wants the hymn named as a wick, not as parish weather."
+          "outcome_text": "The buyer mark from the ash-ledger, if the last case closed clean, is a quieter key than any presented Seal. Ivelle wants the hymn named as a wick, not as parish weather."
         },
         {
           "id": "use_pier_nine_mark",
@@ -96,7 +96,7 @@
     "cordon_gate": {
       "id": "cordon_gate",
       "title": "Cinder Parish Cordon",
-      "text": "The cordon is a rope of wet chain and parish cloth, and a quarantine seal is stamped on the chain-post in wax that has not cooled. Watch-lamps burn low over the cordon watch, who keep their eyes on the ash rather than on you. Beyond the rope, ash drifts from chapel eaves, and someone is humming a rest that lasts too long. You can approach quietly, spend a Lanternate seal on the quarantine rolls, or call a Hollow Watcher escort whose lamps the street will count. The fracture ward lies off the parish lane, if the watch can be made to name it.",
+      "text": "The cordon is a rope of wet chain and parish cloth, and a quarantine seal is stamped on the chain-post in wax that has not cooled. Watch-lamps burn low over the cordon watch, who keep their eyes on the ash rather than on you. Beyond the rope, ash drifts from chapel eaves, and someone is humming a rest that lasts too long. You can approach in plain clothes without invoking the Lanternate's name, present the Lanternate Seal and demand the quarantine rolls, or call a Hollow Watcher escort whose lamps the street will count. The fracture ward lies off the parish lane, if the watch can be made to name it.",
       "ending": false,
       "choices": [
         {
@@ -113,7 +113,7 @@
         },
         {
           "id": "flash_parish_seal",
-          "label": "Spend a Lanternate seal and demand the quarantine rolls",
+          "label": "Present the Lanternate Seal and demand the quarantine rolls",
           "min_seals": 1,
           "next_scene": "cordon_gate",
           "effects": {
@@ -124,7 +124,7 @@
             "subtlety_delta": -10,
             "influence_delta": 2
           },
-          "outcome_text": "The seal opens the quarantine rolls and every mouth on the parish street. Saint Vael now knows a Lanternate coat has come to count the living."
+          "outcome_text": "The presented Seal opens the quarantine rolls and every mouth on the parish street. Saint Vael now knows a Lanternate coat has come to count the living."
         },
         {
           "id": "take_watch_escort",
@@ -226,7 +226,7 @@
         },
         {
           "id": "enter_chapel_seal",
-          "label": "Use the flashed seal to open the cordon",
+          "label": "Use the presented Lanternate Seal to open the cordon",
           "requires_flags": [
             "flashed_parish_seal"
           ],
@@ -234,7 +234,7 @@
           "effects": {
             "subtlety_delta": -5
           },
-          "outcome_text": "The flashed seal opens the cordon. Chains drop, witnesses gather, and the chapel doors receive you like a public accusation."
+          "outcome_text": "The presented Seal opens the cordon. Chains drop, witnesses gather, and the chapel doors receive you like a public accusation."
         },
         {
           "id": "enter_chapel_blind",
@@ -459,7 +459,7 @@
         },
         {
           "id": "spend_seal_slate",
-          "label": "Spend a seal for a certified copy of the loft slate",
+          "label": "Present the Lanternate Seal and compel a certified copy of the loft slate",
           "min_seals": 1,
           "next_scene": "hymn_loft",
           "effects": {
@@ -471,7 +471,7 @@
             ],
             "seals_delta": -1
           },
-          "outcome_text": "The seal buys a certified copy of the loft slate. The parish will know a Lanternate hour was spent here, and the copy is still warm."
+          "outcome_text": "The presented Seal compels a certified copy of the loft slate. The parish will know a Lanternate badge was shown here, and the copy is still warm."
         },
         {
           "id": "loft_to_chapel",
@@ -694,7 +694,7 @@
         },
         {
           "id": "rush_midnight",
-          "label": "Call the purge on the strength of the seal alone",
+          "label": "Call the purge on the strength of the presented Seal alone",
           "requires_flags": [
             "flashed_parish_seal"
           ],
@@ -702,7 +702,7 @@
           "effects": {
             "subtlety_delta": -10
           },
-          "outcome_text": "The seal is all the warrant you have. You call the purge anyway, and the loft hears boots before it hears a name."
+          "outcome_text": "The presented Seal is all the warrant you have. You call the purge anyway, and the loft hears boots before it hears a name."
         }
       ]
     },

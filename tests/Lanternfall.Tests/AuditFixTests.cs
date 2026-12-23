@@ -221,8 +221,9 @@ static class AuditFixTests
             Choose(shell, "go_warehouse_blind");
             Choose(shell, "force_warehouse");
             var players = shell.Encounter!.Combatants.Values.Where(c => TacticalLoop.IsPlayerFaction(c.Faction)).ToList();
-            True(players.Any(c => c.WeaponDamageSides == 5 && c.WeaponBonus == 0 && c.WeaponPen == 0 && c.WeaponRange == 1),
-                "case-scribe with no weapon should fight unarmed");
+            True(players.Any(c => c.WeaponDamageSides == 10 && c.WeaponBonus == 1 && c.WeaponPen == 1 && c.WeaponRange == 12),
+                "fresh case-scribe should start with the field-issue enforcer rifle");
+            True(players.Any(c => c.Armour >= 2), "fresh case-scribe should start with padded armour");
             foreach (var unit in shell.Encounter.Combatants.Values.Where(c => !TacticalLoop.IsPlayerFaction(c.Faction)))
             {
                 unit.Wounds = 0;
@@ -230,11 +231,14 @@ static class AuditFixTests
             }
             TacticalLoop.RefreshStatus(shell.Encounter);
             shell.LeaveBattle();
-            lead.Snapshot.Gear.Add("enforcer_rifle");
+            lead.Snapshot.EquippedWeapon = "";
+            lead.Snapshot.Gear.RemoveAll(id => id is "enforcer_rifle" or "combat_stick");
+            lead.Snapshot.Inventory.RemoveAll(id => id is "enforcer_rifle" or "combat_stick");
+            lead.Snapshot.EquippedGear.RemoveAll(id => id is "enforcer_rifle" or "combat_stick");
             shell.StartHubSkirmish();
-            var armed = shell.Encounter!.Combatants.Values.Where(c => TacticalLoop.IsPlayerFaction(c.Faction)).ToList();
-            True(armed.Any(c => c.WeaponDamageSides == 10 && c.WeaponBonus == 1 && c.WeaponPen == 1 && c.WeaponRange == 12),
-                "enforcer rifle should supply 1d10+1 pen 1 range 12");
+            var unarmed = shell.Encounter!.Combatants.Values.Where(c => TacticalLoop.IsPlayerFaction(c.Faction)).ToList();
+            True(unarmed.Any(c => c.WeaponDamageSides == 5 && c.WeaponBonus == 0 && c.WeaponPen == 0 && c.WeaponRange == 1),
+                "a stripped loadout should still fall back to unarmed");
         });
 
         Test("M2 spent ranged weapon cannot fire until Reload", () =>

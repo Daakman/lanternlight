@@ -47,6 +47,8 @@ public sealed class MemberSnapshot
     public List<string> Inventory { get; set; } = [];
     public List<string> EquippedArmour { get; set; } = [];
     public List<string> EquippedGear { get; set; } = [];
+    public string EquippedWeapon { get; set; } = "";
+    public Dictionary<string, int> ConsumableUses { get; set; } = [];
     public int Crowns { get; set; }
     public int Influence { get; set; } = 25;
 
@@ -99,6 +101,10 @@ public sealed class MemberSnapshot
         };
         if (ArmourByLocation.Count > 0)
             payload["armour_by_location"] = ArmourByLocation.ToDictionary(p => p.Key, p => (object?)p.Value);
+        if (!string.IsNullOrEmpty(EquippedWeapon))
+            payload["equipped_weapon"] = EquippedWeapon;
+        if (ConsumableUses.Count > 0)
+            payload["consumable_uses"] = ConsumableUses.ToDictionary(p => p.Key, p => (object?)p.Value);
         return payload;
     }
 
@@ -144,6 +150,8 @@ public sealed class MemberSnapshot
             Inventory = SaveLoad.StrList(payload, "inventory"),
             EquippedArmour = SaveLoad.StrList(payload, "equipped_armour"),
             EquippedGear = SaveLoad.StrList(payload, "equipped_gear"),
+            EquippedWeapon = SaveLoad.Str(payload, "equipped_weapon"),
+            ConsumableUses = SaveLoad.IntMap(payload, "consumable_uses"),
             Crowns = SaveLoad.Int(payload, "crowns", 0),
             Influence = payload.ContainsKey("influence") ? SaveLoad.Int(payload, "influence", 25) : 25,
         };

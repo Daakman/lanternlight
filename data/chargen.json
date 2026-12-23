@@ -16,8 +16,16 @@
   "gear_ids": [
     "hooded_lantern", "rebreather_mask", "field_apothecary_kit", "signal_lens",
     "vigil_chrono", "climbing_rig", "lockpick_roll", "vigil_draught", "field_dressing",
-    "far_glass", "case_ledger", "glow_rod", "evidence_satchel", "filter_plugs"
+    "far_glass", "case_ledger", "glow_rod", "evidence_satchel", "filter_plugs",
+    "enforcer_rifle", "combat_stick", "padded_hab_vest"
   ],
+  "field_issue": {
+    "weapons": ["enforcer_rifle", "combat_stick"],
+    "equipped_weapon": "enforcer_rifle",
+    "armour": ["padded_hab_vest"],
+    "equipped_armour": ["padded_hab_vest"],
+    "gear": ["field_apothecary_kit"]
+  },
   "lcg": {
     "multiplier": 1664525,
     "increment": 1013904223,
@@ -40,6 +48,7 @@
     "starting_rank": 1,
     "starting_fate_points_legacy": 3,
     "starting_influence": 25,
+    "starting_armour_body": 2,
     "characteristic_min": 1,
     "characteristic_max": 100,
     "wounds_min": 1

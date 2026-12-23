@@ -45,7 +45,7 @@
     "magister_briefing": {
       "id": "magister_briefing",
       "title": "The Magister's Study",
-      "text": "The counting-house is colder than the last two briefs, and the last warrant lies under the shutters that have been nailed against more than rain. Magister Ivelle sets three tins on the table: ash, hymn, and a blank vault key. The ash-ledger of Pier Nine and the hymn of Saint Vael both point to a sealed vault under the Curia annex. A Curia escort or a Saint Vael survivor can still open quieter doors if those cases closed clean. She wants the conspiracy named, the vault sealed or opened on her terms, and no lantern flashed unless the cell is already burned.",
+      "text": "The counting-house is colder than the last two briefs, and the last warrant lies under the shutters that have been nailed against more than rain. Magister Ivelle sets three tins on the table: ash, hymn, and a blank vault key. The ash-ledger of Pier Nine and the hymn of Saint Vael both point to a sealed vault under the Curia annex. A Curia escort or a Saint Vael survivor can still open quieter doors if those cases closed clean, and Acolyte Bren remains the cell's field acolyte if you brought him from the Safe House. She wants the conspiracy named, the vault sealed or opened on her terms, and the Seal kept hidden unless the cell is already burned.",
       "ending": false,
       "choices": [
         {
@@ -126,7 +126,7 @@
     "curia_annex": {
       "id": "curia_annex",
       "title": "Curia Annex",
-      "text": "The annex smells of wax and cold ink, and clerks keep their eyes on the ledgers while one annex clerk hides a vault-stair tally under his blotter. A sealed docket sits on the high desk, routed through Pier Nine ash-lots. The annex watch walks the grille with a lamp that never quite reaches the stair. Behind a locked grille, a stair goes down farther than the building should allow. You can approach quietly or spend a Lanternate seal on the annex rolls, while the parish refuge and the ash-broker exchange wait in the side streets.",
+      "text": "The annex smells of wax and cold ink, and clerks keep their eyes on the ledgers while one annex clerk hides a vault-stair tally under his blotter. A sealed docket sits on the high desk, routed through Pier Nine ash-lots. The annex watch walks the grille with a lamp that never quite reaches the stair. Behind a locked grille, a stair goes down farther than the building should allow. You can approach in plain clothes without invoking the Lanternate's name, or present the Lanternate Seal and demand the annex rolls, while the parish refuge and the ash-broker exchange wait in the side streets.",
       "ending": false,
       "choices": [
         {
@@ -143,7 +143,7 @@
         },
         {
           "id": "flash_vault_seal",
-          "label": "Spend a Lanternate seal and demand the annex rolls",
+          "label": "Present the Lanternate Seal and demand the annex rolls",
           "min_seals": 1,
           "next_scene": "curia_annex",
           "effects": {
@@ -154,7 +154,7 @@
             "subtlety_delta": -10,
             "influence_delta": 2
           },
-          "outcome_text": "The seal opens the annex rolls and every mouth in the Curia stairwell. Emberreach now knows a Lanternate coat has come to count the vault."
+          "outcome_text": "The presented Seal opens the annex rolls and every mouth in the Curia stairwell. Emberreach now knows a Lanternate coat has come to count the vault."
         },
         {
           "id": "read_curia_docket",
@@ -560,7 +560,7 @@
         },
         {
           "id": "spend_seal_vault",
-          "label": "Spend a seal for a Curia key to the outer door",
+          "label": "Present the Lanternate Seal and compel a Curia key to the outer door",
           "min_seals": 1,
           "next_scene": "vault_approach",
           "effects": {
@@ -572,7 +572,7 @@
             ],
             "seals_delta": -1
           },
-          "outcome_text": "The seal buys a Curia key to the outer door. The annex will know a Lanternate hour was spent here, and the key is colder than the stair."
+          "outcome_text": "The presented Seal compels a Curia key to the outer door. The annex will know a Lanternate badge was shown here, and the key is colder than the stair."
         },
         {
           "id": "pick_vault_lock",
@@ -837,7 +837,7 @@
         },
         {
           "id": "rush_last_seal",
-          "label": "Call the purge on the strength of the seal alone",
+          "label": "Call the purge on the strength of the presented Seal alone",
           "requires_flags": [
             "flashed_vault_seal"
           ],
@@ -845,7 +845,7 @@
           "effects": {
             "subtlety_delta": -10
           },
-          "outcome_text": "The seal is all the warrant you have. You call the purge anyway, and the vault hears boots before it hears a name."
+          "outcome_text": "The presented Seal is all the warrant you have. You call the purge anyway, and the vault hears boots before it hears a name."
         }
       ]
     },

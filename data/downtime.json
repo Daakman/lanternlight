@@ -9,6 +9,13 @@
     "fnv_offset": 2166136261,
     "fnv_prime": 16777619
   },
+  "hub_copy": {
+    "place": "The Emberreach cell keeps a rented coal cellar under a shuttered lighter-house two streets back from Pier Nine. The grate sticks, the cot is borrowed, and the only honest light is a hooded lamp on a crate. Magisters use the room to brief, bind wounds, hide names, and wait out heat. It is a workplace, not a barracks.",
+    "influence_earn": "Influence is the cell's standing with the Lanternate and the people who keep its doors open. Earn it by closing cases, taking Magister commendations, uncovering key leads, flashing the Lanternate Seal when the warrant requires it, and succeeding at Cultivate Contacts during downtime. Influence pays Safe House upkeep and upgrade installs. It is not coin.",
+    "leave_case": "Leave the Safe House and return to the case",
+    "leave_next": "Leave the Safe House and begin the next case",
+    "leave_epilogue": "Leave the Safe House"
+  },
   "hub_defaults": {
     "starting_tier": "cellar_bolt_hole",
     "influence": 25,
@@ -237,7 +244,9 @@
       "use_toughness_bonus": true,
       "critical_reduce_success": 1,
       "fatigue_clear_fail": 1,
-      "description": "Rest, bind wounds, and burn Fatigue out of the blood."
+      "description": "Rest, bind wounds, and burn Fatigue out of the blood.",
+      "benefits": "Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing.",
+      "costs": "Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success."
     },
     {
       "id": "purge_taint",
@@ -247,7 +256,9 @@
       "requires_test": true,
       "reduce_base": 2,
       "fail_insanity": 1,
-      "description": "A week of discipline and warding to scrape Hollow-Taint from the soul."
+      "description": "A week of discipline and warding to scrape Hollow-Taint from the soul.",
+      "benefits": "Reduces Hollow-Taint. A Warded Hearth improves the test and the reduction.",
+      "costs": "Uses this week's downtime slot. A dramatic failure adds Mental Fracture. Lost-to-Hollow members cannot take this action."
     },
     {
       "id": "steady_mind",
@@ -257,7 +268,9 @@
       "requires_test": true,
       "reduce_base": 2,
       "fail_insanity": 0,
-      "description": "Quiet watches, confession, and drill to ease Mental Fracture."
+      "description": "Quiet watches, confession, and drill to ease Mental Fracture.",
+      "benefits": "Reduces Mental Fracture. A Warded Hearth improves the test and the reduction.",
+      "costs": "Uses this week's downtime slot. Does not heal wounds or earn Influence. Mind-shattered members cannot take this action."
     },
     {
       "id": "lay_low",
@@ -269,7 +282,9 @@
       "subtlety_gain": 3,
       "subtlety_fail_loss": 1,
       "stack_cap": 2,
-      "description": "Stay off the streets, change routes, and let cell heat cool."
+      "description": "Stay off the streets, change routes, and let cell heat cool.",
+      "benefits": "Extra heat decay and Subtlety recovery. A Watch Post improves the test and the Subtlety gain.",
+      "costs": "Uses this week's downtime slot. Does not earn Influence. A failed Awareness test can cost a little Subtlety."
     },
     {
       "id": "drill_and_study",
@@ -281,7 +296,9 @@
       "xp_fail": 5,
       "prepared_bonus": 10,
       "default_skill_id": "lore_fall",
-      "description": "Train a skill, copy notes, and bank a bonus for the next case."
+      "description": "Train a skill, copy notes, and bank a bonus for the next case.",
+      "benefits": "Earns XP and a prepared skill bonus for the next case. A Cipher Desk improves the test, XP, and the prepared bonus.",
+      "costs": "Uses this week's downtime slot. Does not heal wounds or earn Influence. A failed study still grants a little XP, but no prepared bonus."
     },
     {
       "id": "field_maintenance",
@@ -291,7 +308,9 @@
       "requires_test": true,
       "repair_count": 1,
       "restock_count": 1,
-      "description": "Repair tagged gear and restock dressings and draughts."
+      "description": "Repair tagged gear and restock dressings and draughts.",
+      "benefits": "Repairs damaged gear and restocks field dressings, Vigil Draught, and the Field Apothecary Kit. An Armoury Locker improves the test and the counts.",
+      "costs": "Uses this week's downtime slot. Does not earn Influence. Failure repairs and restocks less."
     },
     {
       "id": "cultivate_contacts",
@@ -304,7 +323,9 @@
       "standing_fail": -2,
       "influence_success": 2,
       "influence_fail": 0,
-      "description": "Spend the week with a faction, trading favours for standing and Influence."
+      "description": "Spend the week with a faction, trading favours for standing and Influence.",
+      "benefits": "On a successful Diplomacy test, raises that faction's standing and earns Influence for the cell. A Whisper Relay improves the test and the gains.",
+      "costs": "Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence."
     },
     {
       "id": "gather_rumors",
@@ -314,7 +335,9 @@
       "requires_test": true,
       "subtlety_fail_loss": 4,
       "standing_success": 1,
-      "description": "Listen in markets and chapels for the next case hook, at some risk of being noticed."
+      "description": "Listen in markets and chapels for the next case hook, at some risk of being noticed.",
+      "benefits": "On success, records a rumour lead and a little faction standing. A Cipher Desk or Whisper Relay improves the test.",
+      "costs": "Uses this week's downtime slot. Does not earn Influence. Failure costs Subtlety and can draw attention."
     }
   ],
   "consumable_restock": ["field_dressing", "vigil_draught", "field_apothecary_kit"],

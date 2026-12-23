@@ -581,6 +581,22 @@ public static class CharGen
         var gear = Unique(StrListOrEmpty(homeworld, "starting_gear")
             .Concat(StrListOrEmpty(background, "starting_gear"))
             .Concat(StrListOrEmpty(career, "starting_gear")));
+        var issue = catalog.Root.TryGetProperty("field_issue", out var issueEl) && issueEl.ValueKind == JsonValueKind.Object
+            ? issueEl : default;
+        if (issue.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var item in StrListOrEmpty(issue, "weapons").Concat(StrListOrEmpty(issue, "armour")).Concat(StrListOrEmpty(issue, "gear")))
+                if (!gear.Contains(item)) gear.Add(item);
+        }
+        var equippedWeapon = issue.ValueKind == JsonValueKind.Object && issue.TryGetProperty("equipped_weapon", out var weaponEl)
+            ? weaponEl.GetString() ?? "" : "";
+        var equippedArmour = issue.ValueKind == JsonValueKind.Object
+            ? (issue.TryGetProperty("equipped_armour", out _) ? StrListOrEmpty(issue, "equipped_armour") : StrListOrEmpty(issue, "armour"))
+            : [];
+        var armourBody = rules.TryGetProperty("starting_armour_body", out var armourEl) ? armourEl.GetInt32() : 0;
+        var consumableUses = new Dictionary<string, int>(StringComparer.Ordinal);
+        if (gear.Contains("field_apothecary_kit")) consumableUses["field_apothecary_kit"] = 3;
+        if (gear.Contains("field_dressing")) consumableUses["field_dressing"] = 1;
 
         var wounds = homeworld.GetProperty("wounds_base").GetInt32() + woundsRoll!.Value
             + (omen.TryGetProperty("wounds_delta", out var wd) ? wd.GetInt32() : 0);
@@ -616,6 +632,11 @@ public static class CharGen
             FateCurrent = sparks,
             Inventory = [.. gear],
             EquippedGear = [.. gear],
+            EquippedArmour = [.. equippedArmour],
+            EquippedWeapon = equippedWeapon,
+            ConsumableUses = consumableUses,
+            ArmourRating = armourBody,
+            ArmourByLocation = armourBody > 0 ? new Dictionary<string, int> { ["body"] = armourBody } : [],
             Influence = rules.GetProperty("starting_influence").GetInt32(),
         };
 

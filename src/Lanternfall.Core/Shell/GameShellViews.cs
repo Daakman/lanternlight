@@ -9,6 +9,7 @@ public enum ShellScreen
     Battle,
     Epilogue,
     Load,
+    Loadout,
 }
 
 public sealed class ShellOption
@@ -29,6 +30,8 @@ public sealed class ShellPartyRow
     public int Corruption { get; set; }
     public int Insanity { get; set; }
     public string Assignment { get; set; } = "";
+    public bool Active { get; set; } = true;
+    public string Specialty { get; set; } = "";
 }
 
 public sealed class ShellFactionRow
@@ -156,6 +159,14 @@ public sealed class HubView
     public List<string> Installed { get; set; } = [];
     public bool CanLaunchCase { get; set; }
     public string LaunchLabel { get; set; } = "Launch Next Case";
+    public string Description { get; set; } = "";
+    public string InfluenceNote { get; set; } = "";
+    public string LeaveLabel { get; set; } = "Leave the Safe House and return to the case";
+    public bool CanLeave { get; set; } = true;
+    public int LanternSparks { get; set; }
+    public int PartyXp { get; set; }
+    public string ResourceLine { get; set; } = "";
+    public string CompanionNote { get; set; } = "";
 }
 
 public sealed class CaseView
@@ -176,6 +187,9 @@ public sealed class CaseView
     public bool PendingEncounter { get; set; }
     public int LanternSparks { get; set; }
     public bool PendingReroll { get; set; }
+    public string SealLabel { get; set; } = "";
+    public string LoadoutSummary { get; set; } = "";
+    public string CompanionNote { get; set; } = "";
 }
 
 public sealed class BattleView
@@ -206,6 +220,36 @@ public sealed class BattleView
     public List<ShellInitiativeRow> Initiative { get; set; } = [];
     public List<ShellRosterRow> Roster { get; set; } = [];
     public List<string> CombatLog { get; set; } = [];
+    public bool ReactionAvailable { get; set; }
+    public string ActionBudget { get; set; } = "";
+    public bool PendingReaction { get; set; }
+    public string ReactionPrompt { get; set; } = "";
+    public bool CanDodge { get; set; }
+    public bool CanParry { get; set; }
+    public string LoadoutSummary { get; set; } = "";
+    public List<ShellBattleAction> Actions { get; set; } = [];
+}
+
+public sealed class ShellBattleAction
+{
+    public string Id { get; set; } = "";
+    public string Label { get; set; } = "";
+    public string Cost { get; set; } = "";
+    public bool Enabled { get; set; } = true;
+    public string Reason { get; set; } = "";
+}
+
+public sealed class LoadoutView
+{
+    public string MemberId { get; set; } = "";
+    public string MemberName { get; set; } = "";
+    public string Summary { get; set; } = "";
+    public List<ShellPartyRow> Party { get; set; } = [];
+    public List<ShellOption> Weapons { get; set; } = [];
+    public List<ShellOption> Armour { get; set; } = [];
+    public List<ShellOption> Gear { get; set; } = [];
+    public List<ShellOption> Consumables { get; set; } = [];
+    public string ReturnLabel { get; set; } = "Back";
 }
 
 public sealed class EpilogueView

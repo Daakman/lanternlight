@@ -81,6 +81,8 @@ class MemberSnapshot:
     inventory: list = field(default_factory=list)
     equipped_armour: list = field(default_factory=list)
     equipped_gear: list = field(default_factory=list)
+    equipped_weapon: str = ""
+    consumable_uses: dict = field(default_factory=dict)
     crowns: int = 0
     influence: int = 25
 
@@ -127,6 +129,10 @@ class MemberSnapshot:
         }
         if self.armour_by_location:
             payload["armour_by_location"] = {str(k): int(v) for k, v in _copy_map(self.armour_by_location).items()}
+        if self.equipped_weapon:
+            payload["equipped_weapon"] = str(self.equipped_weapon)
+        if self.consumable_uses:
+            payload["consumable_uses"] = {str(k): int(v) for k, v in dict(self.consumable_uses).items()}
         return payload
 
     @classmethod
@@ -173,6 +179,8 @@ class MemberSnapshot:
             inventory=_copy_list(payload.get("inventory")),
             equipped_armour=_copy_list(payload.get("equipped_armour")),
             equipped_gear=_copy_list(payload.get("equipped_gear")),
+            equipped_weapon=str(payload.get("equipped_weapon") or ""),
+            consumable_uses={str(k): int(v) for k, v in dict(payload.get("consumable_uses") or {}).items()},
             crowns=int(payload.get("crowns", 0) or 0),
             influence=int(payload.get("influence", 25) if payload.get("influence") is not None else 25),
         )
