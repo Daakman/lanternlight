@@ -170,7 +170,7 @@ public static partial class WorldBuilder
         Box(parent, 3.4f, 1.4f, -0.3f, 0.4f, 2.8f, 0.4f, Brass);
         Box(parent, 3.4f, 1.4f, 0.3f, 0.4f, 2.8f, 0.4f, Brass);
         Box(parent, 3.4f, 2.9f, 0, 0.4f, 0.3f, 1f, Brass);
-        Hotspot(parent, P(3.1f, 0), choiceId: "accept_assignment", prompt: "E — Take the dataslate and go out");
+        Hotspot(parent, P(3.1f, 0), choiceId: "accept_assignment", prompt: "E — Take the ink-slate and go out");
 
         // Wardrobe (and the outfits inside it).
         Box(parent, -3.6f, 1.2f, -3.8f, 1.4f, 2.4f, 0.8f, WoodDark);

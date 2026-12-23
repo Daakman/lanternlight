@@ -90,14 +90,14 @@
         "lore_fall": 10,
         "lore_hollow": 10,
         "lore_otherkin": 10,
-        "tech_use": 10
+        "artifice": 10
       },
       "starting_talents": [
         "Read/Write",
         "Photographic Memory"
       ],
       "starting_gear": [
-        "autogun",
+        "autorifle",
         "combat_stick"
       ],
       "career_path_ranks": [
@@ -152,7 +152,7 @@
         "awareness": 10,
         "athletics": 10,
         "reflexes": 10,
-        "tech_use": 10,
+        "artifice": 10,
         "lore_fall": 10
       },
       "starting_talents": [
@@ -191,7 +191,7 @@
         "Silver Tongue"
       ],
       "starting_gear": [
-        "autogun",
+        "autorifle",
         "combat_stick"
       ],
       "career_path_ranks": [
@@ -214,7 +214,7 @@
       "starting_skills": {
         "diplomacy": 10,
         "interrogation": 10,
-        "tech_use": 10
+        "artifice": 10
       },
       "starting_talents": [
         "Noble Bearing",
@@ -252,7 +252,7 @@
         "Minor Seer Powers"
       ],
       "starting_gear": [
-        "autogun",
+        "autorifle",
         "combat_stick"
       ],
       "career_path_ranks": [
@@ -305,7 +305,7 @@
         "tgh": 10
       },
       "starting_skills": {
-        "tech_use": 10,
+        "artifice": 10,
         "demolition": 10,
         "resistance": 10
       },
@@ -314,7 +314,7 @@
         "Battlefield Surgeon"
       ],
       "starting_gear": [
-        "autogun",
+        "autorifle",
         "combat_stick",
         "light_armour"
       ],

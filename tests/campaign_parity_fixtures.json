@@ -593,7 +593,7 @@
           "mettle": 10,
           "awareness": 10,
           "lore_fall": 10,
-          "tech_use": 10,
+          "artifice": 10,
           "diplomacy": 10
         },
         "inventory": []
@@ -632,7 +632,7 @@
           "mettle": 10,
           "awareness": 10,
           "lore_fall": 20,
-          "tech_use": 10,
+          "artifice": 10,
           "diplomacy": 10
         },
         "inventory": []

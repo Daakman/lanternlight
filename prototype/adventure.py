@@ -549,7 +549,7 @@ def cli_combat_decider(state):
           f"-- Wounds {max(actor.wounds,0)}/{actor.max_wounds}, Crit {actor.critical_damage}/{actor.max_critical_damage}")
     for i, e in enumerate(state["living_enemies"], 1):
         print(f"      target {i}. {e.name} (Wounds {max(e.wounds,0)}/{e.max_wounds})")
-    print("      Actions: 1=Attack  2=Brace  3=Dodge  4=Feint (Intimidation)  5=Medicae (heal ally)  6=Fall back")
+    print("      Actions: 1=Attack  2=Brace  3=Dodge  4=Feint (Intimidation)  5=Chirurgy (heal ally)  6=Fall back")
     pick = input("    Choose action [1-6, default 1]: ").strip() or "1"
     if pick == "2": return {"action": "brace"}
     if pick == "3": return {"action": "dodge"}
@@ -560,7 +560,7 @@ def cli_combat_decider(state):
         if not allies: return {"action": "brace"}
         for i, a in enumerate(allies, 1): print(f"      heal {i}. {a.name} (Wounds {max(a.wounds,0)}/{a.max_wounds})")
         n = input("    Heal ally [number, default 1]: ").strip()
-        return {"action": "medicae", "ally": allies[int(n)-1] if n.isdigit() and 1 <= int(n) <= len(allies) else allies[0]}
+        return {"action": "chirurgy", "ally": allies[int(n)-1] if n.isdigit() and 1 <= int(n) <= len(allies) else allies[0]}
     weapons = state["weapons"]
     if not weapons: return {"action": "brace"}
     for i, w in enumerate(weapons, 1): print(f"      weapon {i}. {w['name']} ({w['type']}, {w['damage']})")

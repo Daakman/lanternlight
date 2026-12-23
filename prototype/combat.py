@@ -40,6 +40,25 @@ _DEFAULT_TACTICAL = {
     "suppressive_fire": {"bs_modifier": -20, "wp_modifier": -20},
     "rally": {"modifier": 0},
 }
+# Hit-location bands over the reversed d100 roll, and burst progression
+# tokens ("arm"/"leg" resolve to the starting side, else the right side).
+# Mirrors data/combat.json; used only when that data is missing.
+_DEFAULT_HIT_LOCATIONS = [
+    {"min": 1, "max": 10, "location": "head"},
+    {"min": 11, "max": 20, "location": "right_arm"},
+    {"min": 21, "max": 30, "location": "left_arm"},
+    {"min": 31, "max": 70, "location": "body"},
+    {"min": 71, "max": 85, "location": "right_leg"},
+    {"min": 86, "max": 100, "location": "left_leg"},
+]
+_DEFAULT_BURST_PROGRESSION = {
+    "head": ["head", "head", "arm", "body", "arm", "body"],
+    "right_arm": ["arm", "arm", "body", "head", "body", "arm"],
+    "left_arm": ["arm", "arm", "body", "head", "body", "arm"],
+    "body": ["body", "body", "arm", "head", "arm", "body"],
+    "right_leg": ["leg", "leg", "body", "arm", "head", "body"],
+    "left_leg": ["leg", "leg", "body", "arm", "head", "body"],
+}
 
 
 def roll_damage(rng, expression: str) -> int:
@@ -112,6 +131,7 @@ class CombatState:
     flags; `ammo_in_clip` reports capacity until a weapon is first fired
     or reloaded."""
     aim_bonus: int = 0
+    all_out_bonus: int = 0
     cannot_defend: bool = False
     defensive_stance: bool = False
     pinned: bool = False
@@ -131,6 +151,7 @@ class CombatState:
         Pinned and jammed state persist until rally / clear_jam."""
         self.cannot_defend = False
         self.defensive_stance = False
+        self.all_out_bonus = 0
 
     def clear_turn_flags(self) -> None:
         self.start_turn()
@@ -178,20 +199,137 @@ def _consume_aim(state) -> int:
     return bonus
 
 
-def _apply_single_hit(rng, data, attacker, defender, weapon, target, defender_braced):
+def _consume_all_out_bonus(state) -> int:
+    if state is None:
+        return 0
+    bonus = getattr(state, "all_out_bonus", 0) or 0
+    state.all_out_bonus = 0
+    return bonus
+
+
+def _dodge_succeeds(rng, dodge_target: int) -> bool:
+    """Dodge uses the same 01/100 crit rules as every other d100 test."""
+    return resolve_test(roll_d100(rng), dodge_target).success
+
+
+def _hit_location_bands(data):
+    section = data.get("combat", {}).get("hit_locations") if isinstance(data, dict) else None
+    if isinstance(section, list) and section:
+        return section
+    return _DEFAULT_HIT_LOCATIONS
+
+
+def hit_location(data, roll: int) -> str:
+    """Location hit by a d100 attack roll: reverse the two digits of the
+    roll (1 -> "01" -> 10, 27 -> 72, 100 -> "00" -> 00, counted as 100)
+    and look the reversed value up in the data bands. Identical in both
+    engines; consumes no dice."""
+    if not 1 <= roll <= 100:
+        raise ValueError("roll must be 1..100")
+    two_digits = "00" if roll == 100 else f"{roll:02d}"  # 100 counts as 00
+    reversed_digits = two_digits[::-1]
+    value = 100 if reversed_digits == "00" else int(reversed_digits)
+    for band in _hit_location_bands(data):
+        if int(band["min"]) <= value <= int(band["max"]):
+            return str(band["location"])
+    return "body"
+
+
+def _resolve_burst_token(token: str, starting_location: str) -> str:
+    if token == "arm":
+        return starting_location if starting_location in ("right_arm", "left_arm") else "right_arm"
+    if token == "leg":
+        return starting_location if starting_location in ("right_leg", "left_leg") else "right_leg"
+    return token
+
+
+def burst_hit_locations(data, starting_location: str, hit_count: int) -> list:
+    """Ordered locations for hits 1..hit_count of a burst starting at
+    `starting_location`, from data/combat.json progression. Past the end
+    of the list the burst stays on the last listed location."""
+    if hit_count <= 0:
+        return []
+    section = data.get("combat", {}).get("burst_location_progression") if isinstance(data, dict) else None
+    progression = None
+    if isinstance(section, dict) and isinstance(section.get(starting_location), list):
+        progression = section[starting_location]
+    if not progression:
+        progression = _DEFAULT_BURST_PROGRESSION.get(starting_location, [starting_location])
+    resolved = [_resolve_burst_token(str(token), starting_location) for token in progression]
+    if hit_count <= len(resolved):
+        return resolved[:hit_count]
+    return resolved + [resolved[-1]] * (hit_count - len(resolved))
+
+
+@dataclass(frozen=True)
+class CriticalInjury:
+    """One critical-injury table entry triggered by a hit (see
+    data/criticals.json). `fatal` reports the entry's instant_death flag
+    only; the death rule itself (critical pool full) is unchanged."""
+    severity: int
+    location: str
+    damage_type: str
+    description: str
+    effects: dict = field(default_factory=dict)
+    fatal: bool = False
+
+    @property
+    def instant_death(self) -> bool:
+        return self.fatal
+
+
+def lookup_critical_injury(data, damage_type: str, location: str, severity: int):
+    """Table entry for (damage_type, location, severity clamped to 1..10),
+    or None when the data has no such entry."""
+    if not isinstance(data, dict):
+        return None
+    entries = data.get("criticals", {}).get("critical_injuries") if isinstance(data.get("criticals"), dict) else None
+    if not isinstance(entries, list):
+        return None
+    severity = min(10, max(1, int(severity)))
+    for entry in entries:
+        if (entry.get("damage_type") == damage_type and entry.get("location") == location
+                and entry.get("severity") == severity):
+            return CriticalInjury(
+                severity=severity, location=location, damage_type=damage_type,
+                description=str(entry.get("description", "")),
+                effects=dict(entry.get("effects", {}) or {}),
+                fatal=bool(entry.get("instant_death", False)))
+    return None
+
+
+def _armour_for(defender: Character, location: str) -> int:
+    by_location = getattr(defender, "armour_by_location", None)
+    if isinstance(by_location, dict) and location in by_location:
+        return int(by_location[location])
+    return defender.armour_rating
+
+
+def _apply_single_hit(rng, data, attacker, defender, weapon, target, defender_braced,
+                      location: str = "body"):
     """One damage roll + Toughness/armour/brace reduction. Returns
-    (raw, damage, outcome, wrath_extra_dice)."""
+    (raw, damage, outcome, wrath_extra_dice, critical_injury_or_None).
+    Armour is per-location when the defender has one for `location`.
+    When the hit adds critical damage, a critical-injury entry is looked
+    up by damage_type/location and the defender's cumulative critical
+    total (clamped to 1..10); the entry is only reported, never applied."""
     enabled, cap = lanterns_wrath_config(data)
     raw, extra = roll_damage_with_wrath(rng, weapon["damage"], target, enabled, cap)
     if weapon["type"] == "melee":
         raw += characteristic_bonus(attacker.characteristics["str"])
     raw -= characteristic_bonus(defender.characteristics["tgh"])
-    if weapon["penetration"] < defender.armour_rating:
-        raw -= defender.armour_rating - weapon["penetration"]
+    armour_rating = _armour_for(defender, location)
+    if weapon["penetration"] < armour_rating:
+        raw -= armour_rating - weapon["penetration"]
     damage = max(0, raw)
     if defender_braced and damage:
         damage = max(0, damage // 2)  # braced: absorb half, rounded down
-    return raw, damage, defender.take_damage(damage), extra
+    outcome = defender.take_damage(damage)
+    injury = None
+    if outcome.critical_gained > 0:
+        injury = lookup_critical_injury(data, str(weapon.get("damage_type", "impact")),
+                                        location, outcome.critical_damage)
+    return raw, damage, outcome, extra, injury
 
 
 @dataclass
@@ -209,6 +347,9 @@ class AttackResult:
     ammo_spent: int = 0
     jammed: bool = False
     empty_clip: bool = False
+    hit_location: str = ""          # first hit's location; "" on a miss/dodge
+    hit_locations: list = field(default_factory=list)   # one per hit, in order
+    critical_injuries: list = field(default_factory=list)  # CriticalInjury entries triggered
 
 
 def attack(data, rng, attacker: Character, defender: Character, weapon_id: str,
@@ -220,11 +361,12 @@ def attack(data, rng, attacker: Character, defender: Character, weapon_id: str,
     weapon = by_id(data["weapons"]["weapons"], weapon_id, "weapon")
     char_id = "ws" if weapon["type"] == "melee" else "bs"
     aim = _consume_aim(attacker_state)
+    stored_all_out = _consume_all_out_bonus(attacker_state)
     all_out_bonus = 0
-    if all_out:
+    if all_out or stored_all_out:
         if weapon["type"] != "melee":
             raise ValueError("all-out attack is melee only")
-        all_out_bonus = _tactical_config(data, "all_out_attack").get("bonus", 20)
+        all_out_bonus = stored_all_out or _tactical_config(data, "all_out_attack").get("bonus", 20)
         if attacker_state is not None:
             attacker_state.cannot_defend = True
     target = (attacker.characteristics[char_id] - difficulty_penalty(data, "normal")
@@ -236,14 +378,18 @@ def attack(data, rng, attacker: Character, defender: Character, weapon_id: str,
         return AttackResult(hit=False, test_roll=result.roll, test_target=target)
     if defender_dodges and not (defender_state is not None and defender_state.cannot_defend):
         dodge_target = defender.characteristics["agil"] - difficulty_penalty(data, "hard")
-        if roll_d100(rng) <= dodge_target:
+        if _dodge_succeeds(rng, dodge_target):
             return AttackResult(hit=False, dodged=True, test_roll=result.roll, test_target=target)
-    raw, damage, outcome, extra = _apply_single_hit(rng, data, attacker, defender, weapon, target, defender_braced)
+    location = hit_location(data, result.roll)
+    raw, damage, outcome, extra, injury = _apply_single_hit(
+        rng, data, attacker, defender, weapon, target, defender_braced, location)
     return AttackResult(hit=True, damage_roll=raw, damage_dealt=damage,
                         wounds_lost=outcome.wounds_lost,
                         critical_gained=outcome.critical_gained,
                         test_roll=result.roll, test_target=target,
-                        lanterns_wrath_extra_dice=extra, hits=1)
+                        lanterns_wrath_extra_dice=extra, hits=1,
+                        hit_location=location, hit_locations=[location],
+                        critical_injuries=[injury] if injury is not None else [])
 
 
 def melee_attack(data, rng, attacker: Character, defender: Character, weapon_id: str,
@@ -267,7 +413,7 @@ def ranged_attack(data, rng, attacker: Character, defender: Character, weapon_id
     """Ranged attack with firing modes, ammo and jams.
 
     Single: 1 hit, 1 round. Semi/full: extra hits from degrees of
-    success (see data/combat.json), capped at the weapon's RoF, costing
+    success (see data/combat.json), capped at min(RoF, ammo spent), costing
     the RoF in rounds (or whatever remains). A natural roll at or above
     the mode's jam threshold jams the weapon (ammo still spent, no hits).
     Dodge is attempted once per burst; extra hits are not dodged
@@ -286,7 +432,8 @@ def ranged_attack(data, rng, attacker: Character, defender: Character, weapon_id
     # Clip 0 on a ranged weapon means a legacy/unlimited weapon: no ammo
     # tracking and never an empty clip.
     unlimited = capacity <= 0
-    if not unlimited and attacker_state.is_jammed(weapon_id):
+    # Clip 0 never runs dry, but a jam still blocks fire until cleared.
+    if attacker_state.is_jammed(weapon_id):
         return AttackResult(hit=False, jammed=True, test_roll=0, test_target=0)
     ammo = capacity if unlimited else attacker_state.ammo_in_clip(weapon_id, capacity)
     if not unlimited and ammo <= 0:
@@ -310,23 +457,30 @@ def ranged_attack(data, rng, attacker: Character, defender: Character, weapon_id
         return AttackResult(hit=False, ammo_spent=spent,
                             test_roll=result.roll, test_target=target)
     per = int(cfg.get("dos_per_extra_hit", 0) or 0)
-    hits = 1 if mode == "single" or per <= 0 else min(rof, 1 + result.degrees_of_success // per)
+    hits = 1 if mode == "single" or per <= 0 else min(rof, spent, 1 + result.degrees_of_success // per)
     if defender_dodges and not (defender_state is not None and defender_state.cannot_defend):
         dodge_target = defender.characteristics["agil"] - difficulty_penalty(data, "hard")
-        if roll_d100(rng) <= dodge_target:
+        if _dodge_succeeds(rng, dodge_target):
             return AttackResult(hit=False, dodged=True, ammo_spent=spent,
                                 test_roll=result.roll, test_target=target)
+    starting_location = hit_location(data, result.roll)
+    locations = burst_hit_locations(data, starting_location, hits)
     total_raw = total_damage = total_wounds = total_crit = total_extra = 0
-    for _ in range(hits):
-        raw, damage, outcome, extra = _apply_single_hit(
-            rng, data, attacker, defender, weapon, target, defender_braced)
+    injuries = []
+    for location in locations:
+        raw, damage, outcome, extra, injury = _apply_single_hit(
+            rng, data, attacker, defender, weapon, target, defender_braced, location)
         total_raw += raw; total_damage += damage
         total_wounds += outcome.wounds_lost; total_crit += outcome.critical_gained
         total_extra += extra
+        if injury is not None:
+            injuries.append(injury)
     return AttackResult(hit=True, damage_roll=total_raw, damage_dealt=total_damage,
                         wounds_lost=total_wounds, critical_gained=total_crit,
                         test_roll=result.roll, test_target=target,
-                        lanterns_wrath_extra_dice=total_extra, hits=hits, ammo_spent=spent)
+                        lanterns_wrath_extra_dice=total_extra, hits=hits, ammo_spent=spent,
+                        hit_location=starting_location, hit_locations=locations,
+                        critical_injuries=injuries)
 
 
 def reload(data, state: "CombatState | None", weapon_id: str) -> int:
@@ -367,6 +521,7 @@ def all_out_attack(data, state: CombatState) -> int:
     parry until their next turn (CombatState.cannot_defend)."""
     bonus = _tactical_config(data, "all_out_attack").get("bonus", 20)
     state.cannot_defend = True
+    state.all_out_bonus = bonus
     return bonus
 
 
@@ -419,9 +574,13 @@ def suppressive_fire(data, rng, attacker: Character, weapon_id: str,
     targets = list(targets or [])
     if target_states is None:
         target_states = [None] * len(targets)
+    else:
+        target_states = list(target_states)
+        if len(target_states) != len(targets):
+            raise ValueError("suppressive_fire targets and target_states length mismatch")
     capacity = weapon_clip(weapon)
     unlimited = capacity <= 0
-    if not unlimited and attacker_state.is_jammed(weapon_id):
+    if attacker_state.is_jammed(weapon_id):
         return SuppressiveFireResult(jammed=True)
     ammo = capacity if unlimited else attacker_state.ammo_in_clip(weapon_id, capacity)
     if not unlimited and ammo <= 0:

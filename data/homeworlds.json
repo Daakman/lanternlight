@@ -29,7 +29,7 @@
         "agil": -10
       },
       "starting_skills": {
-        "tech_use": 10,
+        "artifice": 10,
         "lore_hollow": 10,
         "resistance": 10
       },
@@ -87,7 +87,7 @@
       },
       "starting_skills": {
         "piloting": 10,
-        "tech_use": 10,
+        "artifice": 10,
         "awareness": 10
       },
       "wounds_modifier": -1,

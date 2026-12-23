@@ -45,6 +45,9 @@ class Character:
     fate_points: int = 3
     xp: int = 0
     armour_rating: int = 0
+    # Optional per-location armour (location -> rating); a location absent
+    # here falls back to armour_rating when a hit lands on it.
+    armour_by_location: dict = field(default_factory=dict)
     psychic: bool = False
     characteristic_advances: dict = field(default_factory=dict)
     skill_advances: dict = field(default_factory=dict)
@@ -144,7 +147,8 @@ def character_to_dict(character: Character) -> dict:
         "max_critical_damage": character.max_critical_damage,
         "corruption": character.corruption, "insanity": character.insanity,
         "fate_points": character.fate_points, "xp": character.xp,
-        "armour_rating": character.armour_rating, "psychic": character.psychic,
+        "armour_rating": character.armour_rating,
+        "armour_by_location": dict(character.armour_by_location), "psychic": character.psychic,
         "characteristic_advances": dict(character.characteristic_advances),
         "skill_advances": dict(character.skill_advances),
         "xp_total": character.xp_total, "xp_spent": character.xp_spent,

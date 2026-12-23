@@ -26,7 +26,8 @@
       },
       "clip": 30,
       "reload_actions": 2,
-      "description": "Standard issue long rifle. Loud, reliable, and everywhere."
+      "description": "Standard issue long rifle. Loud, reliable, and everywhere.",
+      "damage_type": "impact"
     },
     {
       "id": "stormgun",
@@ -45,11 +46,12 @@
       },
       "clip": 30,
       "reload_actions": 2,
-      "description": "Short-barrelled assault gun for close work."
+      "description": "Short-barrelled assault gun for close work.",
+      "damage_type": "impact"
     },
     {
-      "id": "autogun",
-      "name": "Autogun",
+      "id": "autorifle",
+      "name": "Autorifle",
       "type": "ranged",
       "damage": "1d10",
       "penetration": 0,
@@ -64,7 +66,8 @@
       },
       "clip": 30,
       "reload_actions": 2,
-      "description": "Cheap, ubiquitous, and always available."
+      "description": "Cheap, ubiquitous, and always available.",
+      "damage_type": "impact"
     },
     {
       "id": "venom_pistol",
@@ -83,7 +86,8 @@
       },
       "clip": 6,
       "reload_actions": 1,
-      "description": "A heavy sidearm; slow to draw, hard to stop."
+      "description": "A heavy sidearm; slow to draw, hard to stop.",
+      "damage_type": "impact"
     },
     {
       "id": "serrated_blade",
@@ -102,7 +106,8 @@
       },
       "clip": 0,
       "reload_actions": 1,
-      "description": "A brutal close-combat blade with vicious teeth."
+      "description": "A brutal close-combat blade with vicious teeth.",
+      "damage_type": "rending"
     },
     {
       "id": "combat_stick",
@@ -119,7 +124,8 @@
       },
       "clip": 0,
       "reload_actions": 1,
-      "description": "A simple polearm-stick. It has ended more arguments than any law."
+      "description": "A simple polearm-stick. It has ended more arguments than any law.",
+      "damage_type": "impact"
     },
     {
       "id": "enforcer_rifle",
@@ -138,7 +144,26 @@
       },
       "clip": 10,
       "reload_actions": 1,
-      "description": "Dockside issue rifle with a reinforced barrel. It goes through light armour."
+      "description": "Dockside issue rifle with a reinforced barrel. It goes through light armour.",
+      "damage_type": "impact"
+    },
+    {
+      "id": "spark_caster",
+      "name": "Spark caster",
+      "type": "ranged",
+      "damage": "1d10",
+      "penetration": 0,
+      "range_band": "short",
+      "traits": [],
+      "rof": {
+        "single": 1,
+        "semi": 0,
+        "full": 0
+      },
+      "clip": 0,
+      "reload_actions": 0,
+      "description": "A short-ranged projector that never needs a magazine.",
+      "damage_type": "energy"
     }
   ]
 }

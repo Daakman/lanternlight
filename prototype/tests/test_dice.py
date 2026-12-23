@@ -34,6 +34,14 @@ class TestDice(unittest.TestCase):
         self.assertTrue(resolve_test(60, 50).dramatic_failure)
         self.assertFalse(resolve_test(51, 50).dramatic_failure)
 
+    def test_critical_rolls_ignore_extreme_targets(self):
+        low = resolve_test(1, 0)
+        self.assertTrue(low.success); self.assertTrue(low.critical_success)
+        high = resolve_test(100, 120)
+        self.assertFalse(high.success); self.assertTrue(high.critical_failure)
+        self.assertTrue(resolve_test(1, -10).success)
+        self.assertFalse(resolve_test(100, 100).success)
+
     def test_invalid_roll(self):
         with self.assertRaises(ValueError): resolve_test(0, 50)
         with self.assertRaises(ValueError): resolve_test(101, 50)

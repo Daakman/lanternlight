@@ -243,6 +243,28 @@
       "dramatic_failure": true,
       "degrees_of_success": 0,
       "degrees_of_failure": 4
+    },
+    {
+      "roll": 1,
+      "target": 0,
+      "success": true,
+      "critical_success": true,
+      "critical_failure": false,
+      "dramatic_success": false,
+      "dramatic_failure": false,
+      "degrees_of_success": 0,
+      "degrees_of_failure": 0
+    },
+    {
+      "roll": 100,
+      "target": 120,
+      "success": false,
+      "critical_success": false,
+      "critical_failure": true,
+      "dramatic_success": false,
+      "dramatic_failure": false,
+      "degrees_of_success": 0,
+      "degrees_of_failure": 0
     }
   ],
   "roll_damage": [
@@ -781,6 +803,152 @@
         "lanterns_wrath_extra_dice": 0,
         "empty_clip": false
       }
+    },
+    {
+      "name": "full auto partial clip caps hits at ammo spent",
+      "weapon_id": "sunlance_rifle",
+      "fire_mode": "full",
+      "attacker": {
+        "bs": 50
+      },
+      "attacker_state": {
+        "initial_ammo": 2
+      },
+      "values": [
+        0,
+        10,
+        4,
+        5
+      ],
+      "expected": {
+        "hit": true,
+        "dodged": false,
+        "hits": 2,
+        "damage_roll": 11,
+        "damage_dealt": 11,
+        "wounds_lost": 11,
+        "critical_gained": 0,
+        "test_roll": 10,
+        "test_target": 70,
+        "ammo_spent": 2,
+        "ammo_remaining": 0,
+        "jammed": false,
+        "lanterns_wrath_extra_dice": 0,
+        "empty_clip": false
+      }
+    },
+    {
+      "name": "unlimited clip jam does not empty",
+      "weapon_id": "spark_caster",
+      "fire_mode": "single",
+      "values": [
+        9,
+        6
+      ],
+      "expected": {
+        "hit": false,
+        "dodged": false,
+        "hits": 0,
+        "damage_roll": 0,
+        "damage_dealt": 0,
+        "wounds_lost": 0,
+        "critical_gained": 0,
+        "test_roll": 96,
+        "test_target": 40,
+        "ammo_spent": 1,
+        "ammo_remaining": 0,
+        "jammed": true,
+        "lanterns_wrath_extra_dice": 0,
+        "empty_clip": false
+      }
+    },
+    {
+      "name": "unlimited jammed weapon does not roll",
+      "weapon_id": "spark_caster",
+      "fire_mode": "single",
+      "attacker_state": {
+        "jammed": true
+      },
+      "values": [],
+      "expected": {
+        "hit": false,
+        "dodged": false,
+        "hits": 0,
+        "damage_roll": 0,
+        "damage_dealt": 0,
+        "wounds_lost": 0,
+        "critical_gained": 0,
+        "test_roll": 0,
+        "test_target": 0,
+        "ammo_spent": 0,
+        "ammo_remaining": 0,
+        "jammed": true,
+        "lanterns_wrath_extra_dice": 0,
+        "empty_clip": false
+      }
+    },
+    {
+      "name": "dodge 01 succeeds against target 0",
+      "weapon_id": "sunlance_rifle",
+      "fire_mode": "single",
+      "defender": {
+        "agil": 20
+      },
+      "defender_dodges": true,
+      "values": [
+        0,
+        10,
+        0,
+        1
+      ],
+      "expected": {
+        "hit": false,
+        "dodged": true,
+        "hits": 0,
+        "damage_roll": 0,
+        "damage_dealt": 0,
+        "wounds_lost": 0,
+        "critical_gained": 0,
+        "test_roll": 10,
+        "test_target": 40,
+        "ammo_spent": 1,
+        "ammo_remaining": 29,
+        "jammed": false,
+        "lanterns_wrath_extra_dice": 0,
+        "empty_clip": false
+      }
+    },
+    {
+      "name": "dodge 100 fails against target 100",
+      "weapon_id": "sunlance_rifle",
+      "fire_mode": "single",
+      "defender": {
+        "agil": 120
+      },
+      "defender_dodges": true,
+      "values": [
+        0,
+        10,
+        9,
+        10,
+        5
+      ],
+      "expected": {
+        "hit": true,
+        "dodged": false,
+        "hits": 1,
+        "damage_roll": 6,
+        "damage_dealt": 6,
+        "wounds_lost": 6,
+        "critical_gained": 0,
+        "test_roll": 10,
+        "test_target": 40,
+        "ammo_spent": 1,
+        "ammo_remaining": 29,
+        "jammed": false,
+        "lanterns_wrath_extra_dice": 0,
+        "empty_clip": false
+      }
     }
   ],
   "ranged_attack_errors": [
@@ -1234,6 +1402,1355 @@
       "initially_jammed": false,
       "clear_jam_result": false,
       "jammed_after_clear": false
+    }
+  ],
+  "hit_locations": [
+    {
+      "roll": 1,
+      "expected": "head"
+    },
+    {
+      "roll": 2,
+      "expected": "right_arm"
+    },
+    {
+      "roll": 4,
+      "expected": "body"
+    },
+    {
+      "roll": 8,
+      "expected": "right_leg"
+    },
+    {
+      "roll": 9,
+      "expected": "left_leg"
+    },
+    {
+      "roll": 10,
+      "expected": "head"
+    },
+    {
+      "roll": 11,
+      "expected": "right_arm"
+    },
+    {
+      "roll": 12,
+      "expected": "left_arm"
+    },
+    {
+      "roll": 13,
+      "expected": "body"
+    },
+    {
+      "roll": 20,
+      "expected": "head"
+    },
+    {
+      "roll": 21,
+      "expected": "right_arm"
+    },
+    {
+      "roll": 27,
+      "expected": "right_leg"
+    },
+    {
+      "roll": 31,
+      "expected": "right_arm"
+    },
+    {
+      "roll": 40,
+      "expected": "head"
+    },
+    {
+      "roll": 58,
+      "expected": "right_leg"
+    },
+    {
+      "roll": 68,
+      "expected": "left_leg"
+    },
+    {
+      "roll": 69,
+      "expected": "left_leg"
+    },
+    {
+      "roll": 70,
+      "expected": "head"
+    },
+    {
+      "roll": 71,
+      "expected": "right_arm"
+    },
+    {
+      "roll": 85,
+      "expected": "body"
+    },
+    {
+      "roll": 86,
+      "expected": "body"
+    },
+    {
+      "roll": 87,
+      "expected": "right_leg"
+    },
+    {
+      "roll": 99,
+      "expected": "left_leg"
+    },
+    {
+      "roll": 100,
+      "expected": "left_leg"
+    }
+  ],
+  "burst_location_progression": [
+    {
+      "starting_location": "head",
+      "hit_count": 6,
+      "expected": [
+        "head",
+        "head",
+        "right_arm",
+        "body",
+        "right_arm",
+        "body"
+      ]
+    },
+    {
+      "starting_location": "right_arm",
+      "hit_count": 6,
+      "expected": [
+        "right_arm",
+        "right_arm",
+        "body",
+        "head",
+        "body",
+        "right_arm"
+      ]
+    },
+    {
+      "starting_location": "left_arm",
+      "hit_count": 6,
+      "expected": [
+        "left_arm",
+        "left_arm",
+        "body",
+        "head",
+        "body",
+        "left_arm"
+      ]
+    },
+    {
+      "starting_location": "body",
+      "hit_count": 6,
+      "expected": [
+        "body",
+        "body",
+        "right_arm",
+        "head",
+        "right_arm",
+        "body"
+      ]
+    },
+    {
+      "starting_location": "right_leg",
+      "hit_count": 6,
+      "expected": [
+        "right_leg",
+        "right_leg",
+        "body",
+        "right_arm",
+        "head",
+        "body"
+      ]
+    },
+    {
+      "starting_location": "left_leg",
+      "hit_count": 6,
+      "expected": [
+        "left_leg",
+        "left_leg",
+        "body",
+        "right_arm",
+        "head",
+        "body"
+      ]
+    },
+    {
+      "starting_location": "head",
+      "hit_count": 8,
+      "expected": [
+        "head",
+        "head",
+        "right_arm",
+        "body",
+        "right_arm",
+        "body",
+        "body",
+        "body"
+      ]
+    },
+    {
+      "starting_location": "left_leg",
+      "hit_count": 8,
+      "expected": [
+        "left_leg",
+        "left_leg",
+        "body",
+        "right_arm",
+        "head",
+        "body",
+        "body",
+        "body"
+      ]
+    },
+    {
+      "starting_location": "body",
+      "hit_count": 0,
+      "expected": []
+    },
+    {
+      "starting_location": "body",
+      "hit_count": 1,
+      "expected": [
+        "body"
+      ]
+    }
+  ],
+  "critical_injury_lookups": [
+    {
+      "damage_type": "impact",
+      "location": "head",
+      "severity": 1,
+      "expected": {
+        "severity": 1,
+        "location": "head",
+        "damage_type": "impact",
+        "description": "A glancing knock skims the scalp and leaves a ringing echo in the skull.",
+        "effects": {
+          "stunned_rounds": 0,
+          "bleeding": false,
+          "limb_disabled": false,
+          "fatigue": 0
+        },
+        "fatal": false
+      }
+    },
+    {
+      "damage_type": "impact",
+      "location": "head",
+      "severity": 2,
+      "expected": {
+        "severity": 2,
+        "location": "head",
+        "damage_type": "impact",
+        "description": "A heavy strike bruises the temple and leaves the head swimming.",
+        "effects": {
+          "stunned_rounds": 1,
+          "bleeding": false,
+          "limb_disabled": false,
+          "fatigue": 0
+        },
+        "fatal": false
+      }
+    },
+    {
+      "damage_type": "impact",
+      "location": "head",
+      "severity": 3,
+      "expected": {
+        "severity": 3,
+        "location": "head",
+        "damage_type": "impact",
+        "description": "A crunching blow splits the skin above the brow and rattles the teeth.",
+        "effects": {
+          "stunned_rounds": 1,
+          "bleeding": false,
+          "limb_disabled": false,
+          "fatigue": 1
+        },
+        "fatal": false
+      }
+    },
+    {
+      "damage_type": "impact",
+      "location": "head",
+      "severity": 4,
+      "expected": {
+        "severity": 4,
+        "location": "head",
+        "damage_type": "impact",
+        "description": "A bone-shaking impact cracks a hairline fracture through the jaw.",
+        "effects": {
+          "stunned_rounds": 1,
+          "bleeding": true,
+          "limb_disabled": false,
+          "fatigue": 1
+        },
+        "fatal": false
+      }
+    },
+    {
+      "damage_type": "impact",
+      "location": "head",
+      "severity": 5,
+      "expected": {
+        "severity": 5,
+        "location": "head",
+        "damage_type": "impact",
+        "description": "A shattering blow drives the skull sideways and spills blood over one eye.",
+        "effects": {
+          "stunned_rounds": 2,
+          "bleeding": true,
+          "limb_disabled": false,
+          "fatigue": 2
+        },
+        "fatal": false
+      }
+    },
+    {
+      "damage_type": "impact",
+      "location": "head",
+      "severity": 6,
+      "expected": {
+        "severity": 6,
+        "location": "head",
+        "damage_type": "impact",
+        "description": "A crushing impact folds the brow inward and breaks the nose flat.",
+        "effects": {
+          "stunned_rounds": 2,
+          "bleeding": true,
+          "limb_disabled": false,
+          "fatigue": 2
+        },
+        "fatal": false
+      }
+    },
+    {
+      "damage_type": "impact",
+      "location": "head",
+      "severity": 7,
+      "expected": {
+        "severity": 7,
+        "location": "head",
+        "damage_type": "impact",
+        "description": "A devastating strike shatters the cheekbone and jams the jaw shut.",
+        "effects": {
+          "stunned_rounds": 2,
+          "bleeding": true,
+          "limb_disabled": false,
+          "fatigue": 3
+        },
+        "fatal": false
+      }
+    },
+    {
+      "damage_type": "impact",
+      "location": "head",
+      "severity": 8,
+      "expected": {
+        "severity": 8,
+        "location": "head",
+        "damage_type": "impact",
+        "description": "A blow that breaks the skull leaves a star-cracked wound at the crown.",
+        "effects": {
+          "stunned_rounds": 3,
+          "bleeding": true,
+          "limb_disabled": false,
+          "fatigue": 3
+        },
+        "fatal": false
+      }
+    },
+    {
+      "damage_type": "impact",
+      "location": "head",
+      "severity": 9,
+      "expected": {
+        "severity": 9,
+        "location": "head",
+        "damage_type": "impact",
+        "description": "A catastrophic impact drives bone splinters into the brain like shrapnel.",
+        "effects": {
+          "stunned_rounds": 3,
+          "bleeding": true,
+          "limb_disabled": false,
+          "fatigue": 4
+        },
+        "fatal": false
+      }
+    },
+    {
+      "damage_type": "impact",
+      "location": "head",
+      "severity": 10,
+      "expected": {
+        "severity": 10,
+        "location": "head",
+        "damage_type": "impact",
+        "description": "A final blow crushes the skull and silences the lantern-bearer at once.",
+        "effects": {
+          "stunned_rounds": 3,
+          "bleeding": true,
+          "limb_disabled": false,
+          "fatigue": 5
+        },
+        "fatal": true
+      }
+    },
+    {
+      "damage_type": "impact",
+      "location": "right_arm",
+      "severity": 5,
+      "expected": {
+        "severity": 5,
+        "location": "right_arm",
+        "damage_type": "impact",
+        "description": "A shattering blow cracks the right wrist and swells it shut.",
+        "effects": {
+          "stunned_rounds": 0,
+          "bleeding": true,
+          "limb_disabled": false,
+          "fatigue": 2
+        },
+        "fatal": false
+      }
+    },
+    {
+      "damage_type": "impact",
+      "location": "left_arm",
+      "severity": 5,
+      "expected": {
+        "severity": 5,
+        "location": "left_arm",
+        "damage_type": "impact",
+        "description": "A shattering blow cracks the left wrist and swells it shut.",
+        "effects": {
+          "stunned_rounds": 0,
+          "bleeding": true,
+          "limb_disabled": false,
+          "fatigue": 2
+        },
+        "fatal": false
+      }
+    },
+    {
+      "damage_type": "impact",
+      "location": "body",
+      "severity": 5,
+      "expected": {
+        "severity": 5,
+        "location": "body",
+        "damage_type": "impact",
+        "description": "A shattering blow breaks two ribs and splinters a third.",
+        "effects": {
+          "stunned_rounds": 0,
+          "bleeding": true,
+          "limb_disabled": false,
+          "fatigue": 2
+        },
+        "fatal": false
+      }
+    },
+    {
+      "damage_type": "impact",
+      "location": "right_leg",
+      "severity": 5,
+      "expected": {
+        "severity": 5,
+        "location": "right_leg",
+        "damage_type": "impact",
+        "description": "A shattering blow cracks the right shinbone and swells the ankle shut.",
+        "effects": {
+          "stunned_rounds": 0,
+          "bleeding": true,
+          "limb_disabled": false,
+          "fatigue": 2
+        },
+        "fatal": false
+      }
+    },
+    {
+      "damage_type": "impact",
+      "location": "left_leg",
+      "severity": 5,
+      "expected": {
+        "severity": 5,
+        "location": "left_leg",
+        "damage_type": "impact",
+        "description": "A shattering blow cracks the left shinbone and swells the ankle shut.",
+        "effects": {
+          "stunned_rounds": 0,
+          "bleeding": true,
+          "limb_disabled": false,
+          "fatigue": 2
+        },
+        "fatal": false
+      }
+    },
+    {
+      "damage_type": "rending",
+      "location": "head",
+      "severity": 5,
+      "expected": {
+        "severity": 5,
+        "location": "head",
+        "damage_type": "rending",
+        "description": "A gashing slash opens the scalp and pours blood over one eye.",
+        "effects": {
+          "stunned_rounds": 2,
+          "bleeding": true,
+          "limb_disabled": false,
+          "fatigue": 2
+        },
+        "fatal": false
+      }
+    },
+    {
+      "damage_type": "rending",
+      "location": "right_arm",
+      "severity": 5,
+      "expected": {
+        "severity": 5,
+        "location": "right_arm",
+        "damage_type": "rending",
+        "description": "A gashing slash opens the right forearm and lays the muscle bare.",
+        "effects": {
+          "stunned_rounds": 0,
+          "bleeding": true,
+          "limb_disabled": false,
+          "fatigue": 2
+        },
+        "fatal": false
+      }
+    },
+    {
+      "damage_type": "rending",
+      "location": "left_arm",
+      "severity": 5,
+      "expected": {
+        "severity": 5,
+        "location": "left_arm",
+        "damage_type": "rending",
+        "description": "A gashing slash opens the left forearm and lays the muscle bare.",
+        "effects": {
+          "stunned_rounds": 0,
+          "bleeding": true,
+          "limb_disabled": false,
+          "fatigue": 2
+        },
+        "fatal": false
+      }
+    },
+    {
+      "damage_type": "rending",
+      "location": "body",
+      "severity": 5,
+      "expected": {
+        "severity": 5,
+        "location": "body",
+        "damage_type": "rending",
+        "description": "A gashing slash opens the torso and lays the ribcage bare.",
+        "effects": {
+          "stunned_rounds": 0,
+          "bleeding": true,
+          "limb_disabled": false,
+          "fatigue": 2
+        },
+        "fatal": false
+      }
+    },
+    {
+      "damage_type": "rending",
+      "location": "right_leg",
+      "severity": 5,
+      "expected": {
+        "severity": 5,
+        "location": "right_leg",
+        "damage_type": "rending",
+        "description": "A gashing slash opens the right thigh and lays the muscle bare.",
+        "effects": {
+          "stunned_rounds": 0,
+          "bleeding": true,
+          "limb_disabled": false,
+          "fatigue": 2
+        },
+        "fatal": false
+      }
+    },
+    {
+      "damage_type": "rending",
+      "location": "left_leg",
+      "severity": 5,
+      "expected": {
+        "severity": 5,
+        "location": "left_leg",
+        "damage_type": "rending",
+        "description": "A gashing slash opens the left thigh and lays the muscle bare.",
+        "effects": {
+          "stunned_rounds": 0,
+          "bleeding": true,
+          "limb_disabled": false,
+          "fatigue": 2
+        },
+        "fatal": false
+      }
+    },
+    {
+      "damage_type": "energy",
+      "location": "head",
+      "severity": 5,
+      "expected": {
+        "severity": 5,
+        "location": "head",
+        "damage_type": "energy",
+        "description": "A charred wound leaves the scalp blackened and the hair fused flat.",
+        "effects": {
+          "stunned_rounds": 2,
+          "bleeding": false,
+          "limb_disabled": false,
+          "fatigue": 2
+        },
+        "fatal": false
+      }
+    },
+    {
+      "damage_type": "energy",
+      "location": "right_arm",
+      "severity": 5,
+      "expected": {
+        "severity": 5,
+        "location": "right_arm",
+        "damage_type": "energy",
+        "description": "A charred wound leaves the right forearm blackened and the hair fused flat.",
+        "effects": {
+          "stunned_rounds": 0,
+          "bleeding": false,
+          "limb_disabled": false,
+          "fatigue": 2
+        },
+        "fatal": false
+      }
+    },
+    {
+      "damage_type": "energy",
+      "location": "left_arm",
+      "severity": 5,
+      "expected": {
+        "severity": 5,
+        "location": "left_arm",
+        "damage_type": "energy",
+        "description": "A charred wound leaves the left forearm blackened and the hair fused flat.",
+        "effects": {
+          "stunned_rounds": 0,
+          "bleeding": false,
+          "limb_disabled": false,
+          "fatigue": 2
+        },
+        "fatal": false
+      }
+    },
+    {
+      "damage_type": "energy",
+      "location": "body",
+      "severity": 5,
+      "expected": {
+        "severity": 5,
+        "location": "body",
+        "damage_type": "energy",
+        "description": "A charred wound leaves the torso blackened and the hair fused flat.",
+        "effects": {
+          "stunned_rounds": 0,
+          "bleeding": false,
+          "limb_disabled": false,
+          "fatigue": 2
+        },
+        "fatal": false
+      }
+    },
+    {
+      "damage_type": "energy",
+      "location": "right_leg",
+      "severity": 5,
+      "expected": {
+        "severity": 5,
+        "location": "right_leg",
+        "damage_type": "energy",
+        "description": "A charred wound leaves the right shin blackened and the hair fused flat.",
+        "effects": {
+          "stunned_rounds": 0,
+          "bleeding": false,
+          "limb_disabled": false,
+          "fatigue": 2
+        },
+        "fatal": false
+      }
+    },
+    {
+      "damage_type": "energy",
+      "location": "left_leg",
+      "severity": 5,
+      "expected": {
+        "severity": 5,
+        "location": "left_leg",
+        "damage_type": "energy",
+        "description": "A charred wound leaves the left shin blackened and the hair fused flat.",
+        "effects": {
+          "stunned_rounds": 0,
+          "bleeding": false,
+          "limb_disabled": false,
+          "fatigue": 2
+        },
+        "fatal": false
+      }
+    },
+    {
+      "damage_type": "explosive",
+      "location": "head",
+      "severity": 5,
+      "expected": {
+        "severity": 5,
+        "location": "head",
+        "damage_type": "explosive",
+        "description": "A tearing blast wound rips the scalp and sends bone fragments flying.",
+        "effects": {
+          "stunned_rounds": 2,
+          "bleeding": true,
+          "limb_disabled": false,
+          "fatigue": 2
+        },
+        "fatal": false
+      }
+    },
+    {
+      "damage_type": "explosive",
+      "location": "right_arm",
+      "severity": 5,
+      "expected": {
+        "severity": 5,
+        "location": "right_arm",
+        "damage_type": "explosive",
+        "description": "A tearing blast wound rips the right forearm and sends muscle flying.",
+        "effects": {
+          "stunned_rounds": 0,
+          "bleeding": true,
+          "limb_disabled": false,
+          "fatigue": 2
+        },
+        "fatal": false
+      }
+    },
+    {
+      "damage_type": "explosive",
+      "location": "left_arm",
+      "severity": 5,
+      "expected": {
+        "severity": 5,
+        "location": "left_arm",
+        "damage_type": "explosive",
+        "description": "A tearing blast wound rips the left forearm and sends muscle flying.",
+        "effects": {
+          "stunned_rounds": 0,
+          "bleeding": true,
+          "limb_disabled": false,
+          "fatigue": 2
+        },
+        "fatal": false
+      }
+    },
+    {
+      "damage_type": "explosive",
+      "location": "body",
+      "severity": 5,
+      "expected": {
+        "severity": 5,
+        "location": "body",
+        "damage_type": "explosive",
+        "description": "A tearing blast wound rips the torso and sends blood and shrapnel flying.",
+        "effects": {
+          "stunned_rounds": 0,
+          "bleeding": true,
+          "limb_disabled": false,
+          "fatigue": 2
+        },
+        "fatal": false
+      }
+    },
+    {
+      "damage_type": "explosive",
+      "location": "right_leg",
+      "severity": 5,
+      "expected": {
+        "severity": 5,
+        "location": "right_leg",
+        "damage_type": "explosive",
+        "description": "A tearing blast wound rips the right shin and sends muscle flying.",
+        "effects": {
+          "stunned_rounds": 0,
+          "bleeding": true,
+          "limb_disabled": false,
+          "fatigue": 2
+        },
+        "fatal": false
+      }
+    },
+    {
+      "damage_type": "explosive",
+      "location": "left_leg",
+      "severity": 5,
+      "expected": {
+        "severity": 5,
+        "location": "left_leg",
+        "damage_type": "explosive",
+        "description": "A tearing blast wound rips the left shin and sends muscle flying.",
+        "effects": {
+          "stunned_rounds": 0,
+          "bleeding": true,
+          "limb_disabled": false,
+          "fatigue": 2
+        },
+        "fatal": false
+      }
+    },
+    {
+      "damage_type": "energy",
+      "location": "body",
+      "severity": 0,
+      "expected": {
+        "severity": 1,
+        "location": "body",
+        "damage_type": "energy",
+        "description": "A brief arc sears the ribs and leaves a blistered patch across the flank.",
+        "effects": {
+          "stunned_rounds": 0,
+          "bleeding": false,
+          "limb_disabled": false,
+          "fatigue": 0
+        },
+        "fatal": false
+      }
+    },
+    {
+      "damage_type": "energy",
+      "location": "body",
+      "severity": 99,
+      "expected": {
+        "severity": 10,
+        "location": "body",
+        "damage_type": "energy",
+        "description": "A burning discharge destroys the torso in a silent, searing flash.",
+        "effects": {
+          "stunned_rounds": 2,
+          "bleeding": true,
+          "limb_disabled": false,
+          "fatigue": 5
+        },
+        "fatal": true
+      }
+    },
+    {
+      "damage_type": "bogus",
+      "location": "head",
+      "severity": 5,
+      "expected": null
+    },
+    {
+      "damage_type": "impact",
+      "location": "bogus",
+      "severity": 5,
+      "expected": null
+    }
+  ],
+  "hit_location_attacks": [
+    {
+      "name": "head hit uses per-location armour",
+      "weapon_id": "sunlance_rifle",
+      "fire_mode": "single",
+      "defender": {
+        "armour_by_location": {
+          "head": 4
+        }
+      },
+      "values": [
+        0,
+        10,
+        5
+      ],
+      "expected": {
+        "hit": true,
+        "dodged": false,
+        "hits": 1,
+        "damage_roll": 2,
+        "damage_dealt": 2,
+        "wounds_lost": 2,
+        "critical_gained": 0,
+        "test_roll": 10,
+        "test_target": 40,
+        "hit_location": "head",
+        "hit_locations": [
+          "head"
+        ],
+        "critical_injuries": []
+      }
+    },
+    {
+      "name": "body hit falls back to scalar armour",
+      "weapon_id": "sunlance_rifle",
+      "fire_mode": "single",
+      "defender": {
+        "armour": 2
+      },
+      "values": [
+        1,
+        3,
+        5
+      ],
+      "expected": {
+        "hit": true,
+        "dodged": false,
+        "hits": 1,
+        "damage_roll": 4,
+        "damage_dealt": 4,
+        "wounds_lost": 4,
+        "critical_gained": 0,
+        "test_roll": 13,
+        "test_target": 40,
+        "hit_location": "body",
+        "hit_locations": [
+          "body"
+        ],
+        "critical_injuries": []
+      }
+    },
+    {
+      "name": "zero per-location armour overrides scalar",
+      "weapon_id": "sunlance_rifle",
+      "fire_mode": "single",
+      "defender": {
+        "armour": 2,
+        "armour_by_location": {
+          "head": 0
+        }
+      },
+      "values": [
+        0,
+        10,
+        5
+      ],
+      "expected": {
+        "hit": true,
+        "dodged": false,
+        "hits": 1,
+        "damage_roll": 6,
+        "damage_dealt": 6,
+        "wounds_lost": 6,
+        "critical_gained": 0,
+        "test_roll": 10,
+        "test_target": 40,
+        "hit_location": "head",
+        "hit_locations": [
+          "head"
+        ],
+        "critical_injuries": []
+      }
+    },
+    {
+      "name": "full burst from head follows progression",
+      "weapon_id": "sunlance_rifle",
+      "fire_mode": "full",
+      "attacker": {
+        "bs": 50
+      },
+      "values": [
+        0,
+        10,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5
+      ],
+      "expected": {
+        "hit": true,
+        "dodged": false,
+        "hits": 7,
+        "damage_roll": 42,
+        "damage_dealt": 42,
+        "wounds_lost": 42,
+        "critical_gained": 0,
+        "test_roll": 10,
+        "test_target": 70,
+        "hit_location": "head",
+        "hit_locations": [
+          "head",
+          "head",
+          "right_arm",
+          "body",
+          "right_arm",
+          "body",
+          "body"
+        ],
+        "critical_injuries": []
+      }
+    },
+    {
+      "name": "full burst from body follows progression",
+      "weapon_id": "sunlance_rifle",
+      "fire_mode": "full",
+      "attacker": {
+        "bs": 50
+      },
+      "values": [
+        1,
+        3,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5
+      ],
+      "expected": {
+        "hit": true,
+        "dodged": false,
+        "hits": 6,
+        "damage_roll": 36,
+        "damage_dealt": 36,
+        "wounds_lost": 36,
+        "critical_gained": 0,
+        "test_roll": 13,
+        "test_target": 70,
+        "hit_location": "body",
+        "hit_locations": [
+          "body",
+          "body",
+          "right_arm",
+          "head",
+          "right_arm",
+          "body"
+        ],
+        "critical_injuries": []
+      }
+    },
+    {
+      "name": "semi burst on right leg",
+      "weapon_id": "sunlance_rifle",
+      "fire_mode": "semi",
+      "values": [
+        2,
+        7,
+        5,
+        6
+      ],
+      "expected": {
+        "hit": true,
+        "dodged": false,
+        "hits": 2,
+        "damage_roll": 13,
+        "damage_dealt": 13,
+        "wounds_lost": 13,
+        "critical_gained": 0,
+        "test_roll": 27,
+        "test_target": 50,
+        "hit_location": "right_leg",
+        "hit_locations": [
+          "right_leg",
+          "right_leg"
+        ],
+        "critical_injuries": []
+      }
+    },
+    {
+      "name": "burst uses per-location armour per hit",
+      "weapon_id": "sunlance_rifle",
+      "fire_mode": "full",
+      "attacker": {
+        "bs": 50
+      },
+      "defender": {
+        "armour_by_location": {
+          "head": 4
+        }
+      },
+      "values": [
+        0,
+        10,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5
+      ],
+      "expected": {
+        "hit": true,
+        "dodged": false,
+        "hits": 7,
+        "damage_roll": 34,
+        "damage_dealt": 34,
+        "wounds_lost": 34,
+        "critical_gained": 0,
+        "test_roll": 10,
+        "test_target": 70,
+        "hit_location": "head",
+        "hit_locations": [
+          "head",
+          "head",
+          "right_arm",
+          "body",
+          "right_arm",
+          "body",
+          "body"
+        ],
+        "critical_injuries": []
+      }
+    },
+    {
+      "name": "single hit adds critical injury",
+      "weapon_id": "sunlance_rifle",
+      "fire_mode": "single",
+      "defender": {
+        "wounds": 1
+      },
+      "values": [
+        0,
+        10,
+        5
+      ],
+      "expected": {
+        "hit": true,
+        "dodged": false,
+        "hits": 1,
+        "damage_roll": 6,
+        "damage_dealt": 6,
+        "wounds_lost": 1,
+        "critical_gained": 5,
+        "test_roll": 10,
+        "test_target": 40,
+        "hit_location": "head",
+        "hit_locations": [
+          "head"
+        ],
+        "critical_injuries": [
+          {
+            "severity": 5,
+            "location": "head",
+            "damage_type": "impact",
+            "description": "A shattering blow drives the skull sideways and spills blood over one eye.",
+            "effects": {
+              "stunned_rounds": 2,
+              "bleeding": true,
+              "limb_disabled": false,
+              "fatigue": 2
+            },
+            "fatal": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "severity 10 injury is fatal",
+      "weapon_id": "sunlance_rifle",
+      "fire_mode": "single",
+      "defender": {
+        "wounds": 1,
+        "critical_damage": 9
+      },
+      "values": [
+        0,
+        10,
+        5
+      ],
+      "expected": {
+        "hit": true,
+        "dodged": false,
+        "hits": 1,
+        "damage_roll": 6,
+        "damage_dealt": 6,
+        "wounds_lost": 1,
+        "critical_gained": 1,
+        "test_roll": 10,
+        "test_target": 40,
+        "hit_location": "head",
+        "hit_locations": [
+          "head"
+        ],
+        "critical_injuries": [
+          {
+            "severity": 10,
+            "location": "head",
+            "damage_type": "impact",
+            "description": "A final blow crushes the skull and silences the lantern-bearer at once.",
+            "effects": {
+              "stunned_rounds": 3,
+              "bleeding": true,
+              "limb_disabled": false,
+              "fatigue": 5
+            },
+            "fatal": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "melee rending critical injury",
+      "weapon_id": "serrated_blade",
+      "kind": "melee",
+      "defender": {
+        "wounds": 3
+      },
+      "values": [
+        0,
+        10,
+        4
+      ],
+      "expected": {
+        "hit": true,
+        "dodged": false,
+        "hits": 1,
+        "damage_roll": 8,
+        "damage_dealt": 8,
+        "wounds_lost": 3,
+        "critical_gained": 5,
+        "test_roll": 10,
+        "test_target": 40,
+        "hit_location": "head",
+        "hit_locations": [
+          "head"
+        ],
+        "critical_injuries": [
+          {
+            "severity": 5,
+            "location": "head",
+            "damage_type": "rending",
+            "description": "A gashing slash opens the scalp and pours blood over one eye.",
+            "effects": {
+              "stunned_rounds": 2,
+              "bleeding": true,
+              "limb_disabled": false,
+              "fatigue": 2
+            },
+            "fatal": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "miss reports no location",
+      "weapon_id": "sunlance_rifle",
+      "fire_mode": "single",
+      "values": [
+        5,
+        10
+      ],
+      "expected": {
+        "hit": false,
+        "dodged": false,
+        "hits": 0,
+        "damage_roll": 0,
+        "damage_dealt": 0,
+        "wounds_lost": 0,
+        "critical_gained": 0,
+        "test_roll": 60,
+        "test_target": 40,
+        "hit_location": "",
+        "hit_locations": [],
+        "critical_injuries": []
+      }
+    },
+    {
+      "name": "dodge reports no location",
+      "weapon_id": "sunlance_rifle",
+      "fire_mode": "single",
+      "defender": {
+        "agil": 50
+      },
+      "defender_dodges": true,
+      "values": [
+        0,
+        10,
+        0,
+        5
+      ],
+      "expected": {
+        "hit": false,
+        "dodged": true,
+        "hits": 0,
+        "damage_roll": 0,
+        "damage_dealt": 0,
+        "wounds_lost": 0,
+        "critical_gained": 0,
+        "test_roll": 10,
+        "test_target": 40,
+        "hit_location": "",
+        "hit_locations": [],
+        "critical_injuries": []
+      }
+    },
+    {
+      "name": "burst critical injuries accumulate by cumulative total",
+      "weapon_id": "sunlance_rifle",
+      "fire_mode": "semi",
+      "attacker": {
+        "bs": 50
+      },
+      "defender": {
+        "wounds": 2
+      },
+      "values": [
+        0,
+        10,
+        5,
+        5,
+        5
+      ],
+      "expected": {
+        "hit": true,
+        "dodged": false,
+        "hits": 3,
+        "damage_roll": 18,
+        "damage_dealt": 18,
+        "wounds_lost": 2,
+        "critical_gained": 10,
+        "test_roll": 10,
+        "test_target": 60,
+        "hit_location": "head",
+        "hit_locations": [
+          "head",
+          "head",
+          "right_arm"
+        ],
+        "critical_injuries": [
+          {
+            "severity": 4,
+            "location": "head",
+            "damage_type": "impact",
+            "description": "A bone-shaking impact cracks a hairline fracture through the jaw.",
+            "effects": {
+              "stunned_rounds": 1,
+              "bleeding": true,
+              "limb_disabled": false,
+              "fatigue": 1
+            },
+            "fatal": false
+          },
+          {
+            "severity": 10,
+            "location": "head",
+            "damage_type": "impact",
+            "description": "A final blow crushes the skull and silences the lantern-bearer at once.",
+            "effects": {
+              "stunned_rounds": 3,
+              "bleeding": true,
+              "limb_disabled": false,
+              "fatigue": 5
+            },
+            "fatal": true
+          }
+        ]
+      }
     }
   ]
 }

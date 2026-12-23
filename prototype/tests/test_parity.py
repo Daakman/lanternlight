@@ -5,8 +5,10 @@ import json
 import pathlib
 import unittest
 
-from prototype.combat import (CombatState, attack, clear_jam, melee_attack,
-                              ranged_attack, reload, suppressive_fire, roll_damage)
+from prototype.combat import (CombatState, attack, burst_hit_locations,
+                              clear_jam, hit_location, lookup_critical_injury,
+                              melee_attack, ranged_attack, reload,
+                              suppressive_fire, roll_damage)
 from prototype.character import Character
 from prototype.data_loader import load_all, by_id
 from prototype.dice import characteristic_bonus, resolve_test, roll_d100, roll_die
@@ -18,12 +20,15 @@ _DEFAULT_CHARS = {"ws": 40, "bs": 40, "str": 30, "tgh": 30, "agil": 40,
                   "int": 30, "per": 30, "wp": 30, "fel": 30}
 
 
-def _char(name, overrides=None, wounds=100, armour=0):
+def _char(name, overrides=None, wounds=100, armour=0, armour_by_location=None,
+          critical_damage=0):
     chars = dict(_DEFAULT_CHARS)
     chars.update(overrides or {})
     return Character(name=name, homeworld_id="n/a", career_id="fixture",
                      characteristics=chars, skills={}, max_wounds=wounds,
-                     wounds=wounds, armour_rating=armour)
+                     wounds=wounds, armour_rating=armour,
+                     armour_by_location=dict(armour_by_location or {}),
+                     critical_damage=critical_damage)
 
 
 def _state(spec):
@@ -200,6 +205,65 @@ class TestParityFixtures(unittest.TestCase):
                              case["ammo_after_reload"], case)
             self.assertEqual(clear_jam(state, case["weapon_id"]), case["clear_jam_result"], case)
             self.assertEqual(state.is_jammed(case["weapon_id"]), case["jammed_after_clear"], case)
+
+
+    def test_hit_locations(self):
+        for case in FIXTURE["hit_locations"]:
+            self.assertEqual(hit_location(self.data, case["roll"]), case["expected"], case)
+
+    def test_burst_location_progression(self):
+        for case in FIXTURE["burst_location_progression"]:
+            self.assertEqual(
+                burst_hit_locations(self.data, case["starting_location"], case["hit_count"]),
+                case["expected"], case)
+
+    def test_critical_injury_lookups(self):
+        for case in FIXTURE["critical_injury_lookups"]:
+            injury = lookup_critical_injury(self.data, case["damage_type"],
+                                            case["location"], case["severity"])
+            exp = case["expected"]
+            if exp is None:
+                self.assertIsNone(injury, case)
+                continue
+            self.assertIsNotNone(injury, case)
+            self.assertEqual(injury.severity, exp["severity"], case)
+            self.assertEqual(injury.location, exp["location"], case)
+            self.assertEqual(injury.damage_type, exp["damage_type"], case)
+            self.assertEqual(injury.description, exp["description"], case)
+            self.assertEqual(injury.effects, exp["effects"], case)
+            self.assertEqual(injury.fatal, exp["fatal"], case)
+
+    def test_hit_location_attacks(self):
+        for case in FIXTURE["hit_location_attacks"]:
+            attacker = _char("Attacker", case.get("attacker"))
+            spec = case.get("defender") or {}
+            chars = {k: v for k, v in spec.items()
+                     if k not in ("armour", "armour_by_location", "wounds", "critical_damage")}
+            defender = _char("Defender", chars, wounds=spec.get("wounds", 100),
+                             armour=spec.get("armour", 0),
+                             armour_by_location=spec.get("armour_by_location"),
+                             critical_damage=spec.get("critical_damage", 0))
+            if case.get("kind") == "melee":
+                res = melee_attack(self.data, QueueRng(case["values"]), attacker, defender,
+                                   case["weapon_id"])
+            else:
+                res = ranged_attack(self.data, QueueRng(case["values"]), attacker, defender,
+                                    case["weapon_id"], fire_mode=case["fire_mode"],
+                                    defender_dodges=case.get("defender_dodges", False))
+            exp = case["expected"]
+            for field in ("hit", "dodged", "hits", "damage_roll", "damage_dealt",
+                          "wounds_lost", "critical_gained", "test_roll", "test_target",
+                          "hit_location", "hit_locations"):
+                self.assertEqual(getattr(res, field), exp[field], f"{case['name']} {field}")
+            self.assertEqual(len(res.critical_injuries), len(exp["critical_injuries"]),
+                             case["name"])
+            for got, want in zip(res.critical_injuries, exp["critical_injuries"]):
+                self.assertEqual(got.severity, want["severity"], case["name"])
+                self.assertEqual(got.location, want["location"], case["name"])
+                self.assertEqual(got.damage_type, want["damage_type"], case["name"])
+                self.assertEqual(got.description, want["description"], case["name"])
+                self.assertEqual(got.effects, want["effects"], case["name"])
+                self.assertEqual(got.fatal, want["fatal"], case["name"])
 
 
 if __name__ == "__main__":

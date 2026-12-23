@@ -39,7 +39,7 @@
         "xp": 0,
         "xp_total": 0,
         "characteristics": { "ws": 40, "bs": 40, "str": 35, "tgh": 42, "agil": 38, "int": 40, "per": 41, "wp": 44, "fel": 36 },
-        "skills": { "resistance": 10, "mettle": 10, "awareness": 10, "lore_fall": 10, "tech_use": 10, "diplomacy": 10 },
+        "skills": { "resistance": 10, "mettle": 10, "awareness": 10, "lore_fall": 10, "artifice": 10, "diplomacy": 10 },
         "inventory": []
       }
     },
@@ -61,7 +61,7 @@
         "xp": 0,
         "xp_total": 0,
         "characteristics": { "ws": 35, "bs": 38, "str": 30, "tgh": 36, "agil": 40, "int": 45, "per": 39, "wp": 40, "fel": 42 },
-        "skills": { "resistance": 0, "mettle": 10, "awareness": 10, "lore_fall": 20, "tech_use": 10, "diplomacy": 10 },
+        "skills": { "resistance": 0, "mettle": 10, "awareness": 10, "lore_fall": 20, "artifice": 10, "diplomacy": 10 },
         "inventory": []
       }
     }

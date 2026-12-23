@@ -110,7 +110,7 @@ class TestKnowledgePlays(unittest.TestCase):
 class TestAssistanceAndAftermath(unittest.TestCase):
     def test_best_assistant_found(self):
         e = make_engine(party=True)
-        choice = {"skill": "tech_use"}
+        choice = {"skill": "artifice"}
         self.assertIsNotNone(e.best_assistant(choice))
     def test_interrogate_corva_gives_future_chapter_ending(self):
         e = make_engine(GoodRng()); e.state["scene"] = "aftermath"; e.state["clues"] = ["culprit_name", "ledger_entry"]

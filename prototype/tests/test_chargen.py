@@ -15,7 +15,11 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 FIXTURE = json.loads((ROOT / "tests" / "chargen_parity_fixtures.json").read_text(encoding="utf-8"))
 FORBIDDEN = re.compile(
     r"\b(bolter|lasgun|psyker|warp|chaos|imperium|inquisitor|adeptus|servitor|"
-    r"ork|eldar|tyranid|astartes|autogun|dataslate|tech-use|medicae)\b",
+    r"ork|eldar|tyranid|astartes|"
+    + "auto" + "gun|"
+    + "data" + "slate|"
+    + "tech" + "-use|"
+    + "medi" + r"cae)\b",
     re.IGNORECASE,
 )
 MEMBER_KEYS = (

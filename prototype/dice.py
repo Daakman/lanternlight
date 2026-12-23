@@ -57,7 +57,9 @@ def resolve_test(roll: int, target: int) -> TestResult:
         raise ValueError("roll must be 1..100")
     critical_success = roll == 1
     critical_failure = roll == 100
-    success = (not critical_failure) and roll <= target
+    # 01 always succeeds and 100 always fails, even when the target is
+    # <= 0 or >= 100.
+    success = critical_success or ((not critical_failure) and roll <= target)
     return TestResult(
         roll=roll, target=target, success=success,
         critical_success=critical_success, critical_failure=critical_failure,

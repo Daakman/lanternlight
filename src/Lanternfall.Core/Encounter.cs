@@ -18,7 +18,7 @@ public sealed class EncounterState
 }
 
 /// <summary>A single combat decision: action is "attack", "brace", "dodge",
-/// "feint", "medicae", or "fallback".</summary>
+/// "feint", "chirurgy", or "fallback".</summary>
 public sealed class CombatDecision
 {
     public string Action { get; init; } = "attack";
@@ -26,6 +26,7 @@ public sealed class CombatDecision
     public Character? Target { get; init; }
     public bool Aim { get; init; }
     public Character? Ally { get; init; }
+    public string FireMode { get; init; } = "single";
 }
 
 /// <summary>Result of a party encounter. Outcome is "won" (all hostiles
@@ -36,7 +37,7 @@ public sealed record EncounterOutcome(int Rounds, string Outcome);
 
 /// <summary>Turn-based tactical combat. With a decider, every player action
 /// is chosen by the caller (attack/weapon/target/aim, brace, dodge, feint,
-/// medicae, fall back). Without one the fight is a scripted auto-fight
+/// chirurgy, fall back). Without one the fight is a scripted auto-fight
 /// (first weapon, first target, +20 to hit) so demos stay reproducible.
 /// Enemies pick the weakest living, non-withdrawn ally. Ported from
 /// prototype.main.run_party_encounter.</summary>
@@ -65,6 +66,60 @@ public static class EncounterRunner
         return actor.Gear.FirstOrDefault(w => ids.Contains(w)) ?? "combat_stick";
     }
 
+    private static CombatState CombatStateFor(Dictionary<Character, CombatState> states, Character actor)
+    {
+        if (!states.TryGetValue(actor, out var state))
+        {
+            state = new CombatState();
+            states[actor] = state;
+        }
+        return state;
+    }
+
+    /// <summary>Live adventure combat: melee uses MeleeAttack; ranged uses
+    /// RangedAttack so firing modes, ammo and jams apply. A jammed weapon
+    /// is cleared instead of firing; an empty clip is reloaded instead of
+    /// firing. Status is "attack", "cleared_jam", or "reloaded".</summary>
+    public static (AttackResult? Result, string Status) ResolveLiveAttack(
+        GameData data, IRng rng, Character attacker, Character defender, string weaponId,
+        CombatState attackerState, CombatState? defenderState = null, int modifiers = 0,
+        bool defenderDodges = false, int defenderModifier = 0, bool defenderBraced = false,
+        string fireMode = "single")
+    {
+        var weapon = GameData.ById(data["weapons"].GetProperty("weapons"), weaponId, "weapon");
+        if (weapon.GetProperty("type").GetString() == "ranged")
+        {
+            if (attackerState.IsJammed(weaponId))
+            {
+                Combat.ClearJam(attackerState, weaponId);
+                return (null, "cleared_jam");
+            }
+            var capacity = Combat.WeaponClip(weapon);
+            if (capacity > 0 && attackerState.AmmoInClip(weaponId, capacity) <= 0)
+            {
+                Combat.Reload(data, attackerState, weaponId);
+                return (null, "reloaded");
+            }
+            return (Combat.RangedAttack(data, rng, attacker, defender, weaponId,
+                attackerState, defenderState, fireMode, modifiers + defenderModifier,
+                defenderDodges, defenderBraced), "attack");
+        }
+        return (Combat.MeleeAttack(data, rng, attacker, defender, weaponId,
+            attackerState, defenderState, modifiers + defenderModifier,
+            defenderDodges, defenderBraced), "attack");
+    }
+
+    private static string? LiveAttackStatusText(string status, string actorName, string targetName, string weaponId)
+        => status switch
+        {
+            "cleared_jam" => $"  {actorName} clears a jam on {weaponId} instead of attacking {targetName}.",
+            "reloaded" => $"  {actorName} reloads {weaponId} instead of attacking {targetName}.",
+            _ => null,
+        };
+
+    private static string LiveAttackOutcome(AttackResult res)
+        => res.Jammed ? "JAMMED" : res.EmptyClip ? "EMPTY" : res.Dodged ? "DODGED" : res.Hit ? "HIT" : "miss";
+
     public static EncounterOutcome RunPartyEncounter(GameData data, IRng rng,
         IReadOnlyList<Character> players, IReadOnlyList<Character> enemies,
         Func<EncounterState, CombatDecision?>? decider = null,
@@ -82,6 +137,7 @@ public static class EncounterRunner
         var braced = new HashSet<string>();
         var withdrawn = new HashSet<string>();
         var intimidated = new HashSet<string>();
+        var combatStates = new Dictionary<Character, CombatState>();
 
         report("Facing: " + string.Join("; ", enemies.Select(e =>
             $"{e.Name} ({EnemyWeaponId(data, e)}, Wounds {e.MaxWounds})")) + ".");
@@ -100,6 +156,7 @@ public static class EncounterRunner
             foreach (var actor in order)
             {
                 if (actor.Incapacitated || withdrawn.Contains(actor.Name)) continue;
+                Combat.StartTurn(CombatStateFor(combatStates, actor));
                 if (players.Contains(actor))
                 {
                     braced.Remove(actor.Name); // a brace protects only until your next turn
@@ -123,13 +180,20 @@ public static class EncounterRunner
                             var weaponId = decision.WeaponId;
                             if (weaponId is null || state.Weapons.All(w => w.GetProperty("id").GetString() != weaponId))
                                 weaponId = PickWeapon(actor, data);
-                            var res = Combat.Attack(data, rng, actor, target, weaponId,
+                            var (res, status) = ResolveLiveAttack(data, rng, actor, target, weaponId,
+                                CombatStateFor(combatStates, actor),
+                                CombatStateFor(combatStates, target),
                                 modifiers: (manual ? 0 : 20) + (decision.Aim ? 10 : 0),
                                 defenderDodges: !decision.Aim,
-                                defenderBraced: braced.Contains(target.Name));
-                            report($"  {actor.Name} attacks {target.Name} [{weaponId}{(decision.Aim ? ", aimed" : "")}]" +
-                                $": roll {res.TestRoll} vs {res.TestTarget} -> {(res.Dodged ? "DODGED" : res.Hit ? "HIT" : "miss")}" +
-                                (res.Hit ? $" damage {res.DamageDealt} (wounds {res.WoundsLost}, crit +{res.CriticalGained}, {target.Name} now {Math.Max(target.Wounds, 0)}/{target.MaxWounds} wounds)" : ""));
+                                defenderBraced: braced.Contains(target.Name),
+                                fireMode: decision.FireMode);
+                            var skip = LiveAttackStatusText(status, actor.Name, target.Name, weaponId);
+                            if (skip is not null)
+                                report(skip);
+                            else
+                                report($"  {actor.Name} attacks {target.Name} [{weaponId}{(decision.Aim ? ", aimed" : "")}]" +
+                                    $": roll {res!.TestRoll} vs {res.TestTarget} -> {LiveAttackOutcome(res)}" +
+                                    (res.Hit ? $" damage {res.DamageDealt} (wounds {res.WoundsLost}, crit +{res.CriticalGained}, {target.Name} now {Math.Max(target.Wounds, 0)}/{target.MaxWounds} wounds)" : ""));
                             break;
                         }
                         case "brace":
@@ -149,18 +213,18 @@ public static class EncounterRunner
                                 foreach (var e in enemies.Where(e => !e.Incapacitated)) intimidated.Add(e.Name);
                             break;
                         }
-                        case "medicae":
+                        case "chirurgy":
                         {
                             var ally = decision.Ally is not null && state.Allies.Contains(decision.Ally) ? decision.Ally : state.Allies[0];
-                            var test = actor.SkillTest(data, rng, "medicae", "hard");
+                            var test = actor.SkillTest(data, rng, "chirurgy", "hard");
                             if (test.Success && ally.Wounds < ally.MaxWounds)
                             {
                                 ally.Wounds = Math.Min(ally.MaxWounds, ally.Wounds + 2);
-                                report($"  {actor.Name} patches up {ally.Name} (Medicae, hard: roll {test.Roll} vs {test.Target}): +2 wounds (now {ally.Wounds}/{ally.MaxWounds}).");
+                                report($"  {actor.Name} patches up {ally.Name} (Chirurgy, hard: roll {test.Roll} vs {test.Target}): +2 wounds (now {ally.Wounds}/{ally.MaxWounds}).");
                             }
                             else
                             {
-                                report($"  {actor.Name} tries Medicae on {ally.Name} (hard: roll {test.Roll} vs {test.Target}) -> no effect.");
+                                report($"  {actor.Name} tries Chirurgy on {ally.Name} (hard: roll {test.Roll} vs {test.Target}) -> no effect.");
                             }
                             break;
                         }
@@ -185,14 +249,21 @@ public static class EncounterRunner
                     var target = livingPlayers.OrderBy(pl => pl.Wounds).First(); // weakest ally
                     var wasDodging = dodging.Contains(target.Name);
                     dodging.Remove(target.Name); // a dodge stance is spent on one attack
-                    var res = Combat.Attack(data, rng, actor, target, EnemyWeaponId(data, actor),
+                    var enemyWeapon = EnemyWeaponId(data, actor);
+                    var (res, status) = ResolveLiveAttack(data, rng, actor, target, enemyWeapon,
+                        CombatStateFor(combatStates, actor),
+                        CombatStateFor(combatStates, target),
                         defenderDodges: wasDodging,
                         defenderModifier: intimidated.Contains(actor.Name) ? -10 : 0,
                         defenderBraced: braced.Contains(target.Name));
                     if (braced.Contains(target.Name)) braced.Remove(target.Name);
-                    report($"  {actor.Name} attacks {target.Name} (weakest ally): roll {res.TestRoll} vs {res.TestTarget} " +
-                        $"-> {(res.Dodged ? "DODGED" : res.Hit ? "HIT" : "miss")}" +
-                        (res.Hit ? $" damage {res.DamageDealt} (wounds {res.WoundsLost}, crit +{res.CriticalGained}, {target.Name} now {Math.Max(target.Wounds, 0)}/{target.MaxWounds} wounds)" : ""));
+                    var skip = LiveAttackStatusText(status, actor.Name, target.Name, enemyWeapon);
+                    if (skip is not null)
+                        report(skip);
+                    else
+                        report($"  {actor.Name} attacks {target.Name} (weakest ally): roll {res!.TestRoll} vs {res.TestTarget} " +
+                            $"-> {LiveAttackOutcome(res)}" +
+                            (res.Hit ? $" damage {res.DamageDealt} (wounds {res.WoundsLost}, crit +{res.CriticalGained}, {target.Name} now {Math.Max(target.Wounds, 0)}/{target.MaxWounds} wounds)" : ""));
                 }
             }
         }

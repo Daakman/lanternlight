@@ -143,6 +143,57 @@ class TestTactical(unittest.TestCase):
             suppressive_fire(self.data, QueueRng([]), char("A"), "venom_pistol",
                              CombatState(), targets=[char("T")])
 
+    def test_partial_clip_caps_burst_hits_at_ammo_spent(self):
+        state = CombatState(); state.ammo_by_weapon["sunlance_rifle"] = 2
+        defender = char("D"); defender.wounds = defender.max_wounds = 100
+        # Full auto: BS 50+20=70, roll 10, DoS 6 -> 7 hits before the ammo cap.
+        res = ranged_attack(self.data, QueueRng([0, 10, 4, 5]), char("A", bs=50), defender,
+                            "sunlance_rifle", state, fire_mode="full")
+        self.assertTrue(res.hit); self.assertEqual(res.ammo_spent, 2); self.assertEqual(res.hits, 2)
+        self.assertEqual(state.ammo_in_clip("sunlance_rifle", 30), 0)
+
+    def test_unlimited_clip_never_runs_dry_but_jam_blocks_fire(self):
+        state = CombatState()
+        attacker, defender = char("A", bs=40), char("D")
+        first = ranged_attack(self.data, QueueRng([9, 6]), attacker, defender,
+                              "spark_caster", state, fire_mode="single")  # roll 96 jams
+        self.assertTrue(first.jammed); self.assertTrue(state.is_jammed("spark_caster"))
+        blocked = ranged_attack(self.data, QueueRng([]), attacker, defender,
+                                "spark_caster", state, fire_mode="single")
+        self.assertTrue(blocked.jammed); self.assertFalse(blocked.empty_clip)
+        self.assertEqual(blocked.test_roll, 0)
+        clear_jam(state, "spark_caster")
+        again = ranged_attack(self.data, QueueRng([0, 10, 5]), attacker, defender,
+                              "spark_caster", state, fire_mode="single")
+        self.assertTrue(again.hit); self.assertFalse(again.empty_clip)
+        self.assertEqual(again.ammo_spent, 1)
+
+    def test_dodge_honours_critical_rolls(self):
+        attacker = char("A", bs=40)
+        low = char("D", agil=20)  # dodge target 0 after Hard -20
+        dodged = ranged_attack(self.data, QueueRng([0, 10, 0, 1]), attacker, low,
+                               "sunlance_rifle", defender_dodges=True)  # dodge 01 always succeeds
+        self.assertTrue(dodged.dodged); self.assertFalse(dodged.hit)
+        high = char("D", agil=120)  # dodge target 100; roll 100 always fails
+        failed = ranged_attack(self.data, QueueRng([0, 10, 9, 10, 5]), attacker, high,
+                               "sunlance_rifle", defender_dodges=True)
+        self.assertTrue(failed.hit); self.assertFalse(failed.dodged)
+
+    def test_all_out_attack_applies_bonus_without_all_out_flag(self):
+        state = CombatState()
+        self.assertEqual(all_out_attack(self.data, state), 20)
+        res = melee_attack(self.data, QueueRng([4, 10, 4]), char("A"), char("D"),
+                           "serrated_blade", attacker_state=state)  # roll 50 vs 60
+        self.assertTrue(res.hit); self.assertEqual(res.test_target, 60)
+        self.assertTrue(state.cannot_defend)
+        self.assertEqual(state.all_out_bonus, 0)
+
+    def test_suppressive_fire_rejects_mismatched_target_states(self):
+        with self.assertRaises(ValueError):
+            suppressive_fire(self.data, QueueRng([]), char("A"), "sunlance_rifle",
+                             CombatState(), targets=[char("T1"), char("T2")],
+                             target_states=[CombatState()])
+
 
 class TestLanternsWrath(unittest.TestCase):
     @classmethod

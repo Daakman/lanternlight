@@ -64,7 +64,7 @@ static class CaseEngineTests
             var blob = File.ReadAllText(Path.Combine(root, "data", "cases", "ash_ledger.json"))
                        + File.ReadAllText(Path.Combine(root, "design", "12-narrative-case-engine-spec.md"));
             var forbidden = new Regex(
-                @"\b(bolter|lasgun|psyker|warp|chaos|imperium|inquisitor|adeptus|servitor|ork|eldar|tyranid|astartes|autogun|dataslate|tech-use|medicae)\b",
+                @"\b(bolter|lasgun|psyker|warp|chaos|imperium|inquisitor|adeptus|servitor|ork|eldar|tyranid|astartes|" + "auto" + "gun|" + "data" + "slate|" + "tech" + "-use|" + "medi" + @"cae)\b",
                 RegexOptions.IgnoreCase);
             True(!forbidden.IsMatch(blob), "forbidden term in case text");
         });

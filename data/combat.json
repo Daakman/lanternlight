@@ -51,5 +51,87 @@
   "lanterns_wrath": {
     "enabled": true,
     "max_extra_dice": 5
+  },
+  "hit_locations": [
+    {
+      "min": 1,
+      "max": 10,
+      "location": "head"
+    },
+    {
+      "min": 11,
+      "max": 20,
+      "location": "right_arm"
+    },
+    {
+      "min": 21,
+      "max": 30,
+      "location": "left_arm"
+    },
+    {
+      "min": 31,
+      "max": 70,
+      "location": "body"
+    },
+    {
+      "min": 71,
+      "max": 85,
+      "location": "right_leg"
+    },
+    {
+      "min": 86,
+      "max": 100,
+      "location": "left_leg"
+    }
+  ],
+  "burst_location_progression": {
+    "head": [
+      "head",
+      "head",
+      "arm",
+      "body",
+      "arm",
+      "body"
+    ],
+    "right_arm": [
+      "arm",
+      "arm",
+      "body",
+      "head",
+      "body",
+      "arm"
+    ],
+    "left_arm": [
+      "arm",
+      "arm",
+      "body",
+      "head",
+      "body",
+      "arm"
+    ],
+    "body": [
+      "body",
+      "body",
+      "arm",
+      "head",
+      "arm",
+      "body"
+    ],
+    "right_leg": [
+      "leg",
+      "leg",
+      "body",
+      "arm",
+      "head",
+      "body"
+    ],
+    "left_leg": [
+      "leg",
+      "leg",
+      "body",
+      "arm",
+      "head",
+      "body"
+    ]
   }
 }

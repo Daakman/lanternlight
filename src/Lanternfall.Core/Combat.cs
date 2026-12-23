@@ -10,6 +10,7 @@ namespace Lanternfall.Core;
 public sealed class CombatState
 {
     public int AimBonus { get; set; }
+    public int AllOutBonus { get; set; }
     public bool CannotDefend { get; set; }
     public bool DefensiveStance { get; set; }
     public bool Pinned { get; set; }
@@ -27,6 +28,7 @@ public sealed class CombatState
     {
         CannotDefend = false;
         DefensiveStance = false;
+        AllOutBonus = 0;
     }
 
     public void ClearTurnFlags() => StartTurn();
@@ -64,6 +66,25 @@ public static partial class Combat
         ["defensive_stance"] = new() { ["modifier"] = -20 },
         ["suppressive_fire"] = new() { ["bs_modifier"] = -20, ["wp_modifier"] = -20 },
         ["rally"] = new() { ["modifier"] = 0 },
+    };
+
+    // Hit-location bands over the reversed d100 roll, and burst progression
+    // tokens ("arm"/"leg" resolve to the starting side, else the right side).
+    // Mirrors data/combat.json; used only when that data is missing.
+    private static readonly (int Min, int Max, string Location)[] DefaultHitLocations =
+    [
+        (1, 10, "head"), (11, 20, "right_arm"), (21, 30, "left_arm"),
+        (31, 70, "body"), (71, 85, "right_leg"), (86, 100, "left_leg"),
+    ];
+
+    private static readonly Dictionary<string, string[]> DefaultBurstProgression = new()
+    {
+        ["head"] = ["head", "head", "arm", "body", "arm", "body"],
+        ["right_arm"] = ["arm", "arm", "body", "head", "body", "arm"],
+        ["left_arm"] = ["arm", "arm", "body", "head", "body", "arm"],
+        ["body"] = ["body", "body", "arm", "head", "arm", "body"],
+        ["right_leg"] = ["leg", "leg", "body", "arm", "head", "body"],
+        ["left_leg"] = ["leg", "leg", "body", "arm", "head", "body"],
     };
 
     public static int RollDamage(IRng rng, string expression)
@@ -171,11 +192,118 @@ public static partial class Combat
         return bonus;
     }
 
+    private static int ConsumeAllOutBonus(CombatState? state)
+    {
+        if (state is null) return 0;
+        var bonus = state.AllOutBonus;
+        state.AllOutBonus = 0;
+        return bonus;
+    }
+
+    /// <summary>Dodge uses the same 01/100 crit rules as every other d100 test.</summary>
+    private static bool DodgeSucceeds(IRng rng, int dodgeTarget)
+        => Dice.ResolveTest(Dice.RollD100(rng), dodgeTarget).Success;
+
     private static int DefensiveModifier(GameData data, CombatState? defenderState)
         => defenderState?.DefensiveStance == true ? TacticalConfig(data, "defensive_stance").GetValueOrDefault("modifier", -20) : 0;
 
-    private static (int Raw, int Damage, DamageOutcome Outcome, int ExtraDice) ApplySingleHit(
-        GameData data, IRng rng, Character attacker, Character defender, JsonElement weapon, int target, bool defenderBraced)
+    /// <summary>Location hit by a d100 attack roll: reverse the two digits
+    /// of the roll (1 -&gt; "01" -&gt; 10, 27 -&gt; 72, 100 -&gt; "00" -&gt; 00,
+    /// counted as 100) and look the reversed value up in the data bands.
+    /// Identical in both engines; consumes no dice.</summary>
+    public static string HitLocation(GameData data, int roll)
+    {
+        if (roll is < 1 or > 100)
+            throw new ArgumentOutOfRangeException(nameof(roll), "roll must be 1..100");
+        var twoDigits = roll == 100 ? "00" : roll.ToString("D2"); // 100 counts as 00
+        var reversed = twoDigits[1].ToString() + twoDigits[0];
+        var value = reversed == "00" ? 100 : int.Parse(reversed);
+        if (data["combat"].TryGetProperty("hit_locations", out var bands) && bands.ValueKind == JsonValueKind.Array)
+            foreach (var band in bands.EnumerateArray())
+                if (JsonHelpers.IntOr(band, "min", 1) <= value && value <= JsonHelpers.IntOr(band, "max", 100)
+                    && band.TryGetProperty("location", out var location))
+                    return location.GetString()!;
+        foreach (var (min, max, location) in DefaultHitLocations)
+            if (min <= value && value <= max)
+                return location;
+        return "body";
+    }
+
+    private static string ResolveBurstToken(string token, string startingLocation) => token switch
+    {
+        "arm" => startingLocation is "right_arm" or "left_arm" ? startingLocation : "right_arm",
+        "leg" => startingLocation is "right_leg" or "left_leg" ? startingLocation : "right_leg",
+        _ => token,
+    };
+
+    /// <summary>Ordered locations for hits 1..hitCount of a burst starting
+    /// at <paramref name="startingLocation"/>, from data/combat.json
+    /// progression. Past the end of the list the burst stays on the last
+    /// listed location.</summary>
+    public static List<string> BurstHitLocations(GameData data, string startingLocation, int hitCount)
+    {
+        if (hitCount <= 0)
+            return [];
+        string[]? progression = null;
+        if (data["combat"].TryGetProperty("burst_location_progression", out var section)
+            && section.ValueKind == JsonValueKind.Object
+            && section.TryGetProperty(startingLocation, out var list) && list.ValueKind == JsonValueKind.Array)
+            progression = list.EnumerateArray().Select(v => v.GetString()!).ToArray();
+        progression ??= DefaultBurstProgression.GetValueOrDefault(startingLocation) ?? [startingLocation];
+        if (progression.Length == 0)
+            return Enumerable.Repeat(startingLocation, hitCount).ToList();
+        var resolved = progression.Select(token => ResolveBurstToken(token, startingLocation)).ToList();
+        if (hitCount <= resolved.Count)
+            return resolved.Take(hitCount).ToList();
+        return resolved.Concat(Enumerable.Repeat(resolved[^1], hitCount - resolved.Count)).ToList();
+    }
+
+    /// <summary>Table entry for (damageType, location, severity clamped to
+    /// 1..10) in data/criticals.json, or null when there is no such entry.</summary>
+    public static CriticalInjury? LookupCriticalInjury(GameData data, string damageType, string location, int severity)
+    {
+        JsonElement criticals;
+        try { criticals = data["criticals"]; }
+        catch (KeyNotFoundException) { return null; }
+        if (criticals.ValueKind != JsonValueKind.Object
+            || !criticals.TryGetProperty("critical_injuries", out var list)
+            || list.ValueKind != JsonValueKind.Array)
+            return null;
+        severity = Math.Clamp(severity, 1, 10);
+        foreach (var entry in list.EnumerateArray())
+        {
+            if (entry.TryGetProperty("damage_type", out var dt) && dt.GetString() == damageType
+                && entry.TryGetProperty("location", out var loc) && loc.GetString() == location
+                && JsonHelpers.IntOr(entry, "severity", -1) == severity)
+            {
+                var effects = new Dictionary<string, object>();
+                if (entry.TryGetProperty("effects", out var effectObj) && effectObj.ValueKind == JsonValueKind.Object)
+                    foreach (var prop in effectObj.EnumerateObject())
+                        effects[prop.Name] = prop.Value.ValueKind switch
+                        {
+                            JsonValueKind.True => true,
+                            JsonValueKind.False => false,
+                            JsonValueKind.Number => prop.Value.GetInt32(),
+                            _ => prop.Value.GetString() ?? string.Empty,
+                        };
+                return new CriticalInjury(severity, location, damageType,
+                    entry.TryGetProperty("description", out var desc) ? desc.GetString() ?? string.Empty : string.Empty,
+                    effects, JsonHelpers.BoolOr(entry, "instant_death", false));
+            }
+        }
+        return null;
+    }
+
+    private static int ArmourFor(Character defender, string location)
+        => defender.ArmourByLocation.TryGetValue(location, out var rating) ? rating : defender.ArmourRating;
+
+    private static string DamageTypeOf(JsonElement weapon)
+        => weapon.TryGetProperty("damage_type", out var value) && value.ValueKind == JsonValueKind.String
+            ? value.GetString()! : "impact";
+
+    private static (int Raw, int Damage, DamageOutcome Outcome, int ExtraDice, CriticalInjury? Injury) ApplySingleHit(
+        GameData data, IRng rng, Character attacker, Character defender, JsonElement weapon, int target,
+        bool defenderBraced, string location = "body")
     {
         var (enabled, cap) = LanternsWrathConfig(data);
         var (rolled, extra) = RollDamageWithWrath(rng, weapon.GetProperty("damage").GetString()!, target, enabled, cap);
@@ -183,14 +311,20 @@ public static partial class Combat
         if (weapon.GetProperty("type").GetString() == "melee")
             raw += Dice.CharacteristicBonus(attacker.Characteristics["str"]);
         raw -= Dice.CharacteristicBonus(defender.Characteristics["tgh"]);
-        var armourRating = defender.ArmourRating;
+        var armourRating = ArmourFor(defender, location);
         var penetration = weapon.GetProperty("penetration").GetInt32();
         if (penetration < armourRating)
             raw -= armourRating - penetration;
         var damage = Math.Max(0, raw);
         if (defenderBraced && damage > 0)
             damage = Math.Max(0, damage / 2); // braced: absorb half, rounded down
-        return (raw, damage, defender.TakeDamage(damage), extra);
+        var outcome = defender.TakeDamage(damage);
+        // Report a critical injury only; the death rule (critical pool full)
+        // and the critical pool itself are unchanged.
+        var injury = outcome.CriticalGained > 0
+            ? LookupCriticalInjury(data, DamageTypeOf(weapon), location, outcome.CriticalDamage)
+            : null;
+        return (raw, damage, outcome, extra, injury);
     }
 
     public static AttackResult Attack(GameData data, IRng rng, Character attacker, Character defender,
@@ -200,12 +334,13 @@ public static partial class Combat
         var weapon = GameData.ById(data["weapons"].GetProperty("weapons"), weaponId, "weapon");
         var charId = weapon.GetProperty("type").GetString() == "melee" ? "ws" : "bs";
         var aim = ConsumeAim(attackerState);
+        var storedAllOut = ConsumeAllOutBonus(attackerState);
         var allOutBonus = 0;
-        if (allOut)
+        if (allOut || storedAllOut != 0)
         {
             if (weapon.GetProperty("type").GetString() != "melee")
                 throw new InvalidOperationException("all-out attack is melee only");
-            allOutBonus = TacticalConfig(data, "all_out_attack").GetValueOrDefault("bonus", 20);
+            allOutBonus = storedAllOut != 0 ? storedAllOut : TacticalConfig(data, "all_out_attack").GetValueOrDefault("bonus", 20);
             if (attackerState is not null)
                 attackerState.CannotDefend = true;
         }
@@ -218,14 +353,18 @@ public static partial class Combat
         if (defenderDodges && defenderState?.CannotDefend != true)
         {
             var dodgeTarget = defender.Characteristics["agil"] - data.DifficultyPenalty("hard");
-            if (Dice.RollD100(rng) <= dodgeTarget) // plain comparison, as in the Python original
+            if (DodgeSucceeds(rng, dodgeTarget))
                 return new AttackResult(Hit: false, Dodged: true, TestRoll: result.Roll, TestTarget: target);
         }
 
-        var (raw, damage, outcome, extra) = ApplySingleHit(data, rng, attacker, defender, weapon, target, defenderBraced);
+        var location = HitLocation(data, result.Roll);
+        var (raw, damage, outcome, extra, injury) = ApplySingleHit(
+            data, rng, attacker, defender, weapon, target, defenderBraced, location);
         return new AttackResult(Hit: true, DamageRoll: raw, DamageDealt: damage,
             WoundsLost: outcome.WoundsLost, CriticalGained: outcome.CriticalGained,
-            TestRoll: result.Roll, TestTarget: target, LanternsWrathExtraDice: extra, Hits: 1);
+            TestRoll: result.Roll, TestTarget: target, LanternsWrathExtraDice: extra, Hits: 1)
+            with { HitLocation = location, HitLocations = [location],
+                   CriticalInjuries = injury is null ? [] : [injury] };
     }
 
     public static AttackResult MeleeAttack(GameData data, IRng rng, Character attacker, Character defender, string weaponId,
@@ -243,7 +382,8 @@ public static partial class Combat
     /// <summary>Ranged attack with firing modes, ammo and jams. Single: 1 hit,
     /// 1 round. Semi/full: extra hits from degrees of success (see
     /// data/combat.json), capped at the weapon's RoF, costing the RoF in
-    /// rounds (or whatever remains). A natural roll at or above the mode's
+    /// rounds (or whatever remains). Burst hits are capped at min(RoF, ammo
+    /// spent). A natural roll at or above the mode's
     /// jam threshold jams the weapon (ammo still spent, no hits). Dodge is
     /// attempted once per burst; extra hits are not dodged individually.
     /// Aim is consumed when an attack roll is made.</summary>
@@ -261,7 +401,8 @@ public static partial class Combat
         attackerState ??= new CombatState();
         var capacity = WeaponClip(weapon);
         var unlimited = capacity <= 0; // legacy/unlimited ranged weapon: no ammo tracking
-        if (!unlimited && attackerState.IsJammed(weaponId))
+        // Clip 0 never runs dry, but a jam still blocks fire until cleared.
+        if (attackerState.IsJammed(weaponId))
             return new AttackResult(Hit: false, Jammed: true);
         var ammo = unlimited ? capacity : attackerState.AmmoInClip(weaponId, capacity);
         if (!unlimited && ammo <= 0)
@@ -283,23 +424,30 @@ public static partial class Combat
         if (!result.Success)
             return new AttackResult(Hit: false, AmmoSpent: spent, TestRoll: result.Roll, TestTarget: target);
         var per = cfg.GetValueOrDefault("dos_per_extra_hit", 0);
-        var hits = mode == "single" || per <= 0 ? 1 : Math.Min(rof, 1 + result.DegreesOfSuccess / per);
+        var hits = mode == "single" || per <= 0 ? 1 : Math.Min(rof, Math.Min(spent, 1 + result.DegreesOfSuccess / per));
         if (defenderDodges && defenderState?.CannotDefend != true)
         {
             var dodgeTarget = defender.Characteristics["agil"] - data.DifficultyPenalty("hard");
-            if (Dice.RollD100(rng) <= dodgeTarget)
+            if (DodgeSucceeds(rng, dodgeTarget))
                 return new AttackResult(Hit: false, Dodged: true, AmmoSpent: spent, TestRoll: result.Roll, TestTarget: target);
         }
+        var startingLocation = HitLocation(data, result.Roll);
+        var locations = BurstHitLocations(data, startingLocation, hits);
         var totalRaw = 0; var totalDamage = 0; var totalWounds = 0; var totalCrit = 0; var totalExtra = 0;
-        for (var i = 0; i < hits; i++)
+        var injuries = new List<CriticalInjury>();
+        foreach (var location in locations)
         {
-            var (raw, damage, outcome, extra) = ApplySingleHit(data, rng, attacker, defender, weapon, target, defenderBraced);
+            var (raw, damage, outcome, extra, injury) = ApplySingleHit(
+                data, rng, attacker, defender, weapon, target, defenderBraced, location);
             totalRaw += raw; totalDamage += damage;
             totalWounds += outcome.WoundsLost; totalCrit += outcome.CriticalGained; totalExtra += extra;
+            if (injury is not null)
+                injuries.Add(injury);
         }
         return new AttackResult(Hit: true, DamageRoll: totalRaw, DamageDealt: totalDamage,
             WoundsLost: totalWounds, CriticalGained: totalCrit,
-            TestRoll: result.Roll, TestTarget: target, LanternsWrathExtraDice: totalExtra, Hits: hits, AmmoSpent: spent);
+            TestRoll: result.Roll, TestTarget: target, LanternsWrathExtraDice: totalExtra, Hits: hits, AmmoSpent: spent)
+            with { HitLocation = startingLocation, HitLocations = locations, CriticalInjuries = injuries };
     }
 
     /// <summary>Refills a weapon's clip to capacity. Returns the action cost
@@ -341,6 +489,7 @@ public static partial class Combat
     {
         var bonus = TacticalConfig(data, "all_out_attack").GetValueOrDefault("bonus", 20);
         state.CannotDefend = true;
+        state.AllOutBonus = bonus;
         return bonus;
     }
 
@@ -380,10 +529,18 @@ public static partial class Combat
             throw new InvalidOperationException($"weapon '{weaponId}' does not support suppressive fire (no full-auto RoF)");
         attackerState ??= new CombatState();
         var targetList = targets?.ToList() ?? new List<Character>();
-        var stateList = targetStates?.ToList() ?? Enumerable.Repeat<CombatState?>(null, targetList.Count).ToList();
+        List<CombatState?> stateList;
+        if (targetStates is null)
+            stateList = Enumerable.Repeat<CombatState?>(null, targetList.Count).ToList();
+        else
+        {
+            stateList = targetStates.ToList();
+            if (stateList.Count != targetList.Count)
+                throw new InvalidOperationException("suppressive_fire targets and target_states length mismatch");
+        }
         var capacity = WeaponClip(weapon);
         var unlimited = capacity <= 0;
-        if (!unlimited && attackerState.IsJammed(weaponId))
+        if (attackerState.IsJammed(weaponId))
             return new SuppressiveFireResult(Jammed: true);
         var ammo = unlimited ? capacity : attackerState.AmmoInClip(weaponId, capacity);
         if (!unlimited && ammo <= 0)
@@ -447,7 +604,30 @@ public sealed record AttackResult(
     int Hits = 0,
     int AmmoSpent = 0,
     bool Jammed = false,
-    bool EmptyClip = false);
+    bool EmptyClip = false)
+{
+    /// <summary>First hit's location; "" on a miss/dodge.</summary>
+    public string HitLocation { get; init; } = "";
+    /// <summary>One location per hit, in order.</summary>
+    public List<string> HitLocations { get; init; } = [];
+    /// <summary>Critical-injury table entries triggered by this attack.</summary>
+    public List<CriticalInjury> CriticalInjuries { get; init; } = [];
+}
+
+/// <summary>One critical-injury table entry triggered by a hit (see
+/// data/criticals.json). <see cref="Fatal"/> reports the entry's
+/// instant_death flag only; the death rule itself (critical pool full)
+/// is unchanged. Effects values are ints or bools, as in the JSON.</summary>
+public sealed record CriticalInjury(
+    int Severity,
+    string Location,
+    string DamageType,
+    string Description,
+    Dictionary<string, object> Effects,
+    bool Fatal = false)
+{
+    public bool InstantDeath => Fatal;
+}
 
 public sealed record SuppressiveFireResult(
     bool Success = false,

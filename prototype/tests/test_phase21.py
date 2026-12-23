@@ -24,7 +24,7 @@ class TestPhase21(unittest.TestCase):
     def test_trooper_has_archive_skills(self):
         data = load_all()
         trooper = next(c for c in data["careers"]["careers"] if c["id"] == "line_trooper")
-        self.assertEqual(trooper["starting_skills"]["tech_use"], 10)
+        self.assertEqual(trooper["starting_skills"]["artifice"], 10)
         self.assertEqual(trooper["starting_skills"]["lore_fall"], 10)
 
     def test_fate_reroll_can_save_a_failed_test(self):

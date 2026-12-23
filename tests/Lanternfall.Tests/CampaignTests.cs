@@ -194,7 +194,7 @@ static class CampaignTests
                        + File.ReadAllText(Path.Combine(RepoRoot(), "design", "15-campaign-arc-spec.md"))
                        + File.ReadAllText(Path.Combine(RepoRoot(), "src", "Lanternfall.Core", "Campaign.cs"));
             var forbidden = new Regex(
-                @"\b(warhammer|dark heresy|games workshop|bolter|lasgun|psyker|warp|chaos|imperium|inquisitor|adeptus|servitor|ork|eldar|tyranid|astartes|autogun|dataslate|tech-use|medicae)\b",
+                @"\b(warhammer|dark heresy|games workshop|bolter|lasgun|psyker|warp|chaos|imperium|inquisitor|adeptus|servitor|ork|eldar|tyranid|astartes|" + "auto" + "gun|" + "data" + "slate|" + "tech" + "-use|" + "medi" + @"cae)\b",
                 RegexOptions.IgnoreCase);
             True(!forbidden.IsMatch(blob), "forbidden term in campaign text");
         });

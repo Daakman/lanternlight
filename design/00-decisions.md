@@ -2,6 +2,40 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-23 — Combat bugfixes: burst ammo cap, unlimited clips, crit dice, live encounters
+- **Burst hits** are capped at `min(RoF, ammo_spent)` so a partial clip
+  cannot score more hits than rounds fired.
+- **Clip 0** is unlimited ammunition: the weapon never runs dry and never
+  jams from being empty. A jam still blocks fire until Clear Jam.
+- **Roll 01** always succeeds and **roll 100** always fails, including
+  when the target is `<= 0` or `>= 100`. Dodge uses `resolve_test`.
+- **All-Out Attack** stores its +20 on `CombatState`; the next melee
+  attack applies that bonus even if the caller omits `all_out=True`.
+- **Live adventure combat** (`run_encounter` / `run_party_encounter`)
+  uses `ranged_attack` / `melee_attack`, so firing modes, ammo, and jams
+  apply. A jammed weapon is cleared instead of firing; an empty clip is
+  reloaded instead of firing.
+- **Suppressive fire** raises if `targets` and `target_states` lengths
+  differ.
+
+## 2026-12-23 — Hit locations and critical injuries
+- **Digit-reversal hit location**: reverse the attack roll's two digits
+  and look the result up in `hit_locations` bands in `data/combat.json`
+  (head 1–10, arms 11–30, body 31–70, legs 71–100). No extra dice.
+  Misses, jams and dodges report no location.
+- **Per-location armour** with fallback to the scalar `armour_rating`;
+  each burst hit uses its own location's armour.
+- **Burst progression** from `burst_location_progression` in
+  `data/combat.json`, `arm`/`leg` tokens resolving to the starting side
+  (right side otherwise); overflow stays on the last listed location.
+- **Critical-injury tables** in `data/criticals.json`: 240 entries
+  (4 damage types × 6 locations × severities 1–10), looked up by damage
+  type, location and cumulative critical total clamped to 1–10 whenever
+  a hit adds critical damage. Entries are reported on the attack result
+  (with `fatal` from `instant_death`) but effects are not yet applied;
+  death remains "critical pool full". All 240 descriptions were written
+  individually per damage type, location and severity.
+
 ## 2026-12-23 — Godot C# UI shell
 - **Headless controller** `GameShell` drives Title, Character Creation,
   Emberreach cases, Safe House downtime, tactical grid combat, save/load,

@@ -264,8 +264,8 @@ class AdventureGUI(tk.Tk):
         tk.Button(dlg, text="Feint (Intimidation, Hard: hostiles -10 to hit this round)", command=lambda: (result.update(action="feint"), done())).pack(fill="x", padx=10, pady=1)
         allies = [a for a in state["allies"] if a is not actor]
         for a in allies:
-            tk.Button(dlg, text=f"Medicae: heal {a.name} (Wounds {max(a.wounds,0)}/{a.max_wounds})",
-                      command=lambda ally=a: (result.update(action="medicae", ally=ally), done())).pack(fill="x", padx=10, pady=1)
+            tk.Button(dlg, text=f"Chirurgy: heal {a.name} (Wounds {max(a.wounds,0)}/{a.max_wounds})",
+                      command=lambda ally=a: (result.update(action="chirurgy", ally=ally), done())).pack(fill="x", padx=10, pady=1)
         tk.Button(dlg, text="Fall back (withdraw from the fight)", command=lambda: (result.update(action="fallback"), done())).pack(fill="x", padx=10, pady=1)
         dlg.bind("<Escape>", lambda _e: done())
         self.wait_window(dlg)

@@ -7,10 +7,62 @@ Usage:
 import argparse
 import random
 import sys
-from .data_loader import load_all
+from .data_loader import by_id, load_all
 from .character import generate_character
-from .combat import attack, make_enemy, resolve_initiative
+from .combat import (CombatState, clear_jam, make_enemy, melee_attack,
+                     ranged_attack, reload, resolve_initiative, start_turn,
+                     weapon_clip)
 from .progression import award_xp, gain_corruption
+
+
+def _combat_state_for(states, actor):
+    key = id(actor)
+    if key not in states:
+        states[key] = CombatState()
+    return states[key]
+
+
+def _weapon_record(data, weapon_id):
+    return by_id(data["weapons"]["weapons"], weapon_id, "weapon")
+
+
+def resolve_live_attack(data, rng, attacker, defender, weapon_id, attacker_state,
+                        defender_state=None, modifiers=0, defender_dodges=False,
+                        defender_modifier=0, defender_braced=False, fire_mode="single"):
+    """Live adventure combat: melee uses melee_attack; ranged uses
+    ranged_attack so firing modes, ammo and jams apply. A jammed weapon
+    is cleared instead of firing; an empty clip is reloaded instead of
+    firing. Returns (result_or_None, status) where status is
+    'attack', 'cleared_jam', or 'reloaded'."""
+    weapon = _weapon_record(data, weapon_id)
+    if weapon["type"] == "ranged":
+        if attacker_state.is_jammed(weapon_id):
+            clear_jam(attacker_state, weapon_id)
+            return None, "cleared_jam"
+        capacity = weapon_clip(weapon)
+        if capacity > 0 and attacker_state.ammo_in_clip(weapon_id, capacity) <= 0:
+            reload(data, attacker_state, weapon_id)
+            return None, "reloaded"
+        return ranged_attack(
+            data, rng, attacker, defender, weapon_id,
+            attacker_state=attacker_state, defender_state=defender_state,
+            fire_mode=fire_mode, modifiers=modifiers + defender_modifier,
+            defender_dodges=defender_dodges, defender_braced=defender_braced,
+        ), "attack"
+    return melee_attack(
+        data, rng, attacker, defender, weapon_id,
+        attacker_state=attacker_state, defender_state=defender_state,
+        modifiers=modifiers + defender_modifier, defender_dodges=defender_dodges,
+        defender_braced=defender_braced,
+    ), "attack"
+
+
+def _live_attack_status_text(status, actor_name, target_name, weapon_id):
+    if status == "cleared_jam":
+        return f"  {actor_name} clears a jam on {weapon_id} instead of attacking {target_name}."
+    if status == "reloaded":
+        return f"  {actor_name} reloads {weapon_id} instead of attacking {target_name}."
+    return None
 
 
 def pick_weapon(character, data):
@@ -28,6 +80,7 @@ def run_encounter(data, rng, player, enemies, interactive=False, player_hit_modi
     each living enemy attacks the player. Returns rounds fought.
     Phase 2.1: player attacks get +20 (first-fight pacing)."""
     round_no = 0
+    combat_states = {}
     while not player.incapacitated and any(not e.incapacitated for e in enemies):
         round_no += 1
         order = resolve_initiative(rng, [player, *enemies])
@@ -35,6 +88,7 @@ def run_encounter(data, rng, player, enemies, interactive=False, player_hit_modi
         for actor in order:
             if actor.incapacitated:
                 continue
+            start_turn(_combat_state_for(combat_states, actor))
             if actor is player:
                 living = [e for e in enemies if not e.incapacitated]
                 if not living:
@@ -46,15 +100,36 @@ def run_encounter(data, rng, player, enemies, interactive=False, player_hit_modi
                     target = living[int(choice) - 1] if choice.isdigit() and 1 <= int(choice) <= len(living) else living[0]
                 else:
                     target = living[0]
-                res = attack(data, rng, player, target, pick_weapon(player, data), modifiers=player_hit_modifier, defender_dodges=True)
+                weapon_id = pick_weapon(player, data)
+                res, status = resolve_live_attack(
+                    data, rng, player, target, weapon_id,
+                    _combat_state_for(combat_states, player),
+                    defender_state=_combat_state_for(combat_states, target),
+                    modifiers=player_hit_modifier, defender_dodges=True)
+                skip = _live_attack_status_text(status, player.name, target.name, weapon_id)
+                if skip:
+                    print(skip)
+                    continue
+                outcome = ("JAMMED" if res.jammed else "EMPTY" if res.empty_clip
+                           else "DODGED" if res.dodged else "HIT" if res.hit else "miss")
                 print(f"  {player.name} attacks {target.name}: roll {res.test_roll} vs {res.test_target} "
-                      f"-> {'DODGED' if res.dodged else ('HIT' if res.hit else 'miss')}"
+                      f"-> {outcome}"
                       + (f" damage {res.damage_dealt} (wounds {res.wounds_lost}, crit +{res.critical_gained}, {target.name} now {max(target.wounds, 0)}/{target.max_wounds} wounds)" if res.hit else ""))
             else:
                 weapon_id = next((w for w in actor.gear if w in {x["id"] for x in data["weapons"]["weapons"]}), "combat_stick")
-                res = attack(data, rng, actor, player, weapon_id, defender_dodges=False)
+                res, status = resolve_live_attack(
+                    data, rng, actor, player, weapon_id,
+                    _combat_state_for(combat_states, actor),
+                    defender_state=_combat_state_for(combat_states, player),
+                    defender_dodges=False)
+                skip = _live_attack_status_text(status, actor.name, player.name, weapon_id)
+                if skip:
+                    print(skip)
+                    continue
+                outcome = ("JAMMED" if res.jammed else "EMPTY" if res.empty_clip
+                           else "HIT" if res.hit else "miss")
                 print(f"  {actor.name} attacks {player.name}: roll {res.test_roll} vs {res.test_target} "
-                      f"-> {'HIT' if res.hit else 'miss'}"
+                      f"-> {outcome}"
                       + (f" damage {res.damage_dealt} (wounds {res.wounds_lost}, crit +{res.critical_gained}, {player.name} now {max(player.wounds, 0)}/{player.max_wounds} wounds)" if res.hit else ""))
     print("\nOutcome:", ("Player dead." if player.dead else "Player down." if player.incapacitated else "All hostiles down."))
     return round_no
@@ -86,7 +161,7 @@ def main(argv=None):
     print("  Gear:", player.gear, "| Talents:", player.talents)
 
     print("\nSkill tests:")
-    for skill_id, difficulty in (("awareness", "normal"), ("tech_use", "hard"), ("interrogation", "normal")):
+    for skill_id, difficulty in (("awareness", "normal"), ("artifice", "hard"), ("interrogation", "normal")):
         r = player.skill_test(data, rng, skill_id, difficulty)
         print(f"  {skill_id} ({difficulty}): roll {r.roll} vs {r.target} -> "
               f"{'SUCCESS' if r.success else 'FAILURE'}"
@@ -131,7 +206,7 @@ def run_party_encounter(data, rng, players, enemies, interactive=False, player_h
                          decider=None, surprise_first_round=False, report=None, result=None):
     """Turn-based tactical combat. When `decider` is given, EVERY player
     action is chosen by the caller (GUI dialog / CLI prompts): attack
-    (weapon, target, aim), brace, dodge, feint (Intimidation), medicae
+    (weapon, target, aim), brace, dodge, feint (Intimidation), chirurgy
     (heal an ally) or fall back (withdraw). With no decider the fight is
     a scripted auto-fight (first weapon, first target, +modifier) so
     playtests and demos stay reproducible. Enemies pick the weakest
@@ -148,6 +223,7 @@ def run_party_encounter(data, rng, players, enemies, interactive=False, player_h
     if report is None:
         report = print
     dodging, braced, withdrawn, intimidated = set(), set(), set(), set()
+    combat_states = {}
     report("Facing: " + "; ".join(
         f"{e.name} ({_enemy_weapon_id(data, e)}, Wounds {e.max_wounds})" for e in enemies) + ".")
     report("Your retinue: " + "; ".join(f"{pl.name} (Wounds {pl.max_wounds})" for pl in players) + ".")
@@ -162,6 +238,7 @@ def run_party_encounter(data, rng, players, enemies, interactive=False, player_h
         for actor in order:
             if actor.incapacitated or actor.name in withdrawn:
                 continue
+            start_turn(_combat_state_for(combat_states, actor))
             if actor in players:
                 braced.discard(actor.name)  # a brace protects only until your next turn
                 living = [e for e in enemies if not e.incapacitated]
@@ -181,14 +258,25 @@ def run_party_encounter(data, rng, players, enemies, interactive=False, player_h
                     weapon_id = decision.get("weapon_id")
                     if weapon_id not in {w["id"] for w in state["weapons"]}:
                         weapon_id = pick_weapon(actor, data)
-                    res = attack(data, rng, actor, target, weapon_id,
-                                 modifiers=(0 if manual else player_hit_modifier) + (10 if decision.get("aim") else 0),
-                                 defender_dodges=decision.get("aim") is not True,
-                                 defender_braced=target.name in braced)
-                    report(f"  {actor.name} attacks {target.name} [{weapon_id}"
-                          f"{', aimed' if decision.get('aim') else ''}]: roll {res.test_roll} vs {res.test_target} "
-                          f"-> {'DODGED' if res.dodged else ('HIT' if res.hit else 'miss')}"
-                          + (f" damage {res.damage_dealt} (wounds {res.wounds_lost}, crit +{res.critical_gained}, {target.name} now {max(target.wounds, 0)}/{target.max_wounds} wounds)" if res.hit else ""))
+                    fire_mode = decision.get("fire_mode", "single")
+                    res, status = resolve_live_attack(
+                        data, rng, actor, target, weapon_id,
+                        _combat_state_for(combat_states, actor),
+                        defender_state=_combat_state_for(combat_states, target),
+                        modifiers=(0 if manual else player_hit_modifier) + (10 if decision.get("aim") else 0),
+                        defender_dodges=decision.get("aim") is not True,
+                        defender_braced=target.name in braced,
+                        fire_mode=fire_mode)
+                    skip = _live_attack_status_text(status, actor.name, target.name, weapon_id)
+                    if skip:
+                        report(skip)
+                    else:
+                        outcome = ("JAMMED" if res.jammed else "EMPTY" if res.empty_clip
+                                   else "DODGED" if res.dodged else "HIT" if res.hit else "miss")
+                        report(f"  {actor.name} attacks {target.name} [{weapon_id}"
+                              f"{', aimed' if decision.get('aim') else ''}]: roll {res.test_roll} vs {res.test_target} "
+                              f"-> {outcome}"
+                              + (f" damage {res.damage_dealt} (wounds {res.wounds_lost}, crit +{res.critical_gained}, {target.name} now {max(target.wounds, 0)}/{target.max_wounds} wounds)" if res.hit else ""))
                 elif action == "brace":
                     braced.add(actor.name)
                     report(f"  {actor.name} braces: damage taken is halved until their next turn.")
@@ -201,14 +289,14 @@ def run_party_encounter(data, rng, players, enemies, interactive=False, player_h
                           f"{'SUCCESS: hostiles hesitate (-10 to hit) for the rest of the round' if test.success else 'FAILURE: no one is fooled'}")
                     if test.success:
                         intimidated.update(e.name for e in enemies if not e.incapacitated)
-                elif action == "medicae":
+                elif action == "chirurgy":
                     ally = decision.get("ally") if decision.get("ally") in state["allies"] else state["allies"][0]
-                    test = actor.skill_test(data, rng, "medicae", "hard")
+                    test = actor.skill_test(data, rng, "chirurgy", "hard")
                     if test.success and ally.wounds < ally.max_wounds:
                         ally.wounds = min(ally.max_wounds, ally.wounds + 2)
-                        report(f"  {actor.name} patches up {ally.name} (Medicae, hard: roll {test.roll} vs {test.target}): +2 wounds (now {ally.wounds}/{ally.max_wounds}).")
+                        report(f"  {actor.name} patches up {ally.name} (Chirurgy, hard: roll {test.roll} vs {test.target}): +2 wounds (now {ally.wounds}/{ally.max_wounds}).")
                     else:
-                        report(f"  {actor.name} tries Medicae on {ally.name} (hard: roll {test.roll} vs {test.target}) -> no effect.")
+                        report(f"  {actor.name} tries Chirurgy on {ally.name} (hard: roll {test.roll} vs {test.target}) -> no effect.")
                 elif action == "fallback":
                     withdrawn.add(actor.name)
                     report(f"  {actor.name} falls back and withdraws from the fight.")
@@ -224,15 +312,25 @@ def run_party_encounter(data, rng, players, enemies, interactive=False, player_h
                 target = min(living_players, key=lambda pl: pl.wounds)  # weakest ally
                 was_dodging = target.name in dodging
                 dodging.discard(target.name)  # a dodge stance is spent on one attack
-                res = attack(data, rng, actor, target, _enemy_weapon_id(data, actor),
-                             defender_dodges=was_dodging,
-                             defender_modifier=-10 if actor.name in intimidated else 0,
-                             defender_braced=target.name in braced)
+                enemy_weapon = _enemy_weapon_id(data, actor)
+                res, status = resolve_live_attack(
+                    data, rng, actor, target, enemy_weapon,
+                    _combat_state_for(combat_states, actor),
+                    defender_state=_combat_state_for(combat_states, target),
+                    defender_dodges=was_dodging,
+                    defender_modifier=-10 if actor.name in intimidated else 0,
+                    defender_braced=target.name in braced)
                 if target.name in braced:
                     braced.discard(target.name)
-                report(f"  {actor.name} attacks {target.name} (weakest ally): roll {res.test_roll} vs {res.test_target} "
-                      f"-> {'DODGED' if res.dodged else ('HIT' if res.hit else 'miss')}"
-                      + (f" damage {res.damage_dealt} (wounds {res.wounds_lost}, crit +{res.critical_gained}, {target.name} now {max(target.wounds, 0)}/{target.max_wounds} wounds)" if res.hit else ""))
+                skip = _live_attack_status_text(status, actor.name, target.name, enemy_weapon)
+                if skip:
+                    report(skip)
+                else:
+                    outcome = ("JAMMED" if res.jammed else "EMPTY" if res.empty_clip
+                               else "DODGED" if res.dodged else "HIT" if res.hit else "miss")
+                    report(f"  {actor.name} attacks {target.name} (weakest ally): roll {res.test_roll} vs {res.test_target} "
+                          f"-> {outcome}"
+                          + (f" damage {res.damage_dealt} (wounds {res.wounds_lost}, crit +{res.critical_gained}, {target.name} now {max(target.wounds, 0)}/{target.max_wounds} wounds)" if res.hit else ""))
     if all(e.incapacitated for e in enemies):
         outcome = "won"
     elif all(pl.incapacitated for pl in players):

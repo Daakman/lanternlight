@@ -39,6 +39,9 @@ public sealed class Character
     public int FatePoints { get; set; } = 3;
     public int Xp { get; set; }
     public int ArmourRating { get; set; }
+    // Optional per-location armour (location -> rating); a location absent
+    // here falls back to ArmourRating when a hit lands on it.
+    public Dictionary<string, int> ArmourByLocation { get; init; } = [];
     public bool Psychic { get; set; }
     public Dictionary<string, int> CharacteristicAdvances { get; init; } = [];
     public Dictionary<string, int> SkillAdvances { get; init; } = [];
@@ -218,7 +221,8 @@ public sealed class Character
         ["critical_damage"] = CriticalDamage, ["max_critical_damage"] = MaxCriticalDamage,
         ["corruption"] = Corruption, ["insanity"] = Insanity,
         ["fate_points"] = FatePoints, ["xp"] = Xp,
-        ["armour_rating"] = ArmourRating, ["psychic"] = Psychic,
+        ["armour_rating"] = ArmourRating,
+        ["armour_by_location"] = new Dictionary<string, int>(ArmourByLocation), ["psychic"] = Psychic,
         ["characteristic_advances"] = new Dictionary<string, int>(CharacteristicAdvances),
         ["skill_advances"] = new Dictionary<string, int>(SkillAdvances),
         ["xp_total"] = XpTotal, ["xp_spent"] = XpSpent,
@@ -267,6 +271,8 @@ public sealed class Character
             FatePoints = payload.GetProperty("fate_points").GetInt32(),
             Xp = payload.GetProperty("xp").GetInt32(),
             ArmourRating = payload.GetProperty("armour_rating").GetInt32(),
+            ArmourByLocation = payload.TryGetProperty("armour_by_location", out var byLocation)
+                && byLocation.ValueKind == JsonValueKind.Object ? IntMap(byLocation) : [],
             Psychic = payload.GetProperty("psychic").GetBoolean(),
             CharacteristicAdvances = IntMap(payload.GetProperty("characteristic_advances")),
             SkillAdvances = IntMap(payload.GetProperty("skill_advances")),
@@ -347,7 +353,10 @@ public sealed class Character
             CriticalDamage = (int)payload["critical_damage"], MaxCriticalDamage = (int)payload["max_critical_damage"],
             Corruption = (int)payload["corruption"], Insanity = (int)payload["insanity"],
             FatePoints = (int)payload["fate_points"], Xp = (int)payload["xp"],
-            ArmourRating = (int)payload["armour_rating"], Psychic = (bool)payload["psychic"],
+            ArmourRating = (int)payload["armour_rating"],
+            ArmourByLocation = payload.TryGetValue("armour_by_location", out var byLocationValue)
+                ? IntMap((IEnumerable<KeyValuePair<string, int>>)byLocationValue) : [],
+            Psychic = (bool)payload["psychic"],
             CharacteristicAdvances = IntMap(payload["characteristic_advances"]),
             SkillAdvances = IntMap(payload["skill_advances"]),
             CharacteristicIdByName = data["characteristics"].GetProperty("characteristics").EnumerateArray()

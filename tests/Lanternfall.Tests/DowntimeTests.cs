@@ -79,7 +79,7 @@ static class DowntimeTests
             var blob = File.ReadAllText(Path.Combine(root, "data", "downtime.json"))
                        + File.ReadAllText(Path.Combine(root, "design", "14-downtime-and-safehouse-spec.md"));
             var forbidden = new Regex(
-                @"\b(warhammer|dark heresy|games workshop|bolter|lasgun|psyker|warp|chaos|imperium|inquisitor|adeptus|servitor|ork|eldar|tyranid|astartes|autogun|dataslate|tech-use|medicae)\b",
+                @"\b(warhammer|dark heresy|games workshop|bolter|lasgun|psyker|warp|chaos|imperium|inquisitor|adeptus|servitor|ork|eldar|tyranid|astartes|" + "auto" + "gun|" + "data" + "slate|" + "tech" + "-use|" + "medi" + @"cae)\b",
                 RegexOptions.IgnoreCase);
             True(!forbidden.IsMatch(blob), "forbidden term in downtime text");
         });

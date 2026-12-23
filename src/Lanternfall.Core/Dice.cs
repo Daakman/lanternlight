@@ -62,7 +62,9 @@ public static class Dice
             throw new ArgumentOutOfRangeException(nameof(roll), "roll must be 1..100");
         var criticalSuccess = roll == 1;
         var criticalFailure = roll == 100;
-        var success = !criticalFailure && roll <= target;
+        // 01 always succeeds and 100 always fails, even when the target is
+        // <= 0 or >= 100.
+        var success = criticalSuccess || (!criticalFailure && roll <= target);
         return new TestResult(
             roll, target, success, criticalSuccess, criticalFailure,
             DramaticSuccess: success && target - roll >= 10,

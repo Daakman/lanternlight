@@ -57,6 +57,29 @@ def validate_data(data):
             raise ValueError(f"weapons.json: {w['id']!r} has bad damage expression {w.get('damage')!r}")
         if not isinstance(w.get("penetration"), int):
             raise ValueError(f"weapons.json: {w['id']!r} needs an integer 'penetration'")
+        if w.get("damage_type") not in ("impact", "rending", "energy", "explosive"):
+            raise ValueError(f"weapons.json: {w['id']!r} has unknown damage_type {w.get('damage_type')!r}")
+    criticals = data.get("criticals", {})
+    if not isinstance(criticals, dict) or not isinstance(criticals.get("critical_injuries"), list):
+        raise ValueError("criticals.json: expected a top-level list under key 'critical_injuries'")
+    seen_criticals = set()
+    for entry in criticals["critical_injuries"]:
+        if not isinstance(entry, dict):
+            raise ValueError(f"criticals.json: entry is not an object: {entry!r}")
+        key = (entry.get("damage_type"), entry.get("location"), entry.get("severity"))
+        if (entry.get("damage_type") not in ("impact", "rending", "energy", "explosive")
+                or entry.get("location") not in ("head", "right_arm", "left_arm", "body",
+                                                 "right_leg", "left_leg")
+                or not isinstance(entry.get("severity"), int) or not 1 <= entry["severity"] <= 10
+                or not isinstance(entry.get("description"), str) or not entry["description"]
+                or not isinstance(entry.get("effects"), dict)
+                or not isinstance(entry.get("instant_death"), bool)):
+            raise ValueError(f"criticals.json: malformed entry: {entry!r}")
+        if key in seen_criticals:
+            raise ValueError(f"criticals.json: duplicate entry {key!r}")
+        seen_criticals.add(key)
+    if len(seen_criticals) != 240:
+        raise ValueError(f"criticals.json: expected 240 entries, found {len(seen_criticals)}")
     weapon_ids = {w["id"] for w in data["weapons"]["weapons"]}
     for e in _entries(data["enemies"], "enemies", "enemies.json"):
         for cid in e.get("characteristics", {}):
@@ -483,6 +506,7 @@ def load_all(data_dir="data"):
         "armour": load_json(d / "armour.json"),
         "gear": load_json(d / "gear.json"),
         "investigation": load_json(d / "investigation.json"),
+        "criticals": load_json(d / "criticals.json"),
     })
 
 

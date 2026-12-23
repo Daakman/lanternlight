@@ -48,6 +48,15 @@ Test("roll under and crits", () =>
     True(Dice.ResolveTest(60, 50).DramaticFailure);
     True(!Dice.ResolveTest(51, 50).DramaticFailure);
 });
+Test("critical rolls ignore extreme targets", () =>
+{
+    var low = Dice.ResolveTest(1, 0);
+    True(low.Success && low.CriticalSuccess);
+    var high = Dice.ResolveTest(100, 120);
+    True(!high.Success && high.CriticalFailure);
+    True(Dice.ResolveTest(1, -10).Success);
+    True(!Dice.ResolveTest(100, 100).Success);
+});
 Test("invalid roll", () =>
 {
     Throws<ArgumentOutOfRangeException>(() => Dice.ResolveTest(0, 50));
@@ -293,6 +302,74 @@ Test("suppressive fire pins on failed wp and rally clears it", () =>
     Throws<InvalidOperationException>(() => Combat.SuppressiveFire(data, new StubRng(Array.Empty<int>()),
         attacker, "venom_pistol", new CombatState(), new[] { target }));
 });
+Test("partial clip caps burst hits at ammo spent", () =>
+{
+    var state = new CombatState(); state.AmmoByWeapon["sunlance_rifle"] = 2;
+    var defender = FixtureCharacter("D", null); defender.Wounds = defender.MaxWounds = 100;
+    var attacker = FixtureCharacter("A", null); attacker.Characteristics["bs"] = 50;
+    var res = Combat.RangedAttack(data, new StubRng([0, 10, 4, 5]), attacker, defender,
+        "sunlance_rifle", state, fireMode: "full");
+    True(res.Hit); Eq(2, res.AmmoSpent); Eq(2, res.Hits); Eq(0, state.AmmoInClip("sunlance_rifle", 30));
+});
+Test("unlimited clip never runs dry but jam blocks fire", () =>
+{
+    var state = new CombatState();
+    var attacker = FixtureCharacter("A", null); var defender = FixtureCharacter("D", null);
+    var first = Combat.RangedAttack(data, new StubRng([9, 6]), attacker, defender, "spark_caster", state);
+    True(first.Jammed); True(state.IsJammed("spark_caster"));
+    var blocked = Combat.RangedAttack(data, new StubRng(Array.Empty<int>()), attacker, defender, "spark_caster", state);
+    True(blocked.Jammed); True(!blocked.EmptyClip); Eq(0, blocked.TestRoll);
+    True(Combat.ClearJam(state, "spark_caster"));
+    var again = Combat.RangedAttack(data, new StubRng([0, 10, 5]), attacker, defender, "spark_caster", state);
+    True(again.Hit); True(!again.EmptyClip); Eq(1, again.AmmoSpent);
+});
+Test("dodge honours critical rolls", () =>
+{
+    var attacker = FixtureCharacter("A", null);
+    var low = FixtureCharacter("D", null); low.Characteristics["agil"] = 20;
+    var dodged = Combat.RangedAttack(data, new StubRng([0, 10, 0, 1]), attacker, low,
+        "sunlance_rifle", defenderDodges: true);
+    True(dodged.Dodged && !dodged.Hit);
+    var high = FixtureCharacter("D", null); high.Characteristics["agil"] = 120;
+    var failed = Combat.RangedAttack(data, new StubRng([0, 10, 9, 10, 5]), attacker, high,
+        "sunlance_rifle", defenderDodges: true);
+    True(failed.Hit && !failed.Dodged);
+});
+Test("all-out attack applies bonus without allOut flag", () =>
+{
+    var state = new CombatState();
+    Eq(20, Combat.AllOutAttack(data, state));
+    var res = Combat.MeleeAttack(data, new StubRng([4, 10, 4]),
+        FixtureCharacter("A", null), FixtureCharacter("D", null), "serrated_blade", attackerState: state);
+    True(res.Hit); Eq(60, res.TestTarget); True(state.CannotDefend); Eq(0, state.AllOutBonus);
+});
+Test("suppressive fire rejects mismatched target states", () =>
+{
+    Throws<InvalidOperationException>(() => Combat.SuppressiveFire(data, new StubRng(Array.Empty<int>()),
+        FixtureCharacter("A", null), "sunlance_rifle", new CombatState(),
+        new[] { FixtureCharacter("T1", null), FixtureCharacter("T2", null) },
+        new CombatState?[] { new CombatState() }));
+});
+Test("live adventure combat spends ammo and handles jam or empty clip", () =>
+{
+    var state = new CombatState();
+    var (hit, status) = EncounterRunner.ResolveLiveAttack(data, new StubRng([0, 10, 5]),
+        FixtureCharacter("A", null), FixtureCharacter("D", null), "sunlance_rifle", state);
+    Eq("attack", status); True(hit!.Hit); Eq(1, hit.AmmoSpent); Eq(29, state.AmmoInClip("sunlance_rifle", 30));
+    var (jammed, jamStatus) = EncounterRunner.ResolveLiveAttack(data, new StubRng([9, 6]),
+        FixtureCharacter("A", null), FixtureCharacter("D", null), "sunlance_rifle", state);
+    Eq("attack", jamStatus); True(jammed!.Jammed);
+    var (cleared, clearStatus) = EncounterRunner.ResolveLiveAttack(data, new StubRng(Array.Empty<int>()),
+        FixtureCharacter("A", null), FixtureCharacter("D", null), "sunlance_rifle", state);
+    Eq("cleared_jam", clearStatus); True(cleared is null); True(!state.IsJammed("sunlance_rifle"));
+    state.AmmoByWeapon["venom_pistol"] = 0;
+    var (reloaded, reloadStatus) = EncounterRunner.ResolveLiveAttack(data, new StubRng(Array.Empty<int>()),
+        FixtureCharacter("A", null), FixtureCharacter("D", null), "venom_pistol", state);
+    Eq("reloaded", reloadStatus); True(reloaded is null); Eq(6, state.AmmoInClip("venom_pistol", 6));
+    var (melee, meleeStatus) = EncounterRunner.ResolveLiveAttack(data, new StubRng([0, 10, 4]),
+        FixtureCharacter("A", null), FixtureCharacter("D", null), "serrated_blade", new CombatState());
+    Eq("attack", meleeStatus); True(melee!.Hit); Eq(0, melee.AmmoSpent);
+});
 Test("lanterns wrath explodes maximum damage dice", () =>
 {
     var (total, extra) = Combat.RollDamageWithWrath(new StubRng([10, 3, 10, 10, 3, 10, 3]), "1d10", 40);
@@ -315,6 +392,133 @@ Test("lanterns wrath spillover applies per burst hit", () =>
         FixtureCharacter("A", null), defender, "venom_pistol", fireMode: "semi");
     Eq(3, res.Hits); Eq(18, res.DamageDealt); Eq(5, res.WoundsLost); Eq(13, res.CriticalGained);
     Eq(1, res.LanternsWrathExtraDice);
+});
+
+// -- hit locations and critical injuries (mirrors prototype/tests/test_hit_locations.py) --
+Test("hit location reverses d100 digits", () =>
+{
+    Eq("head", Combat.HitLocation(data, 1));       // 01 -> 10
+    Eq("head", Combat.HitLocation(data, 10));      // 10 -> 01
+    Eq("body", Combat.HitLocation(data, 4));       // 04 -> 40
+    Eq("right_leg", Combat.HitLocation(data, 27)); // 27 -> 72
+    Eq("left_leg", Combat.HitLocation(data, 100)); // 100 counts as 00 -> 100
+    foreach (var (roll, location) in new (int, string)[]
+             { (2, "right_arm"), (11, "right_arm"), (12, "left_arm"), (21, "right_arm"),
+               (13, "body"), (31, "right_arm"), (58, "right_leg"), (85, "body"),
+               (68, "left_leg"), (69, "left_leg"), (70, "head"), (71, "right_arm"),
+               (86, "body"), (87, "right_leg"), (99, "left_leg"), (20, "head") })
+        Eq(location, Combat.HitLocation(data, roll), $"roll {roll}");
+    Throws<ArgumentOutOfRangeException>(() => Combat.HitLocation(data, 0));
+    Throws<ArgumentOutOfRangeException>(() => Combat.HitLocation(data, 101));
+});
+Test("burst hit locations follow progression and overflow", () =>
+{
+    var expected = new Dictionary<string, string[]>
+    {
+        ["head"] = ["head", "head", "right_arm", "body", "right_arm", "body"],
+        ["right_arm"] = ["right_arm", "right_arm", "body", "head", "body", "right_arm"],
+        ["left_arm"] = ["left_arm", "left_arm", "body", "head", "body", "left_arm"],
+        ["body"] = ["body", "body", "right_arm", "head", "right_arm", "body"],
+        ["right_leg"] = ["right_leg", "right_leg", "body", "right_arm", "head", "body"],
+        ["left_leg"] = ["left_leg", "left_leg", "body", "right_arm", "head", "body"],
+    };
+    foreach (var (start, locations) in expected)
+        True(Combat.BurstHitLocations(data, start, 6).SequenceEqual(locations), start);
+    True(Combat.BurstHitLocations(data, "head", 8)
+        .SequenceEqual(new[] { "head", "head", "right_arm", "body", "right_arm", "body", "body", "body" }));
+    True(Combat.BurstHitLocations(data, "left_leg", 8)
+        .SequenceEqual(new[] { "left_leg", "left_leg", "body", "right_arm", "head", "body", "body", "body" }));
+    Eq(0, Combat.BurstHitLocations(data, "head", 0).Count);
+    Eq(1, Combat.BurstHitLocations(data, "body", 1).Count);
+});
+Test("critical injury lookup covers all types, locations and severities", () =>
+{
+    var raw = new Dictionary<(string, string, int), bool>();
+    var descriptions = new HashSet<string>();
+    foreach (var entry in data["criticals"].GetProperty("critical_injuries").EnumerateArray())
+    {
+        var key = (entry.GetProperty("damage_type").GetString()!,
+                   entry.GetProperty("location").GetString()!, entry.GetProperty("severity").GetInt32());
+        raw[key] = entry.GetProperty("instant_death").GetBoolean();
+        descriptions.Add(entry.GetProperty("description").GetString()!);
+    }
+    Eq(240, raw.Count); Eq(240, descriptions.Count); // no templated duplicates
+    foreach (var damageType in new[] { "impact", "rending", "energy", "explosive" })
+        foreach (var location in new[] { "head", "right_arm", "left_arm", "body", "right_leg", "left_leg" })
+            for (var severity = 1; severity <= 10; severity++)
+            {
+                var injury = Combat.LookupCriticalInjury(data, damageType, location, severity);
+                True(injury is not null, $"{damageType}/{location}/{severity}");
+                Eq(severity, injury!.Severity); Eq(location, injury.Location); Eq(damageType, injury.DamageType);
+                Eq(raw[(damageType, location, severity)], injury.Fatal);
+                True(injury.Description.Length > 0);
+            }
+    Eq(1, Combat.LookupCriticalInjury(data, "energy", "body", 0)!.Severity);
+    Eq(10, Combat.LookupCriticalInjury(data, "energy", "body", 99)!.Severity);
+    True(Combat.LookupCriticalInjury(data, "bogus", "head", 5) is null);
+    True(Combat.LookupCriticalInjury(data, "impact", "bogus", 5) is null);
+    var fatal = new List<string>();
+    foreach (var damageType in new[] { "impact", "rending", "energy", "explosive" })
+        foreach (var location in new[] { "head", "right_arm", "left_arm", "body", "right_leg", "left_leg" })
+            if (Combat.LookupCriticalInjury(data, damageType, location, 10)!.Fatal)
+                fatal.Add($"{damageType}/{location}");
+    Eq(8, fatal.Count); True(fatal.All(f => f.EndsWith("/head") || f.EndsWith("/body")));
+});
+Test("head hit uses per-location armour, body falls back to scalar", () =>
+{
+    var headDefender = FixtureCharacter("D", null);
+    headDefender.ArmourByLocation["head"] = 4;
+    var head = Combat.RangedAttack(data, new StubRng([0, 10, 5]),
+        FixtureCharacter("A", null), headDefender, "sunlance_rifle", fireMode: "single");
+    Eq("head", head.HitLocation); Eq(2, head.DamageDealt); // (5+3)-2-4
+    var bodyDefender = FixtureCharacter("D", null);
+    bodyDefender.ArmourRating = 2;
+    var body = Combat.RangedAttack(data, new StubRng([1, 3, 5]),
+        FixtureCharacter("A", null), bodyDefender, "sunlance_rifle", fireMode: "single");
+    Eq("body", body.HitLocation); Eq(4, body.DamageDealt); // (5+3)-2-2
+    var overrideDefender = FixtureCharacter("D", null);
+    overrideDefender.ArmourRating = 2;
+    overrideDefender.ArmourByLocation["head"] = 0;
+    var overridden = Combat.RangedAttack(data, new StubRng([0, 10, 5]),
+        FixtureCharacter("A", null), overrideDefender, "sunlance_rifle", fireMode: "single");
+    Eq("head", overridden.HitLocation); Eq(6, overridden.DamageDealt); // override beats scalar
+});
+Test("full burst reports progression and critical injuries", () =>
+{
+    var attacker = FixtureCharacter("A", null); attacker.Characteristics["bs"] = 50;
+    var burst = Combat.RangedAttack(data, new StubRng([0, 10, 5, 5, 5, 5, 5, 5, 5]),
+        attacker, FixtureCharacter("D", null), "sunlance_rifle", fireMode: "full");
+    Eq(7, burst.Hits); Eq("head", burst.HitLocation);
+    True(burst.HitLocations.SequenceEqual(
+        new[] { "head", "head", "right_arm", "body", "right_arm", "body", "body" }));
+    Eq(42, burst.DamageDealt);
+    var wounded = FixtureCharacter("D", null); wounded.Wounds = wounded.MaxWounds = 1;
+    var crit = Combat.RangedAttack(data, new StubRng([0, 10, 5]),
+        FixtureCharacter("A", null), wounded, "sunlance_rifle", fireMode: "single");
+    Eq(1, crit.CriticalInjuries.Count);
+    Eq(5, crit.CriticalInjuries[0].Severity); Eq("head", crit.CriticalInjuries[0].Location);
+    Eq("impact", crit.CriticalInjuries[0].DamageType); True(!crit.CriticalInjuries[0].Fatal);
+    var doomed = FixtureCharacter("D", null); doomed.Wounds = doomed.MaxWounds = 1; doomed.CriticalDamage = 9;
+    var fatal = Combat.RangedAttack(data, new StubRng([0, 10, 5]),
+        FixtureCharacter("A", null), doomed, "sunlance_rifle", fireMode: "single");
+    Eq(1, fatal.CriticalInjuries.Count); Eq(10, fatal.CriticalInjuries[0].Severity);
+    True(fatal.CriticalInjuries[0].Fatal);
+    var meleeDefender = FixtureCharacter("D", null); meleeDefender.Wounds = meleeDefender.MaxWounds = 3;
+    var melee = Combat.MeleeAttack(data, new StubRng([0, 10, 4]),
+        FixtureCharacter("A", null), meleeDefender, "serrated_blade");
+    Eq(8, melee.DamageDealt); Eq(1, melee.CriticalInjuries.Count);
+    Eq("rending", melee.CriticalInjuries[0].DamageType); Eq("head", melee.CriticalInjuries[0].Location);
+});
+Test("miss and dodge report no location", () =>
+{
+    var miss = Combat.RangedAttack(data, new StubRng([5, 10]),
+        FixtureCharacter("A", null), FixtureCharacter("D", null), "sunlance_rifle", fireMode: "single");
+    True(!miss.Hit); Eq("", miss.HitLocation); Eq(0, miss.HitLocations.Count);
+    Eq(0, miss.CriticalInjuries.Count);
+    var dodger = FixtureCharacter("D", null); dodger.Characteristics["agil"] = 50;
+    var dodge = Combat.RangedAttack(data, new StubRng([0, 10, 0, 5]),
+        FixtureCharacter("A", null), dodger, "sunlance_rifle", fireMode: "single", defenderDodges: true);
+    True(dodge.Dodged); Eq("", dodge.HitLocation); Eq(0, dodge.HitLocations.Count);
 });
 
 // -- progression (ported from test_progression.py) --------------------------
@@ -488,7 +692,7 @@ Test("no alternative hint leaks locations", () =>
 Test("best assistant found in a party", () =>
 {
     var e = MakeEngine(party: true);
-    True(e.BestAssistant(JsonDocument.Parse("{\"skill\":\"tech_use\"}").RootElement.Clone()) is not null);
+    True(e.BestAssistant(JsonDocument.Parse("{\"skill\":\"artifice\"}").RootElement.Clone()) is not null);
 });
 Test("interrogate corva gives future chapter ending", () =>
 {
@@ -932,6 +1136,118 @@ Test("parity: reload and clear jam", () =>
         Eq(c.GetProperty("ammo_after_reload").GetInt32(), state.AmmoInClip(weaponId, Combat.WeaponClip(weapon)));
         Eq(c.GetProperty("clear_jam_result").GetBoolean(), Combat.ClearJam(state, weaponId));
         Eq(c.GetProperty("jammed_after_clear").GetBoolean(), state.IsJammed(weaponId));
+    }
+});
+
+Test("parity: hit locations reverse d100 digits", () =>
+{
+    using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(FindDataDir())!, "tests", "parity_fixtures.json")));
+    foreach (var c in doc.RootElement.GetProperty("hit_locations").EnumerateArray())
+        Eq(c.GetProperty("expected").GetString()!, Combat.HitLocation(data, c.GetProperty("roll").GetInt32()), $"roll {c.GetProperty("roll")}");
+});
+Test("parity: burst location progression", () =>
+{
+    using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(FindDataDir())!, "tests", "parity_fixtures.json")));
+    foreach (var c in doc.RootElement.GetProperty("burst_location_progression").EnumerateArray())
+    {
+        var expected = c.GetProperty("expected").EnumerateArray().Select(v => v.GetString()!).ToList();
+        True(Combat.BurstHitLocations(data, c.GetProperty("starting_location").GetString()!,
+            c.GetProperty("hit_count").GetInt32()).SequenceEqual(expected), c.GetProperty("starting_location").GetString());
+    }
+});
+Test("parity: critical injury lookups", () =>
+{
+    using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(FindDataDir())!, "tests", "parity_fixtures.json")));
+    foreach (var c in doc.RootElement.GetProperty("critical_injury_lookups").EnumerateArray())
+    {
+        var injury = Combat.LookupCriticalInjury(data, c.GetProperty("damage_type").GetString()!,
+            c.GetProperty("location").GetString()!, c.GetProperty("severity").GetInt32());
+        if (c.GetProperty("expected").ValueKind == JsonValueKind.Null) { True(injury is null, c.GetRawText()); continue; }
+        True(injury is not null, c.GetRawText());
+        var exp = c.GetProperty("expected");
+        Eq(exp.GetProperty("severity").GetInt32(), injury!.Severity);
+        Eq(exp.GetProperty("location").GetString()!, injury.Location);
+        Eq(exp.GetProperty("damage_type").GetString()!, injury.DamageType);
+        Eq(exp.GetProperty("description").GetString()!, injury.Description);
+        Eq(exp.GetProperty("fatal").GetBoolean(), injury.Fatal);
+        Eq(exp.GetProperty("effects").EnumerateObject().Count(), injury.Effects.Count);
+        foreach (var prop in exp.GetProperty("effects").EnumerateObject())
+        {
+            True(injury.Effects.TryGetValue(prop.Name, out var actual), prop.Name);
+            if (prop.Value.ValueKind is JsonValueKind.True or JsonValueKind.False)
+            { True(actual is bool, prop.Name); Eq(prop.Value.GetBoolean(), (bool)actual, prop.Name); }
+            else
+            { True(actual is int, prop.Name); Eq(prop.Value.GetInt32(), (int)actual, prop.Name); }
+        }
+    }
+});
+Test("parity: hit-location attacks, per-location armour and critical injuries", () =>
+{
+    using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(FindDataDir())!, "tests", "parity_fixtures.json")));
+    foreach (var c in doc.RootElement.GetProperty("hit_location_attacks").EnumerateArray())
+    {
+        var attacker = FixtureCharacter("Attacker", Prop(c, "attacker"));
+        var defender = FixtureCharacter("Defender", null); // defender spec handled below (armour maps are not characteristics)
+        if (c.TryGetProperty("defender", out var spec) && spec.ValueKind == JsonValueKind.Object)
+        {
+            var chars = new Dictionary<string, int>();
+            foreach (var prop in spec.EnumerateObject())
+            {
+                if (prop.Value.ValueKind == JsonValueKind.Number)
+                {
+                    if (prop.Name is "armour" or "wounds" or "critical_damage") continue;
+                    chars[prop.Name] = prop.Value.GetInt32();
+                }
+            }
+            foreach (var (k, v) in chars) defender.Characteristics[k] = v;
+            if (spec.TryGetProperty("wounds", out var wounds)) { defender.Wounds = defender.MaxWounds = wounds.GetInt32(); }
+            if (spec.TryGetProperty("armour", out var armour)) defender.ArmourRating = armour.GetInt32();
+            if (spec.TryGetProperty("armour_by_location", out var byLocation))
+                foreach (var prop in byLocation.EnumerateObject())
+                    defender.ArmourByLocation[prop.Name] = prop.Value.GetInt32();
+            if (spec.TryGetProperty("critical_damage", out var crit)) defender.CriticalDamage = crit.GetInt32();
+        }
+        AttackResult res;
+        if (BoolOr(c, "kind_is_melee", false) || c.TryGetProperty("kind", out var kind) && kind.GetString() == "melee")
+            res = Combat.MeleeAttack(data, new StubRng(c.GetProperty("values").EnumerateArray().Select(v => v.GetInt32())),
+                attacker, defender, c.GetProperty("weapon_id").GetString()!);
+        else
+            res = Combat.RangedAttack(data, new StubRng(c.GetProperty("values").EnumerateArray().Select(v => v.GetInt32())),
+                attacker, defender, c.GetProperty("weapon_id").GetString()!,
+                fireMode: c.GetProperty("fire_mode").GetString()!, defenderDodges: BoolOr(c, "defender_dodges", false));
+        var exp = c.GetProperty("expected");
+        var name = c.GetProperty("name").GetString()!;
+        Eq(exp.GetProperty("hit").GetBoolean(), res.Hit, name);
+        Eq(exp.GetProperty("dodged").GetBoolean(), res.Dodged, name);
+        Eq(exp.GetProperty("hits").GetInt32(), res.Hits, name);
+        Eq(exp.GetProperty("damage_roll").GetInt32(), res.DamageRoll, name);
+        Eq(exp.GetProperty("damage_dealt").GetInt32(), res.DamageDealt, name);
+        Eq(exp.GetProperty("wounds_lost").GetInt32(), res.WoundsLost, name);
+        Eq(exp.GetProperty("critical_gained").GetInt32(), res.CriticalGained, name);
+        Eq(exp.GetProperty("test_roll").GetInt32(), res.TestRoll, name);
+        Eq(exp.GetProperty("test_target").GetInt32(), res.TestTarget, name);
+        Eq(exp.GetProperty("hit_location").GetString()!, res.HitLocation, name);
+        True(res.HitLocations.SequenceEqual(exp.GetProperty("hit_locations").EnumerateArray().Select(v => v.GetString()!)), name);
+        Eq(exp.GetProperty("critical_injuries").GetArrayLength(), res.CriticalInjuries.Count, name);
+        for (var i = 0; i < res.CriticalInjuries.Count; i++)
+        {
+            var got = res.CriticalInjuries[i];
+            var want = exp.GetProperty("critical_injuries")[i];
+            Eq(want.GetProperty("severity").GetInt32(), got.Severity, name);
+            Eq(want.GetProperty("location").GetString()!, got.Location, name);
+            Eq(want.GetProperty("damage_type").GetString()!, got.DamageType, name);
+            Eq(want.GetProperty("description").GetString()!, got.Description, name);
+            Eq(want.GetProperty("fatal").GetBoolean(), got.Fatal, name);
+            Eq(want.GetProperty("effects").EnumerateObject().Count(), got.Effects.Count, name);
+            foreach (var prop in want.GetProperty("effects").EnumerateObject())
+            {
+                True(got.Effects.TryGetValue(prop.Name, out var actual), $"{name} {prop.Name}");
+                if (prop.Value.ValueKind is JsonValueKind.True or JsonValueKind.False)
+                { True(actual is bool, $"{name} {prop.Name}"); Eq(prop.Value.GetBoolean(), (bool)actual, $"{name} {prop.Name}"); }
+                else
+                { True(actual is int, $"{name} {prop.Name}"); Eq(prop.Value.GetInt32(), (int)actual, $"{name} {prop.Name}"); }
+            }
+        }
     }
 });
 

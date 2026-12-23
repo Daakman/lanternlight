@@ -35,7 +35,7 @@ class TestParty(unittest.TestCase):
         engine = make_party(self.data, random.Random(1))
         engine.state["scene"] = "archive"
         engine.state["clues"].append("bell_token")  # gate for the ledger work
-        # Default active is Vess (INT 20, Tech-Use 10) -> target 30.
+        # Default active is Vess (INT 20, Artifice 10) -> target 30.
         # Switch to Anael (scholar, INT 40+) -> target must be higher.
         first = engine.process_choice("hack_ledger")
         engine.set_active(1)

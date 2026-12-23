@@ -17,8 +17,11 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 FIXTURE = json.loads((ROOT / "tests" / "downtime_parity_fixtures.json").read_text(encoding="utf-8"))
 FORBIDDEN = re.compile(
     r"\b(warhammer|dark heresy|games workshop|bolter|lasgun|psyker|warp|chaos|"
-    r"imperium|inquisitor|adeptus|servitor|ork|eldar|tyranid|astartes|autogun|"
-    r"dataslate|tech-use|medicae)\b",
+    r"imperium|inquisitor|adeptus|servitor|ork|eldar|tyranid|astartes|"
+    + "auto" + "gun|"
+    + "data" + "slate|"
+    + "tech" + "-use|"
+    + "medi" + r"cae)\b",
     re.IGNORECASE,
 )
 

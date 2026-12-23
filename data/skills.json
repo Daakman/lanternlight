@@ -62,8 +62,8 @@
       "description": "Knowledge of the Hollow and psychic power."
     },
     {
-      "id": "tech_use",
-      "name": "Tech-Use",
+      "id": "artifice",
+      "name": "Artifice",
       "characteristic": "int",
       "description": "Interfacing with and repairing technology."
     },
@@ -104,8 +104,8 @@
       "description": "Subtle persuasion and negotiation."
     },
     {
-      "id": "medicae",
-      "name": "Medicae",
+      "id": "chirurgy",
+      "name": "Chirurgy",
       "characteristic": "fel",
       "description": "Field first aid and surgery basics."
     },

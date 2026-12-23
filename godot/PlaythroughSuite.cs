@@ -21,7 +21,7 @@ public partial class PlaythroughSuite : Node3D
         await h.ScenePress("Ask Ostrane why you were chosen");
         await h.ScenePress("Ask about the rest of your retinue");
         await h.ScenePress("Ask Ostrane what happens if you fail tonight");
-        await h.ScenePress("Take the dataslate");
+        await h.ScenePress("Take the ink-slate");
         h.Assert(h.Scene == "safehouse", $"intro -> {h.Scene}");
     }
 
@@ -317,7 +317,7 @@ public partial class PlaythroughSuite : Node3D
         await h.HoldKey(Key.A, 0.15);
         await h.PressKey(Key.E);
         h.Assert(h.PanelOpen, "walking to Ostrane and pressing E should open the intro panel");
-        await h.Press("Take the dataslate");
+        await h.Press("Take the ink-slate");
         h.Assert(h.Scene == "safehouse", $"accepting the assignment -> {h.Scene}");
         // Accepting teleported the player back to the spawn (0, 48).
         await h.HoldKey(Key.W, 1.3);

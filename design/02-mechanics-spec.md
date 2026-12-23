@@ -26,10 +26,10 @@ Nine characteristics, values as percentages (typical starting range 25–60):
 | STR | Strength | Melee damage, force, Athletics |
 | TGH | Toughness | Wounds, damage reduction, Resistance |
 | AGIL | Agility | Dodge/evade, movement, Mobility |
-| INT | Intelligence | Knowledge, Tech-Use, Lore |
+| INT | Intelligence | Knowledge, Artifice, Lore |
 | PER | Perception | Situational awareness and noticing detail |
 | WP | Willpower | Psychic power, Mettle, Interrogation |
-| FEL | Fellowship | Social skills, Diplomacy, Medicae |
+| FEL | Fellowship | Social skills, Diplomacy, Chirurgy |
 
 **Characteristic bonus** = floor((value − 1) / 10). E.g. 45 → bonus 4,
 60 → bonus 5. Used for damage, wounds, movement, etc.
@@ -80,14 +80,15 @@ Order: **homeworld → career → characteristics → skills → talents/traits/
 - **Critical damage** [Phase 1.1]: damage *beyond* remaining
   wounds spills into a separate pool capped at 10. Filling it = death.
   Phase 1.1 uses simple conditions only: `wounded` / `severely wounded`
-  (crit >= 5) / `down` (0 wounds) / `dead` (crit = 10). Full crit tables
-  are Phase 2+ work.
+  (crit >= 5) / `down` (0 wounds) / `dead` (crit = 10). The
+  critical-injury tables in `data/criticals.json` (§10b) are reported on
+  each hit but do not yet change the death rule.
 - **Damage resolution**: damage inflicted = weapon damage roll + attacker
   characteristic bonus (STR for melee, as applicable) **minus** defender's
   Toughness bonus. Then armour: if weapon penetration >= armour rating,
   armour provides no protection; otherwise subtract remaining armour.
-  [HOUSE RULE: simplified from the source's per-location system; v1 has
-  no hit locations.]
+  The armour rating used is per-location when the defender has one for
+  the hit's location (see §10b), falling back to the scalar rating.
 - At 0 wounds: character is **down** (incapacitated) but not necessarily
   dead — further damage fills the critical-damage pool (see above).
 
@@ -138,18 +139,20 @@ after the non-Seer loop is proven. WP is the scaling characteristic.
 - **Firing modes** (all values in `data/combat.json` under
   `firing_modes`; weapon RoF/clip/reload in `data/weapons.json`):
   *Single Shot* — +0, 1 hit, 1 round. *Semi-Auto Burst* — +10 BS, 1 hit
-  plus 1 extra hit per 2 degrees of success, capped at the weapon's
-  semi RoF, costing the semi RoF in rounds (or whatever remains).
-  *Full-Auto Burst* — +20 BS, 1 hit plus 1 extra hit per degree of
-  success, capped at the weapon's full RoF, costing the full RoF in
-  rounds. A mode whose RoF is 0 is unavailable. A natural attack roll at
-  or above the mode's jam threshold jams the weapon: no hits, ammo is
-  still spent, and the weapon cannot fire until a Clear Jam action.
-  Firing with an empty clip does nothing and consumes no dice. Reload
+  plus 1 extra hit per 2 degrees of success, capped at min(semi RoF,
+  rounds actually fired), costing the semi RoF in rounds (or whatever
+  remains). *Full-Auto Burst* — +20 BS, 1 hit plus 1 extra hit per
+  degree of success, capped at min(full RoF, rounds actually fired),
+  costing the full RoF in rounds. A mode whose RoF is 0 is unavailable.
+  Clip 0 means unlimited ammunition: the weapon never runs dry. A
+  natural attack roll at or above the mode's jam threshold jams the
+  weapon: no hits, ammo is still spent, and the weapon cannot fire
+  until a Clear Jam action. A jammed weapon never keeps firing. Firing
+  with an empty clip does nothing and consumes no dice. Reload
   refills the clip at the weapon's `reload_actions` cost. Burst dodge:
-  the defender dodges once against the whole burst; if the dodge
-  succeeds no hit lands, otherwise every hit lands (extra hits are not
-  individually dodged).
+  the defender dodges once against the whole burst using the same 01/100
+  crit rules as every other test; if the dodge succeeds no hit lands,
+  otherwise every hit lands (extra hits are not individually dodged).
 - **Tactical actions** (bonuses in `data/combat.json` under
   `tactical_actions`): *Half Aim* +10 and *Full Aim* +20 to the next
   attack, consumed by that attack. *All-Out Attack* (melee only) +20 WS;
@@ -168,6 +171,38 @@ after the non-Seer loop is proven. WP is the scaling characteristic.
   maximum, capped at the `lanterns_wrath.max_extra_dice` value in
   `data/combat.json` (5). If the rule is disabled or its data section is
   missing, damage rolls behave exactly as before.
+
+## 10b. Hit locations and critical injuries
+
+- **Hit location** [HOUSE RULE]: on a successful attack, reverse the two
+  digits of the attack roll (roll 1 reads as "01" → 10, roll 27 → 72,
+  roll 100 counts as "00" → 100) and look the reversed value up in the
+  `hit_locations` bands in `data/combat.json`: 1–10 head, 11–20 right
+  arm, 21–30 left arm, 31–70 body, 71–85 right leg, 86–100 left leg.
+  Determining the location consumes no dice. Misses, jams and dodges
+  report no location.
+- **Per-location armour**: each hit uses the defender's armour rating for
+  that location when one is set (`armour_by_location`), otherwise the
+  defender's scalar armour rating. Penetration and Toughness work as in
+  §5, per hit.
+- **Bursts**: the first hit takes the location from the attack roll;
+  later hits follow the `burst_location_progression` list for the
+  starting location in `data/combat.json`. Tokens `arm` and `leg` resolve
+  to the starting side (right side when the burst does not start on that
+  limb). Past the end of the list the burst stays on the last listed
+  location.
+- **Critical injuries**: when a hit adds critical damage, the engines
+  look up an entry in `data/criticals.json` by the weapon's damage type
+  (`impact`, `rending`, `energy` or `explosive` — set per weapon in
+  `data/weapons.json`), the hit location, and the defender's cumulative
+  critical total clamped to 1–10. The entry is reported on the attack
+  result (`critical_injuries`) with its severity, location, damage type,
+  description and effect flags (`stunned_rounds`, `bleeding`,
+  `limb_disabled`, `fatigue`); an entry whose `instant_death` flag is set
+  is reported as `fatal`. The tables cover all four damage types, six
+  locations and severities 1–10 (240 entries). Effects are reported
+  only for now — they are not yet applied to combatants, and death
+  still occurs only when the critical-damage pool fills (§5).
 
 ## 10. Data-first rule
 

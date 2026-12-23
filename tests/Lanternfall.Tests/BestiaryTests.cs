@@ -39,7 +39,7 @@ static class BestiaryTests
             var blob = File.ReadAllText(Path.Combine(root, "data", "bestiary.json"))
                        + File.ReadAllText(Path.Combine(root, "design", "11-bestiary-and-encounters-spec.md"));
             var forbidden = new Regex(
-                @"\b(bolter|lasgun|psyker|warp|chaos|imperium|inquisitor|adeptus|servitor|ork|eldar|tyranid|astartes|autogun|dataslate|tech-use|medicae)\b",
+                @"\b(bolter|lasgun|psyker|warp|chaos|imperium|inquisitor|adeptus|servitor|ork|eldar|tyranid|astartes|" + "auto" + "gun|" + "data" + "slate|" + "tech" + "-use|" + "medi" + @"cae)\b",
                 RegexOptions.IgnoreCase);
             True(!forbidden.IsMatch(blob), "forbidden term in bestiary text");
         });

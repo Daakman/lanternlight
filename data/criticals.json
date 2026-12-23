@@ -1,0 +1,3139 @@
+{
+  "$comment": "Critical injury tables: one entry per damage_type x location x severity (1-10), 240 entries. Effects are flags applied by Pass 2 rules; instant_death is reported as fatal on the attack result only (the death rule stays 'critical pool full').",
+  "damage_types": [
+    "impact",
+    "rending",
+    "energy",
+    "explosive"
+  ],
+  "locations": [
+    "head",
+    "right_arm",
+    "left_arm",
+    "body",
+    "right_leg",
+    "left_leg"
+  ],
+  "critical_injuries": [
+    {
+      "damage_type": "impact",
+      "location": "head",
+      "severity": 1,
+      "description": "A glancing knock skims the scalp and leaves a ringing echo in the skull.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 0
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "head",
+      "severity": 2,
+      "description": "A heavy strike bruises the temple and leaves the head swimming.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 0
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "head",
+      "severity": 3,
+      "description": "A crunching blow splits the skin above the brow and rattles the teeth.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 1
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "head",
+      "severity": 4,
+      "description": "A bone-shaking impact cracks a hairline fracture through the jaw.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 1
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "head",
+      "severity": 5,
+      "description": "A shattering blow drives the skull sideways and spills blood over one eye.",
+      "effects": {
+        "stunned_rounds": 2,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 2
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "head",
+      "severity": 6,
+      "description": "A crushing impact folds the brow inward and breaks the nose flat.",
+      "effects": {
+        "stunned_rounds": 2,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 2
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "head",
+      "severity": 7,
+      "description": "A devastating strike shatters the cheekbone and jams the jaw shut.",
+      "effects": {
+        "stunned_rounds": 2,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 3
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "head",
+      "severity": 8,
+      "description": "A blow that breaks the skull leaves a star-cracked wound at the crown.",
+      "effects": {
+        "stunned_rounds": 3,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 3
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "head",
+      "severity": 9,
+      "description": "A catastrophic impact drives bone splinters into the brain like shrapnel.",
+      "effects": {
+        "stunned_rounds": 3,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 4
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "head",
+      "severity": 10,
+      "description": "A final blow crushes the skull and silences the lantern-bearer at once.",
+      "effects": {
+        "stunned_rounds": 3,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 5
+      },
+      "instant_death": true
+    },
+    {
+      "damage_type": "impact",
+      "location": "right_arm",
+      "severity": 1,
+      "description": "A glancing knock reddens the right forearm and rattles the wrist.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 0
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "right_arm",
+      "severity": 2,
+      "description": "A heavy strike bruises the right upper arm and stiffens the elbow.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 0
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "right_arm",
+      "severity": 3,
+      "description": "A crunching blow bruises the right forearm and leaves it aching.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 1
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "right_arm",
+      "severity": 4,
+      "description": "A bone-shaking impact jolts the right shoulder and deadens the hand.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 1
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "right_arm",
+      "severity": 5,
+      "description": "A shattering blow cracks the right wrist and swells it shut.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 2
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "right_arm",
+      "severity": 6,
+      "description": "A crushing impact folds the right elbow backward and locks it crooked.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 2
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "right_arm",
+      "severity": 7,
+      "description": "A devastating strike breaks the right forearm in two places.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 3
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "right_arm",
+      "severity": 8,
+      "description": "A blow that snaps the right humerus leaves the arm dangling at the shoulder.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 3
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "right_arm",
+      "severity": 9,
+      "description": "A catastrophic impact crushes the right hand and shatters the wrist joint.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 4
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "right_arm",
+      "severity": 10,
+      "description": "A final blow shears the right arm at the shoulder and ends its use forever.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 5
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "left_arm",
+      "severity": 1,
+      "description": "A glancing knock reddens the left forearm and rattles the wrist.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 0
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "left_arm",
+      "severity": 2,
+      "description": "A heavy strike bruises the left upper arm and stiffens the elbow.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 0
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "left_arm",
+      "severity": 3,
+      "description": "A crunching blow bruises the left forearm and leaves it aching.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 1
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "left_arm",
+      "severity": 4,
+      "description": "A bone-shaking impact jolts the left shoulder and deadens the hand.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 1
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "left_arm",
+      "severity": 5,
+      "description": "A shattering blow cracks the left wrist and swells it shut.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 2
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "left_arm",
+      "severity": 6,
+      "description": "A crushing impact folds the left elbow backward and locks it crooked.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 2
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "left_arm",
+      "severity": 7,
+      "description": "A devastating strike breaks the left forearm in two places.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 3
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "left_arm",
+      "severity": 8,
+      "description": "A blow that snaps the left humerus leaves the arm dangling at the shoulder.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 3
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "left_arm",
+      "severity": 9,
+      "description": "A catastrophic impact crushes the left hand and shatters the wrist joint.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 4
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "left_arm",
+      "severity": 10,
+      "description": "A final blow shears the left arm at the shoulder and ends its use forever.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 5
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "body",
+      "severity": 1,
+      "description": "A glancing blow bruises the ribs and leaves the breath short.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 0
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "body",
+      "severity": 2,
+      "description": "A heavy strike drives the wind from the lungs and doubles the body over.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 0
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "body",
+      "severity": 3,
+      "description": "A crunching blow cracks a rib and leaves the chest cage tender.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 1
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "body",
+      "severity": 4,
+      "description": "A bone-shaking impact drives the ribs into the lungs and bruises them black.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 1
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "body",
+      "severity": 5,
+      "description": "A shattering blow breaks two ribs and splinters a third.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 2
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "body",
+      "severity": 6,
+      "description": "A crushing impact folds the torso forward and drives a rib through the lung.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 2
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "body",
+      "severity": 7,
+      "description": "A devastating strike shatters the sternum and crushes the heart against it.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 3
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "body",
+      "severity": 8,
+      "description": "A blow that breaks the spine leaves the torso hanging limp and useless.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 3
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "body",
+      "severity": 9,
+      "description": "A catastrophic impact caves the ribcage and tears the organs within.",
+      "effects": {
+        "stunned_rounds": 2,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 4
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "body",
+      "severity": 10,
+      "description": "A final blow crushes the chest flat and stops the heart in the lantern-light.",
+      "effects": {
+        "stunned_rounds": 2,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 5
+      },
+      "instant_death": true
+    },
+    {
+      "damage_type": "impact",
+      "location": "right_leg",
+      "severity": 1,
+      "description": "A glancing knock bruises the right shin and leaves it tender.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 0
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "right_leg",
+      "severity": 2,
+      "description": "A heavy strike bruises the right thigh and stiffens the knee.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 0
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "right_leg",
+      "severity": 3,
+      "description": "A crunching blow bruises the right calf and makes the step limp.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 1
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "right_leg",
+      "severity": 4,
+      "description": "A bone-shaking impact jolts the right hip and deadens the foot.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 1
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "right_leg",
+      "severity": 5,
+      "description": "A shattering blow cracks the right shinbone and swells the ankle shut.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 2
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "right_leg",
+      "severity": 6,
+      "description": "A crushing impact folds the right knee backward and locks it crooked.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 2
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "right_leg",
+      "severity": 7,
+      "description": "A devastating strike breaks the right thigh in two places.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 3
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "right_leg",
+      "severity": 8,
+      "description": "A blow that snaps the right femur leaves the leg hanging at the hip.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 3
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "right_leg",
+      "severity": 9,
+      "description": "A catastrophic impact crushes the right foot and shatters the ankle joint.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 4
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "right_leg",
+      "severity": 10,
+      "description": "A final blow shears the right leg at the hip and ends its use forever.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 5
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "left_leg",
+      "severity": 1,
+      "description": "A glancing knock bruises the left shin and leaves it tender.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 0
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "left_leg",
+      "severity": 2,
+      "description": "A heavy strike bruises the left thigh and stiffens the knee.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 0
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "left_leg",
+      "severity": 3,
+      "description": "A crunching blow bruises the left calf and makes the step limp.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 1
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "left_leg",
+      "severity": 4,
+      "description": "A bone-shaking impact jolts the left hip and deadens the foot.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 1
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "left_leg",
+      "severity": 5,
+      "description": "A shattering blow cracks the left shinbone and swells the ankle shut.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 2
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "left_leg",
+      "severity": 6,
+      "description": "A crushing impact folds the left knee backward and locks it crooked.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 2
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "left_leg",
+      "severity": 7,
+      "description": "A devastating strike breaks the left thigh in two places.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 3
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "left_leg",
+      "severity": 8,
+      "description": "A blow that snaps the left femur leaves the leg hanging at the hip.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 3
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "left_leg",
+      "severity": 9,
+      "description": "A catastrophic impact crushes the left foot and shatters the ankle joint.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 4
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "impact",
+      "location": "left_leg",
+      "severity": 10,
+      "description": "A final blow shears the left leg at the hip and ends its use forever.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 5
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "head",
+      "severity": 1,
+      "description": "A shallow cut opens the scalp and beads blood over the brow.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 0
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "head",
+      "severity": 2,
+      "description": "A deep slash splits the skin above the ear and leaves a raw gash.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 0
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "head",
+      "severity": 3,
+      "description": "A ragged wound tears across the forehead and exposes the bone beneath.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 1
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "head",
+      "severity": 4,
+      "description": "A tearing cut rips through the temple and severs a blood vessel.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 1
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "head",
+      "severity": 5,
+      "description": "A gashing slash opens the scalp and pours blood over one eye.",
+      "effects": {
+        "stunned_rounds": 2,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 2
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "head",
+      "severity": 6,
+      "description": "A savage slash slices the jaw and drops a lower tooth loose.",
+      "effects": {
+        "stunned_rounds": 2,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 2
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "head",
+      "severity": 7,
+      "description": "A cruel tear strips the hair from the crown and lays the skull bare.",
+      "effects": {
+        "stunned_rounds": 2,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 3
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "head",
+      "severity": 8,
+      "description": "A wound that strips the scalp leaves the skull exposed and bleeding freely.",
+      "effects": {
+        "stunned_rounds": 3,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 3
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "head",
+      "severity": 9,
+      "description": "A tear that nearly severs the jaw hangs it by a thread of muscle.",
+      "effects": {
+        "stunned_rounds": 3,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 4
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "head",
+      "severity": 10,
+      "description": "A severing wound parts the head and ends the bearer in a single stroke.",
+      "effects": {
+        "stunned_rounds": 3,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 5
+      },
+      "instant_death": true
+    },
+    {
+      "damage_type": "rending",
+      "location": "right_arm",
+      "severity": 1,
+      "description": "A shallow cut opens the right forearm and beads blood along the skin.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 0
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "right_arm",
+      "severity": 2,
+      "description": "A deep slash splits the right upper arm and leaves a raw gash.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 0
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "right_arm",
+      "severity": 3,
+      "description": "A ragged wound tears across the right elbow and exposes the tendon.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 1
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "right_arm",
+      "severity": 4,
+      "description": "A tearing cut rips through the right wrist and severs a tendon.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 1
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "right_arm",
+      "severity": 5,
+      "description": "A gashing slash opens the right forearm and lays the muscle bare.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 2
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "right_arm",
+      "severity": 6,
+      "description": "A savage slash slices the right shoulder and leaves the arm hanging loose.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 2
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "right_arm",
+      "severity": 7,
+      "description": "A cruel tear strips the flesh from the right hand and leaves bone showing.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 3
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "right_arm",
+      "severity": 8,
+      "description": "A wound that strips the right forearm leaves muscle and tendon exposed.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 3
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "right_arm",
+      "severity": 9,
+      "description": "A tear that nearly severs the right arm hangs it by a thread of skin.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 4
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "right_arm",
+      "severity": 10,
+      "description": "A severing wound parts the right arm at the shoulder and drops it to the floor.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 5
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "left_arm",
+      "severity": 1,
+      "description": "A shallow cut opens the left forearm and beads blood along the skin.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 0
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "left_arm",
+      "severity": 2,
+      "description": "A deep slash splits the left upper arm and leaves a raw gash.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 0
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "left_arm",
+      "severity": 3,
+      "description": "A ragged wound tears across the left elbow and exposes the tendon.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 1
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "left_arm",
+      "severity": 4,
+      "description": "A tearing cut rips through the left wrist and severs a tendon.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 1
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "left_arm",
+      "severity": 5,
+      "description": "A gashing slash opens the left forearm and lays the muscle bare.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 2
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "left_arm",
+      "severity": 6,
+      "description": "A savage slash slices the left shoulder and leaves the arm hanging loose.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 2
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "left_arm",
+      "severity": 7,
+      "description": "A cruel tear strips the flesh from the left hand and leaves bone showing.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 3
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "left_arm",
+      "severity": 8,
+      "description": "A wound that strips the left forearm leaves muscle and tendon exposed.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 3
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "left_arm",
+      "severity": 9,
+      "description": "A tear that nearly severs the left arm hangs it by a thread of skin.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 4
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "left_arm",
+      "severity": 10,
+      "description": "A severing wound parts the left arm at the shoulder and drops it to the floor.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 5
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "body",
+      "severity": 1,
+      "description": "A shallow cut opens the ribs and beads blood along the flank.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 0
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "body",
+      "severity": 2,
+      "description": "A deep slash splits the belly and leaves a raw wound across the abdomen.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 0
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "body",
+      "severity": 3,
+      "description": "A ragged wound tears across the chest and exposes the ribs beneath.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 1
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "body",
+      "severity": 4,
+      "description": "A tearing cut rips through the abdomen and spills its contents.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 1
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "body",
+      "severity": 5,
+      "description": "A gashing slash opens the torso and lays the ribcage bare.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 2
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "body",
+      "severity": 6,
+      "description": "A savage slash slices the sternum and leaves the heart exposed.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 2
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "body",
+      "severity": 7,
+      "description": "A cruel tear strips the flesh from the flank and leaves the organs showing.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 3
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "body",
+      "severity": 8,
+      "description": "A wound that strips the torso leaves the belly cavity open to the air.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 3
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "body",
+      "severity": 9,
+      "description": "A tear that nearly severs the torso hangs the upper body by skin alone.",
+      "effects": {
+        "stunned_rounds": 2,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 4
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "body",
+      "severity": 10,
+      "description": "A severing wound parts the torso and spills its innards onto the floor.",
+      "effects": {
+        "stunned_rounds": 2,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 5
+      },
+      "instant_death": true
+    },
+    {
+      "damage_type": "rending",
+      "location": "right_leg",
+      "severity": 1,
+      "description": "A shallow cut opens the right shin and beads blood along the skin.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 0
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "right_leg",
+      "severity": 2,
+      "description": "A deep slash splits the right thigh and leaves a raw gash.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 0
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "right_leg",
+      "severity": 3,
+      "description": "A ragged wound tears across the right knee and exposes the tendon.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 1
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "right_leg",
+      "severity": 4,
+      "description": "A tearing cut rips through the right calf and severs a tendon.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 1
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "right_leg",
+      "severity": 5,
+      "description": "A gashing slash opens the right thigh and lays the muscle bare.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 2
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "right_leg",
+      "severity": 6,
+      "description": "A savage slash slices the right hip and leaves the leg hanging loose.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 2
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "right_leg",
+      "severity": 7,
+      "description": "A cruel tear strips the flesh from the right foot and leaves bone showing.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 3
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "right_leg",
+      "severity": 8,
+      "description": "A wound that strips the right shin leaves muscle and tendon exposed.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 3
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "right_leg",
+      "severity": 9,
+      "description": "A tear that nearly severs the right leg hangs it by a thread of skin.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 4
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "right_leg",
+      "severity": 10,
+      "description": "A severing wound parts the right leg at the hip and drops it to the floor.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 5
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "left_leg",
+      "severity": 1,
+      "description": "A shallow cut opens the left shin and beads blood along the skin.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 0
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "left_leg",
+      "severity": 2,
+      "description": "A deep slash splits the left thigh and leaves a raw gash.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 0
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "left_leg",
+      "severity": 3,
+      "description": "A ragged wound tears across the left knee and exposes the tendon.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 1
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "left_leg",
+      "severity": 4,
+      "description": "A tearing cut rips through the left calf and severs a tendon.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 1
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "left_leg",
+      "severity": 5,
+      "description": "A gashing slash opens the left thigh and lays the muscle bare.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 2
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "left_leg",
+      "severity": 6,
+      "description": "A savage slash slices the left hip and leaves the leg hanging loose.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 2
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "left_leg",
+      "severity": 7,
+      "description": "A cruel tear strips the flesh from the left foot and leaves bone showing.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 3
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "left_leg",
+      "severity": 8,
+      "description": "A wound that strips the left shin leaves muscle and tendon exposed.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 3
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "left_leg",
+      "severity": 9,
+      "description": "A tear that nearly severs the left leg hangs it by a thread of skin.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 4
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "rending",
+      "location": "left_leg",
+      "severity": 10,
+      "description": "A severing wound parts the left leg at the hip and drops it to the floor.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 5
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "head",
+      "severity": 1,
+      "description": "A brief arc sears the hair and leaves a blistered patch on the scalp.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 0
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "head",
+      "severity": 2,
+      "description": "A burning arc singes the brow and leaves the eyes watering.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 0
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "head",
+      "severity": 3,
+      "description": "A searing discharge blisters the forehead and sears the skin raw.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 1
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "head",
+      "severity": 4,
+      "description": "A crackling burn chars the temple and blackens the skin around the ear.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 1
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "head",
+      "severity": 5,
+      "description": "A charred wound leaves the scalp blackened and the hair fused flat.",
+      "effects": {
+        "stunned_rounds": 2,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 2
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "head",
+      "severity": 6,
+      "description": "A burning arc chars the crown and curls the skin away from the bone.",
+      "effects": {
+        "stunned_rounds": 2,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 2
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "head",
+      "severity": 7,
+      "description": "A searing wound blisters the whole scalp and drives the senses reeling.",
+      "effects": {
+        "stunned_rounds": 2,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 3
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "head",
+      "severity": 8,
+      "description": "A burn that blackens the head leaves the skull exposed in patches.",
+      "effects": {
+        "stunned_rounds": 3,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 3
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "head",
+      "severity": 9,
+      "description": "A wound that vitrifies the scalp turns the skin to brittle glass.",
+      "effects": {
+        "stunned_rounds": 3,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 4
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "head",
+      "severity": 10,
+      "description": "A burning discharge destroys the head in a silent, searing flash.",
+      "effects": {
+        "stunned_rounds": 3,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 5
+      },
+      "instant_death": true
+    },
+    {
+      "damage_type": "energy",
+      "location": "right_arm",
+      "severity": 1,
+      "description": "A brief arc sears the right forearm and leaves a blistered patch.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 0
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "right_arm",
+      "severity": 2,
+      "description": "A burning arc singes the right hand and leaves the fingers tingling.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 0
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "right_arm",
+      "severity": 3,
+      "description": "A searing discharge blisters the right upper arm and sears the skin raw.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 1
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "right_arm",
+      "severity": 4,
+      "description": "A crackling burn chars the right elbow and blackens the skin around it.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 1
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "right_arm",
+      "severity": 5,
+      "description": "A charred wound leaves the right forearm blackened and the hair fused flat.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 2
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "right_arm",
+      "severity": 6,
+      "description": "A burning arc chars the right shoulder and curls the skin away from the bone.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 2
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "right_arm",
+      "severity": 7,
+      "description": "A searing wound blisters the whole right arm and drives the senses reeling.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 3
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "right_arm",
+      "severity": 8,
+      "description": "A burn that blackens the right arm leaves the forearm exposed in patches.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 3
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "right_arm",
+      "severity": 9,
+      "description": "A wound that vitrifies the right hand turns the skin to brittle glass.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 4
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "right_arm",
+      "severity": 10,
+      "description": "A burning discharge destroys the right arm in a silent, searing flash.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 5
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "left_arm",
+      "severity": 1,
+      "description": "A brief arc sears the left forearm and leaves a blistered patch.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 0
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "left_arm",
+      "severity": 2,
+      "description": "A burning arc singes the left hand and leaves the fingers tingling.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 0
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "left_arm",
+      "severity": 3,
+      "description": "A searing discharge blisters the left upper arm and sears the skin raw.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 1
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "left_arm",
+      "severity": 4,
+      "description": "A crackling burn chars the left elbow and blackens the skin around it.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 1
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "left_arm",
+      "severity": 5,
+      "description": "A charred wound leaves the left forearm blackened and the hair fused flat.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 2
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "left_arm",
+      "severity": 6,
+      "description": "A burning arc chars the left shoulder and curls the skin away from the bone.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 2
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "left_arm",
+      "severity": 7,
+      "description": "A searing wound blisters the whole left arm and drives the senses reeling.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 3
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "left_arm",
+      "severity": 8,
+      "description": "A burn that blackens the left arm leaves the forearm exposed in patches.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 3
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "left_arm",
+      "severity": 9,
+      "description": "A wound that vitrifies the left hand turns the skin to brittle glass.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 4
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "left_arm",
+      "severity": 10,
+      "description": "A burning discharge destroys the left arm in a silent, searing flash.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 5
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "body",
+      "severity": 1,
+      "description": "A brief arc sears the ribs and leaves a blistered patch across the flank.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 0
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "body",
+      "severity": 2,
+      "description": "A burning arc singes the chest and leaves the skin raw and stinging.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 0
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "body",
+      "severity": 3,
+      "description": "A searing discharge blisters the abdomen and sears the skin raw.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 1
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "body",
+      "severity": 4,
+      "description": "A crackling burn chars the sternum and blackens the skin around it.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 1
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "body",
+      "severity": 5,
+      "description": "A charred wound leaves the torso blackened and the hair fused flat.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 2
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "body",
+      "severity": 6,
+      "description": "A burning arc chars the belly and curls the skin away from the ribs.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 2
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "body",
+      "severity": 7,
+      "description": "A searing wound blisters the whole torso and drives the senses reeling.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 3
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "body",
+      "severity": 8,
+      "description": "A burn that blackens the torso leaves the ribcage exposed in patches.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 3
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "body",
+      "severity": 9,
+      "description": "A wound that vitrifies the chest turns the skin to brittle glass.",
+      "effects": {
+        "stunned_rounds": 2,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 4
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "body",
+      "severity": 10,
+      "description": "A burning discharge destroys the torso in a silent, searing flash.",
+      "effects": {
+        "stunned_rounds": 2,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 5
+      },
+      "instant_death": true
+    },
+    {
+      "damage_type": "energy",
+      "location": "right_leg",
+      "severity": 1,
+      "description": "A brief arc sears the right shin and leaves a blistered patch.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 0
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "right_leg",
+      "severity": 2,
+      "description": "A burning arc singes the right foot and leaves the toes tingling.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 0
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "right_leg",
+      "severity": 3,
+      "description": "A searing discharge blisters the right thigh and sears the skin raw.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 1
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "right_leg",
+      "severity": 4,
+      "description": "A crackling burn chars the right knee and blackens the skin around it.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 1
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "right_leg",
+      "severity": 5,
+      "description": "A charred wound leaves the right shin blackened and the hair fused flat.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 2
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "right_leg",
+      "severity": 6,
+      "description": "A burning arc chars the right hip and curls the skin away from the bone.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 2
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "right_leg",
+      "severity": 7,
+      "description": "A searing wound blisters the whole right leg and drives the senses reeling.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 3
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "right_leg",
+      "severity": 8,
+      "description": "A burn that blackens the right leg leaves the shin exposed in patches.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 3
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "right_leg",
+      "severity": 9,
+      "description": "A wound that vitrifies the right foot turns the skin to brittle glass.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 4
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "right_leg",
+      "severity": 10,
+      "description": "A burning discharge destroys the right leg in a silent, searing flash.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 5
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "left_leg",
+      "severity": 1,
+      "description": "A brief arc sears the left shin and leaves a blistered patch.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 0
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "left_leg",
+      "severity": 2,
+      "description": "A burning arc singes the left foot and leaves the toes tingling.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 0
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "left_leg",
+      "severity": 3,
+      "description": "A searing discharge blisters the left thigh and sears the skin raw.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 1
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "left_leg",
+      "severity": 4,
+      "description": "A crackling burn chars the left knee and blackens the skin around it.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 1
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "left_leg",
+      "severity": 5,
+      "description": "A charred wound leaves the left shin blackened and the hair fused flat.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 2
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "left_leg",
+      "severity": 6,
+      "description": "A burning arc chars the left hip and curls the skin away from the bone.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 2
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "left_leg",
+      "severity": 7,
+      "description": "A searing wound blisters the whole left leg and drives the senses reeling.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 3
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "left_leg",
+      "severity": 8,
+      "description": "A burn that blackens the left leg leaves the shin exposed in patches.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 3
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "left_leg",
+      "severity": 9,
+      "description": "A wound that vitrifies the left foot turns the skin to brittle glass.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 4
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "energy",
+      "location": "left_leg",
+      "severity": 10,
+      "description": "A burning discharge destroys the left leg in a silent, searing flash.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 5
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "head",
+      "severity": 1,
+      "description": "A glancing blast stings the scalp and leaves the ears ringing.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 0
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "head",
+      "severity": 2,
+      "description": "A blast-driven graze scorches the brow and drives grit into the hair.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 0
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "head",
+      "severity": 3,
+      "description": "A shrapnel splinter lodges in the temple and leaves a bleeding puncture.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 1
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "head",
+      "severity": 4,
+      "description": "A blast wound shreds the cheek and drives dust deep into the skin.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 1
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "head",
+      "severity": 5,
+      "description": "A tearing blast wound rips the scalp and sends bone fragments flying.",
+      "effects": {
+        "stunned_rounds": 2,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 2
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "head",
+      "severity": 6,
+      "description": "A blast that deforms the brow drives the skull sideways and splits the lip.",
+      "effects": {
+        "stunned_rounds": 2,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 2
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "head",
+      "severity": 7,
+      "description": "A shattering blast shatters the cheekbone and drives shrapnel through the jaw.",
+      "effects": {
+        "stunned_rounds": 2,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 3
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "head",
+      "severity": 8,
+      "description": "A blast that shreds the head tears the scalp away in strips.",
+      "effects": {
+        "stunned_rounds": 3,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 3
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "head",
+      "severity": 9,
+      "description": "A blast that nearly destroys the head caves the skull and buries shrapnel in the brain.",
+      "effects": {
+        "stunned_rounds": 3,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 4
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "head",
+      "severity": 10,
+      "description": "A blast that obliterates the head leaves nothing but a steaming ruin.",
+      "effects": {
+        "stunned_rounds": 3,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 5
+      },
+      "instant_death": true
+    },
+    {
+      "damage_type": "explosive",
+      "location": "right_arm",
+      "severity": 1,
+      "description": "A glancing blast stings the right forearm and leaves the skin raw.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 0
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "right_arm",
+      "severity": 2,
+      "description": "A blast-driven graze scorches the right hand and drives grit into the skin.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 0
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "right_arm",
+      "severity": 3,
+      "description": "A shrapnel splinter lodges in the right upper arm and leaves a bleeding puncture.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 1
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "right_arm",
+      "severity": 4,
+      "description": "A blast wound shreds the right elbow and drives dust deep into the skin.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 1
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "right_arm",
+      "severity": 5,
+      "description": "A tearing blast wound rips the right forearm and sends muscle flying.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 2
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "right_arm",
+      "severity": 6,
+      "description": "A blast that deforms the right shoulder drives the joint sideways and splits the skin.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 2
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "right_arm",
+      "severity": 7,
+      "description": "A shattering blast shatters the right wrist and drives shrapnel through the hand.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 3
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "right_arm",
+      "severity": 8,
+      "description": "A blast that shreds the right arm tears the forearm away in strips.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 3
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "right_arm",
+      "severity": 9,
+      "description": "A blast that nearly destroys the right arm caves the elbow and buries shrapnel in the joint.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 4
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "right_arm",
+      "severity": 10,
+      "description": "A blast that obliterates the right arm leaves nothing but a steaming ruin.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 5
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "left_arm",
+      "severity": 1,
+      "description": "A glancing blast stings the left forearm and leaves the skin raw.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 0
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "left_arm",
+      "severity": 2,
+      "description": "A blast-driven graze scorches the left hand and drives grit into the skin.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 0
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "left_arm",
+      "severity": 3,
+      "description": "A shrapnel splinter lodges in the left upper arm and leaves a bleeding puncture.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 1
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "left_arm",
+      "severity": 4,
+      "description": "A blast wound shreds the left elbow and drives dust deep into the skin.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 1
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "left_arm",
+      "severity": 5,
+      "description": "A tearing blast wound rips the left forearm and sends muscle flying.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 2
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "left_arm",
+      "severity": 6,
+      "description": "A blast that deforms the left shoulder drives the joint sideways and splits the skin.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 2
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "left_arm",
+      "severity": 7,
+      "description": "A shattering blast shatters the left wrist and drives shrapnel through the hand.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 3
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "left_arm",
+      "severity": 8,
+      "description": "A blast that shreds the left arm tears the forearm away in strips.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 3
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "left_arm",
+      "severity": 9,
+      "description": "A blast that nearly destroys the left arm caves the elbow and buries shrapnel in the joint.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 4
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "left_arm",
+      "severity": 10,
+      "description": "A blast that obliterates the left arm leaves nothing but a steaming ruin.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 5
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "body",
+      "severity": 1,
+      "description": "A glancing blast stings the ribs and leaves the skin raw.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 0
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "body",
+      "severity": 2,
+      "description": "A blast-driven graze scorches the chest and drives grit into the skin.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 0
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "body",
+      "severity": 3,
+      "description": "A shrapnel splinter lodges in the abdomen and leaves a bleeding puncture.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 1
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "body",
+      "severity": 4,
+      "description": "A blast wound shreds the flank and drives dust deep into the skin.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 1
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "body",
+      "severity": 5,
+      "description": "A tearing blast wound rips the torso and sends blood and shrapnel flying.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 2
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "body",
+      "severity": 6,
+      "description": "A blast that deforms the chest drives the sternum inward and splits the ribs.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 2
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "body",
+      "severity": 7,
+      "description": "A shattering blast shatters the ribcage and drives shrapnel through the lung.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 3
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "body",
+      "severity": 8,
+      "description": "A blast that shreds the torso tears the belly open in strips.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 3
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "body",
+      "severity": 9,
+      "description": "A blast that nearly destroys the torso caves the chest and buries shrapnel in the organs.",
+      "effects": {
+        "stunned_rounds": 2,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 4
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "body",
+      "severity": 10,
+      "description": "A blast that obliterates the torso leaves nothing but a steaming ruin.",
+      "effects": {
+        "stunned_rounds": 2,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 5
+      },
+      "instant_death": true
+    },
+    {
+      "damage_type": "explosive",
+      "location": "right_leg",
+      "severity": 1,
+      "description": "A glancing blast stings the right shin and leaves the skin raw.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 0
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "right_leg",
+      "severity": 2,
+      "description": "A blast-driven graze scorches the right foot and drives grit into the skin.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 0
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "right_leg",
+      "severity": 3,
+      "description": "A shrapnel splinter lodges in the right thigh and leaves a bleeding puncture.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 1
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "right_leg",
+      "severity": 4,
+      "description": "A blast wound shreds the right knee and drives dust deep into the skin.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 1
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "right_leg",
+      "severity": 5,
+      "description": "A tearing blast wound rips the right shin and sends muscle flying.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 2
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "right_leg",
+      "severity": 6,
+      "description": "A blast that deforms the right hip drives the joint sideways and splits the skin.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 2
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "right_leg",
+      "severity": 7,
+      "description": "A shattering blast shatters the right ankle and drives shrapnel through the foot.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 3
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "right_leg",
+      "severity": 8,
+      "description": "A blast that shreds the right leg tears the shin away in strips.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 3
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "right_leg",
+      "severity": 9,
+      "description": "A blast that nearly destroys the right leg caves the knee and buries shrapnel in the joint.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 4
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "right_leg",
+      "severity": 10,
+      "description": "A blast that obliterates the right leg leaves nothing but a steaming ruin.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 5
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "left_leg",
+      "severity": 1,
+      "description": "A glancing blast stings the left shin and leaves the skin raw.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 0
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "left_leg",
+      "severity": 2,
+      "description": "A blast-driven graze scorches the left foot and drives grit into the skin.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": false,
+        "limb_disabled": false,
+        "fatigue": 0
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "left_leg",
+      "severity": 3,
+      "description": "A shrapnel splinter lodges in the left thigh and leaves a bleeding puncture.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 1
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "left_leg",
+      "severity": 4,
+      "description": "A blast wound shreds the left knee and drives dust deep into the skin.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 1
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "left_leg",
+      "severity": 5,
+      "description": "A tearing blast wound rips the left shin and sends muscle flying.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": false,
+        "fatigue": 2
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "left_leg",
+      "severity": 6,
+      "description": "A blast that deforms the left hip drives the joint sideways and splits the skin.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 2
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "left_leg",
+      "severity": 7,
+      "description": "A shattering blast shatters the left ankle and drives shrapnel through the foot.",
+      "effects": {
+        "stunned_rounds": 0,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 3
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "left_leg",
+      "severity": 8,
+      "description": "A blast that shreds the left leg tears the shin away in strips.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 3
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "left_leg",
+      "severity": 9,
+      "description": "A blast that nearly destroys the left leg caves the knee and buries shrapnel in the joint.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 4
+      },
+      "instant_death": false
+    },
+    {
+      "damage_type": "explosive",
+      "location": "left_leg",
+      "severity": 10,
+      "description": "A blast that obliterates the left leg leaves nothing but a steaming ruin.",
+      "effects": {
+        "stunned_rounds": 1,
+        "bleeding": true,
+        "limb_disabled": true,
+        "fatigue": 5
+      },
+      "instant_death": false
+    }
+  ]
+}

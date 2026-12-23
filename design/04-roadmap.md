@@ -31,7 +31,7 @@
 - [x] 36 tests passing; scripted playthrough verified end-to-end
 ## Phase 2.1 — Balance fixes from playtesting DONE
 - [x] Fate-point rerolls on failed investigation tests (interactive prompt)
-- [x] First checks at each site softened; Trooper gains Tech-Use / Lore
+- [x] First checks at each site softened; Trooper gains Artifice / Lore
 - [x] Retries allowed, each prior failure -10 to the target
 - [x] Confrontation unlocks with 1 clue OR all three sites visited
 - [x] Combat pacing: enforcer rifle (pen 1), stronger enemies, player +20 hit
