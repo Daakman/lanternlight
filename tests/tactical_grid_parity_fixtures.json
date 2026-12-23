@@ -1,0 +1,1939 @@
+{
+  "bresenham": [
+    {
+      "id": "same",
+      "x0": 2,
+      "y0": 2,
+      "x1": 2,
+      "y1": 2,
+      "expected": [
+        {
+          "x": 2,
+          "y": 2
+        }
+      ]
+    },
+    {
+      "id": "east",
+      "x0": 1,
+      "y0": 1,
+      "x1": 4,
+      "y1": 1,
+      "expected": [
+        {
+          "x": 1,
+          "y": 1
+        },
+        {
+          "x": 2,
+          "y": 1
+        },
+        {
+          "x": 3,
+          "y": 1
+        },
+        {
+          "x": 4,
+          "y": 1
+        }
+      ]
+    },
+    {
+      "id": "south",
+      "x0": 1,
+      "y0": 1,
+      "x1": 1,
+      "y1": 4,
+      "expected": [
+        {
+          "x": 1,
+          "y": 1
+        },
+        {
+          "x": 1,
+          "y": 2
+        },
+        {
+          "x": 1,
+          "y": 3
+        },
+        {
+          "x": 1,
+          "y": 4
+        }
+      ]
+    },
+    {
+      "id": "diag",
+      "x0": 1,
+      "y0": 1,
+      "x1": 4,
+      "y1": 4,
+      "expected": [
+        {
+          "x": 1,
+          "y": 1
+        },
+        {
+          "x": 2,
+          "y": 2
+        },
+        {
+          "x": 3,
+          "y": 3
+        },
+        {
+          "x": 4,
+          "y": 4
+        }
+      ]
+    },
+    {
+      "id": "shallow",
+      "x0": 1,
+      "y0": 1,
+      "x1": 4,
+      "y1": 3,
+      "expected": [
+        {
+          "x": 1,
+          "y": 1
+        },
+        {
+          "x": 2,
+          "y": 2
+        },
+        {
+          "x": 3,
+          "y": 2
+        },
+        {
+          "x": 4,
+          "y": 3
+        }
+      ]
+    },
+    {
+      "id": "steep",
+      "x0": 0,
+      "y0": 0,
+      "x1": 1,
+      "y1": 3,
+      "expected": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 0,
+          "y": 1
+        },
+        {
+          "x": 1,
+          "y": 2
+        },
+        {
+          "x": 1,
+          "y": 3
+        }
+      ]
+    },
+    {
+      "id": "west_north",
+      "x0": 5,
+      "y0": 5,
+      "x1": 2,
+      "y1": 1,
+      "expected": [
+        {
+          "x": 5,
+          "y": 5
+        },
+        {
+          "x": 4,
+          "y": 4
+        },
+        {
+          "x": 4,
+          "y": 3
+        },
+        {
+          "x": 3,
+          "y": 2
+        },
+        {
+          "x": 2,
+          "y": 1
+        }
+      ]
+    }
+  ],
+  "los": [
+    {
+      "id": "warehouse_open_lane",
+      "map_id": "pier_nine_warehouse",
+      "x0": 1,
+      "y0": 1,
+      "x1": 1,
+      "y1": 10,
+      "expected": true
+    },
+    {
+      "id": "warehouse_pillar_block",
+      "map_id": "pier_nine_warehouse",
+      "x0": 8,
+      "y0": 1,
+      "x1": 8,
+      "y1": 10,
+      "expected": false
+    },
+    {
+      "id": "warehouse_crate_clear",
+      "map_id": "pier_nine_warehouse",
+      "x0": 3,
+      "y0": 5,
+      "x1": 3,
+      "y1": 2,
+      "expected": true
+    },
+    {
+      "id": "cloister_column_block",
+      "map_id": "st_vael_cloister",
+      "x0": 7,
+      "y0": 1,
+      "x1": 7,
+      "y1": 12,
+      "expected": false
+    },
+    {
+      "id": "cloister_aisle_clear",
+      "map_id": "st_vael_cloister",
+      "x0": 1,
+      "y0": 1,
+      "x1": 1,
+      "y1": 12,
+      "expected": true
+    },
+    {
+      "id": "vault_plinth_block",
+      "map_id": "sealed_lantern_vault",
+      "x0": 2,
+      "y0": 1,
+      "x1": 2,
+      "y1": 4,
+      "expected": false
+    },
+    {
+      "id": "vault_choke_clear",
+      "map_id": "sealed_lantern_vault",
+      "x0": 6,
+      "y0": 4,
+      "x1": 6,
+      "y1": 10,
+      "expected": true
+    },
+    {
+      "id": "same_tile",
+      "map_id": "pier_nine_warehouse",
+      "x0": 3,
+      "y0": 3,
+      "x1": 3,
+      "y1": 3,
+      "expected": true
+    }
+  ],
+  "paths": [
+    {
+      "id": "warehouse_open_step",
+      "map_id": "pier_nine_warehouse",
+      "units": [
+        {
+          "id": "a",
+          "faction": "lanternate",
+          "x": 3,
+          "y": 10,
+          "movement_points": 4,
+          "facing": "n"
+        }
+      ],
+      "unit_id": "a",
+      "dest_x": 3,
+      "dest_y": 8,
+      "expected": {
+        "ok": true,
+        "cost": 2,
+        "path": [
+          {
+            "x": 3,
+            "y": 10
+          },
+          {
+            "x": 2,
+            "y": 9
+          },
+          {
+            "x": 3,
+            "y": 8
+          }
+        ],
+        "reason": null
+      }
+    },
+    {
+      "id": "warehouse_around_crates",
+      "map_id": "pier_nine_warehouse",
+      "units": [
+        {
+          "id": "a",
+          "faction": "lanternate",
+          "x": 3,
+          "y": 5,
+          "movement_points": 8,
+          "facing": "n"
+        }
+      ],
+      "unit_id": "a",
+      "dest_x": 3,
+      "dest_y": 2,
+      "expected": {
+        "ok": true,
+        "cost": 4,
+        "path": [
+          {
+            "x": 3,
+            "y": 5
+          },
+          {
+            "x": 2,
+            "y": 4
+          },
+          {
+            "x": 2,
+            "y": 3
+          },
+          {
+            "x": 3,
+            "y": 2
+          }
+        ],
+        "reason": null
+      }
+    },
+    {
+      "id": "warehouse_blocked_pillar",
+      "map_id": "pier_nine_warehouse",
+      "units": [
+        {
+          "id": "a",
+          "faction": "lanternate",
+          "x": 7,
+          "y": 4,
+          "movement_points": 4,
+          "facing": "e"
+        }
+      ],
+      "unit_id": "a",
+      "dest_x": 8,
+      "dest_y": 4,
+      "expected": {
+        "ok": false,
+        "cost": 0,
+        "path": [],
+        "reason": "blocked"
+      }
+    },
+    {
+      "id": "occupancy_block",
+      "map_id": "pier_nine_warehouse",
+      "units": [
+        {
+          "id": "a",
+          "faction": "lanternate",
+          "x": 3,
+          "y": 10,
+          "movement_points": 4,
+          "facing": "n"
+        },
+        {
+          "id": "b",
+          "faction": "opposition",
+          "x": 3,
+          "y": 9,
+          "movement_points": 4,
+          "facing": "s"
+        }
+      ],
+      "unit_id": "a",
+      "dest_x": 3,
+      "dest_y": 9,
+      "expected": {
+        "ok": false,
+        "cost": 0,
+        "path": [],
+        "reason": "blocked"
+      }
+    },
+    {
+      "id": "cloister_difficult_cost",
+      "map_id": "st_vael_cloister",
+      "units": [
+        {
+          "id": "a",
+          "faction": "lanternate",
+          "x": 2,
+          "y": 3,
+          "movement_points": 4,
+          "facing": "n"
+        }
+      ],
+      "unit_id": "a",
+      "dest_x": 2,
+      "dest_y": 2,
+      "expected": {
+        "ok": true,
+        "cost": 2,
+        "path": [
+          {
+            "x": 2,
+            "y": 3
+          },
+          {
+            "x": 2,
+            "y": 2
+          }
+        ],
+        "reason": null
+      }
+    },
+    {
+      "id": "vault_choke_path",
+      "map_id": "sealed_lantern_vault",
+      "units": [
+        {
+          "id": "a",
+          "faction": "lanternate",
+          "x": 6,
+          "y": 10,
+          "movement_points": 8,
+          "facing": "n"
+        }
+      ],
+      "unit_id": "a",
+      "dest_x": 6,
+      "dest_y": 4,
+      "expected": {
+        "ok": true,
+        "cost": 6,
+        "path": [
+          {
+            "x": 6,
+            "y": 10
+          },
+          {
+            "x": 5,
+            "y": 9
+          },
+          {
+            "x": 4,
+            "y": 8
+          },
+          {
+            "x": 3,
+            "y": 7
+          },
+          {
+            "x": 4,
+            "y": 6
+          },
+          {
+            "x": 5,
+            "y": 5
+          },
+          {
+            "x": 6,
+            "y": 4
+          }
+        ],
+        "reason": null
+      }
+    }
+  ],
+  "reachable": [
+    {
+      "id": "warehouse_mp4",
+      "map_id": "pier_nine_warehouse",
+      "units": [
+        {
+          "id": "a",
+          "faction": "lanternate",
+          "x": 3,
+          "y": 10,
+          "movement_points": 4,
+          "facing": "n"
+        }
+      ],
+      "unit_id": "a",
+      "expected": [
+        {
+          "x": 3,
+          "y": 6,
+          "cost": 4
+        },
+        {
+          "x": 4,
+          "y": 6,
+          "cost": 4
+        },
+        {
+          "x": 5,
+          "y": 6,
+          "cost": 4
+        },
+        {
+          "x": 1,
+          "y": 7,
+          "cost": 4
+        },
+        {
+          "x": 2,
+          "y": 7,
+          "cost": 4
+        },
+        {
+          "x": 3,
+          "y": 7,
+          "cost": 3
+        },
+        {
+          "x": 4,
+          "y": 7,
+          "cost": 3
+        },
+        {
+          "x": 5,
+          "y": 7,
+          "cost": 4
+        },
+        {
+          "x": 1,
+          "y": 8,
+          "cost": 2
+        },
+        {
+          "x": 2,
+          "y": 8,
+          "cost": 2
+        },
+        {
+          "x": 3,
+          "y": 8,
+          "cost": 2
+        },
+        {
+          "x": 4,
+          "y": 8,
+          "cost": 2
+        },
+        {
+          "x": 5,
+          "y": 8,
+          "cost": 3
+        },
+        {
+          "x": 6,
+          "y": 8,
+          "cost": 4
+        },
+        {
+          "x": 7,
+          "y": 8,
+          "cost": 4
+        },
+        {
+          "x": 1,
+          "y": 9,
+          "cost": 2
+        },
+        {
+          "x": 2,
+          "y": 9,
+          "cost": 1
+        },
+        {
+          "x": 3,
+          "y": 9,
+          "cost": 1
+        },
+        {
+          "x": 4,
+          "y": 9,
+          "cost": 1
+        },
+        {
+          "x": 5,
+          "y": 9,
+          "cost": 2
+        },
+        {
+          "x": 6,
+          "y": 9,
+          "cost": 3
+        },
+        {
+          "x": 7,
+          "y": 9,
+          "cost": 4
+        },
+        {
+          "x": 1,
+          "y": 10,
+          "cost": 2
+        },
+        {
+          "x": 2,
+          "y": 10,
+          "cost": 1
+        },
+        {
+          "x": 3,
+          "y": 10,
+          "cost": 0
+        },
+        {
+          "x": 4,
+          "y": 10,
+          "cost": 1
+        },
+        {
+          "x": 5,
+          "y": 10,
+          "cost": 2
+        },
+        {
+          "x": 6,
+          "y": 10,
+          "cost": 3
+        },
+        {
+          "x": 7,
+          "y": 10,
+          "cost": 4
+        }
+      ]
+    },
+    {
+      "id": "warehouse_blocked_by_ally",
+      "map_id": "pier_nine_warehouse",
+      "units": [
+        {
+          "id": "a",
+          "faction": "lanternate",
+          "x": 3,
+          "y": 10,
+          "movement_points": 2,
+          "facing": "n"
+        },
+        {
+          "id": "ally",
+          "faction": "lanternate",
+          "x": 3,
+          "y": 9,
+          "movement_points": 4,
+          "facing": "n"
+        }
+      ],
+      "unit_id": "a",
+      "expected": [
+        {
+          "x": 1,
+          "y": 8,
+          "cost": 2
+        },
+        {
+          "x": 2,
+          "y": 8,
+          "cost": 2
+        },
+        {
+          "x": 3,
+          "y": 8,
+          "cost": 2
+        },
+        {
+          "x": 4,
+          "y": 8,
+          "cost": 2
+        },
+        {
+          "x": 1,
+          "y": 9,
+          "cost": 2
+        },
+        {
+          "x": 2,
+          "y": 9,
+          "cost": 1
+        },
+        {
+          "x": 4,
+          "y": 9,
+          "cost": 1
+        },
+        {
+          "x": 5,
+          "y": 9,
+          "cost": 2
+        },
+        {
+          "x": 1,
+          "y": 10,
+          "cost": 2
+        },
+        {
+          "x": 2,
+          "y": 10,
+          "cost": 1
+        },
+        {
+          "x": 3,
+          "y": 10,
+          "cost": 0
+        },
+        {
+          "x": 4,
+          "y": 10,
+          "cost": 1
+        },
+        {
+          "x": 5,
+          "y": 10,
+          "cost": 2
+        }
+      ]
+    }
+  ],
+  "ranged": [
+    {
+      "id": "standard_open",
+      "map_id": "pier_nine_warehouse",
+      "units": [
+        {
+          "id": "atk",
+          "faction": "lanternate",
+          "x": 3,
+          "y": 10,
+          "movement_points": 4,
+          "facing": "n"
+        },
+        {
+          "id": "def",
+          "faction": "opposition",
+          "x": 8,
+          "y": 1,
+          "movement_points": 4,
+          "facing": "s"
+        }
+      ],
+      "attacker_id": "atk",
+      "defender_id": "def",
+      "expected": {
+        "ok": true,
+        "reason": null,
+        "attacker_id": "atk",
+        "defender_id": "def",
+        "has_los": true,
+        "distance": 9,
+        "range_band": "standard",
+        "range_bs_modifier": 0,
+        "cover_terrain": null,
+        "cover_ap": 0,
+        "cover_bs_modifier": 0,
+        "total_bs_modifier": 0
+      }
+    },
+    {
+      "id": "point_blank_low_cover",
+      "map_id": "pier_nine_warehouse",
+      "units": [
+        {
+          "id": "atk",
+          "faction": "lanternate",
+          "x": 3,
+          "y": 5,
+          "movement_points": 4,
+          "facing": "n"
+        },
+        {
+          "id": "def",
+          "faction": "opposition",
+          "x": 3,
+          "y": 3,
+          "movement_points": 4,
+          "facing": "s"
+        }
+      ],
+      "attacker_id": "atk",
+      "defender_id": "def",
+      "expected": {
+        "ok": true,
+        "reason": null,
+        "attacker_id": "atk",
+        "defender_id": "def",
+        "has_los": true,
+        "distance": 2,
+        "range_band": "point_blank",
+        "range_bs_modifier": 30,
+        "cover_terrain": "low_cover",
+        "cover_ap": 2,
+        "cover_bs_modifier": -10,
+        "total_bs_modifier": 20
+      }
+    },
+    {
+      "id": "occupy_low_cover",
+      "map_id": "pier_nine_warehouse",
+      "units": [
+        {
+          "id": "atk",
+          "faction": "lanternate",
+          "x": 3,
+          "y": 5,
+          "movement_points": 4,
+          "facing": "n"
+        },
+        {
+          "id": "def",
+          "faction": "opposition",
+          "x": 3,
+          "y": 2,
+          "movement_points": 4,
+          "facing": "s"
+        }
+      ],
+      "attacker_id": "atk",
+      "defender_id": "def",
+      "expected": {
+        "ok": true,
+        "reason": null,
+        "attacker_id": "atk",
+        "defender_id": "def",
+        "has_los": true,
+        "distance": 3,
+        "range_band": "short",
+        "range_bs_modifier": 10,
+        "cover_terrain": "low_cover",
+        "cover_ap": 2,
+        "cover_bs_modifier": -10,
+        "total_bs_modifier": 0
+      }
+    },
+    {
+      "id": "pillar_no_los",
+      "map_id": "pier_nine_warehouse",
+      "units": [
+        {
+          "id": "atk",
+          "faction": "lanternate",
+          "x": 8,
+          "y": 10,
+          "movement_points": 4,
+          "facing": "n"
+        },
+        {
+          "id": "def",
+          "faction": "opposition",
+          "x": 8,
+          "y": 1,
+          "movement_points": 4,
+          "facing": "s"
+        }
+      ],
+      "attacker_id": "atk",
+      "defender_id": "def",
+      "expected": {
+        "ok": false,
+        "reason": "no_los",
+        "attacker_id": "atk",
+        "defender_id": "def",
+        "has_los": false,
+        "distance": 9,
+        "range_band": null,
+        "range_bs_modifier": 0,
+        "cover_terrain": null,
+        "cover_ap": 0,
+        "cover_bs_modifier": 0,
+        "total_bs_modifier": 0
+      }
+    },
+    {
+      "id": "high_cover_peek",
+      "map_id": "sealed_lantern_vault",
+      "units": [
+        {
+          "id": "atk",
+          "faction": "lanternate",
+          "x": 1,
+          "y": 5,
+          "movement_points": 4,
+          "facing": "n"
+        },
+        {
+          "id": "def",
+          "faction": "opposition",
+          "x": 1,
+          "y": 2,
+          "movement_points": 4,
+          "facing": "s"
+        }
+      ],
+      "attacker_id": "atk",
+      "defender_id": "def",
+      "expected": {
+        "ok": true,
+        "reason": null,
+        "attacker_id": "atk",
+        "defender_id": "def",
+        "has_los": true,
+        "distance": 3,
+        "range_band": "short",
+        "range_bs_modifier": 10,
+        "cover_terrain": "high_cover",
+        "cover_ap": 4,
+        "cover_bs_modifier": -20,
+        "total_bs_modifier": -10
+      }
+    },
+    {
+      "id": "cloister_pew_cover",
+      "map_id": "st_vael_cloister",
+      "units": [
+        {
+          "id": "atk",
+          "faction": "lanternate",
+          "x": 2,
+          "y": 12,
+          "movement_points": 4,
+          "facing": "n"
+        },
+        {
+          "id": "def",
+          "faction": "opposition",
+          "x": 2,
+          "y": 3,
+          "movement_points": 4,
+          "facing": "s"
+        }
+      ],
+      "attacker_id": "atk",
+      "defender_id": "def",
+      "expected": {
+        "ok": true,
+        "reason": null,
+        "attacker_id": "atk",
+        "defender_id": "def",
+        "has_los": true,
+        "distance": 9,
+        "range_band": "standard",
+        "range_bs_modifier": 0,
+        "cover_terrain": "low_cover",
+        "cover_ap": 2,
+        "cover_bs_modifier": -10,
+        "total_bs_modifier": -10
+      }
+    },
+    {
+      "id": "cover_from_wrong_side",
+      "map_id": "pier_nine_warehouse",
+      "units": [
+        {
+          "id": "atk",
+          "faction": "lanternate",
+          "x": 10,
+          "y": 1,
+          "movement_points": 4,
+          "facing": "s"
+        },
+        {
+          "id": "def",
+          "faction": "opposition",
+          "x": 10,
+          "y": 5,
+          "movement_points": 4,
+          "facing": "n"
+        }
+      ],
+      "attacker_id": "atk",
+      "defender_id": "def",
+      "expected": {
+        "ok": true,
+        "reason": null,
+        "attacker_id": "atk",
+        "defender_id": "def",
+        "has_los": true,
+        "distance": 4,
+        "range_band": "short",
+        "range_bs_modifier": 10,
+        "cover_terrain": null,
+        "cover_ap": 0,
+        "cover_bs_modifier": 0,
+        "total_bs_modifier": 10
+      }
+    }
+  ],
+  "melee": [
+    {
+      "id": "solo",
+      "map_id": "pier_nine_warehouse",
+      "units": [
+        {
+          "id": "a1",
+          "faction": "lanternate",
+          "x": 5,
+          "y": 5,
+          "movement_points": 4,
+          "facing": "s"
+        },
+        {
+          "id": "e1",
+          "faction": "opposition",
+          "x": 5,
+          "y": 6,
+          "movement_points": 4,
+          "facing": "n"
+        }
+      ],
+      "attacker_id": "a1",
+      "defender_id": "e1",
+      "expected": {
+        "ok": true,
+        "reason": null,
+        "attacker_id": "a1",
+        "defender_id": "e1",
+        "adjacent": true,
+        "distance": 1,
+        "allies_engaging": [
+          "a1"
+        ],
+        "ally_count": 1,
+        "gang_bonus": 0,
+        "attacker_engaged": true,
+        "defender_engaged": true
+      }
+    },
+    {
+      "id": "gang_2v1",
+      "map_id": "pier_nine_warehouse",
+      "units": [
+        {
+          "id": "a1",
+          "faction": "lanternate",
+          "x": 5,
+          "y": 5,
+          "movement_points": 4,
+          "facing": "s"
+        },
+        {
+          "id": "a2",
+          "faction": "lanternate",
+          "x": 6,
+          "y": 5,
+          "movement_points": 4,
+          "facing": "s"
+        },
+        {
+          "id": "e1",
+          "faction": "opposition",
+          "x": 5,
+          "y": 6,
+          "movement_points": 4,
+          "facing": "n"
+        }
+      ],
+      "attacker_id": "a1",
+      "defender_id": "e1",
+      "expected": {
+        "ok": true,
+        "reason": null,
+        "attacker_id": "a1",
+        "defender_id": "e1",
+        "adjacent": true,
+        "distance": 1,
+        "allies_engaging": [
+          "a1",
+          "a2"
+        ],
+        "ally_count": 2,
+        "gang_bonus": 10,
+        "attacker_engaged": true,
+        "defender_engaged": true
+      }
+    },
+    {
+      "id": "gang_3v1",
+      "map_id": "pier_nine_warehouse",
+      "units": [
+        {
+          "id": "a1",
+          "faction": "lanternate",
+          "x": 5,
+          "y": 5,
+          "movement_points": 4,
+          "facing": "s"
+        },
+        {
+          "id": "a2",
+          "faction": "lanternate",
+          "x": 6,
+          "y": 5,
+          "movement_points": 4,
+          "facing": "s"
+        },
+        {
+          "id": "a3",
+          "faction": "lanternate",
+          "x": 4,
+          "y": 6,
+          "movement_points": 4,
+          "facing": "e"
+        },
+        {
+          "id": "e1",
+          "faction": "opposition",
+          "x": 5,
+          "y": 6,
+          "movement_points": 4,
+          "facing": "n"
+        }
+      ],
+      "attacker_id": "a1",
+      "defender_id": "e1",
+      "expected": {
+        "ok": true,
+        "reason": null,
+        "attacker_id": "a1",
+        "defender_id": "e1",
+        "adjacent": true,
+        "distance": 1,
+        "allies_engaging": [
+          "a1",
+          "a2",
+          "a3"
+        ],
+        "ally_count": 3,
+        "gang_bonus": 20,
+        "attacker_engaged": true,
+        "defender_engaged": true
+      }
+    },
+    {
+      "id": "not_adjacent",
+      "map_id": "pier_nine_warehouse",
+      "units": [
+        {
+          "id": "a1",
+          "faction": "lanternate",
+          "x": 5,
+          "y": 5,
+          "movement_points": 4,
+          "facing": "s"
+        },
+        {
+          "id": "e1",
+          "faction": "opposition",
+          "x": 5,
+          "y": 8,
+          "movement_points": 4,
+          "facing": "n"
+        }
+      ],
+      "attacker_id": "a1",
+      "defender_id": "e1",
+      "expected": {
+        "ok": false,
+        "reason": "not_adjacent",
+        "attacker_id": "a1",
+        "defender_id": "e1",
+        "adjacent": false,
+        "distance": 3,
+        "allies_engaging": [],
+        "ally_count": 0,
+        "gang_bonus": 0,
+        "attacker_engaged": false,
+        "defender_engaged": false
+      }
+    }
+  ],
+  "opportunity": [
+    {
+      "id": "leave_threat",
+      "map_id": "pier_nine_warehouse",
+      "units": [
+        {
+          "id": "a1",
+          "faction": "lanternate",
+          "x": 5,
+          "y": 5,
+          "movement_points": 4,
+          "facing": "s"
+        },
+        {
+          "id": "e1",
+          "faction": "opposition",
+          "x": 5,
+          "y": 6,
+          "movement_points": 4,
+          "facing": "n"
+        }
+      ],
+      "unit_id": "a1",
+      "dest_x": 5,
+      "dest_y": 4,
+      "expected": {
+        "triggers": true,
+        "unit_id": "a1",
+        "dest_x": 5,
+        "dest_y": 4,
+        "threatening_enemy_ids": [
+          "e1"
+        ]
+      }
+    },
+    {
+      "id": "circle_stay_engaged",
+      "map_id": "pier_nine_warehouse",
+      "units": [
+        {
+          "id": "a1",
+          "faction": "lanternate",
+          "x": 5,
+          "y": 5,
+          "movement_points": 4,
+          "facing": "s"
+        },
+        {
+          "id": "e1",
+          "faction": "opposition",
+          "x": 5,
+          "y": 6,
+          "movement_points": 4,
+          "facing": "n"
+        }
+      ],
+      "unit_id": "a1",
+      "dest_x": 6,
+      "dest_y": 6,
+      "expected": {
+        "triggers": false,
+        "unit_id": "a1",
+        "dest_x": 6,
+        "dest_y": 6,
+        "threatening_enemy_ids": []
+      }
+    },
+    {
+      "id": "not_engaged",
+      "map_id": "pier_nine_warehouse",
+      "units": [
+        {
+          "id": "a1",
+          "faction": "lanternate",
+          "x": 5,
+          "y": 5,
+          "movement_points": 4,
+          "facing": "s"
+        },
+        {
+          "id": "e1",
+          "faction": "opposition",
+          "x": 5,
+          "y": 8,
+          "movement_points": 4,
+          "facing": "n"
+        }
+      ],
+      "unit_id": "a1",
+      "dest_x": 5,
+      "dest_y": 4,
+      "expected": {
+        "triggers": false,
+        "unit_id": "a1",
+        "dest_x": 5,
+        "dest_y": 4,
+        "threatening_enemy_ids": []
+      }
+    }
+  ],
+  "blast": [
+    {
+      "id": "radius0",
+      "map_id": "pier_nine_warehouse",
+      "cx": 5,
+      "cy": 5,
+      "radius": 0,
+      "expected": [
+        {
+          "x": 5,
+          "y": 5
+        }
+      ]
+    },
+    {
+      "id": "radius1",
+      "map_id": "pier_nine_warehouse",
+      "cx": 5,
+      "cy": 5,
+      "radius": 1,
+      "expected": [
+        {
+          "x": 4,
+          "y": 4
+        },
+        {
+          "x": 5,
+          "y": 4
+        },
+        {
+          "x": 6,
+          "y": 4
+        },
+        {
+          "x": 4,
+          "y": 5
+        },
+        {
+          "x": 5,
+          "y": 5
+        },
+        {
+          "x": 6,
+          "y": 5
+        },
+        {
+          "x": 4,
+          "y": 6
+        },
+        {
+          "x": 5,
+          "y": 6
+        },
+        {
+          "x": 6,
+          "y": 6
+        }
+      ]
+    },
+    {
+      "id": "corner_clip",
+      "map_id": "pier_nine_warehouse",
+      "cx": 1,
+      "cy": 1,
+      "radius": 1,
+      "expected": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 1,
+          "y": 0
+        },
+        {
+          "x": 2,
+          "y": 0
+        },
+        {
+          "x": 0,
+          "y": 1
+        },
+        {
+          "x": 1,
+          "y": 1
+        },
+        {
+          "x": 2,
+          "y": 1
+        },
+        {
+          "x": 0,
+          "y": 2
+        },
+        {
+          "x": 1,
+          "y": 2
+        },
+        {
+          "x": 2,
+          "y": 2
+        }
+      ]
+    }
+  ],
+  "cone": [
+    {
+      "id": "north_len2",
+      "map_id": "pier_nine_warehouse",
+      "ox": 5,
+      "oy": 5,
+      "facing": "n",
+      "length": 2,
+      "expected": [
+        {
+          "x": 3,
+          "y": 3
+        },
+        {
+          "x": 4,
+          "y": 3
+        },
+        {
+          "x": 5,
+          "y": 3
+        },
+        {
+          "x": 6,
+          "y": 3
+        },
+        {
+          "x": 7,
+          "y": 3
+        },
+        {
+          "x": 4,
+          "y": 4
+        },
+        {
+          "x": 5,
+          "y": 4
+        },
+        {
+          "x": 6,
+          "y": 4
+        }
+      ]
+    },
+    {
+      "id": "east_len2",
+      "map_id": "pier_nine_warehouse",
+      "ox": 5,
+      "oy": 5,
+      "facing": "e",
+      "length": 2,
+      "expected": [
+        {
+          "x": 7,
+          "y": 3
+        },
+        {
+          "x": 6,
+          "y": 4
+        },
+        {
+          "x": 7,
+          "y": 4
+        },
+        {
+          "x": 6,
+          "y": 5
+        },
+        {
+          "x": 7,
+          "y": 5
+        },
+        {
+          "x": 6,
+          "y": 6
+        },
+        {
+          "x": 7,
+          "y": 6
+        },
+        {
+          "x": 7,
+          "y": 7
+        }
+      ]
+    },
+    {
+      "id": "ne_len2",
+      "map_id": "pier_nine_warehouse",
+      "ox": 5,
+      "oy": 5,
+      "facing": "ne",
+      "length": 2,
+      "expected": [
+        {
+          "x": 6,
+          "y": 3
+        },
+        {
+          "x": 7,
+          "y": 3
+        },
+        {
+          "x": 6,
+          "y": 4
+        },
+        {
+          "x": 7,
+          "y": 4
+        }
+      ]
+    },
+    {
+      "id": "south_len1",
+      "map_id": "pier_nine_warehouse",
+      "ox": 5,
+      "oy": 5,
+      "facing": "s",
+      "length": 1,
+      "expected": [
+        {
+          "x": 4,
+          "y": 6
+        },
+        {
+          "x": 5,
+          "y": 6
+        },
+        {
+          "x": 6,
+          "y": 6
+        }
+      ]
+    }
+  ],
+  "move": [
+    {
+      "id": "step_north",
+      "map_id": "pier_nine_warehouse",
+      "units": [
+        {
+          "id": "a",
+          "faction": "lanternate",
+          "x": 3,
+          "y": 10,
+          "movement_points": 4,
+          "facing": "n"
+        }
+      ],
+      "unit_id": "a",
+      "dest_x": 3,
+      "dest_y": 9,
+      "expected": {
+        "ok": true,
+        "cost": 1,
+        "path": [
+          {
+            "x": 3,
+            "y": 10
+          },
+          {
+            "x": 3,
+            "y": 9
+          }
+        ],
+        "movement_points": 3,
+        "facing": "n",
+        "hazards": [],
+        "x": 3,
+        "y": 9
+      }
+    },
+    {
+      "id": "enter_hazard",
+      "map_id": "pier_nine_warehouse",
+      "units": [
+        {
+          "id": "a",
+          "faction": "lanternate",
+          "x": 9,
+          "y": 10,
+          "movement_points": 4,
+          "facing": "n"
+        }
+      ],
+      "unit_id": "a",
+      "dest_x": 9,
+      "dest_y": 9,
+      "expected": {
+        "ok": true,
+        "cost": 2,
+        "path": [
+          {
+            "x": 9,
+            "y": 10
+          },
+          {
+            "x": 9,
+            "y": 9
+          }
+        ],
+        "movement_points": 2,
+        "facing": "n",
+        "hazards": [
+          {
+            "x": 9,
+            "y": 9,
+            "tag": "ash_burn",
+            "damage": "1d5",
+            "damage_type": "fire",
+            "condition": "burning"
+          }
+        ],
+        "x": 9,
+        "y": 9
+      }
+    }
+  ],
+  "range_bands": [
+    {
+      "distance": 1,
+      "expected_id": "point_blank",
+      "expected_bs": 30
+    },
+    {
+      "distance": 2,
+      "expected_id": "point_blank",
+      "expected_bs": 30
+    },
+    {
+      "distance": 3,
+      "expected_id": "short",
+      "expected_bs": 10
+    },
+    {
+      "distance": 6,
+      "expected_id": "short",
+      "expected_bs": 10
+    },
+    {
+      "distance": 7,
+      "expected_id": "standard",
+      "expected_bs": 0
+    },
+    {
+      "distance": 12,
+      "expected_id": "standard",
+      "expected_bs": 0
+    },
+    {
+      "distance": 13,
+      "expected_id": "long",
+      "expected_bs": -10
+    },
+    {
+      "distance": 24,
+      "expected_id": "long",
+      "expected_bs": -10
+    },
+    {
+      "distance": 25,
+      "expected_id": "extreme",
+      "expected_bs": -30
+    },
+    {
+      "distance": 99,
+      "expected_id": "extreme",
+      "expected_bs": -30
+    }
+  ],
+  "serialization": [
+    {
+      "id": "warehouse_spawns",
+      "map_id": "pier_nine_warehouse",
+      "place_spawns": true,
+      "expected": {
+        "map_id": "pier_nine_warehouse",
+        "width": 18,
+        "height": 12,
+        "tiles": [
+          [
+            "impassable",
+            "impassable",
+            "impassable",
+            "impassable",
+            "impassable",
+            "impassable",
+            "impassable",
+            "impassable",
+            "impassable",
+            "impassable",
+            "impassable",
+            "impassable",
+            "impassable",
+            "impassable",
+            "impassable",
+            "impassable",
+            "impassable",
+            "impassable"
+          ],
+          [
+            "impassable",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "impassable"
+          ],
+          [
+            "impassable",
+            "open",
+            "open",
+            "low_cover",
+            "low_cover",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "low_cover",
+            "low_cover",
+            "open",
+            "open",
+            "impassable"
+          ],
+          [
+            "impassable",
+            "open",
+            "open",
+            "low_cover",
+            "low_cover",
+            "open",
+            "open",
+            "open",
+            "impassable",
+            "impassable",
+            "open",
+            "open",
+            "open",
+            "low_cover",
+            "low_cover",
+            "open",
+            "open",
+            "impassable"
+          ],
+          [
+            "impassable",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "impassable",
+            "impassable",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "impassable"
+          ],
+          [
+            "impassable",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "impassable"
+          ],
+          [
+            "impassable",
+            "difficult",
+            "difficult",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "difficult",
+            "difficult",
+            "impassable"
+          ],
+          [
+            "impassable",
+            "difficult",
+            "difficult",
+            "open",
+            "open",
+            "low_cover",
+            "low_cover",
+            "open",
+            "open",
+            "open",
+            "open",
+            "low_cover",
+            "low_cover",
+            "open",
+            "open",
+            "difficult",
+            "difficult",
+            "impassable"
+          ],
+          [
+            "impassable",
+            "open",
+            "open",
+            "open",
+            "open",
+            "low_cover",
+            "low_cover",
+            "open",
+            "open",
+            "open",
+            "open",
+            "low_cover",
+            "low_cover",
+            "open",
+            "open",
+            "open",
+            "open",
+            "impassable"
+          ],
+          [
+            "impassable",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "hazard",
+            "hazard",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "impassable"
+          ],
+          [
+            "impassable",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "open",
+            "impassable"
+          ],
+          [
+            "impassable",
+            "impassable",
+            "impassable",
+            "impassable",
+            "impassable",
+            "impassable",
+            "impassable",
+            "impassable",
+            "impassable",
+            "impassable",
+            "impassable",
+            "impassable",
+            "impassable",
+            "impassable",
+            "impassable",
+            "impassable",
+            "impassable",
+            "impassable"
+          ]
+        ],
+        "hazard_profile": {
+          "tag": "ash_burn",
+          "damage": "1d5",
+          "damage_type": "fire",
+          "condition": "burning"
+        },
+        "units": [
+          {
+            "id": "acolyte_1",
+            "faction": "lanternate",
+            "x": 3,
+            "y": 10,
+            "movement_points": 4,
+            "facing": "n",
+            "alive": true
+          },
+          {
+            "id": "acolyte_2",
+            "faction": "lanternate",
+            "x": 5,
+            "y": 10,
+            "movement_points": 4,
+            "facing": "n",
+            "alive": true
+          },
+          {
+            "id": "knife_1",
+            "faction": "opposition",
+            "x": 8,
+            "y": 1,
+            "movement_points": 4,
+            "facing": "s",
+            "alive": true
+          },
+          {
+            "id": "knife_2",
+            "faction": "opposition",
+            "x": 10,
+            "y": 1,
+            "movement_points": 4,
+            "facing": "s",
+            "alive": true
+          }
+        ]
+      },
+      "round_trip_equal": true
+    }
+  ]
+}

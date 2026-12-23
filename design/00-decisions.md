@@ -2,6 +2,16 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-23 — Tactical grid, line-of-sight, cover, and movement
+- **Tactical maps** live in `data/tactical_maps.json`: six terrain types,
+  five range bands, flanking bonuses, and the Pier Nine, St. Vael, and
+  Lantern Vault boards.
+- **Positioning engine** uses 8-way Dijkstra with `(cost, y, x)` ties,
+  integer Bresenham LoS, directional cover, ganging-up, opportunity
+  attacks, and blast/cone templates. Python and C# share
+  `tests/tactical_grid_parity_fixtures.json`. Details:
+  `design/16-tactical-grid-and-cover-spec.md`.
+
 ## 2026-12-23 — Cases 2–3 and the Emberreach campaign arc
 - **Case 2** `data/cases/cinder_choir.json` and **Case 3**
   `data/cases/lantern_vault.json` follow the CaseEngine schema, each with

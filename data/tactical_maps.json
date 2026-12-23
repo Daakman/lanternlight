@@ -1,0 +1,253 @@
+{
+  "$comment": "Original Lanternfall tactical grid, terrain, range bands, cover, flanking, and Emberreach confrontation maps. Engines read every number from here.",
+  "schema_version": 1,
+  "coordinate_system": {
+    "origin": "north_west",
+    "x_increases": "east",
+    "y_increases": "south"
+  },
+  "movement": {
+    "adjacency": 8,
+    "distance_metric": "chebyshev",
+    "default_movement_points": 4,
+    "diagonal_cost": "destination_tile"
+  },
+  "facings": ["n", "ne", "e", "se", "s", "sw", "w", "nw"],
+  "facing_vectors": {
+    "n": [0, -1],
+    "ne": [1, -1],
+    "e": [1, 0],
+    "se": [1, 1],
+    "s": [0, 1],
+    "sw": [-1, 1],
+    "w": [-1, 0],
+    "nw": [-1, -1]
+  },
+  "terrain": {
+    "open": {
+      "id": "open",
+      "name": "Open floor",
+      "move_cost": 1,
+      "passable": true,
+      "blocks_los": false,
+      "provides_cover": false,
+      "cover_rank": 0,
+      "cover_ap": 0,
+      "bs_modifier": 0,
+      "hazard": false
+    },
+    "difficult": {
+      "id": "difficult",
+      "name": "Difficult ground",
+      "move_cost": 2,
+      "passable": true,
+      "blocks_los": false,
+      "provides_cover": false,
+      "cover_rank": 0,
+      "cover_ap": 0,
+      "bs_modifier": 0,
+      "hazard": false,
+      "examples": ["rubble", "ash-drift"]
+    },
+    "low_cover": {
+      "id": "low_cover",
+      "name": "Low cover",
+      "move_cost": 2,
+      "passable": true,
+      "blocks_los": false,
+      "provides_cover": true,
+      "cover_rank": 1,
+      "cover_ap": 2,
+      "bs_modifier": -10,
+      "hazard": false,
+      "examples": ["crates", "pews", "ash-sacks"]
+    },
+    "high_cover": {
+      "id": "high_cover",
+      "name": "High cover",
+      "move_cost": 0,
+      "passable": false,
+      "blocks_los": true,
+      "provides_cover": true,
+      "cover_rank": 2,
+      "cover_ap": 4,
+      "bs_modifier": -20,
+      "hazard": false,
+      "examples": ["reliquary plinths", "stone barricades"]
+    },
+    "hazard": {
+      "id": "hazard",
+      "name": "Hazardous ground",
+      "move_cost": 2,
+      "passable": true,
+      "blocks_los": false,
+      "provides_cover": false,
+      "cover_rank": 0,
+      "cover_ap": 0,
+      "bs_modifier": 0,
+      "hazard": true,
+      "examples": ["ash-fire", "censer smoke", "warded floor"]
+    },
+    "impassable": {
+      "id": "impassable",
+      "name": "Impassable",
+      "move_cost": 0,
+      "passable": false,
+      "blocks_los": true,
+      "provides_cover": false,
+      "cover_rank": 0,
+      "cover_ap": 0,
+      "bs_modifier": 0,
+      "hazard": false,
+      "examples": ["walls", "pillars", "stone columns"]
+    }
+  },
+  "range_bands": [
+    { "id": "point_blank", "label": "Point-Blank", "min_distance": 1, "max_distance": 2, "bs_modifier": 30 },
+    { "id": "short", "label": "Short", "min_distance": 3, "max_distance": 6, "bs_modifier": 10 },
+    { "id": "standard", "label": "Standard", "min_distance": 7, "max_distance": 12, "bs_modifier": 0 },
+    { "id": "long", "label": "Long", "min_distance": 13, "max_distance": 24, "bs_modifier": -10 },
+    { "id": "extreme", "label": "Extreme", "min_distance": 25, "max_distance": 99, "bs_modifier": -30 }
+  ],
+  "flanking": {
+    "engaged_distance": 1,
+    "bonus_2v1": 10,
+    "bonus_3v1_plus": 20
+  },
+  "cover_rules": {
+    "front_arc_neighbors": 3,
+    "occupy_low_cover_counts": true,
+    "strongest_cover_wins": true
+  },
+  "legend": {
+    ".": "open",
+    ",": "difficult",
+    "c": "low_cover",
+    "#": "high_cover",
+    "!": "hazard",
+    "X": "impassable"
+  },
+  "maps": [
+    {
+      "id": "pier_nine_warehouse",
+      "name": "Pier Nine Warehouse",
+      "case_id": "ash_ledger",
+      "case_number": 1,
+      "description": "Cinder warehouse floor at Pier Nine: crate rows, gantry pillars, ash-drift lanes, and a burning spill near the south doors.",
+      "width": 18,
+      "height": 12,
+      "hazard_profile": {
+        "tag": "ash_burn",
+        "damage": "1d5",
+        "damage_type": "fire",
+        "condition": "burning"
+      },
+      "rows": [
+        "XXXXXXXXXXXXXXXXXX",
+        "X................X",
+        "X..cc........cc..X",
+        "X..cc...XX...cc..X",
+        "X.......XX.......X",
+        "X................X",
+        "X,,............,,X",
+        "X,,..cc....cc..,,X",
+        "X....cc....cc....X",
+        "X........!!......X",
+        "X................X",
+        "XXXXXXXXXXXXXXXXXX"
+      ],
+      "spawns": {
+        "lanternate": [
+          { "id": "acolyte_1", "x": 3, "y": 10, "movement_points": 4, "facing": "n" },
+          { "id": "acolyte_2", "x": 5, "y": 10, "movement_points": 4, "facing": "n" }
+        ],
+        "opposition": [
+          { "id": "knife_1", "x": 8, "y": 1, "movement_points": 4, "facing": "s" },
+          { "id": "knife_2", "x": 10, "y": 1, "movement_points": 4, "facing": "s" }
+        ]
+      }
+    },
+    {
+      "id": "st_vael_cloister",
+      "name": "St. Vael Cloister",
+      "case_id": "cinder_choir",
+      "case_number": 2,
+      "description": "Ash chapel nave: pews as low cover, stone columns, and smoking censers down the centre aisle.",
+      "width": 16,
+      "height": 14,
+      "hazard_profile": {
+        "tag": "censer_smoke",
+        "damage": "1d5",
+        "damage_type": "toxic",
+        "condition": "blinded"
+      },
+      "rows": [
+        "XXXXXXXXXXXXXXXX",
+        "X..............X",
+        "X.cc.cc.cc.cc..X",
+        "X..............X",
+        "X.cc.cc.cc.cc..X",
+        "X......XX......X",
+        "X.cc.cc.cc.cc..X",
+        "X......!!......X",
+        "X.cc.cc.cc.cc..X",
+        "X......XX......X",
+        "X.cc.cc.cc.cc..X",
+        "X..............X",
+        "X..............X",
+        "XXXXXXXXXXXXXXXX"
+      ],
+      "spawns": {
+        "lanternate": [
+          { "id": "acolyte_1", "x": 2, "y": 12, "movement_points": 4, "facing": "n" },
+          { "id": "acolyte_2", "x": 4, "y": 12, "movement_points": 4, "facing": "n" }
+        ],
+        "opposition": [
+          { "id": "initiate_1", "x": 7, "y": 1, "movement_points": 4, "facing": "s" },
+          { "id": "initiate_2", "x": 9, "y": 1, "movement_points": 4, "facing": "s" }
+        ]
+      }
+    },
+    {
+      "id": "sealed_lantern_vault",
+      "name": "Sealed Lantern Vault",
+      "case_id": "lantern_vault",
+      "case_number": 3,
+      "description": "Reliquary vault: stone plinths, warded floor flares, and a tight inner choke around the sealed well.",
+      "width": 14,
+      "height": 14,
+      "hazard_profile": {
+        "tag": "ward_flare",
+        "damage": "1d10",
+        "damage_type": "energy",
+        "condition": "stunned"
+      },
+      "rows": [
+        "XXXXXXXXXXXXXX",
+        "X............X",
+        "X.##......##.X",
+        "X.#........#.X",
+        "X............X",
+        "X..XX....XX..X",
+        "X..X......X..X",
+        "X.....!!.....X",
+        "X..X......X..X",
+        "X..XX....XX..X",
+        "X............X",
+        "X.#........#.X",
+        "X.##......##.X",
+        "XXXXXXXXXXXXXX"
+      ],
+      "spawns": {
+        "lanternate": [
+          { "id": "acolyte_1", "x": 1, "y": 12, "movement_points": 4, "facing": "n" },
+          { "id": "acolyte_2", "x": 5, "y": 12, "movement_points": 4, "facing": "n" }
+        ],
+        "opposition": [
+          { "id": "warden_1", "x": 6, "y": 1, "movement_points": 4, "facing": "s" },
+          { "id": "warden_2", "x": 8, "y": 1, "movement_points": 4, "facing": "s" }
+        ]
+      }
+    }
+  ]
+}
