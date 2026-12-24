@@ -113,6 +113,7 @@ public partial class Game2DPlaythroughSuite : Control
         h.Assert(!OddsLeak.IsMatch(failed), "failed test leaked odds: " + failed);
         h.Assert(h.Shell.Case().PendingReroll, "failed test did not offer a Lantern-Spark reroll");
         h.Assert(h.ButtonLabels().Any(label => label.Contains("Lantern-Spark")), "Lantern-Spark reroll button missing");
+        h.Assert(h.ContinueButtonCount() <= 1, "outcome drawer showed duplicate Continue buttons after a failed test");
         h.ForceRoll(1);
         await h.Press("Lantern-Spark");
         var success = h.VisibleText();
@@ -164,6 +165,8 @@ public partial class Game2DPlaythroughSuite : Control
         await h.Press("Downtime");
         h.Assert(h.Screen == ShellScreen.Hub, "Downtime board did not keep the Safe House open");
         h.Assert(h.VisibleText().Contains("Downtime action"), "Downtime board did not show downtime options");
+        h.Assert(h.Ui.StationPanelVisible, "Safe House station panel did not open");
+        h.Assert(h.ButtonLabels().Any(label => label == "Close"), "Safe House station Close button missing");
         await h.Press("Inspect Loadout");
         h.Assert(h.VisibleText().Contains("Weapon:"), "safe house loadout missing weapon");
         await h.Press("Return to the Safe House");
@@ -504,6 +507,117 @@ public partial class Game2DPlaythroughSuite : Control
         h.AssertEveryChoiceReachable();
     }
 
+    static void AssertNoDuplicateContinue(Game2DUiHarness h, string context)
+    {
+        h.Assert(h.ContinueButtonCount() <= 1, context + " showed duplicate Continue buttons: " + string.Join(" | ", h.ButtonLabels()));
+    }
+
+    static async Task LanternSparkRerollSurvivesDrawerDismiss(Game2DUiHarness h)
+    {
+        await h.FinishCharGen();
+        await h.Choose("[Travel → Pier Nine]");
+        await h.Choose("plain clothes");
+        await h.DismissOutcome();
+        h.ForceRoll(100);
+        await h.Press("Search the pilings");
+        h.Assert(h.Shell.Case().PendingReroll, "failed test did not offer a Lantern-Spark reroll");
+        h.Assert(h.Ui.OutcomeDrawerVisible, "failed test did not open the outcome drawer");
+        h.Assert(h.ButtonLabels().Any(label => label.Contains("Lantern-Spark")), "Lantern-Spark reroll button missing from the drawer");
+        AssertNoDuplicateContinue(h, "failed skill-check drawer");
+        await h.Press("Close");
+        h.Assert(!h.Ui.OutcomeDrawerVisible, "Close did not dismiss the outcome drawer");
+        h.Assert(h.Shell.Case().PendingReroll, "dismissing the drawer spent or cleared the Lantern-Spark reroll");
+        h.Assert(h.Ui.RerollRecoverVisible, "Lantern-Spark Reroll recover control missing after dismissing the drawer");
+        h.Assert(h.ButtonLabels().Any(label => label == "Lantern-Spark Reroll"), "Lantern-Spark Reroll button missing from the exploration HUD");
+        h.Assert(!h.Ui.MapClickBlocked(), "reroll recover control blocked the exploration map: " + h.Ui.FirstBlockingFullRect());
+        await h.Press("Lantern-Spark Reroll");
+        h.Assert(h.Ui.OutcomeDrawerVisible, "Lantern-Spark Reroll did not reopen the outcome drawer");
+        h.Assert(!h.Ui.RerollRecoverVisible, "recover control stayed visible after reopening the drawer");
+        h.Assert(h.ButtonLabels().Any(label => label.Contains("Spend Lantern-Spark")), "reopened drawer lost the Lantern-Spark reroll");
+        h.ForceRoll(1);
+        await h.Press("Spend Lantern-Spark");
+        h.Assert(!h.Shell.Case().PendingReroll, "Lantern-Spark reroll stayed pending after it was spent");
+        h.Assert(!h.Ui.RerollRecoverVisible, "recover control stayed visible after the reroll was spent");
+        h.Assert(h.VisibleText().Contains("ash clings"), "reroll success flavour missing after recovering the drawer");
+    }
+
+    static async Task SafeHouseStationCloseButton(Game2DUiHarness h)
+    {
+        await h.FinishCharGen();
+        await h.Press("Safe House");
+        h.Assert(h.Screen == ShellScreen.Hub, "Safe House button did not open the hub");
+        var downtime = h.Ui.Explore.View.Interactables.FirstOrDefault(item => item.Action == "downtime");
+        h.Assert(downtime is not null, "Downtime board hotspot missing");
+        await h.ClickExplore(downtime!.X, downtime.Y);
+        await h.Press("Downtime");
+        h.Assert(h.Ui.StationPanelVisible, "Downtime board did not open the Safe House station panel");
+        h.Assert(h.VisibleText().Contains("Downtime action"), "station panel omitted downtime options");
+        h.Assert(h.ButtonLabels().Any(label => label == "Close"), "Safe House station Close button missing");
+        h.Assert(!h.Ui.ExplorationSidebarCollapsed, "station panel did not expand the Safe House sidebar");
+        await h.Press("Close");
+        h.Assert(!h.Ui.StationPanelVisible, "Close did not hide the Safe House station panel");
+        h.Assert(h.Screen == ShellScreen.Hub, "Close left the Safe House");
+        h.Assert(h.Ui.ExploreVisible, "Close did not return to the isometric Safe House map");
+        h.Assert(h.Ui.Explore.View.RoomId == "emberreach_safehouse", "Close showed the wrong room");
+        h.Assert(h.Ui.ExplorationSidebarCollapsed, "Safe House sidebar stayed open after Close");
+        h.Assert(!h.Ui.MapClickBlocked(), "a full-rect Stop control blocked the Safe House map after Close: " + h.Ui.FirstBlockingFullRect());
+        h.Assert(h.Ui.Explore.View.Interactables.Any(item => item.Action == "downtime"), "Downtime board missing after Close");
+    }
+
+    static async Task ChooseCaseId(Game2DUiHarness h, string choiceId)
+    {
+        var choice = h.Shell.Case().Choices.FirstOrDefault(row => row.Id == choiceId);
+        h.Assert(choice is not null, "case choice missing: " + choiceId + " available: " + string.Join(" | ", h.Shell.Case().Choices.Select(row => row.Id)));
+        await h.Choose(choice!.Label);
+        if (h.Ui.OutcomeDrawerVisible)
+        {
+            AssertNoDuplicateContinue(h, "outcome drawer after " + choiceId);
+            if (h.ButtonLabels().Any(label => label == "Continue"))
+                h.Assert(h.ButtonLabels().Any(label => label == "Close"), "advancing Continue appeared without a distinct Close after " + choiceId);
+        }
+    }
+
+    static async Task OutcomeDrawerContinueButtonsStayUnique(Game2DUiHarness h)
+    {
+        await h.FinishCharGen();
+        await h.Choose("[Travel → Pier Nine]");
+        if (h.Ui.OutcomeDrawerVisible)
+            AssertNoDuplicateContinue(h, "travel outcome drawer");
+        await h.DismissOutcome();
+        await ChooseCaseId(h, "take_quiet_brief");
+        h.Assert(h.Ui.OutcomeDrawerVisible, "plain-clothes outcome drawer missing");
+        AssertNoDuplicateContinue(h, "plain-clothes outcome drawer");
+        h.Assert(h.ButtonLabels().Any(label => label == "Close"), "outcome drawer Close button missing");
+        await h.DismissOutcome();
+        h.ForceRoll(100);
+        await h.Press("Search the pilings");
+        h.Assert(h.Ui.OutcomeDrawerVisible, "failed search outcome drawer missing");
+        AssertNoDuplicateContinue(h, "failed search outcome drawer");
+        h.Assert(h.ButtonLabels().Any(label => label == "Close"), "failed search drawer Close missing");
+        await h.Press("Close");
+        await h.Press("Lantern-Spark Reroll");
+        h.ForceRoll(1);
+        await h.Press("Spend Lantern-Spark");
+        AssertNoDuplicateContinue(h, "successful reroll outcome drawer");
+        await h.DismissOutcome();
+        await ChooseCaseId(h, "follow_ash_stain");
+        await ChooseCaseId(h, "decode_ash_ledger");
+        await ChooseCaseId(h, "tally_to_warehouse");
+        await ChooseCaseId(h, "infiltrate_stacks");
+        await ChooseCaseId(h, "warehouse_to_shrine");
+        await ChooseCaseId(h, "read_rite");
+        await ChooseCaseId(h, "shrine_to_confrontation");
+        await ChooseCaseId(h, "quiet_purge");
+        h.Assert(h.Shell.Case().Completed, "quiet purge did not complete the case");
+        h.Assert(h.Ui.OutcomeDrawerVisible, "case ending drawer missing");
+        AssertNoDuplicateContinue(h, "case ending drawer");
+        h.Assert(h.ButtonLabels().Any(label => label == "Close"), "case ending drawer Close missing");
+        await h.Press("Close");
+        h.Assert(!h.Ui.OutcomeDrawerVisible, "Close did not dismiss the case ending drawer");
+        AssertNoDuplicateContinue(h, "dismissed case ending");
+        h.AssertEveryChoiceReachable();
+    }
+
     static int CountOccurrences(string text, string needle)
     {
         if (string.IsNullOrEmpty(needle)) return 0;
@@ -527,6 +641,9 @@ public partial class Game2DPlaythroughSuite : Control
             ("pier nine warehouse isometric combat", WarehouseBoardCombat),
             ("disengage hotbar action", DisengageHotbarAction),
             ("map layer exploration reachability", MapLayerExplorationReachability),
+            ("lantern-spark reroll survives drawer dismiss", LanternSparkRerollSurvivesDrawerDismiss),
+            ("safe house station close button", SafeHouseStationCloseButton),
+            ("outcome drawer continue buttons stay unique", OutcomeDrawerContinueButtonsStayUnique),
         };
         var failures = 0;
         foreach (var (name, run) in strategies)

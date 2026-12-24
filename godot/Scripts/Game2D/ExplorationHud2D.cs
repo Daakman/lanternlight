@@ -16,6 +16,7 @@ public partial class ExplorationHud2D : CanvasLayer
     Label _location = null!;
     Label _status = null!;
     Button _journalToggle = null!;
+    Button _rerollRecover = null!;
     PanelContainer _journal = null!;
     VBoxContainer _journalBody = null!;
     HBoxContainer _corners = null!;
@@ -42,6 +43,7 @@ public partial class ExplorationHud2D : CanvasLayer
     public bool OutcomeVisible => _outcome.Visible;
     public bool StationVisible => _station.Visible;
     public bool MenuVisible => _menu.Visible;
+    public bool RerollRecoverVisible => _rerollRecover.Visible;
     public bool SidebarCollapsed => !_conversation.Visible && !_station.Visible;
 
     public event Action? JournalToggled;
@@ -49,6 +51,8 @@ public partial class ExplorationHud2D : CanvasLayer
     public event Action? SavePressed;
     public event Action? MenuPressed;
     public event Action? PopupDismissed;
+    public event Action? RerollRecoverPressed;
+    public event Action? StationClosePressed;
 
     public override void _Ready()
     {
@@ -75,6 +79,9 @@ public partial class ExplorationHud2D : CanvasLayer
         _status = MakeLabel("", 12, Muted);
         _status.AutowrapMode = TextServer.AutowrapMode.Off;
         titles.AddChild(_status);
+        _rerollRecover = MakeButton("Lantern-Spark Reroll", () => RerollRecoverPressed?.Invoke());
+        _rerollRecover.Visible = false;
+        topRow.AddChild(_rerollRecover);
         _journalToggle = MakeButton("Journal", () => JournalToggled?.Invoke());
         topRow.AddChild(_journalToggle);
 
@@ -126,8 +133,16 @@ public partial class ExplorationHud2D : CanvasLayer
         _station = MakePanel();
         _station.SetAnchorsPreset(Control.LayoutPreset.RightWide);
         _root.AddChild(_station);
+        var stationColumn = new VBoxContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        _station.AddChild(stationColumn);
+        var stationHeader = new HBoxContainer();
+        stationColumn.AddChild(stationHeader);
+        var stationTitle = MakeLabel("Safe House", 15, Gold);
+        stationTitle.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        stationHeader.AddChild(stationTitle);
+        stationHeader.AddChild(MakeButton("Close", () => StationClosePressed?.Invoke()));
         var stationScroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        _station.AddChild(stationScroll);
+        stationColumn.AddChild(stationScroll);
         _stationBody = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         stationScroll.AddChild(_stationBody);
 
@@ -168,6 +183,12 @@ public partial class ExplorationHud2D : CanvasLayer
 
     public void SetMenuVisible(bool visible) => SetPanel(_menu, visible);
 
+    public void SetRerollRecoverVisible(bool visible)
+    {
+        _rerollRecover.Visible = visible;
+        _rerollRecover.MouseFilter = visible ? Control.MouseFilterEnum.Stop : Control.MouseFilterEnum.Ignore;
+    }
+
     public void HidePopup()
     {
         SetPanel(_popup, false);
@@ -182,6 +203,7 @@ public partial class ExplorationHud2D : CanvasLayer
         SetPanel(_outcome, false);
         SetPanel(_station, false);
         SetPanel(_menu, false);
+        SetRerollRecoverVisible(false);
     }
 
     public void ShowPopup(Vector2 viewportPoint, Vector2 viewportSize)

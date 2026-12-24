@@ -72,6 +72,9 @@ public partial class Game2D : Node2D
         IsExplorationScreen(_shell.Screen) && (_exploreHud is null || _exploreHud.SidebarCollapsed);
     public bool ActionPopupVisible => _exploreHud is { PopupVisible: true };
     public bool ConversationPanelVisible => _exploreHud is { ConversationVisible: true };
+    public bool OutcomeDrawerVisible => _exploreHud is { OutcomeVisible: true };
+    public bool StationPanelVisible => _exploreHud is { StationVisible: true };
+    public bool RerollRecoverVisible => _exploreHud is { RerollRecoverVisible: true };
 
     public override void _Ready()
     {
@@ -124,6 +127,8 @@ public partial class Game2D : Node2D
         _exploreHud.LoadoutPressed += () => { _shell.OpenLoadout(); Render(); };
         _exploreHud.SavePressed += () => { _shell.OpenSave(); Render(); };
         _exploreHud.MenuPressed += () => { _menuOpen = !_menuOpen; Render(); };
+        _exploreHud.RerollRecoverPressed += () => { _outcomeDismissed = false; Render(); };
+        _exploreHud.StationClosePressed += CloseStationPanel;
 
         BuildOverlay();
         GetViewport().SizeChanged += OnViewportResized;
@@ -581,6 +586,11 @@ public partial class Game2D : Node2D
         if (showOutcome)
             FillOutcome(caseView, outcome);
         _exploreHud.SetOutcomeVisible(showOutcome);
+        var recoverReroll = !inDialogue
+            && _outcomeDismissed
+            && caseView is { PendingReroll: true }
+            && caseView.Choices.Any(choice => choice.IsReroll);
+        _exploreHud.SetRerollRecoverVisible(recoverReroll);
 
         if (_popupPick is not null && !inDialogue)
             ShowActionPopup(_popupPick);
@@ -643,7 +653,7 @@ public partial class Game2D : Node2D
             _exploreHud.OutcomeBody.AddChild(MakeButton("Enter the confrontation", EnterArmedCombat));
         if (caseView is not null && caseView.Choices.Count == 0 && !caseView.PendingEncounter)
             _exploreHud.OutcomeBody.AddChild(MakeButton("Continue", () => { _shell.ContinueFromCase(); Render(); }));
-        _exploreHud.OutcomeBody.AddChild(MakeButton("Continue", () => { _outcomeDismissed = true; Render(); }));
+        _exploreHud.OutcomeBody.AddChild(MakeButton("Close", () => { _outcomeDismissed = true; Render(); }));
     }
 
     void FillMenu()
@@ -872,6 +882,12 @@ public partial class Game2D : Node2D
         _exploreHud.ShowPopup(_popupAnchor, GetViewport().GetVisibleRect().Size);
     }
 
+    void CloseStationPanel()
+    {
+        _stationOpen = false;
+        Render();
+    }
+
     void RunSafehouseAction(string action)
     {
         switch (action)
@@ -906,7 +922,11 @@ public partial class Game2D : Node2D
             }
             else if (_stationOpen)
             {
-                _stationOpen = false;
+                CloseStationPanel();
+            }
+            else if (_exploreHud.OutcomeVisible)
+            {
+                _outcomeDismissed = true;
                 Render();
             }
         }

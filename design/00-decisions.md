@@ -2,6 +2,11 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-24 — Game2D QA audit: reroll recover, station Close, drawer Close
+- **Dismissed outcome drawer** keeps a pending Lantern-Spark reroll reachable. The exploration HUD shows `Lantern-Spark Reroll`, which reopens the drawer until the reroll is spent or the outcome changes.
+- **Safe House downtime/station panel** has a header `Close` button that returns to the isometric Safe House map. `Esc` still closes the panel.
+- **Outcome drawer dismiss** is labelled `Close`. A case-advancing `Continue` can appear beside it; two `Continue` buttons never share the drawer.
+
 ## 2026-12-24 — Game2D exploration uses map-layer actions
 - **Exploration clicks** pass through full-viewport background and HUD wrappers. Only visible panels, popups, and buttons keep `MouseFilter.Stop`.
 - **Map picking** tests upright NPC, hotspot, prop, and exit silhouettes front-to-back, then falls back to the floor diamond. Hover highlights the target and shows a floating label.

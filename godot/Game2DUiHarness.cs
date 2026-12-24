@@ -245,9 +245,12 @@ public sealed class Game2DUiHarness : IDisposable
 
     public async Task DismissOutcome()
     {
-        if (ButtonLabels().Any(label => label == "Continue"))
-            await Press("Continue");
+        if (_ui.OutcomeDrawerVisible && ButtonLabels().Any(label => label == "Close"))
+            await Press("Close");
     }
+
+    public int ContinueButtonCount() =>
+        ButtonLabels().Count(label => label == "Continue");
 
     public async Task ClickTarget(string unitId)
     {
