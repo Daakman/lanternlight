@@ -41,7 +41,17 @@ jobs:
       - run: dotnet run --project tests/Lanternfall.Tests
       - run: echo "C# suite finished; see ALL N TESTS PASSED above."
       - run: dotnet build src/Lanternfall.Playtester/Lanternfall.Playtester.csproj -warnaserror
-      - run: dotnet run --project src/Lanternfall.Playtester -- --auto-transcript --seed 42
+      - name: Golden GameShell transcript (seed 42, 3 cases)
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="${RUNNER_TEMP}/emberreach_seed42_cases3.actual.txt"
+          dotnet run --project src/Lanternfall.Playtester --no-build -- --auto-transcript --seed 42 --cases 3 > "$out"
+          if ! diff -u tests/golden/emberreach_seed42_cases3.txt "$out"; then
+            echo "Golden transcript diverged from tests/golden/emberreach_seed42_cases3.txt."
+            echo "Update the golden file only for deliberate gameplay changes, never during a refactor."
+            exit 1
+          fi
 
   godot:
     name: Godot C# build

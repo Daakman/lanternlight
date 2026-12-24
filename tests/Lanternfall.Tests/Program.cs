@@ -1948,6 +1948,7 @@ tests.AddRange(GameShellTests.RunAll());
 tests.AddRange(IsoMathTests.RunAll());
 tests.AddRange(EmberreachPlaythroughTests.RunAll());
 tests.AddRange(PartyHubDriftTests.RunAll());
+tests.AddRange(GoldenTranscriptTests.RunAll());
 tests.AddRange(AuditFixTests.RunAll());
 tests.AddRange(HardeningTests.RunAll());
 tests.AddRange(DefectFixTests.RunAll());

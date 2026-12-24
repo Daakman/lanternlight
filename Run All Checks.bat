@@ -18,8 +18,8 @@ call "%~dp0godot\Run Playthrough Test.bat"
 if errorlevel 1 exit /b 1
 
 echo.
-echo [4/4] Running blind-playtester auto transcript...
-dotnet run --project src\Lanternfall.Playtester -- --auto-transcript --seed 42 >nul
+echo [4/4] Running blind-playtester golden transcript check...
+python tests\check_golden_transcript.py
 if errorlevel 1 exit /b 1
 
 echo.

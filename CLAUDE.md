@@ -9,7 +9,7 @@ All names, factions, and text must stay 100% original (see `design/03-ip-and-nam
 - `gui/` — Tkinter front-end over the Python engine.
 - `src/Lanternfall.Core/` — BCL-only C# core (no Godot deps). Keep in lock-step with `prototype/`. Includes `Shell/GameShell.cs`, the headless campaign controller.
 - `src/Lanternfall.Playtester/` — Headless blind-playtester CLI over `GameShell` for `@QA Bot` UX/prose audits.
-- `tests/` — C# console test harness + shared parity fixtures, including the Emberreach playthrough suite.
+- `tests/` — C# console test harness + shared parity fixtures, including the Emberreach playthrough suite. `tests/golden/` holds the committed GameShell auto-transcript used to pin shell behaviour.
 - `godot/` — Godot 4.8 Mono project. `Shell.tscn` / `Scripts/Shell.cs` are the C# UI shell over `GameShell`. `Game2D.tscn` is the fresh 2D isometric rebuild over the same controller. `EmberreachPlaythroughSuite.tscn` drives the Shell UI headlessly; `Game2DPlaythroughSuite.tscn` drives the isometric board.
 - `design/` — Design docs (`00-decisions.md` through `18-godot-ui-shell-spec.md`).
 
@@ -36,8 +36,21 @@ Or individually:
 - Godot headless playthrough: `godot\"Run Playthrough Test.bat"` (Emberreach `Shell.tscn` + `Game2D.tscn`)
 - Blind playtester (interactive): `dotnet run --project src/Lanternfall.Playtester`
 - Blind playtester (auto transcript): `dotnet run --project src/Lanternfall.Playtester -- --auto-transcript --seed 42`
+- Blind playtester (three cases): `dotnet run --project src/Lanternfall.Playtester -- --auto-transcript --seed 42 --cases 3`
+- Golden transcript check: `python tests/check_golden_transcript.py`
 
-`@QA Bot` runs the blind-playtester CLI on any PR to audit player-facing prose, HUD, choices, Safe House, Loadout, and the tactical grid without opening Godot. Interactive mode prints only what a first-time player sees and accepts a numbered choice. `--auto-transcript --seed <N>` writes a Markdown transcript of a full Emberreach walk.
+`@QA Bot` runs the blind-playtester CLI on any PR to audit player-facing prose, HUD, choices, Safe House, Loadout, and the tactical grid without opening Godot. Interactive mode prints only what a first-time player sees and accepts a numbered choice. `--auto-transcript --seed <N>` writes a Markdown transcript of an Emberreach walk. `--cases <N>` chooses how many cases to walk (1–3; default 1).
+
+### Golden GameShell transcript
+`tests/golden/emberreach_seed42_cases3.txt` pins `GameShell` player-facing behaviour. CI runs the Playtester with `--auto-transcript --seed 42 --cases 3` on Ubuntu and Windows and fails if stdout differs from that file. The transcript is UTF-8 without BOM and LF-only; `.gitattributes` keeps `tests/golden/*.txt` on LF so a Windows checkout does not rewrite line endings. The Playtester writes the transcript as raw UTF-8 bytes so redirected stdout stays comparable across platforms.
+
+Regenerate the golden file only when gameplay, prose, or other player-facing behaviour changes on purpose:
+
+```
+python tests/check_golden_transcript.py --write
+```
+
+Do not refresh the golden transcript during a refactor. A refactor that splits or rewrites `GameShell` must keep this file byte-identical.
 
 Run the suites rather than relying on a hardcoded count; the numbers change as tests are added.
 

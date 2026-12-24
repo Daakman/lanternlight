@@ -1,3 +1,4 @@
+using System.Text;
 using Lanternfall.Core;
 using Lanternfall.Playtester;
 
@@ -14,7 +15,12 @@ for (var i = 0; i < args.Length; i++)
         case "--seed" when i + 1 < args.Length && int.TryParse(args[++i], out var parsed):
             seed = parsed;
             break;
-        case "--cases" when i + 1 < args.Length && int.TryParse(args[++i], out var cases):
+        case "--cases":
+            if (i + 1 >= args.Length || !int.TryParse(args[++i], out var cases))
+            {
+                Console.Error.WriteLine("error: --cases requires an integer from 1 to 3");
+                return 1;
+            }
             caseLimit = Math.Clamp(cases, 1, 3);
             break;
         case "--help":
@@ -64,15 +70,18 @@ static int RunInteractive(GameShell shell)
 
 static int RunAutoTranscript(GameShell shell, int seed, int caseLimit)
 {
-    var transcript = new StringWriter();
+    // Golden transcripts must be byte-identical on Linux and Windows:
+    // UTF-8 without BOM, LF line endings, and no machine-specific paths.
+    var transcript = new StringWriter { NewLine = "\n" };
     transcript.WriteLine("# Lanternfall blind playtest transcript");
     transcript.WriteLine();
     transcript.WriteLine($"Seed: {seed}");
+    transcript.WriteLine($"Cases: {caseLimit}");
     transcript.WriteLine();
 
     void Dump(string heading)
     {
-        var screen = PlayerScreen.Render(shell, out _);
+        var screen = Lf(PlayerScreen.Render(shell, out _));
         transcript.WriteLine("## " + heading);
         transcript.WriteLine();
         transcript.WriteLine("```");
@@ -142,15 +151,26 @@ static int RunAutoTranscript(GameShell shell, int seed, int caseLimit)
     }
 
     Dump("Final screen");
-    Console.Write(transcript.ToString());
+    WriteTranscript(transcript.ToString());
     return 0;
+}
+
+static string Lf(string text) => text.Replace("\r\n", "\n").Replace('\r', '\n');
+
+static void WriteTranscript(string text)
+{
+    var utf8 = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+    var bytes = utf8.GetBytes(Lf(text));
+    using var stdout = Console.OpenStandardOutput();
+    stdout.Write(bytes, 0, bytes.Length);
+    stdout.Flush();
 }
 
 static void WalkCase(GameShell shell, StringWriter transcript, Action<string> dump, Func<string, Func<PlayerScreen.ActionItem, bool>, string, bool> pick, bool fight)
 {
     var guard = 0;
     var fought = false;
-    while (shell.Screen is ShellScreen.Case or ShellScreen.Battle or ShellScreen.Loadout && guard++ < 80)
+    while (shell.Screen is ShellScreen.Case or ShellScreen.Battle or ShellScreen.Loadout && guard++ < 160)
     {
         if (shell.Screen == ShellScreen.Battle)
         {
@@ -234,9 +254,13 @@ static void WalkCase(GameShell shell, StringWriter transcript, Action<string> du
         next ??= story.FirstOrDefault(action =>
             !action.Label.Contains("[Travel →") && !Returning(action)
             && !action.Label.Contains("Storm the barge")
-            && !action.Label.Contains("by force"));
-        next ??= story.FirstOrDefault(action => !action.Label.Contains("[Travel →") && !Returning(action));
+            && !action.Label.Contains("by force")
+            && (fight || !IsFightChoice(action.Label)));
+        next ??= story.FirstOrDefault(action =>
+            !action.Label.Contains("[Travel →") && !Returning(action)
+            && (fight || !IsFightChoice(action.Label)));
         next ??= story.FirstOrDefault(action => action.Label.Contains("[Travel →") && !Returning(action));
+        next ??= story.FirstOrDefault(action => fight || !IsFightChoice(action.Label));
         next ??= story.FirstOrDefault();
         if (next is null) break;
         transcript.WriteLine("Chosen: " + next.Label);
@@ -248,13 +272,31 @@ static void WalkCase(GameShell shell, StringWriter transcript, Action<string> du
     }
 }
 
+static bool IsFightChoice(string label) =>
+    label.Contains("Kick the warehouse")
+    || label.Contains("Kick the ossuary")
+    || label.Contains("Kick the exchange")
+    || label.Contains("Break the hymn")
+    || label.Contains("Break the circle")
+    || label.Contains("Break the choir-master")
+    || label.Contains("Break the outer door")
+    || label.Contains("Break the vault watch")
+    || label.Contains("Put down the husks")
+    || label.Contains("Storm the barge")
+    || label.Contains("Storm the loft")
+    || label.Contains("Storm the vault")
+    || label.Contains("by force")
+    || label.Contains("take the floor");
+
 static void PrintHelp()
 {
     Console.WriteLine("Lanternfall blind playtester");
     Console.WriteLine("  dotnet run --project src/Lanternfall.Playtester");
     Console.WriteLine("  dotnet run --project src/Lanternfall.Playtester -- --auto-transcript --seed 42");
+    Console.WriteLine("  dotnet run --project src/Lanternfall.Playtester -- --auto-transcript --seed 42 --cases 3");
     Console.WriteLine("Interactive mode prints only the player-facing screen and numbered actions.");
-    Console.WriteLine("Auto-transcript walks chargen, the Magister's Study, Safe House, Loadout, a case, and a tactical battle.");
+    Console.WriteLine("Auto-transcript walks chargen, the Magister's Study, Safe House, Loadout, and up to three Emberreach cases.");
+    Console.WriteLine("--cases N selects how many cases to walk (clamped to 1–3). Default is 1.");
 }
 
 static string FindDataDir()
