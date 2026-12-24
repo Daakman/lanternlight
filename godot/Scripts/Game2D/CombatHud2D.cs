@@ -164,6 +164,14 @@ public partial class CombatHud2D : CanvasLayer
         _leftPanel.Visible = !_explorationChrome;
         _rightPanel.Visible = !_explorationChrome;
         _bottomPanel.Visible = !_explorationChrome;
+        _leftPanel.MouseFilter = _explorationChrome ? Control.MouseFilterEnum.Ignore : Control.MouseFilterEnum.Stop;
+        _rightPanel.MouseFilter = _explorationChrome ? Control.MouseFilterEnum.Ignore : Control.MouseFilterEnum.Stop;
+        _bottomPanel.MouseFilter = _explorationChrome ? Control.MouseFilterEnum.Ignore : Control.MouseFilterEnum.Stop;
+        _hover.MouseFilter = Control.MouseFilterEnum.Ignore;
+        _banner.MouseFilter = Control.MouseFilterEnum.Ignore;
+        _reaction.MouseFilter = _reaction.Visible ? Control.MouseFilterEnum.Stop : Control.MouseFilterEnum.Ignore;
+        _transition.MouseFilter = _transition.Visible ? Control.MouseFilterEnum.Stop : Control.MouseFilterEnum.Ignore;
+        _leave.MouseFilter = _leave.Visible ? Control.MouseFilterEnum.Stop : Control.MouseFilterEnum.Ignore;
 
         _leftPanel.OffsetLeft = 8;
         _leftPanel.OffsetTop = 8;
@@ -267,6 +275,7 @@ public partial class CombatHud2D : CanvasLayer
 
         Clear(_reactionButtons);
         _reaction.Visible = battle.PendingReaction;
+        _reaction.MouseFilter = battle.PendingReaction ? Control.MouseFilterEnum.Stop : Control.MouseFilterEnum.Ignore;
         if (battle.PendingReaction)
         {
             _reactionPrompt.Text = battle.ReactionPrompt;
@@ -274,6 +283,7 @@ public partial class CombatHud2D : CanvasLayer
             _reactionButtons.AddChild(MakeButton("Parry [Reaction]", () => ReactionPressed?.Invoke("parry"), battle.CanParry));
             _reactionButtons.AddChild(MakeButton("Take the Hit", () => ReactionPressed?.Invoke("take_hit")));
         }
+        _leave.MouseFilter = _leave.Visible ? Control.MouseFilterEnum.Stop : Control.MouseFilterEnum.Ignore;
     }
 
     public void BindExploration(string roomName, string hoverText)
@@ -289,6 +299,8 @@ public partial class CombatHud2D : CanvasLayer
         _budget.Text = "";
         _ammo.Text = "";
         _hover.Text = string.IsNullOrEmpty(hoverText) ? roomName : hoverText;
+        _hover.MouseFilter = Control.MouseFilterEnum.Ignore;
+        _transition.MouseFilter = _transition.Visible ? Control.MouseFilterEnum.Stop : Control.MouseFilterEnum.Ignore;
         _legend.Text = "Hotspot · NPC · [Travel → Destination] · Retinue";
         Clear(_roster);
         Clear(_log);
@@ -300,7 +312,9 @@ public partial class CombatHud2D : CanvasLayer
     {
         LayoutChrome();
         _transition.Visible = true;
+        _transition.MouseFilter = Control.MouseFilterEnum.Stop;
         _reaction.Visible = false;
+        _reaction.MouseFilter = Control.MouseFilterEnum.Ignore;
         _transitionBody.Text = string.Join("\n\n", new[]
         {
             narrative,
@@ -309,9 +323,14 @@ public partial class CombatHud2D : CanvasLayer
             legend,
             roster,
         }.Where(line => !string.IsNullOrWhiteSpace(line)));
+        LayoutChrome();
     }
 
-    public void HideTransition() => _transition.Visible = false;
+    public void HideTransition()
+    {
+        _transition.Visible = false;
+        _transition.MouseFilter = Control.MouseFilterEnum.Ignore;
+    }
 
     public bool TransitionVisible => _transition.Visible;
 
@@ -377,7 +396,7 @@ public partial class CombatHud2D : CanvasLayer
 
     static Label MakeLabel(string text, int size, Color color)
     {
-        var label = new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        var label = new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart, MouseFilter = Control.MouseFilterEnum.Ignore };
         label.AddThemeColorOverride("font_color", color);
         label.AddThemeFontSizeOverride("font_size", size);
         return label;

@@ -24,10 +24,13 @@ public partial class Game2D : Node2D
     ExplorationBoard2D _explore = null!;
     IsoCamera2D _camera = null!;
     CombatHud2D _hud = null!;
+    ExplorationHud2D _exploreHud = null!;
     CanvasLayer _overlayLayer = null!;
     Control _overlay = null!;
     ColorRect _overlayFill = null!;
     VBoxContainer _root = null!;
+    CanvasLayer _bgLayer = null!;
+    Control _bgRoot = null!;
     Label _status = null!;
     Label _error = null!;
     ScrollContainer _bodyScroll = null!;
@@ -49,14 +52,26 @@ public partial class Game2D : Node2D
     bool _battleIntroConfirmed;
     bool _scrollToDowntime;
     Label? _downtimeAnchor;
+    bool _journalOpen;
+    bool _stationOpen;
+    bool _menuOpen;
+    bool _outcomeDismissed;
+    string _outcomeKey = "";
+    IsoRoomPick? _popupPick;
+    Vector2 _popupAnchor;
 
     public int SeedOverride { get; set; }
     public GameShell Shell => _shell;
     public TacticalBoard2D Board => _board;
     public ExplorationBoard2D Explore => _explore;
     public CombatHud2D Hud => _hud;
+    public ExplorationHud2D ExploreHud => _exploreHud;
     public bool BoardVisible => _board.Visible;
     public bool ExploreVisible => _explore.Visible;
+    public bool ExplorationSidebarCollapsed =>
+        IsExplorationScreen(_shell.Screen) && (_exploreHud is null || _exploreHud.SidebarCollapsed);
+    public bool ActionPopupVisible => _exploreHud is { PopupVisible: true };
+    public bool ConversationPanelVisible => _exploreHud is { ConversationVisible: true };
 
     public override void _Ready()
     {
@@ -75,13 +90,13 @@ public partial class Game2D : Node2D
         _shell = new GameShell(_dataDir, seed: seed, saveDirectory: saveDir);
 
         var bg = new ColorRect { Color = Iron, MouseFilter = Control.MouseFilterEnum.Ignore };
-        var bgLayer = new CanvasLayer { Layer = -1 };
-        AddChild(bgLayer);
-        var bgRoot = new Control();
-        bgRoot.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        bgLayer.AddChild(bgRoot);
+        _bgLayer = new CanvasLayer { Layer = -1 };
+        AddChild(_bgLayer);
+        _bgRoot = new Control { Name = "BgRoot", MouseFilter = Control.MouseFilterEnum.Ignore };
+        _bgRoot.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        _bgLayer.AddChild(_bgRoot);
         bg.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        bgRoot.AddChild(bg);
+        _bgRoot.AddChild(bg);
 
         _board = new TacticalBoard2D { Name = "TacticalBoard2D", Visible = false };
         AddChild(_board);
@@ -89,7 +104,7 @@ public partial class Game2D : Node2D
 
         _explore = new ExplorationBoard2D { Name = "ExplorationBoard2D", Visible = false };
         AddChild(_explore);
-        _explore.TileClicked += OnExploreTile;
+        _explore.Picked += OnExplorePick;
 
         _camera = new IsoCamera2D { Name = "IsoCamera2D" };
         AddChild(_camera);
@@ -102,6 +117,13 @@ public partial class Game2D : Node2D
         _hud.LeavePressed += () => { _shell.LeaveBattle(); Render(); };
         _hud.TargetPressed += ClickTarget;
         _hud.EnterCombatPressed += EnterArmedCombat;
+
+        _exploreHud = new ExplorationHud2D { Name = "ExplorationHud2D", Visible = false };
+        AddChild(_exploreHud);
+        _exploreHud.JournalToggled += () => { _journalOpen = !_journalOpen; Render(); };
+        _exploreHud.LoadoutPressed += () => { _shell.OpenLoadout(); Render(); };
+        _exploreHud.SavePressed += () => { _shell.OpenSave(); Render(); };
+        _exploreHud.MenuPressed += () => { _menuOpen = !_menuOpen; Render(); };
 
         BuildOverlay();
         GetViewport().SizeChanged += OnViewportResized;
@@ -134,18 +156,25 @@ public partial class Game2D : Node2D
                     _hoverX = hx;
                     _hoverY = hy;
                     RenderBattle();
+                    MaybeShowBattleIntro();
                 }
             }
         }
         else if (_explore.Visible)
         {
             var world = _explore.GetGlobalMousePosition();
-            if (_explore.TryPick(world, out var hx, out var hy) && (_hoverX != hx || _hoverY != hy))
+            var pick = _explore.Pick(world);
+            if (pick is not null && (_hoverX != pick.X || _hoverY != pick.Y || _explore.HoverText != pick.HoverLabel))
             {
-                _hoverX = hx;
-                _hoverY = hy;
-                _explore.SetHover(hx, hy);
-                _hud.BindExploration(_explore.View.Name, _explore.HoverText);
+                _hoverX = pick.X;
+                _hoverY = pick.Y;
+                _explore.SetHoverPick(pick);
+            }
+            else if (pick is null && _hoverX is not null)
+            {
+                _hoverX = null;
+                _hoverY = null;
+                _explore.SetHoverPick(null);
             }
         }
         if (_shell.Screen != ShellScreen.Battle) { _ = delta; return; }
@@ -161,6 +190,57 @@ public partial class Game2D : Node2D
     public void ClickBoardTile(int x, int y) => OnBoardTile(x, y);
 
     public void ClickExploreTile(int x, int y) => OnExploreTile(x, y);
+
+    public void ClickExploreWorld(float screenX, float screenY)
+    {
+        var pick = IsoRoomCatalog.PickExplore(screenX, screenY, _explore.View);
+        if (pick is not null)
+            OnExplorePick(pick);
+    }
+
+    public Vector2 ExploreActorUprightPoint(string actorName)
+    {
+        var actor = _explore.View.Actors.FirstOrDefault(row =>
+            row.Name.Contains(actorName, StringComparison.OrdinalIgnoreCase));
+        if (actor is null) return Vector2.Zero;
+        var centre = IsoMath.TileToScreen(actor.X, actor.Y);
+        return new Vector2(centre.X, centre.Y - 20f);
+    }
+
+    public bool MapClickBlocked()
+    {
+        if (!IsExplorationScreen(_shell.Screen)) return false;
+        return !string.IsNullOrEmpty(FirstBlockingFullRect(this));
+    }
+
+    public string FirstBlockingFullRect() => FirstBlockingFullRect(this);
+
+    string FirstBlockingFullRect(Node node)
+    {
+        if (node is CanvasLayer layer && !layer.Visible)
+            return "";
+        if (node is CanvasItem canvas && !canvas.Visible)
+            return "";
+        if (node is Control control && control.MouseFilter == Control.MouseFilterEnum.Stop)
+        {
+            var rect = control.GetGlobalRect();
+            var view = GetViewport().GetVisibleRect();
+            var coversCentre = rect.HasPoint(view.GetCenter());
+            var largeView = view.Size.X >= 640f && view.Size.Y >= 360f;
+            if (largeView && coversCentre && rect.Size.X >= view.Size.X * 0.8f && rect.Size.Y >= view.Size.Y * 0.8f)
+                return control.GetPath() + " " + rect + " view " + view.Size;
+            var fullAnchors = control.AnchorLeft <= 0.01f && control.AnchorTop <= 0.01f
+                && control.AnchorRight >= 0.99f && control.AnchorBottom >= 0.99f;
+            if (fullAnchors)
+                return control.GetPath() + " full-rect anchors";
+        }
+        foreach (var child in node.GetChildren())
+        {
+            var hit = FirstBlockingFullRect(child);
+            if (!string.IsNullOrEmpty(hit)) return hit;
+        }
+        return "";
+    }
 
     Dictionary<string, string> UnitStatus()
     {
@@ -263,7 +343,7 @@ public partial class Game2D : Node2D
     {
         _overlayLayer = new CanvasLayer { Layer = 10, Name = "NarrativeOverlay" };
         AddChild(_overlayLayer);
-        _overlay = new Control { Name = "OverlayRoot" };
+        _overlay = new Control { Name = "OverlayRoot", MouseFilter = Control.MouseFilterEnum.Ignore };
         _overlay.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         _overlayLayer.AddChild(_overlay);
 
@@ -271,7 +351,7 @@ public partial class Game2D : Node2D
         _overlayFill.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         _overlay.AddChild(_overlayFill);
 
-        _root = new VBoxContainer();
+        _root = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Stop };
         _root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         _root.OffsetLeft = 16;
         _root.OffsetTop = 12;
@@ -285,9 +365,9 @@ public partial class Game2D : Node2D
         _error = MakeLabel("", 14, Danger);
         _root.AddChild(_error);
 
-        _bodyScroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        _bodyScroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Stop };
         _root.AddChild(_bodyScroll);
-        _body = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        _body = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Stop };
         _body.AddThemeConstantOverride("separation", 8);
         _bodyScroll.AddChild(_body);
     }
@@ -321,15 +401,19 @@ public partial class Game2D : Node2D
         var exploring = IsExplorationScreen(_shell.Screen);
         _board.Visible = inBattle;
         _explore.Visible = exploring;
-        _hud.Visible = inBattle || exploring;
-        _hud.SetExplorationChrome(exploring && !inBattle);
-        _overlayLayer.Visible = !inBattle;
+        _hud.Visible = inBattle;
+        _hud.SetExplorationChrome(false);
+        _exploreHud.Visible = exploring;
+        if (!exploring)
+            _exploreHud.HideAllTransient();
+        _overlayLayer.Visible = !inBattle && !exploring;
         _camera.Enabled = inBattle || exploring;
         LayoutOverlay(exploring);
 
         if (inBattle)
         {
             _combatArmed = false;
+            _exploreHud.HideAllTransient();
             RenderBattle();
             MaybeShowBattleIntro();
             return;
@@ -337,77 +421,65 @@ public partial class Game2D : Node2D
 
         if (_shell.Screen == ShellScreen.Hub) _exploreSafehouse = true;
         if (_shell.Screen == ShellScreen.Case) _exploreSafehouse = false;
+        if (!exploring)
+        {
+            _journalOpen = false;
+            _stationOpen = false;
+            _menuOpen = false;
+            _popupPick = null;
+            _exploreHud.HideAllTransient();
+        }
 
         var chargenStep = _shell.Screen == ShellScreen.CharGen ? _shell.CharGenScreen().Step : -1;
         var resetScroll = _lastScreen != _shell.Screen
             || (_shell.Screen == ShellScreen.CharGen && _lastCharGenStep != chargenStep);
         _lastScreen = _shell.Screen;
         _lastCharGenStep = chargenStep;
-        switch (_shell.Screen)
+        if (!exploring)
         {
-            case ShellScreen.Title: RenderTitle(); break;
-            case ShellScreen.CharGen: RenderCharGen(); break;
-            case ShellScreen.Hub: RenderHub(); break;
-            case ShellScreen.Case: RenderCase(); break;
-            case ShellScreen.Epilogue: RenderEpilogue(); break;
-            case ShellScreen.Load: RenderLoad(); break;
-            case ShellScreen.Save: RenderSave(); break;
-            case ShellScreen.Loadout: RenderLoadout(); break;
-            case ShellScreen.SpendXp: RenderSpendXp(); break;
+            switch (_shell.Screen)
+            {
+                case ShellScreen.Title: RenderTitle(); break;
+                case ShellScreen.CharGen: RenderCharGen(); break;
+                case ShellScreen.Epilogue: RenderEpilogue(); break;
+                case ShellScreen.Load: RenderLoad(); break;
+                case ShellScreen.Save: RenderSave(); break;
+                case ShellScreen.Loadout: RenderLoadout(); break;
+                case ShellScreen.SpendXp: RenderSpendXp(); break;
+            }
         }
         if (exploring)
             RenderExploration();
         if (resetScroll)
             _bodyScroll.ScrollVertical = 0;
-        if (_scrollToDowntime && _downtimeAnchor is not null)
-        {
-            _bodyScroll.EnsureControlVisible(_downtimeAnchor);
-            _scrollToDowntime = false;
-        }
     }
 
     static bool IsExplorationScreen(ShellScreen screen) =>
-        screen is ShellScreen.Hub or ShellScreen.Case or ShellScreen.Loadout or ShellScreen.SpendXp or ShellScreen.Save;
+        screen is ShellScreen.Hub or ShellScreen.Case;
 
     void LayoutOverlay(bool exploring)
     {
         var view = GetViewport().GetVisibleRect().Size;
-        if (exploring)
-        {
-            var panel = view.X < 900
-                ? Math.Max(240, view.X)
-                : CombatHud2D.OverlayReserve(view.X);
-            _overlayFill.SetAnchorsPreset(Control.LayoutPreset.RightWide);
-            _overlayFill.OffsetLeft = -panel;
-            _overlayFill.OffsetRight = 0;
-            _overlayFill.OffsetTop = 0;
-            _overlayFill.OffsetBottom = 0;
-            _root.SetAnchorsPreset(Control.LayoutPreset.RightWide);
-            _root.OffsetLeft = -(panel - 12);
-            _root.OffsetRight = -12;
-            _root.OffsetTop = 12;
-            _root.OffsetBottom = -12;
-            _overlay.MouseFilter = Control.MouseFilterEnum.Ignore;
-            _root.MouseFilter = Control.MouseFilterEnum.Stop;
-            _body.CustomMinimumSize = new Vector2(Math.Max(240, panel - 36), 0);
-        }
-        else
-        {
-            _overlayFill.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-            _overlayFill.OffsetLeft = 0;
-            _overlayFill.OffsetRight = 0;
-            _overlayFill.OffsetTop = 0;
-            _overlayFill.OffsetBottom = 0;
-            _root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-            _root.OffsetLeft = 16;
-            _root.OffsetTop = 12;
-            _root.OffsetRight = -16;
-            _root.OffsetBottom = -12;
-            _overlay.MouseFilter = Control.MouseFilterEnum.Stop;
-            _root.MouseFilter = Control.MouseFilterEnum.Stop;
-            _body.CustomMinimumSize = new Vector2(Math.Max(320, view.X - 48), 0);
-        }
+        _overlayFill.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        _overlayFill.OffsetLeft = 0;
+        _overlayFill.OffsetRight = 0;
+        _overlayFill.OffsetTop = 0;
+        _overlayFill.OffsetBottom = 0;
+        _root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        _root.OffsetLeft = 16;
+        _root.OffsetTop = 12;
+        _root.OffsetRight = -16;
+        _root.OffsetBottom = -12;
+        _overlay.MouseFilter = exploring ? Control.MouseFilterEnum.Ignore : Control.MouseFilterEnum.Stop;
+        _root.Visible = !exploring;
+        _root.MouseFilter = exploring ? Control.MouseFilterEnum.Ignore : Control.MouseFilterEnum.Stop;
+        _overlayFill.Visible = !exploring;
+        _overlayFill.MouseFilter = Control.MouseFilterEnum.Ignore;
+        _bodyScroll.MouseFilter = exploring ? Control.MouseFilterEnum.Ignore : Control.MouseFilterEnum.Stop;
+        _body.MouseFilter = exploring ? Control.MouseFilterEnum.Ignore : Control.MouseFilterEnum.Stop;
+        _body.CustomMinimumSize = new Vector2(Math.Max(320, view.X - 48), 0);
         _bodyScroll.HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled;
+        _bgRoot.MouseFilter = Control.MouseFilterEnum.Ignore;
     }
 
     void RenderExploration()
@@ -432,7 +504,16 @@ public partial class Game2D : Node2D
                 Label = choice.Label,
                 Travels = choice.Travels,
                 Destination = choice.Destination,
+                IsReroll = choice.IsReroll,
             }).ToList();
+            if (caseView.Choices.Count == 0 && !caseView.PendingEncounter)
+            {
+                choices.Add(new IsoRoomChoice
+                {
+                    Id = "continue_from_case",
+                    Label = "Continue",
+                });
+            }
             view = IsoRoomCatalog.BuildCaseView(room, retinue, choices, caseView.InDialogue ? caseView.DialogueNpc : null);
         }
         else
@@ -442,15 +523,179 @@ public partial class Game2D : Node2D
         }
         _explore.Bind(view);
         _explore.SetHover(_hoverX, _hoverY);
-        _hud.BindExploration(view.Name, _explore.HoverText);
         _camera.SetBoard(view.Width, view.Height);
         var focus = view.Actors.FirstOrDefault(actor => actor.Kind == "retinue") ?? view.Actors.FirstOrDefault();
         if (focus is not null)
             _camera.FocusTile(focus.X, focus.Y);
+        FillExplorationHud(view, caseView);
         if (caseView is { PendingEncounter: true })
             ShowCombatTransition();
         else
             _hud.HideTransition();
+    }
+
+    void FillExplorationHud(IsoRoomView view, CaseView? caseView)
+    {
+        var inDialogue = caseView is { InDialogue: true };
+        var status = "";
+        if (_shell.Screen == ShellScreen.Hub)
+        {
+            var hub = _shell.Hub();
+            status = hub.ResourceLine;
+            _exploreHud.BindChrome(hub.SafehouseName, status);
+        }
+        else if (caseView is not null)
+        {
+            status = $"Subtlety {caseView.Subtlety}  ·  Lantern-Sparks {caseView.LanternSparks}";
+            _exploreHud.BindChrome(caseView.SceneTitle, status);
+        }
+        else
+            _exploreHud.BindChrome(view.Name, status);
+
+        ClearBox(_exploreHud.JournalBody);
+        ClearBox(_exploreHud.ConversationBody);
+        ClearBox(_exploreHud.OutcomeBody);
+        ClearBox(_exploreHud.StationBody);
+        ClearBox(_exploreHud.MenuBody);
+
+        if (_journalOpen)
+            FillJournal(caseView);
+        _exploreHud.SetJournalVisible(_journalOpen);
+
+        if (inDialogue && caseView is not null)
+            FillConversation(caseView);
+        _exploreHud.SetConversationVisible(inDialogue);
+
+        if (_shell.Screen == ShellScreen.Hub && _stationOpen)
+            RenderInto(_exploreHud.StationBody, RenderHub);
+        _exploreHud.SetStationVisible(_shell.Screen == ShellScreen.Hub && _stationOpen);
+
+        if (_menuOpen)
+            FillMenu();
+        else
+            ClearBox(_exploreHud.MenuBody);
+        _exploreHud.SetMenuVisible(_menuOpen);
+
+        var outcome = CurrentOutcome(caseView);
+        var showOutcome = !inDialogue && !string.IsNullOrEmpty(outcome) && !_outcomeDismissed;
+        if (showOutcome)
+            FillOutcome(caseView, outcome);
+        _exploreHud.SetOutcomeVisible(showOutcome);
+
+        if (_popupPick is not null && !inDialogue)
+            ShowActionPopup(_popupPick);
+        else
+            _exploreHud.HidePopup();
+    }
+
+    void FillJournal(CaseView? caseView)
+    {
+        if (_shell.Screen == ShellScreen.Hub)
+        {
+            var hub = _shell.Hub();
+            _exploreHud.JournalBody.AddChild(MakeLabel(hub.SafehouseName, 16, Gold));
+            _exploreHud.JournalBody.AddChild(MakeWrap(hub.Description));
+            _exploreHud.JournalBody.AddChild(MakeWrap(hub.InfluenceNote));
+            if (!string.IsNullOrEmpty(hub.CompanionNote))
+                _exploreHud.JournalBody.AddChild(MakeWrap(hub.CompanionNote));
+            return;
+        }
+        if (caseView is null) return;
+        _exploreHud.JournalBody.AddChild(MakeLabel(caseView.CaseTitle, 16, Gold));
+        _exploreHud.JournalBody.AddChild(MakeLabel(caseView.SceneTitle, 14, Parchment));
+        _exploreHud.JournalBody.AddChild(MakeWrap(caseView.Prose));
+        _exploreHud.JournalBody.AddChild(MakeLabel($"Clues: {(caseView.Clues.Count == 0 ? "none" : string.Join(", ", caseView.Clues))}", 12, Muted));
+    }
+
+    void FillConversation(CaseView view)
+    {
+        _exploreHud.ConversationBody.AddChild(MakeLabel($"Conversation with {view.DialogueNpc}", 16, Gold));
+        if (!string.IsNullOrEmpty(view.DialoguePrompt))
+            _exploreHud.ConversationBody.AddChild(MakeWrap(view.DialoguePrompt));
+        var outcome = string.IsNullOrEmpty(view.OutcomeNarrative) ? view.LastResult : view.OutcomeNarrative;
+        if (!string.IsNullOrEmpty(outcome) && outcome != view.DialoguePrompt)
+            _exploreHud.ConversationBody.AddChild(MakeWrap(outcome));
+        foreach (var choice in view.Choices)
+        {
+            var id = choice.Id;
+            var label = ChoiceButtonLabel(choice);
+            _exploreHud.ConversationBody.AddChild(MakeButton(label, () => { _shell.ChooseCase(id); Render(); }, choice.Enabled));
+        }
+        if (!view.Choices.Any(choice => choice.Id == "dialogue:close"))
+            _exploreHud.ConversationBody.AddChild(MakeButton("Finish speaking / Step back", () => { _shell.ChooseCase("dialogue:close"); Render(); }));
+    }
+
+    void FillOutcome(CaseView? caseView, string outcome)
+    {
+        _exploreHud.OutcomeBody.AddChild(MakeLabel(caseView is { Completed: true } ? "Case ending" : "What unfolded", 15, Gold));
+        _exploreHud.OutcomeBody.AddChild(MakeWrap(outcome));
+        if (caseView is { PendingReroll: true })
+        {
+            _exploreHud.OutcomeBody.AddChild(MakeWrap("The test failed. Spend a Lantern-Spark to reroll, or choose another action."));
+            var reroll = caseView.Choices.FirstOrDefault(choice => choice.IsReroll);
+            if (reroll is not null)
+            {
+                var id = reroll.Id;
+                _exploreHud.OutcomeBody.AddChild(MakeButton(reroll.Label, () => { _shell.ChooseCase(id); Render(); }, reroll.Enabled));
+            }
+        }
+        if (caseView is { PendingEncounter: true })
+            _exploreHud.OutcomeBody.AddChild(MakeButton("Enter the confrontation", EnterArmedCombat));
+        if (caseView is not null && caseView.Choices.Count == 0 && !caseView.PendingEncounter)
+            _exploreHud.OutcomeBody.AddChild(MakeButton("Continue", () => { _shell.ContinueFromCase(); Render(); }));
+        _exploreHud.OutcomeBody.AddChild(MakeButton("Continue", () => { _outcomeDismissed = true; Render(); }));
+    }
+
+    void FillMenu()
+    {
+        if (_shell.Screen == ShellScreen.Case)
+            _exploreHud.MenuBody.AddChild(MakeButton("Safe House", () => { _shell.OpenHub(); Render(); }));
+        if (_shell.Screen == ShellScreen.Hub)
+        {
+            var hub = _shell.Hub();
+            _exploreHud.MenuBody.AddChild(MakeButton(hub.LeaveLabel, () => { _shell.LeaveSafehouse(); Render(); }, hub.CanLeave));
+        }
+        _exploreHud.MenuBody.AddChild(MakeButton("Save Game", () => { _shell.OpenSave(); Render(); }));
+        _exploreHud.MenuBody.AddChild(MakeButton("Inspect Loadout", () => { _shell.OpenLoadout(); Render(); }));
+        if (_shell.Screen == ShellScreen.Hub)
+            _exploreHud.MenuBody.AddChild(MakeButton("Spend Experience", () => { _shell.OpenSpendXp(); Render(); }));
+        _exploreHud.MenuBody.AddChild(MakeButton("Return to Title", () => { _shell.GoTitle(); Render(); }));
+        _exploreHud.MenuBody.AddChild(MakeButton("Close", () => { _menuOpen = false; Render(); }));
+    }
+
+    string CurrentOutcome(CaseView? caseView)
+    {
+        if (caseView is null) return "";
+        var outcome = string.IsNullOrEmpty(caseView.OutcomeNarrative) ? caseView.LastResult : caseView.OutcomeNarrative;
+        var key = caseView.SceneId + "|" + outcome + "|" + caseView.PendingReroll;
+        if (key != _outcomeKey)
+        {
+            _outcomeKey = key;
+            _outcomeDismissed = false;
+        }
+        return outcome;
+    }
+
+    static string ChoiceButtonLabel(ShellCaseChoice choice) =>
+        choice.IsReroll || string.IsNullOrEmpty(choice.Requirement)
+            ? choice.Label
+            : choice.NeedsTest ? $"{choice.Label}  [{choice.Requirement}]" : choice.Label;
+
+    void RenderInto(VBoxContainer target, Action render)
+    {
+        var previous = _body;
+        _body = target;
+        render();
+        _body = previous;
+    }
+
+    static void ClearBox(VBoxContainer box)
+    {
+        foreach (var child in box.GetChildren().ToArray())
+        {
+            box.RemoveChild(child);
+            child.QueueFree();
+        }
     }
 
     List<(string Id, string Name, string Role)> RetinueRows()
@@ -468,6 +713,7 @@ public partial class Game2D : Node2D
         var names = string.Join(", ", RetinueRows().Select((row, i) => (i == 0 ? "YOU" : i.ToString()) + " " + row.Name));
         var narrative = string.IsNullOrEmpty(battleReady.OutcomeNarrative) ? battleReady.Prose : battleReady.OutcomeNarrative;
         _hud.Visible = true;
+        _hud.SetExplorationChrome(true);
         _hud.ShowTransition(
             narrative,
             "Defeat all hostile combatants",
@@ -519,43 +765,150 @@ public partial class Game2D : Node2D
     void OnExploreTile(int x, int y)
     {
         if (!_explore.Visible) return;
-        var item = _explore.View.InteractableAt(x, y);
-        if (item is null)
+        OnExplorePick(new IsoRoomPick
         {
-            var actor = _explore.View.Actors.FirstOrDefault(row => row.X == x && row.Y == y && row.Kind == "npc");
-            if (actor is not null)
+            X = x,
+            Y = y,
+            InteractableId = _explore.View.InteractableAt(x, y)?.Id,
+            ActorId = _explore.View.Actors.FirstOrDefault(actor => actor.X == x && actor.Y == y)?.Id,
+            HoverLabel = IsoRoomCatalog.HoverLabelFor(_explore.View, x, y),
+        });
+    }
+
+    void OnExplorePick(IsoRoomPick pick)
+    {
+        if (!_explore.Visible) return;
+        if (_shell.Screen == ShellScreen.Case && _shell.Case().InDialogue)
+            return;
+        if (_exploreHud.PopupVisible)
+        {
+            _popupPick = null;
+            _exploreHud.HidePopup();
+            Render();
+            return;
+        }
+        var actions = ActionsForPick(pick);
+        if (actions.Count == 0) return;
+        _popupPick = pick;
+        var centre = IsoMath.TileToScreen(pick.X, pick.Y);
+        _popupAnchor = _explore.GetGlobalTransformWithCanvas() * new Vector2(centre.X, centre.Y);
+        Render();
+    }
+
+    List<(string Label, Action Run, bool Enabled)> ActionsForPick(IsoRoomPick pick)
+    {
+        var actions = new List<(string Label, Action Run, bool Enabled)>();
+        foreach (var item in _explore.View.InteractablesAt(pick.X, pick.Y))
+        {
+            if (!string.IsNullOrEmpty(item.Action))
             {
-                var speak = _shell.Screen == ShellScreen.Case
-                    ? _shell.Case().Choices.FirstOrDefault(choice => choice.Label.Contains(actor.Name, StringComparison.OrdinalIgnoreCase) || choice.Id.StartsWith("dialogue:open:", StringComparison.Ordinal))
-                    : null;
+                var action = item.Action;
+                var label = item.Label;
+                actions.Add((label, () => RunSafehouseAction(action), true));
+                continue;
+            }
+            if (!string.IsNullOrEmpty(item.ChoiceId) && _shell.Screen == ShellScreen.Case)
+            {
+                var choice = _shell.Case().Choices.FirstOrDefault(row => row.Id == item.ChoiceId);
+                var id = item.ChoiceId;
+                var label = choice is null ? item.Label : ChoiceButtonLabel(choice);
+                actions.Add((label, () =>
+                {
+                    if (id == "continue_from_case") _shell.ContinueFromCase();
+                    else _shell.ChooseCase(id);
+                    _popupPick = null;
+                    Render();
+                }, choice?.Enabled ?? true));
+            }
+            else if (!string.IsNullOrEmpty(item.Label) && item.Kind == "npc" && _shell.Screen == ShellScreen.Case)
+            {
+                var speak = _shell.Case().Choices.FirstOrDefault(choice =>
+                    choice.Label.Contains(item.Label, StringComparison.OrdinalIgnoreCase)
+                    || choice.Id.StartsWith("dialogue:open:", StringComparison.Ordinal) && choice.Label.Contains(item.Label, StringComparison.OrdinalIgnoreCase));
                 if (speak is not null)
                 {
-                    _shell.ChooseCase(speak.Id);
-                    Render();
+                    var id = speak.Id;
+                    actions.Add((speak.Label, () => { _shell.ChooseCase(id); _popupPick = null; Render(); }, speak.Enabled));
                 }
             }
-            return;
         }
-        if (!string.IsNullOrEmpty(item.Action))
+        if (actions.Count == 0)
         {
-            switch (item.Action)
+            var actor = _explore.View.Actors.FirstOrDefault(row => row.X == pick.X && row.Y == pick.Y && row.Kind == "npc");
+            if (actor is not null && _shell.Screen == ShellScreen.Case)
             {
-                case "loadout": _shell.OpenLoadout(); break;
-                case "spend_xp": _shell.OpenSpendXp(); break;
-                case "save": _shell.OpenSave(); break;
-                case "leave": _shell.LeaveSafehouse(); break;
-                case "downtime":
-                    _shell.OpenHub();
-                    _scrollToDowntime = true;
-                    break;
+                var speak = _shell.Case().Choices.FirstOrDefault(choice =>
+                    choice.Label.Contains(actor.Name, StringComparison.OrdinalIgnoreCase)
+                    || choice.Id == "dialogue:open:" + actor.Name);
+                if (speak is not null)
+                {
+                    var id = speak.Id;
+                    actions.Add((speak.Label, () => { _shell.ChooseCase(id); _popupPick = null; Render(); }, speak.Enabled));
+                }
             }
-            Render();
-            return;
         }
-        if (!string.IsNullOrEmpty(item.ChoiceId) && _shell.Screen == ShellScreen.Case)
+        return actions
+            .GroupBy(row => row.Label, StringComparer.Ordinal)
+            .Select(group => group.First())
+            .ToList();
+    }
+
+    void ShowActionPopup(IsoRoomPick pick)
+    {
+        ClearBox(_exploreHud.PopupBody);
+        var title = string.IsNullOrWhiteSpace(pick.HoverLabel) ? "Actions" : pick.HoverLabel;
+        _exploreHud.PopupBody.AddChild(MakeLabel(title, 14, Gold));
+        foreach (var action in ActionsForPick(pick))
         {
-            _shell.ChooseCase(item.ChoiceId);
-            Render();
+            var run = action.Run;
+            _exploreHud.PopupBody.AddChild(MakeButton(action.Label, () =>
+            {
+                _popupPick = null;
+                _exploreHud.HidePopup();
+                run();
+            }, action.Enabled));
+        }
+        _exploreHud.PopupBody.AddChild(MakeButton("Close", () => { _popupPick = null; _exploreHud.HidePopup(); Render(); }));
+        _exploreHud.ShowPopup(_popupAnchor, GetViewport().GetVisibleRect().Size);
+    }
+
+    void RunSafehouseAction(string action)
+    {
+        switch (action)
+        {
+            case "loadout": _shell.OpenLoadout(); break;
+            case "spend_xp": _shell.OpenSpendXp(); break;
+            case "save": _shell.OpenSave(); break;
+            case "leave": _shell.LeaveSafehouse(); break;
+            case "downtime":
+                _shell.OpenHub();
+                _stationOpen = true;
+                _scrollToDowntime = true;
+                break;
+        }
+        Render();
+    }
+
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        if (@event is InputEventKey key && key.Pressed && key.Keycode == Key.Escape)
+        {
+            if (_exploreHud.PopupVisible)
+            {
+                _popupPick = null;
+                _exploreHud.HidePopup();
+                Render();
+            }
+            else if (_menuOpen)
+            {
+                _menuOpen = false;
+                Render();
+            }
+            else if (_stationOpen)
+            {
+                _stationOpen = false;
+                Render();
+            }
         }
     }
 
@@ -1016,7 +1369,7 @@ public partial class Game2D : Node2D
 
     Label MakeLabel(string text, int size, Color color)
     {
-        var label = new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        var label = new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart, MouseFilter = Control.MouseFilterEnum.Ignore };
         label.AddThemeColorOverride("font_color", color);
         label.AddThemeFontSizeOverride("font_size", size);
         return label;

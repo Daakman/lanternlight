@@ -18,18 +18,23 @@ public partial class ExplorationBoard2D : Node2D
     static readonly Color Hover = new("e8dcc855");
     static readonly Color Hot = new("d4a01755");
     static readonly Color Exit = new("3f6b4566");
+    static readonly Color HotHover = new("d4a01799");
+    static readonly Color ExitHover = new("3f6b45aa");
 
     readonly Dictionary<string, ExplorationToken2D> _tokens = new(StringComparer.Ordinal);
     Node2D _sorted = null!;
     IsoRoomView _view = new();
     int? _hoverX;
     int? _hoverY;
+    IsoRoomPick? _hoverPick;
 
     public IsoRoomView View => _view;
     public string HoverText { get; private set; } = "";
+    public IsoRoomPick? HoverPick => _hoverPick;
     public int TokenCount => _tokens.Count;
     public int InteractableCount => _view.Interactables.Count;
     public event Action<int, int>? TileClicked;
+    public event Action<IsoRoomPick>? Picked;
 
     public override void _Ready()
     {
@@ -42,6 +47,7 @@ public partial class ExplorationBoard2D : Node2D
         _view = view;
         RebuildTokens();
         RebuildProps();
+        ApplyHover();
         QueueRedraw();
     }
 
@@ -49,24 +55,62 @@ public partial class ExplorationBoard2D : Node2D
     {
         _hoverX = x;
         _hoverY = y;
-        var tile = x is int hx && y is int hy ? _view.TileAt(hx, hy) : null;
-        HoverText = tile?.HoverText ?? "";
+        _hoverPick = x is int hx && y is int hy
+            ? new IsoRoomPick
+            {
+                X = hx,
+                Y = hy,
+                HoverLabel = IsoRoomCatalog.HoverLabelFor(_view, hx, hy),
+                InteractableId = _view.InteractableAt(hx, hy)?.Id,
+                ActorId = _view.Actors.FirstOrDefault(actor => actor.X == hx && actor.Y == hy)?.Id,
+            }
+            : null;
+        ApplyHover();
         QueueRedraw();
     }
 
-    public bool TryPick(Vector2 world, out int x, out int y) =>
-        IsoRoomCatalog.TryPick(world.X, world.Y, _view, out x, out y);
+    public void SetHoverPick(IsoRoomPick? pick)
+    {
+        _hoverPick = pick;
+        _hoverX = pick?.X;
+        _hoverY = pick?.Y;
+        ApplyHover();
+        QueueRedraw();
+    }
+
+    public bool TryPick(Vector2 world, out int x, out int y)
+    {
+        var pick = IsoRoomCatalog.PickExplore(world.X, world.Y, _view);
+        if (pick is null)
+        {
+            x = 0;
+            y = 0;
+            return false;
+        }
+        x = pick.X;
+        y = pick.Y;
+        return true;
+    }
+
+    public IsoRoomPick? Pick(Vector2 world) => IsoRoomCatalog.PickExplore(world.X, world.Y, _view);
 
     public void ClickTile(int x, int y) => TileClicked?.Invoke(x, y);
 
     public override void _UnhandledInput(InputEvent @event)
     {
         if (!Visible || _view.Width <= 0) return;
-        if (@event is InputEventMouseButton mouse && mouse.Pressed && mouse.ButtonIndex == MouseButton.Left)
+        if (@event is InputEventMouseMotion)
         {
             var world = GetGlobalMousePosition();
-            if (TryPick(world, out var x, out var y))
-                ClickTile(x, y);
+            SetHoverPick(Pick(world));
+        }
+        else if (@event is InputEventMouseButton mouse && mouse.Pressed && mouse.ButtonIndex == MouseButton.Left)
+        {
+            var world = GetGlobalMousePosition();
+            var pick = Pick(world);
+            if (pick is null) return;
+            Picked?.Invoke(pick);
+            ClickTile(pick.X, pick.Y);
         }
     }
 
@@ -79,6 +123,17 @@ public partial class ExplorationBoard2D : Node2D
             if (tile is null) continue;
             DrawFloor(tile);
         }
+        if (_hoverPick is { } hover && !string.IsNullOrWhiteSpace(hover.HoverLabel))
+        {
+            var centre = IsoMath.TileToScreen(hover.X, hover.Y);
+            var font = ThemeDB.FallbackFont;
+            var label = hover.HoverLabel;
+            var width = Math.Max(72, label.Length * 7);
+            var origin = new Vector2(centre.X - width * 0.5f, centre.Y - 42);
+            DrawRect(new Rect2(origin.X - 6, origin.Y - 14, width + 12, 20), new Color("1a1612ee"));
+            DrawRect(new Rect2(origin.X - 6, origin.Y - 14, width + 12, 20), new Color("d4a017"), false, 1f);
+            DrawString(font, origin, label, HorizontalAlignment.Center, width, 12, new Color("e8dcc8"));
+        }
     }
 
     void DrawFloor(IsoRoomTile tile)
@@ -87,14 +142,20 @@ public partial class ExplorationBoard2D : Node2D
         var fill = tile.Impassable ? new Color("1c1814") : FloorColor(tile);
         DrawColoredPolygon(corners, fill);
         DrawPolyline([.. corners, corners[0]], new Color("1a1612"), 1f);
+        var hovered = _hoverX == tile.X && _hoverY == tile.Y;
         if (!string.IsNullOrEmpty(tile.InteractableKind))
-            DrawColoredPolygon(corners, tile.InteractableKind == "exit" ? Exit : Hot);
-        if (_hoverX == tile.X && _hoverY == tile.Y)
+            DrawColoredPolygon(corners, hovered
+                ? (tile.InteractableKind == "exit" ? ExitHover : HotHover)
+                : (tile.InteractableKind == "exit" ? Exit : Hot));
+        if (hovered)
+        {
             DrawColoredPolygon(corners, Hover);
+            DrawPolyline([.. corners, corners[0]], new Color("d4a017"), 2f);
+        }
         if (!string.IsNullOrEmpty(tile.InteractableLabel) && !tile.Impassable)
         {
             var centre = IsoMath.TileToScreen(tile.X, tile.Y);
-            DrawString(ThemeDB.FallbackFont, new Vector2(centre.X - 28, centre.Y + 18), Short(tile.InteractableLabel), HorizontalAlignment.Center, 56, 9, new Color("e8dcc8"));
+            DrawString(ThemeDB.FallbackFont, new Vector2(centre.X - 28, centre.Y + 18), Short(tile.InteractableLabel), HorizontalAlignment.Center, 56, 9, hovered ? new Color("f0d878") : new Color("e8dcc8"));
         }
     }
 
@@ -113,6 +174,13 @@ public partial class ExplorationBoard2D : Node2D
     }
 
     static string Short(string label) => label.Length <= 18 ? label : label[..16] + "…";
+
+    void ApplyHover()
+    {
+        HoverText = _hoverPick?.HoverLabel ?? "";
+        foreach (var token in _tokens.Values)
+            token.SetHovered(_hoverPick is { } pick && token.TileX == pick.X && token.TileY == pick.Y);
+    }
 
     void RebuildProps()
     {

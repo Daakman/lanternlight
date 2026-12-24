@@ -43,10 +43,11 @@ public partial class Game2DPlaythroughSuite : Control
     static async Task ChargenAndCaseOverlay(Game2DUiHarness h)
     {
         await h.FinishCharGen("Enforcer kit");
+        await h.ResizeWindow(1280, 720);
         h.Assert(h.Shell.Party!.Members[0].Snapshot.EquippedWeapon == "enforcer_rifle", "enforcer kit did not equip");
         var text = h.VisibleText();
         h.Assert(!OddsLeak.IsMatch(text), "chargen/case leaked odds: " + text);
-        h.Assert(h.ButtonLabels().Any(label => label.Contains("[Travel →")), "travel choice unmarked");
+        h.Assert(h.Ui.Explore.View.Interactables.Any(item => item.Label.Contains("[Travel →")), "travel choice unmarked");
         foreach (var label in h.ButtonLabels())
             h.Assert(!OddsLeak.IsMatch(label), "choice leaked odds: " + label);
         h.Assert(!Regex.IsMatch(text.Replace("cellar", ""), @"\bcell\b", RegexOptions.IgnoreCase), "player-facing cell wording");
@@ -54,21 +55,31 @@ public partial class Game2DPlaythroughSuite : Control
         h.Assert(h.Ui.Explore.View.Width > 0, "exploration room dimensions missing");
         h.Assert(h.Ui.Explore.TokenCount > 0, "retinue tokens missing from the study");
         h.Assert(h.Shell.Seed == 42, "playthrough seed was not deterministic");
-        h.Assert(h.ButtonLabels().Any(label => label.Contains("Speak with Magister Ivelle")), "NPC conversation opener missing");
+        h.Assert(h.Ui.Explore.View.Interactables.Any(item => item.Label.Contains("Speak with Magister Ivelle") || item.Label.Contains("Magister Ivelle")), "NPC conversation opener missing");
         h.Assert(!h.ButtonLabels().Any(label => label.StartsWith("Ask why")), "NPC questions leaked onto the scene");
+        h.Assert(h.Ui.ExplorationSidebarCollapsed, "exploration sidebar stayed open");
+        h.Assert(!h.Ui.MapClickBlocked(), "a full-rect Stop control blocked the exploration map: " + h.Ui.FirstBlockingFullRect());
         await h.ResizeWindow(1920, 1080);
         h.Assert(h.Ui.ExploreVisible, "exploration room vanished after 1920x1080 resize");
-        h.Assert(h.ButtonLabels().Any(label => label.Contains("[Travel →")), "travel choice missing after resize");
+        h.Assert(h.Ui.Explore.View.Interactables.Any(item => item.Label.Contains("[Travel →")), "travel choice missing after resize");
         await h.ResizeWindow(1280, 720);
     }
 
     static async Task MagisterDialogue(Game2DUiHarness h)
     {
         await h.FinishCharGen();
+        h.Assert(h.Ui.Explore.View.Actors.Any(actor => actor.Name.Contains("Magister Ivelle")),
+            "Magister Ivelle token missing: " + string.Join(" | ", h.Ui.Explore.View.Actors.Select(actor => actor.Name)));
+        h.Assert(h.Ui.ExplorationSidebarCollapsed, "sidebar was open before speaking");
+        var upright = h.Ui.ExploreActorUprightPoint("Magister Ivelle");
+        await h.ClickExploreWorld(upright.X, upright.Y);
+        h.Assert(h.Ui.ActionPopupVisible, "clicking Ivelle's upright body did not open the on-map action popup");
+        h.Assert(h.Ui.ExplorationSidebarCollapsed, "sidebar opened before the conversation started");
         h.Assert(h.ButtonLabels().Any(label => label.Contains("Speak with Magister Ivelle")),
             "Speak with Magister Ivelle missing: " + string.Join(" | ", h.ButtonLabels()));
         await h.Press("Speak with Magister Ivelle");
         var opened = h.VisibleText();
+        h.Assert(h.Ui.ConversationPanelVisible, "conversation panel did not open");
         h.Assert(opened.Contains("Conversation with Magister Ivelle"), "dialogue submenu did not open");
         var greeting = h.Shell.Case().DialoguePrompt;
         h.Assert(greeting.Contains("Ivelle does not rise"), "Ivelle greeting missing from DialoguePrompt: " + greeting);
@@ -83,7 +94,9 @@ public partial class Game2DPlaythroughSuite : Control
             h.Assert(!OddsLeak.IsMatch(label), "dialogue choice leaked odds: " + label);
         await h.Press("Finish speaking / Step back");
         h.Assert(h.Shell.Case().SceneId == "magister_briefing", "did not return to the study");
-        h.Assert(h.ButtonLabels().Any(label => label.Contains("Speak with Magister Ivelle")), "dialogue opener missing after step back");
+        h.Assert(h.Ui.ExplorationSidebarCollapsed, "sidebar stayed open after leaving conversation");
+        h.Assert(!h.Ui.ConversationPanelVisible, "conversation panel stayed open after step back");
+        h.Assert(h.Ui.Explore.View.Interactables.Any(item => item.Label.Contains("Speak with Magister Ivelle") || item.Label.Contains("Magister Ivelle")), "dialogue opener missing after step back");
     }
 
     static async Task SkillTestRerollAndResolvedChoices(Game2DUiHarness h)
@@ -91,7 +104,8 @@ public partial class Game2DPlaythroughSuite : Control
         await h.FinishCharGen();
         await h.Choose("[Travel → Pier Nine]");
         await h.Choose("plain clothes");
-        h.Assert(!h.ButtonLabels().Any(label => label.Contains("plain clothes")), "resolved brief stayed visible");
+        h.Assert(!h.Ui.Explore.View.Interactables.Any(item => item.Label.Contains("plain clothes")), "resolved brief stayed visible");
+        await h.DismissOutcome();
         h.ForceRoll(100);
         await h.Press("Search the pilings");
         var failed = h.VisibleText();
@@ -103,7 +117,7 @@ public partial class Game2DPlaythroughSuite : Control
         await h.Press("Lantern-Spark");
         var success = h.VisibleText();
         h.Assert(success.Contains("ash clings"), "reroll success flavour missing: " + success);
-        h.Assert(!h.ButtonLabels().Any(label => label.Contains("Search the pilings")), "resolved search stayed visible");
+        h.Assert(!h.Ui.Explore.View.Interactables.Any(item => item.Label.Contains("Search the pilings")), "resolved search stayed visible");
         h.Assert(h.Ui.ExploreVisible, "Pier Nine room missing after the skill test");
     }
 
@@ -138,13 +152,16 @@ public partial class Game2DPlaythroughSuite : Control
         h.Assert(h.Screen == ShellScreen.Hub, "Safe House button did not open the hub");
         var text = h.VisibleText();
         h.Assert(text.Contains("Influence"), "Influence missing");
-        h.Assert(text.Contains("Leave the Safe House"), "Leave missing");
-        h.Assert(text.Contains("Acolyte Bren"), "Bren missing from roster");
+        h.Assert(h.Ui.Explore.View.Interactables.Any(item => item.Action == "leave" || item.Label.Contains("Leave")), "Leave missing");
         h.Assert(h.Ui.ExploreVisible, "Safe House isometric room was not shown");
         h.Assert(h.Ui.Explore.View.RoomId == "emberreach_safehouse", "Safe House room id missing");
+        h.Assert(h.Ui.ExplorationSidebarCollapsed, "Safe House sidebar stayed open");
+        h.Assert(!h.Ui.MapClickBlocked(), "a full-rect Stop control blocked the Safe House map: " + h.Ui.FirstBlockingFullRect());
         var downtime = h.Ui.Explore.View.Interactables.FirstOrDefault(item => item.Action == "downtime");
         h.Assert(downtime is not null, "Downtime board hotspot missing");
         await h.ClickExplore(downtime!.X, downtime.Y);
+        h.Assert(h.Ui.ActionPopupVisible, "Downtime board click did not open an action popup");
+        await h.Press("Downtime");
         h.Assert(h.Screen == ShellScreen.Hub, "Downtime board did not keep the Safe House open");
         h.Assert(h.VisibleText().Contains("Downtime action"), "Downtime board did not show downtime options");
         await h.Press("Inspect Loadout");
@@ -322,7 +339,7 @@ public partial class Game2DPlaythroughSuite : Control
         h.Assert(h.Shell.Hub().SafehouseName == hubName, "hub v2 load restored the wrong Safe House");
         h.Assert(h.Ui.ExploreVisible, "Safe House room missing after hub v2 load");
         h.Assert(h.Ui.Explore.View.RoomId == "emberreach_safehouse", "hub v2 load showed the wrong room");
-        h.Assert(h.VisibleText().Contains("Downtime action"), "hub v2 load did not restore downtime options");
+        h.Assert(h.Ui.Explore.View.Interactables.Any(item => item.Action == "downtime"), "hub v2 load did not restore the Downtime board");
     }
 
     static async Task DisengageHotbarAction(Game2DUiHarness h)
@@ -465,6 +482,28 @@ public partial class Game2DPlaythroughSuite : Control
 
     static int Chebyshev(int ax, int ay, int bx, int by) => Math.Max(Math.Abs(ax - bx), Math.Abs(ay - by));
 
+    static async Task MapLayerExplorationReachability(Game2DUiHarness h)
+    {
+        await h.FinishCharGen();
+        h.Assert(!h.Ui.MapClickBlocked(), "exploration map clicks were blocked: " + h.Ui.FirstBlockingFullRect());
+        h.Assert(h.Ui.ExplorationSidebarCollapsed, "case exploration sidebar was not collapsed");
+        foreach (var choice in h.Shell.Case().Choices.Where(choice => !choice.IsReroll))
+        {
+            var bound = h.Ui.Explore.View.Interactables.Any(item =>
+                item.ChoiceId == choice.Id
+                || item.Label.Contains(choice.Label, StringComparison.OrdinalIgnoreCase)
+                || choice.Label.Contains(item.Label, StringComparison.OrdinalIgnoreCase));
+            h.Assert(bound, "case choice was not reachable from the map: " + choice.Label);
+        }
+        await h.Press("Safe House");
+        h.Assert(h.Screen == ShellScreen.Hub, "Safe House did not open from exploration");
+        foreach (var action in new[] { "loadout", "spend_xp", "save", "leave", "downtime" })
+            h.Assert(h.Ui.Explore.View.Interactables.Any(item => item.Action == action), "Safe House action missing from the map: " + action);
+        await h.Press("Leave the Safe House");
+        h.Assert(h.Screen == ShellScreen.Case, "Leave did not return to the case");
+        h.AssertEveryChoiceReachable();
+    }
+
     static int CountOccurrences(string text, string needle)
     {
         if (string.IsNullOrEmpty(needle)) return 0;
@@ -487,6 +526,7 @@ public partial class Game2DPlaythroughSuite : Control
             ("safe house and loadout overlays", SafeHouseAndLoadout),
             ("pier nine warehouse isometric combat", WarehouseBoardCombat),
             ("disengage hotbar action", DisengageHotbarAction),
+            ("map layer exploration reachability", MapLayerExplorationReachability),
         };
         var failures = 0;
         foreach (var (name, run) in strategies)

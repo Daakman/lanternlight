@@ -1,0 +1,296 @@
+using Godot;
+using System;
+
+/// <summary>Minimal exploration chrome: top location bar, corner utilities,
+/// on-map action popup, conversation panel, outcome drawer, and station views.</summary>
+public partial class ExplorationHud2D : CanvasLayer
+{
+    static readonly Color Iron = new("1a1612ee");
+    static readonly Color Panel = new("241e18");
+    static readonly Color Gold = new("d4a017");
+    static readonly Color Parchment = new("e8dcc8");
+    static readonly Color Muted = new("a89880");
+
+    Control _root = null!;
+    PanelContainer _topBar = null!;
+    Label _location = null!;
+    Label _status = null!;
+    Button _journalToggle = null!;
+    PanelContainer _journal = null!;
+    VBoxContainer _journalBody = null!;
+    HBoxContainer _corners = null!;
+    PanelContainer _popup = null!;
+    VBoxContainer _popupBody = null!;
+    PanelContainer _conversation = null!;
+    VBoxContainer _conversationBody = null!;
+    PanelContainer _outcome = null!;
+    VBoxContainer _outcomeBody = null!;
+    PanelContainer _station = null!;
+    VBoxContainer _stationBody = null!;
+    PanelContainer _menu = null!;
+    VBoxContainer _menuBody = null!;
+
+    public VBoxContainer JournalBody => _journalBody;
+    public VBoxContainer PopupBody => _popupBody;
+    public VBoxContainer ConversationBody => _conversationBody;
+    public VBoxContainer OutcomeBody => _outcomeBody;
+    public VBoxContainer StationBody => _stationBody;
+    public VBoxContainer MenuBody => _menuBody;
+    public bool JournalVisible => _journal.Visible;
+    public bool PopupVisible => _popup.Visible;
+    public bool ConversationVisible => _conversation.Visible;
+    public bool OutcomeVisible => _outcome.Visible;
+    public bool StationVisible => _station.Visible;
+    public bool MenuVisible => _menu.Visible;
+    public bool SidebarCollapsed => !_conversation.Visible && !_station.Visible;
+
+    public event Action? JournalToggled;
+    public event Action? LoadoutPressed;
+    public event Action? SavePressed;
+    public event Action? MenuPressed;
+    public event Action? PopupDismissed;
+
+    public override void _Ready()
+    {
+        Layer = 11;
+        _root = new Control { Name = "ExploreHudRoot", MouseFilter = Control.MouseFilterEnum.Ignore };
+        _root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        AddChild(_root);
+
+        _topBar = MakePanel();
+        _topBar.SetAnchorsPreset(Control.LayoutPreset.TopWide);
+        _topBar.OffsetLeft = 8;
+        _topBar.OffsetTop = 8;
+        _topBar.OffsetRight = -8;
+        _topBar.OffsetBottom = 56;
+        _topBar.CustomMinimumSize = new Vector2(0, 44);
+        _root.AddChild(_topBar);
+        var topRow = new HBoxContainer();
+        _topBar.AddChild(topRow);
+        var titles = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        topRow.AddChild(titles);
+        _location = MakeLabel("Lanternfall", 16, Gold);
+        _location.AutowrapMode = TextServer.AutowrapMode.Off;
+        titles.AddChild(_location);
+        _status = MakeLabel("", 12, Muted);
+        _status.AutowrapMode = TextServer.AutowrapMode.Off;
+        titles.AddChild(_status);
+        _journalToggle = MakeButton("Journal", () => JournalToggled?.Invoke());
+        topRow.AddChild(_journalToggle);
+
+        _journal = MakePanel();
+        _journal.SetAnchorsPreset(Control.LayoutPreset.TopWide);
+        _journal.OffsetLeft = 8;
+        _journal.OffsetTop = 56;
+        _journal.OffsetRight = -360;
+        _journal.OffsetBottom = 220;
+        _root.AddChild(_journal);
+        var journalScroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        _journal.AddChild(journalScroll);
+        _journalBody = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        journalScroll.AddChild(_journalBody);
+
+        _corners = new HBoxContainer();
+        _corners.SetAnchorsPreset(Control.LayoutPreset.BottomLeft);
+        _corners.OffsetLeft = 8;
+        _corners.OffsetTop = -44;
+        _corners.OffsetRight = 280;
+        _corners.OffsetBottom = -8;
+        _root.AddChild(_corners);
+        _corners.AddChild(MakeButton("Inspect Loadout", () => LoadoutPressed?.Invoke()));
+        _corners.AddChild(MakeButton("Save Game", () => SavePressed?.Invoke()));
+        _corners.AddChild(MakeButton("Menu", () => MenuPressed?.Invoke()));
+
+        _popup = MakePanel();
+        _popup.Visible = false;
+        _root.AddChild(_popup);
+        _popupBody = new VBoxContainer();
+        _popup.AddChild(_popupBody);
+
+        _conversation = MakePanel();
+        _conversation.SetAnchorsPreset(Control.LayoutPreset.RightWide);
+        _root.AddChild(_conversation);
+        var conversationScroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        _conversation.AddChild(conversationScroll);
+        _conversationBody = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        conversationScroll.AddChild(_conversationBody);
+
+        _outcome = MakePanel();
+        _outcome.SetAnchorsPreset(Control.LayoutPreset.CenterBottom);
+        _root.AddChild(_outcome);
+        var outcomeScroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        _outcome.AddChild(outcomeScroll);
+        _outcomeBody = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        outcomeScroll.AddChild(_outcomeBody);
+
+        _station = MakePanel();
+        _station.SetAnchorsPreset(Control.LayoutPreset.RightWide);
+        _root.AddChild(_station);
+        var stationScroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        _station.AddChild(stationScroll);
+        _stationBody = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        stationScroll.AddChild(_stationBody);
+
+        _menu = MakePanel();
+        _menu.SetAnchorsPreset(Control.LayoutPreset.BottomLeft);
+        _root.AddChild(_menu);
+        _menuBody = new VBoxContainer();
+        _menu.AddChild(_menuBody);
+
+        HideAllTransient();
+        LayoutChrome();
+        GetViewport().SizeChanged += LayoutChrome;
+    }
+
+    public override void _ExitTree()
+    {
+        var viewport = GetViewport();
+        if (viewport is not null)
+            viewport.SizeChanged -= LayoutChrome;
+    }
+
+    public void BindChrome(string location, string status)
+    {
+        if (!string.IsNullOrEmpty(location))
+            _location.Text = location;
+        if (status is not null)
+            _status.Text = status;
+        LayoutChrome();
+    }
+
+    public void SetJournalVisible(bool visible) => SetPanel(_journal, visible);
+
+    public void SetConversationVisible(bool visible) => SetPanel(_conversation, visible);
+
+    public void SetOutcomeVisible(bool visible) => SetPanel(_outcome, visible);
+
+    public void SetStationVisible(bool visible) => SetPanel(_station, visible);
+
+    public void SetMenuVisible(bool visible) => SetPanel(_menu, visible);
+
+    public void HidePopup()
+    {
+        SetPanel(_popup, false);
+        Clear(_popupBody);
+    }
+
+    public void HideAllTransient()
+    {
+        HidePopup();
+        SetPanel(_journal, false);
+        SetPanel(_conversation, false);
+        SetPanel(_outcome, false);
+        SetPanel(_station, false);
+        SetPanel(_menu, false);
+    }
+
+    public void ShowPopup(Vector2 viewportPoint, Vector2 viewportSize)
+    {
+        SetPanel(_popup, true);
+        var width = 260f;
+        var height = Math.Max(88f, 36f + _popupBody.GetChildCount() * 34f);
+        var x = Mathf.Clamp(viewportPoint.X + 12f, 8f, Math.Max(8f, viewportSize.X - width - 8f));
+        var y = Mathf.Clamp(viewportPoint.Y - height - 8f, 56f, Math.Max(56f, viewportSize.Y - height - 52f));
+        _popup.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
+        _popup.OffsetLeft = x;
+        _popup.OffsetTop = y;
+        _popup.OffsetRight = x + width;
+        _popup.OffsetBottom = y + height;
+    }
+
+    public bool PopupContains(Vector2 viewportPoint) =>
+        _popup.Visible && _popup.GetGlobalRect().HasPoint(viewportPoint);
+
+    public void DismissPopup()
+    {
+        if (!_popup.Visible) return;
+        HidePopup();
+        PopupDismissed?.Invoke();
+    }
+
+    void LayoutChrome()
+    {
+        if (_conversation is null) return;
+        var view = GetViewport().GetVisibleRect().Size;
+        var panel = Mathf.Clamp(view.X * 0.32f, 300f, 420f);
+        _conversation.OffsetLeft = -panel;
+        _conversation.OffsetTop = 56;
+        _conversation.OffsetRight = -8;
+        _conversation.OffsetBottom = -52;
+        _station.OffsetLeft = -panel;
+        _station.OffsetTop = 56;
+        _station.OffsetRight = -8;
+        _station.OffsetBottom = -52;
+        _journal.OffsetRight = _conversation.Visible || _station.Visible ? -(panel + 16) : -8;
+        _outcome.OffsetLeft = -Mathf.Min(420f, view.X * 0.42f);
+        _outcome.OffsetRight = Mathf.Min(420f, view.X * 0.42f);
+        _outcome.OffsetTop = -168;
+        _outcome.OffsetBottom = -56;
+        _menu.OffsetLeft = 8;
+        _menu.OffsetTop = -168;
+        _menu.OffsetRight = 220;
+        _menu.OffsetBottom = -48;
+        _topBar.OffsetLeft = 8;
+        _topBar.OffsetTop = 8;
+        _topBar.OffsetRight = -8;
+        _topBar.OffsetBottom = 56;
+        _topBar.AnchorLeft = 0;
+        _topBar.AnchorTop = 0;
+        _topBar.AnchorRight = 1;
+        _topBar.AnchorBottom = 0;
+    }
+
+    static void SetPanel(Control panel, bool visible)
+    {
+        panel.Visible = visible;
+        panel.MouseFilter = visible ? Control.MouseFilterEnum.Stop : Control.MouseFilterEnum.Ignore;
+    }
+
+    static void Clear(Node node)
+    {
+        foreach (var child in node.GetChildren())
+        {
+            node.RemoveChild(child);
+            child.QueueFree();
+        }
+    }
+
+    static PanelContainer MakePanel()
+    {
+        var panel = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Stop, ClipContents = true };
+        var style = new StyleBoxFlat
+        {
+            BgColor = Iron,
+            BorderColor = Gold,
+            BorderWidthBottom = 1,
+            BorderWidthTop = 1,
+            BorderWidthLeft = 1,
+            BorderWidthRight = 1,
+            ContentMarginLeft = 8,
+            ContentMarginRight = 8,
+            ContentMarginTop = 6,
+            ContentMarginBottom = 6,
+        };
+        panel.AddThemeStyleboxOverride("panel", style);
+        return panel;
+    }
+
+    static Label MakeLabel(string text, int size, Color color)
+    {
+        var label = new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart, MouseFilter = Control.MouseFilterEnum.Ignore };
+        label.AddThemeColorOverride("font_color", color);
+        label.AddThemeFontSizeOverride("font_size", size);
+        return label;
+    }
+
+    static Button MakeButton(string text, Action pressed)
+    {
+        var button = new Button { Text = text };
+        button.AddThemeColorOverride("font_color", Parchment);
+        button.AddThemeColorOverride("font_hover_color", Gold);
+        var style = new StyleBoxFlat { BgColor = Panel, BorderColor = Gold, BorderWidthBottom = 1, BorderWidthTop = 1, BorderWidthLeft = 1, BorderWidthRight = 1, ContentMarginLeft = 8, ContentMarginRight = 8, ContentMarginTop = 4, ContentMarginBottom = 4 };
+        button.AddThemeStyleboxOverride("normal", style);
+        button.Pressed += pressed;
+        return button;
+    }
+}

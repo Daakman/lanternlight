@@ -130,8 +130,137 @@ public static class IsoRoomCatalog
 
     public static IsoMath.Point Project(int tileX, int tileY) => IsoMath.TileToScreen(tileX, tileY);
 
+    public const float ActorHitHalfWidth = 38f;
+    public const float ActorHitTop = 32f;
+    public const float ActorHitBottom = 30f;
+    public const float PropHitHalfWidth = 28f;
+    public const float PropHitTop = 26f;
+    public const float InteractableLabelHalfWidth = 42f;
+
     public static bool TryPick(float screenX, float screenY, IsoRoomView view, out int tileX, out int tileY) =>
         IsoMath.TryScreenToTile(screenX, screenY, view.Width, view.Height, out tileX, out tileY);
+
+    public static bool ContainsActorHit(float screenX, float screenY, int tileX, int tileY)
+    {
+        var centre = IsoMath.TileToScreen(tileX, tileY);
+        return screenX >= centre.X - ActorHitHalfWidth && screenX <= centre.X + ActorHitHalfWidth
+            && screenY >= centre.Y - ActorHitTop && screenY <= centre.Y + ActorHitBottom;
+    }
+
+    public static bool ContainsPropHit(float screenX, float screenY, int tileX, int tileY)
+    {
+        var centre = IsoMath.TileToScreen(tileX, tileY);
+        if (IsoMath.ContainsDiamond(screenX, screenY, tileX, tileY)) return true;
+        return screenX >= centre.X - PropHitHalfWidth && screenX <= centre.X + PropHitHalfWidth
+            && screenY >= centre.Y - PropHitTop && screenY <= centre.Y + 8f;
+    }
+
+    public static bool ContainsInteractableHit(float screenX, float screenY, int tileX, int tileY)
+    {
+        if (IsoMath.ContainsDiamond(screenX, screenY, tileX, tileY)) return true;
+        var centre = IsoMath.TileToScreen(tileX, tileY);
+        return screenX >= centre.X - InteractableLabelHalfWidth && screenX <= centre.X + InteractableLabelHalfWidth
+            && screenY >= centre.Y - 10f && screenY <= centre.Y + 30f;
+    }
+
+    /// <summary>Pick an exploration target. Upright actor, hotspot, prop, and
+    /// exit silhouettes are tested front-to-back before the floor diamond.</summary>
+    public static IsoRoomPick? PickExplore(float screenX, float screenY, IsoRoomView view)
+    {
+        if (view.Width <= 0 || view.Height <= 0) return null;
+
+        foreach (var actor in view.Actors
+            .OrderByDescending(row => IsoMath.Depth(row.X, row.Y))
+            .ThenByDescending(row => row.X)
+            .ThenByDescending(row => row.Y))
+        {
+            if (!ContainsActorHit(screenX, screenY, actor.X, actor.Y)) continue;
+            var item = view.InteractableAt(actor.X, actor.Y);
+            return new IsoRoomPick
+            {
+                X = actor.X,
+                Y = actor.Y,
+                ActorId = actor.Id,
+                InteractableId = item?.Id,
+                HoverLabel = HoverLabelFor(view, actor.X, actor.Y, actor, item),
+                HitUpright = true,
+            };
+        }
+
+        foreach (var item in view.Interactables
+            .OrderByDescending(row => IsoMath.Depth(row.X, row.Y))
+            .ThenByDescending(row => row.X)
+            .ThenByDescending(row => row.Y))
+        {
+            if (!ContainsInteractableHit(screenX, screenY, item.X, item.Y)) continue;
+            var actor = view.Actors.FirstOrDefault(row => row.X == item.X && row.Y == item.Y);
+            return new IsoRoomPick
+            {
+                X = item.X,
+                Y = item.Y,
+                ActorId = actor?.Id,
+                InteractableId = item.Id,
+                HoverLabel = HoverLabelFor(view, item.X, item.Y, actor, item),
+                HitUpright = !IsoMath.ContainsDiamond(screenX, screenY, item.X, item.Y),
+            };
+        }
+
+        foreach (var prop in view.Props
+            .OrderByDescending(row => IsoMath.Depth(row.X, row.Y))
+            .ThenByDescending(row => row.X)
+            .ThenByDescending(row => row.Y))
+        {
+            if (!ContainsPropHit(screenX, screenY, prop.X, prop.Y)) continue;
+            var item = view.InteractableAt(prop.X, prop.Y);
+            var actor = view.Actors.FirstOrDefault(row => row.X == prop.X && row.Y == prop.Y);
+            if (item is null && actor is null && string.IsNullOrWhiteSpace(prop.Label)) continue;
+            return new IsoRoomPick
+            {
+                X = prop.X,
+                Y = prop.Y,
+                ActorId = actor?.Id,
+                InteractableId = item?.Id,
+                HoverLabel = HoverLabelFor(view, prop.X, prop.Y, actor, item, prop.Label),
+                HitUpright = true,
+            };
+        }
+
+        if (!TryPick(screenX, screenY, view, out var tileX, out var tileY)) return null;
+        var tileActor = view.Actors.FirstOrDefault(row => row.X == tileX && row.Y == tileY);
+        var tileItem = view.InteractableAt(tileX, tileY);
+        var tileProp = view.Props.FirstOrDefault(row => row.X == tileX && row.Y == tileY);
+        return new IsoRoomPick
+        {
+            X = tileX,
+            Y = tileY,
+            ActorId = tileActor?.Id,
+            InteractableId = tileItem?.Id,
+            HoverLabel = HoverLabelFor(view, tileX, tileY, tileActor, tileItem, tileProp?.Label),
+            HitUpright = false,
+        };
+    }
+
+    public static string HoverLabelFor(
+        IsoRoomView view,
+        int x,
+        int y,
+        IsoRoomActor? actor = null,
+        IsoRoomInteractable? item = null,
+        string? propLabel = null)
+    {
+        actor ??= view.Actors.FirstOrDefault(row => row.X == x && row.Y == y);
+        item ??= view.InteractableAt(x, y);
+        if (actor is { Kind: "npc" } && !string.IsNullOrWhiteSpace(actor.Name))
+            return actor.Name;
+        if (item is not null && !string.IsNullOrWhiteSpace(item.Label))
+            return item.Label;
+        if (actor is not null && !string.IsNullOrWhiteSpace(actor.Name))
+            return actor.Name;
+        if (!string.IsNullOrWhiteSpace(propLabel))
+            return propLabel!;
+        var tile = view.TileAt(x, y);
+        return tile?.HoverText ?? "";
+    }
 
     static IsoRoomView BaseView(IsoRoomLayout room)
     {
@@ -212,7 +341,29 @@ public static class IsoRoomCatalog
             }
         }
 
-        var unused = new HashSet<string>(choices.Select(choice => choice.Id), StringComparer.Ordinal);
+        foreach (var npc in room.Npcs)
+        {
+            if (view.Interactables.Any(item => item.X == npc.X && item.Y == npc.Y && item.Kind == "npc"))
+                continue;
+            view.Interactables.Add(new IsoRoomInteractable
+            {
+                Id = "npc:" + npc.Id,
+                Kind = "npc",
+                Label = npc.Name,
+                X = npc.X,
+                Y = npc.Y,
+            });
+        }
+
+        var unused = new HashSet<string>(
+            choices.Where(choice => !choice.IsReroll).Select(choice => choice.Id),
+            StringComparer.Ordinal);
+        if (!string.IsNullOrEmpty(dialogueNpc))
+        {
+            StampInteractables(view);
+            return view;
+        }
+
         foreach (var hotspot in room.Hotspots)
         {
             IsoRoomChoice? match = null;
@@ -223,47 +374,86 @@ public static class IsoRoomCatalog
             if (match is null && hotspot.Kind == "npc" && !string.IsNullOrEmpty(hotspot.NpcName))
                 match = choices.FirstOrDefault(choice =>
                     choice.Label.Contains(hotspot.NpcName, StringComparison.OrdinalIgnoreCase)
-                    || (!string.IsNullOrEmpty(dialogueNpc) && dialogueNpc.Contains(hotspot.NpcName, StringComparison.OrdinalIgnoreCase)));
+                    || choice.Id.Contains(hotspot.NpcName, StringComparison.OrdinalIgnoreCase));
             if (match is null) continue;
             unused.Remove(match.Id);
-            view.Interactables.Add(ToInteractable(hotspot, match.Id, match.Travels ? TravelLabel(match) : match.Label));
+            var existing = view.Interactables.FirstOrDefault(item => item.X == hotspot.X && item.Y == hotspot.Y && item.Kind == hotspot.Kind);
+            if (existing is not null)
+            {
+                existing.ChoiceId = match.Id;
+                existing.Label = match.Travels ? TravelLabel(match) : match.Label;
+            }
+            else
+                view.Interactables.Add(ToInteractable(hotspot, match.Id, match.Travels ? TravelLabel(match) : match.Label));
         }
 
-        var floor = OpenFloorTiles(view).ToList();
-        var cursor = 0;
+        var occupied = new HashSet<(int X, int Y)>();
+        foreach (var item in view.Interactables)
+            occupied.Add((item.X, item.Y));
+        foreach (var actor in view.Actors.Where(row => row.Kind == "retinue"))
+            occupied.Add((actor.X, actor.Y));
+        var floor = OpenFloorTiles(view).Where(tile => !occupied.Contains(tile)).ToList();
         foreach (var choice in choices.Where(item => unused.Contains(item.Id)))
         {
-            (int X, int Y) tile;
+            var npcActor = view.Actors.FirstOrDefault(actor =>
+                actor.Kind == "npc" && choice.Label.Contains(actor.Name, StringComparison.OrdinalIgnoreCase));
             if (choice.Travels)
             {
-                var exit = room.Hotspots.FirstOrDefault(hotspot => hotspot.Kind == "exit");
-                tile = exit is null
-                    ? (floor.Count == 0 ? (room.Width / 2, room.Height - 1) : floor[cursor % Math.Max(1, floor.Count)])
-                    : (exit.X, exit.Y);
+                var exitHotspot = room.Hotspots.FirstOrDefault(hotspot => hotspot.Kind == "exit");
+                var exitItem = view.Interactables.FirstOrDefault(item => item.Kind == "exit");
+                (int X, int Y) exitTile;
+                if (exitHotspot is not null)
+                    exitTile = (exitHotspot.X, exitHotspot.Y);
+                else if (exitItem is not null)
+                    exitTile = (exitItem.X, exitItem.Y);
+                else if (floor.Count > 0)
+                {
+                    exitTile = floor[0];
+                    floor.RemoveAt(0);
+                }
+                else
+                    exitTile = (room.Width / 2, room.Height - 1);
                 view.Interactables.Add(new IsoRoomInteractable
                 {
                     Id = "exit:" + choice.Id,
                     Kind = "exit",
                     ChoiceId = choice.Id,
                     Label = TravelLabel(choice),
-                    X = tile.X,
-                    Y = tile.Y,
+                    X = exitTile.X,
+                    Y = exitTile.Y,
                 });
+                continue;
+            }
+
+            (int X, int Y) tile;
+            if (npcActor is not null)
+                tile = (npcActor.X, npcActor.Y);
+            else if (floor.Count > 0)
+            {
+                tile = floor[0];
+                floor.RemoveAt(0);
+            }
+            else
+                tile = (room.Width / 2, room.Height / 2);
+
+            var bound = view.Interactables.FirstOrDefault(item => item.X == tile.X && item.Y == tile.Y && string.IsNullOrEmpty(item.ChoiceId));
+            if (bound is not null)
+            {
+                bound.ChoiceId = choice.Id;
+                bound.Label = choice.Label;
             }
             else
             {
-                tile = floor.Count == 0 ? (room.Width / 2, room.Height / 2) : floor[cursor % floor.Count];
                 view.Interactables.Add(new IsoRoomInteractable
                 {
                     Id = "hotspot:" + choice.Id,
-                    Kind = string.IsNullOrEmpty(dialogueNpc) ? "hotspot" : "npc",
+                    Kind = npcActor is null ? "hotspot" : "npc",
                     ChoiceId = choice.Id,
                     Label = choice.Label,
                     X = tile.X,
                     Y = tile.Y,
                 });
             }
-            cursor++;
         }
         StampInteractables(view);
         return view;
@@ -320,19 +510,7 @@ public static class IsoRoomCatalog
             tile.InteractableKind = item.Kind;
         }
         foreach (var tile in view.Tiles)
-            tile.HoverText = HoverText(tile);
-    }
-
-    static string HoverText(IsoRoomTile tile)
-    {
-        var bits = new List<string> { $"({tile.X}, {tile.Y})" };
-        if (tile.Impassable) bits.Add("Wall");
-        else if (tile.FullCover) bits.Add("Full cover");
-        else if (tile.HalfCover) bits.Add("Half cover");
-        else bits.Add("Floor");
-        if (!string.IsNullOrEmpty(tile.ActorLabel)) bits.Add(tile.ActorLabel);
-        if (!string.IsNullOrEmpty(tile.InteractableLabel)) bits.Add(tile.InteractableLabel);
-        return string.Join(" · ", bits);
+            tile.HoverText = HoverLabelFor(view, tile.X, tile.Y);
     }
 
     static IEnumerable<(int X, int Y)> OpenFloorTiles(IsoRoomView view) =>
@@ -620,6 +798,9 @@ public sealed class IsoRoomView
 
     public IsoRoomInteractable? InteractableAt(int x, int y) =>
         Interactables.FirstOrDefault(item => item.X == x && item.Y == y);
+
+    public List<IsoRoomInteractable> InteractablesAt(int x, int y) =>
+        Interactables.Where(item => item.X == x && item.Y == y).ToList();
 }
 
 public sealed class IsoRoomTile
@@ -705,4 +886,15 @@ public sealed class IsoRoomChoice
     public string Label { get; set; } = "";
     public bool Travels { get; set; }
     public string Destination { get; set; } = "";
+    public bool IsReroll { get; set; }
+}
+
+public sealed class IsoRoomPick
+{
+    public int X { get; set; }
+    public int Y { get; set; }
+    public string? ActorId { get; set; }
+    public string? InteractableId { get; set; }
+    public string HoverLabel { get; set; } = "";
+    public bool HitUpright { get; set; }
 }

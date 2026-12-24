@@ -37,6 +37,7 @@ Saves use `SaveLoad.SaveSlot` / `LoadSlot`. The party and investigation patch tr
 - Dark charcoal / iron panels, lantern-gold accents, parchment text.
 - No external paid assets.
 - `Game2D.tscn` is the default main scene: the isometric rebuild over the same `GameShell`.
+- During Hub and Case exploration the isometric room fills the viewport. Choices live on map hotspots, NPCs, and exits. A conversation opens a collapsible right-side panel; narrative outcomes use a dismissible drawer. Title, chargen, load, save, loadout, spend XP, and epilogue stay full-screen overlays. Battle uses `CombatHud2D`.
 - `Shell.tscn` remains the secondary text-shell.
 - `EmberreachPlaythroughSuite.tscn` drives the real `Shell.tscn` campaign UI headlessly.
 

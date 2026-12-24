@@ -105,6 +105,47 @@ public sealed class Game2DUiHarness : IDisposable
                          button.Text.StartsWith(substring, StringComparison.OrdinalIgnoreCase))
                      ?? buttons.FirstOrDefault(button =>
                          button.Text.Contains(substring, StringComparison.OrdinalIgnoreCase));
+        if (target is null && _ui.ExploreVisible && Screen is ShellScreen.Hub or ShellScreen.Case)
+        {
+            IsoRoomInteractable? interactable = null;
+            if (!substring.Equals("Safe House", StringComparison.OrdinalIgnoreCase)
+                && !substring.Equals("Return to Title", StringComparison.OrdinalIgnoreCase))
+            {
+                interactable = _ui.Explore.View.Interactables.FirstOrDefault(item =>
+                    item.Label.Equals(substring, StringComparison.OrdinalIgnoreCase)
+                    || item.Label.StartsWith(substring, StringComparison.OrdinalIgnoreCase));
+                interactable ??= _ui.Explore.View.Interactables.FirstOrDefault(item =>
+                    item.Label.Contains(substring, StringComparison.OrdinalIgnoreCase)
+                    || item.ChoiceId.Contains(substring, StringComparison.OrdinalIgnoreCase));
+            }
+            if (interactable is null && substring.Contains("Downtime", StringComparison.OrdinalIgnoreCase))
+                interactable = _ui.Explore.View.Interactables.FirstOrDefault(item => item.Action == "downtime");
+            if (interactable is null && substring.Contains("Leave the Safe House", StringComparison.OrdinalIgnoreCase))
+                interactable = _ui.Explore.View.Interactables.FirstOrDefault(item => item.Action == "leave");
+            if (interactable is not null)
+            {
+                await ClickExplore(interactable.X, interactable.Y);
+                buttons = FindButtons(_ui).Where(button => !button.Disabled).ToList();
+                target = buttons.FirstOrDefault(button =>
+                             button.Text.Equals(substring, StringComparison.OrdinalIgnoreCase))
+                         ?? buttons.FirstOrDefault(button =>
+                             button.Text.StartsWith(substring, StringComparison.OrdinalIgnoreCase))
+                         ?? buttons.FirstOrDefault(button =>
+                             button.Text.Contains(substring, StringComparison.OrdinalIgnoreCase));
+            }
+            if (target is null
+                && ButtonLabels().Any(label => label == "Menu")
+                && (substring.Contains("Safe House", StringComparison.OrdinalIgnoreCase)
+                    || substring.Contains("Return to Title", StringComparison.OrdinalIgnoreCase)
+                    || substring.Contains("Spend Experience", StringComparison.OrdinalIgnoreCase)
+                    || substring.Contains("Leave the Safe House", StringComparison.OrdinalIgnoreCase)))
+            {
+                await Press("Menu");
+                buttons = FindButtons(_ui).Where(button => !button.Disabled).ToList();
+                target = buttons.FirstOrDefault(button =>
+                             button.Text.Contains(substring, StringComparison.OrdinalIgnoreCase));
+            }
+        }
         if (target is null)
         {
             if (!required) return;
@@ -173,6 +214,39 @@ public sealed class Game2DUiHarness : IDisposable
         GD.Print($"  explore: {x},{y}");
         _ui.ClickExploreTile(x, y);
         await Frames(2);
+    }
+
+    public async Task ClickExploreWorld(float x, float y)
+    {
+        GD.Print($"  explore-world: {x:0.0},{y:0.0}");
+        _ui.ClickExploreWorld(x, y);
+        await Frames(2);
+    }
+
+    public void AssertEveryChoiceReachable()
+    {
+        if (Screen == ShellScreen.Case)
+        {
+            foreach (var choice in _shell.Case().Choices.Where(choice => !choice.IsReroll))
+            {
+                var bound = _ui.Explore.View.Interactables.Any(item =>
+                    item.ChoiceId == choice.Id
+                    || item.Label.Contains(choice.Label, StringComparison.OrdinalIgnoreCase)
+                    || (!string.IsNullOrEmpty(item.Label) && choice.Label.Contains(item.Label, StringComparison.OrdinalIgnoreCase)));
+                Assert(bound, "case choice was not reachable from the map: " + choice.Label);
+            }
+        }
+        if (Screen == ShellScreen.Hub)
+        {
+            foreach (var action in new[] { "loadout", "spend_xp", "save", "leave", "downtime" })
+                Assert(_ui.Explore.View.Interactables.Any(item => item.Action == action), "Safe House action missing from the map: " + action);
+        }
+    }
+
+    public async Task DismissOutcome()
+    {
+        if (ButtonLabels().Any(label => label == "Continue"))
+            await Press("Continue");
     }
 
     public async Task ClickTarget(string unitId)
@@ -264,6 +338,8 @@ public sealed class Game2DUiHarness : IDisposable
 
     static void CollectText(Node node, List<string> bits)
     {
+        if (node is CanvasLayer layer && !layer.Visible) return;
+        if (node is CanvasItem canvas && !canvas.Visible) return;
         if (node is Label label && !string.IsNullOrWhiteSpace(label.Text))
             bits.Add(label.Text);
         if (node is Button button && !string.IsNullOrWhiteSpace(button.Text))
@@ -281,6 +357,8 @@ public sealed class Game2DUiHarness : IDisposable
 
     static void CollectButtons(Node node, List<Button> found)
     {
+        if (node is CanvasLayer layer && !layer.Visible) return;
+        if (node is CanvasItem canvas && !canvas.Visible) return;
         if (node is Button button) found.Add(button);
         foreach (var child in node.GetChildren())
             CollectButtons(child, found);

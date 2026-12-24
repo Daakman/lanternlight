@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Lanternfall.Core;
+using System.Linq;
 
 static class IsoRoomLayoutTests
 {
@@ -68,6 +69,50 @@ static class IsoRoomLayoutTests
             True(view.Actors.Any(actor => actor.Kind == "retinue" && actor.Name == "Acolyte Vale"), "lead missing");
             True(view.Interactables.Any(item => item.Kind == "exit" && item.Label.Contains("[Travel")), "travel exit missing");
             True(view.Interactables.Any(item => item.ChoiceId == "search_pilings"), "search hotspot missing");
+        });
+
+        Test("iso explore pick hits an NPC nameplate above the floor diamond", () =>
+        {
+            var room = IsoRoomCatalog.Resolve(catalog, "ash_ledger", "magister_briefing", "The Magister's Study", safehouse: false);
+            var view = IsoRoomCatalog.BuildCaseView(
+                room,
+                [("lead", "Acolyte Vale", "acolyte")],
+                [new IsoRoomChoice { Id = "dialogue:open:Magister Ivelle", Label = "Speak with Magister Ivelle" }],
+                null);
+            var ivelle = view.Actors.First(actor => actor.Name == "Magister Ivelle");
+            var centre = IsoRoomCatalog.Project(ivelle.X, ivelle.Y);
+            var pick = IsoRoomCatalog.PickExplore(centre.X, centre.Y - 20f, view);
+            True(pick is not null, "upright NPC pick missed");
+            Eq(ivelle.X, pick!.X);
+            Eq(ivelle.Y, pick.Y);
+            True(pick.HitUpright, "nameplate click was not treated as an upright hit");
+            Eq("Magister Ivelle", pick.HoverLabel);
+            var floor = IsoRoomCatalog.PickExplore(centre.X, centre.Y, view);
+            True(floor is not null, "floor diamond pick missed");
+            Eq(ivelle.X, floor!.X);
+            Eq(ivelle.Y, floor.Y);
+        });
+
+        Test("iso case view binds every unused choice to a map interactable", () =>
+        {
+            var room = IsoRoomCatalog.Resolve(catalog, "ash_ledger", "pier_nine", "Pier Nine", safehouse: false);
+            var choices = new[]
+            {
+                new IsoRoomChoice { Id = "search_pilings", Label = "Search the pilings" },
+                new IsoRoomChoice { Id = "plain_clothes", Label = "Change into plain clothes" },
+                new IsoRoomChoice { Id = "go_warehouse_from_search", Label = "[Travel → Cinder Warehouse]", Travels = true, Destination = "Cinder Warehouse" },
+            };
+            var view = IsoRoomCatalog.BuildCaseView(room, [("lead", "Acolyte Vale", "acolyte")], choices, null);
+            foreach (var choice in choices)
+                True(view.Interactables.Any(item => item.ChoiceId == choice.Id), "unbound choice " + choice.Id);
+        });
+
+        Test("iso safe house view keeps downtime loadout xp save and leave on the map", () =>
+        {
+            var room = IsoRoomCatalog.Resolve(catalog, null, null, "Safe House", safehouse: true);
+            var view = IsoRoomCatalog.BuildSafehouseView(room, [("lead", "Acolyte Vale", "acolyte")]);
+            foreach (var action in new[] { "downtime", "loadout", "spend_xp", "save", "leave" })
+                True(view.Interactables.Any(item => item.Action == action), "missing safe house action " + action);
         });
 
         Test("iso rooms loader rejects an out-of-bounds hotspot", () =>

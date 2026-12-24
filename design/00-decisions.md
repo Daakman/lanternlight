@@ -2,6 +2,12 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-24 — Game2D exploration uses map-layer actions
+- **Exploration clicks** pass through full-viewport background and HUD wrappers. Only visible panels, popups, and buttons keep `MouseFilter.Stop`.
+- **Map picking** tests upright NPC, hotspot, prop, and exit silhouettes front-to-back, then falls back to the floor diamond. Hover highlights the target and shows a floating label.
+- **Hub and Case exploration** hide the permanent right-side choice list. Map clicks open a compact action popup. Speaking with an NPC opens a collapsible conversation panel. Narrative outcomes use a dismissible drawer.
+- **Every case choice and Safe House action** is bound to a visible map interactable so collapsing the sidebar cannot orphan an action.
+
 ## 2026-12-24 — Game2D QA audit: Disengage, dialogue greeting, Safe House downtime
 - **2D combat hotbar** includes Disengage. Pressing it arms a pending Half Action; the next destination click executes the core Disengage move and does not provoke opportunity attacks.
 - **Opening NPC dialogue** shows the greeting once on `DialoguePrompt`. `LastMessage` stays empty until a question is answered, so the case outcome block does not reprint the greeting.
