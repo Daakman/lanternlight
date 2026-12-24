@@ -229,6 +229,7 @@ public partial class Game2D : Node2D
             ShellScreen.Load => "Load Saved Game",
             ShellScreen.Save => "Save Game",
             ShellScreen.Loadout => "Loadout",
+            ShellScreen.SpendXp => "Spend Experience",
             _ => "Lanternfall",
         };
 
@@ -259,6 +260,7 @@ public partial class Game2D : Node2D
             case ShellScreen.Load: RenderLoad(); break;
             case ShellScreen.Save: RenderSave(); break;
             case ShellScreen.Loadout: RenderLoadout(); break;
+            case ShellScreen.SpendXp: RenderSpendXp(); break;
         }
         if (resetScroll)
             _bodyScroll.ScrollVertical = 0;
@@ -436,6 +438,9 @@ public partial class Game2D : Node2D
         _body.AddChild(MakeButton("Inspect Loadout", () => { _shell.OpenLoadout(); Render(); }));
         if (!string.IsNullOrEmpty(view.InspectLoadoutDetail))
             _body.AddChild(MakeWrap(view.InspectLoadoutDetail));
+        _body.AddChild(MakeButton("Spend Experience", () => { _shell.OpenSpendXp(); Render(); }));
+        if (!string.IsNullOrEmpty(view.SpendXpDetail))
+            _body.AddChild(MakeWrap(view.SpendXpDetail));
         if (!string.IsNullOrEmpty(view.CompanionNote))
             _body.AddChild(MakeWrap(view.CompanionNote));
         foreach (var faction in view.Factions)
@@ -620,6 +625,44 @@ public partial class Game2D : Node2D
             _body.AddChild(MakeButton(item.Label, () => { _shell.UseConsumable(view.MemberId, id); Render(); }, item.Enabled));
         }
         _body.AddChild(MakeButton(view.ReturnLabel, () => { _shell.CloseLoadout(); Render(); }));
+    }
+
+    void RenderSpendXp()
+    {
+        var view = _shell.SpendXp();
+        _body.AddChild(MakeLabel("Spend Experience", 18, Gold));
+        _body.AddChild(MakeWrap(view.Summary));
+        foreach (var member in view.Party)
+        {
+            var id = member.Id;
+            var mark = view.MemberId == id ? "▸ " : "";
+            _body.AddChild(MakeButton($"{mark}{member.Name}", () => { _shell.OpenSpendXp(id); Render(); }));
+        }
+        _body.AddChild(MakeLabel("Characteristic advances", 14, Gold));
+        foreach (var advance in view.Characteristics)
+        {
+            var id = advance.Id;
+            _body.AddChild(MakeButton($"Advance {advance.Label}", () => { _shell.BuyAdvance(view.MemberId, "characteristic", id); Render(); }, advance.Enabled));
+            if (!string.IsNullOrEmpty(advance.Detail))
+                _body.AddChild(MakeWrap(advance.Detail));
+        }
+        _body.AddChild(MakeLabel("Skill training", 14, Gold));
+        foreach (var advance in view.Skills)
+        {
+            var id = advance.Id;
+            _body.AddChild(MakeButton($"Train {advance.Label}", () => { _shell.BuyAdvance(view.MemberId, "skill", id); Render(); }, advance.Enabled));
+            if (!string.IsNullOrEmpty(advance.Detail))
+                _body.AddChild(MakeWrap(advance.Detail));
+        }
+        _body.AddChild(MakeLabel("Talents", 14, Gold));
+        foreach (var talent in view.Talents)
+        {
+            var id = talent.Id;
+            _body.AddChild(MakeButton($"Buy {talent.Label}", () => { _shell.BuyAdvance(view.MemberId, "talent", id); Render(); }, talent.Enabled));
+            if (!string.IsNullOrEmpty(talent.Detail))
+                _body.AddChild(MakeWrap(talent.Detail));
+        }
+        _body.AddChild(MakeButton(view.ReturnLabel, () => { _shell.CloseSpendXp(); Render(); }));
     }
 
     void RenderEpilogue()

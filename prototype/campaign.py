@@ -22,6 +22,8 @@ from .case_engine import (
     start_case,
     validate_case_against_bestiary,
 )
+from .corruption import gain_corruption, reduce_corruption
+from .data_loader import load_all
 from .downtime import (
     CampaignHubState,
     adjust_faction_standing,
@@ -32,7 +34,10 @@ from .downtime import (
     resolve_downtime_cycle,
     serialize_hub,
 )
-from .party import CellParty
+from .insanity import gain_insanity, reduce_insanity
+from .party import CellParty, MemberSnapshot
+from .progression import award_xp
+from .rng import fnv1a32, lcg_next, range_inclusive
 
 CHAPTER_TYPES = ("case", "downtime", "epilogue")
 PHASES = ("case", "downtime", "epilogue", "complete")
@@ -335,32 +340,146 @@ def _apply_heat(hub: CampaignHubState, amount: int) -> None:
     hub.heat = _clamp(hub.heat + int(amount), HEAT_MIN, HEAT_MAX)
 
 
-def _award_case_xp(hub: CampaignHubState, amount: int) -> None:
+class _MeterRng:
+    """Shared 32-bit LCG used for campaign meter threshold tests."""
+
+    def __init__(self, seed: int):
+        self.state = int(seed) & 0xFFFFFFFF
+
+    def randint(self, min_inclusive: int, max_inclusive: int) -> int:
+        if max_inclusive < min_inclusive:
+            raise CampaignError("invalid_rng", "randint bounds are inverted")
+        self.state = lcg_next(self.state)
+        return range_inclusive(self.state, min_inclusive, max_inclusive)
+
+
+def _meter_seed(hub: CampaignHubState, tag: str) -> int:
+    return (int(hub.seed) ^ fnv1a32(f"{hub.campaign_id}:{hub.cycle}:{tag}")) & 0xFFFFFFFF
+
+
+def _rules_data(data_dir=None):
+    return load_all(data_dir or default_data_dir())
+
+
+def _corruption_event(result: dict) -> dict:
+    return {
+        "old": result["old"],
+        "new": result["new"],
+        "gained": result.get("gained", 0),
+        "thresholds_crossed": list(result.get("thresholds_crossed") or []),
+        "blights_gained": list(result.get("blights_gained") or []),
+        "lost_to_hollow": bool(result.get("lost_to_hollow")),
+        "tests": list(result.get("tests") or []),
+    }
+
+
+def _insanity_event(result: dict) -> dict:
+    events = []
+    for entry in result.get("events") or []:
+        disorder = entry.get("disorder") or {}
+        trauma = entry.get("trauma") or {}
+        events.append({
+            "threshold": entry.get("threshold"),
+            "stage_id": entry.get("stage_id"),
+            "trauma_id": trauma.get("id"),
+            "trauma_name": trauma.get("name"),
+            "disorder_id": disorder.get("id"),
+            "disorder_severity": disorder.get("severity"),
+            "disorder_escalated": bool(disorder.get("escalated")),
+        })
+    return {
+        "old": result["old"],
+        "new": result["new"],
+        "gained": result.get("gained", 0),
+        "requested": result.get("requested", result.get("gained", 0)),
+        "thresholds_crossed": list(result.get("thresholds_crossed") or []),
+        "mind_shattered": bool(result.get("mind_shattered")),
+        "disorders": [dict(entry) for entry in (result.get("disorders") or [])],
+        "events": events,
+    }
+
+
+def _meter_summary(name: str, corruption, insanity) -> str:
+    bits = []
+    if corruption:
+        crossed = list(corruption.get("thresholds_crossed") or [])
+        if crossed:
+            bits.append(f"{name} crossed Hollow-Taint {', '.join(str(item) for item in crossed)}")
+        gained = list(corruption.get("blights_gained") or [])
+        if gained:
+            bits.append(f"{name} gained Blight {', '.join(gained)}")
+        if corruption.get("lost_to_hollow"):
+            bits.append(f"{name} is Lost-to-Hollow")
+    if insanity:
+        crossed = list(insanity.get("thresholds_crossed") or [])
+        if crossed:
+            bits.append(f"{name} crossed Mental Fracture {', '.join(str(item) for item in crossed)}")
+        for entry in insanity.get("events") or []:
+            if entry.get("trauma_name"):
+                bits.append(f"{name} suffered Trauma {entry['trauma_name']}")
+            if entry.get("disorder_id"):
+                bits.append(f"{name} gained Disorder {entry['disorder_id']}")
+        if insanity.get("mind_shattered"):
+            bits.append(f"{name} is mind-shattered")
+    return ". ".join(bits)
+
+
+def _award_case_xp(hub: CampaignHubState, amount: int, data_dir=None) -> None:
     if amount <= 0:
         return
+    data = _rules_data(data_dir)
     roster = hub.list_members()
     for member in roster:
-        snapshot = dict(member.get("snapshot") or {})
-        snapshot["xp"] = int(snapshot.get("xp") or 0) + int(amount)
-        snapshot["xp_total"] = int(snapshot.get("xp_total") or 0) + int(amount)
-        member["snapshot"] = snapshot
+        snapshot = MemberSnapshot.from_dict(member.get("snapshot") or {})
+        award_xp(snapshot, int(amount), data)
+        member["snapshot"] = snapshot.to_dict()
     hub.write_members(roster)
 
 
-def _apply_case_meters(hub: CampaignHubState, corruption_delta: int, insanity_delta: int) -> None:
+def apply_case_meters(hub: CampaignHubState, corruption_delta: int, insanity_delta: int, data_dir=None) -> dict:
+    """Apply case Hollow-Taint and Mental Fracture deltas through Corruption and Insanity."""
+    data = _rules_data(data_dir)
+    rng = _MeterRng(_meter_seed(hub, "case_meters"))
+    events = []
     roster = hub.list_members()
     for member in roster:
-        snapshot = dict(member.get("snapshot") or {})
-        snapshot["corruption"] = _clamp(int(snapshot.get("corruption") or 0) + int(corruption_delta),
-                                        METER_MIN, METER_MAX)
-        snapshot["insanity"] = _clamp(int(snapshot.get("insanity") or 0) + int(insanity_delta),
-                                      METER_MIN, METER_MAX)
-        if snapshot["corruption"] >= METER_MAX:
-            snapshot["lost_to_hollow"] = True
-        if snapshot["insanity"] >= METER_MAX:
-            snapshot["mind_shattered"] = True
-        member["snapshot"] = snapshot
+        snapshot = MemberSnapshot.from_dict(member.get("snapshot") or {})
+        name = member.get("name") or snapshot.name
+        corruption = None
+        insanity = None
+        if corruption_delta > 0:
+            corruption = _corruption_event(gain_corruption(rng, snapshot, int(corruption_delta), data))
+        elif corruption_delta < 0:
+            corruption = reduce_corruption(snapshot, -int(corruption_delta))
+        if insanity_delta > 0:
+            insanity = _insanity_event(gain_insanity(rng, snapshot, int(insanity_delta), data))
+        elif insanity_delta < 0:
+            insanity = reduce_insanity(snapshot, -int(insanity_delta))
+        member["snapshot"] = snapshot.to_dict()
+        events.append({
+            "member_id": member["id"],
+            "name": name,
+            "corruption": snapshot.corruption,
+            "insanity": snapshot.insanity,
+            "lost_to_hollow": snapshot.lost_to_hollow,
+            "mind_shattered": snapshot.mind_shattered,
+            "blights": list(snapshot.blights),
+            "disorders": [dict(entry) for entry in snapshot.disorders],
+            "corruption_event": corruption,
+            "insanity_event": insanity,
+            "summary": _meter_summary(name, corruption, insanity),
+        })
     hub.write_members(roster)
+    return {
+        "corruption_delta": int(corruption_delta),
+        "insanity_delta": int(insanity_delta),
+        "members": events,
+        "summary": " ".join(entry["summary"] for entry in events if entry["summary"]),
+    }
+
+
+def _apply_case_meters(hub: CampaignHubState, corruption_delta: int, insanity_delta: int, data_dir=None) -> dict:
+    return apply_case_meters(hub, corruption_delta, insanity_delta, data_dir)
 
 
 def cell_meters(state: CampaignRunState) -> dict:
@@ -501,7 +620,9 @@ def settle_completed_case(campaign_def: dict, state: CampaignRunState) -> dict:
         state.faction_standing_deltas[faction_id] = int(state.faction_standing_deltas.get(faction_id) or 0) + int(result["delta"])
     state.corruption_total += int(case_state.corruption_delta)
     state.insanity_total += int(case_state.insanity_delta)
-    _apply_case_meters(state.hub, case_state.corruption_delta, case_state.insanity_delta)
+    meters = apply_case_meters(state.hub, case_state.corruption_delta, case_state.insanity_delta)
+    record["meter_events"] = meters["members"]
+    record["meter_summary"] = meters["summary"]
     _award_case_xp(state.hub, int(debrief.get("xp_reward") or 0))
     state.seals = int(case_state.seals)
     state.step_log.append({
@@ -509,6 +630,8 @@ def settle_completed_case(campaign_def: dict, state: CampaignRunState) -> dict:
         "case_id": case_id,
         "ending_id": ending_id,
         "chapter_index": state.chapter_index,
+        "meter_events": meters["members"],
+        "meter_summary": meters["summary"],
     })
     _advance_chapter(campaign_def, state)
     return record

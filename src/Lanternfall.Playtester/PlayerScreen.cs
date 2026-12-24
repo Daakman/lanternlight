@@ -24,6 +24,7 @@ static class PlayerScreen
             case ShellScreen.Case: RenderCase(shell, text, actions); break;
             case ShellScreen.Hub: RenderHub(shell, text, actions); break;
             case ShellScreen.Loadout: RenderLoadout(shell, text, actions); break;
+            case ShellScreen.SpendXp: RenderSpendXp(shell, text, actions); break;
             case ShellScreen.Battle: RenderBattle(shell, text, actions); break;
             case ShellScreen.Epilogue: RenderEpilogue(shell, text, actions); break;
             case ShellScreen.Load: RenderLoad(shell, text, actions); break;
@@ -300,6 +301,7 @@ static class PlayerScreen
 
         Add(actions, view.LeaveLabel, view.LeaveDetail, () => { shell.LeaveSafehouse(); return true; });
         Add(actions, "Inspect Loadout", view.InspectLoadoutDetail, () => { shell.OpenLoadout(); return true; });
+        Add(actions, "Spend Experience", view.SpendXpDetail, () => { shell.OpenSpendXp(); return true; });
         foreach (var member in view.Party)
         {
             var memberId = member.Id;
@@ -368,6 +370,49 @@ static class PlayerScreen
             Add(actions, item.Label, item.Detail, () => shell.UseConsumable(view.MemberId, id));
         }
         Add(actions, view.ReturnLabel, "", () => { shell.CloseLoadout(); return true; });
+        WriteActions(text, actions);
+    }
+
+    static void RenderSpendXp(GameShell shell, StringBuilder text, List<ActionItem> actions)
+    {
+        var view = shell.SpendXp();
+        text.AppendLine("Spend Experience");
+        text.AppendLine(view.Summary);
+        text.AppendLine();
+        text.AppendLine("Retinue");
+        foreach (var member in view.Party)
+            text.AppendLine($"{member.Name}  {member.Role}");
+        text.AppendLine();
+        text.AppendLine("Characteristic advances");
+        foreach (var advance in view.Characteristics)
+            text.AppendLine($"- {advance.Label}: {advance.Detail}");
+        text.AppendLine("Skill training");
+        foreach (var advance in view.Skills)
+            text.AppendLine($"- {advance.Label}: {advance.Detail}");
+        text.AppendLine("Talents");
+        foreach (var talent in view.Talents)
+            text.AppendLine($"- {talent.Label}: {talent.Detail}");
+        foreach (var member in view.Party)
+        {
+            var memberId = member.Id;
+            Add(actions, "Review " + member.Name, "", () => { shell.OpenSpendXp(memberId); return true; });
+        }
+        foreach (var advance in view.Characteristics.Where(item => item.Enabled))
+        {
+            var id = advance.Id;
+            Add(actions, "Advance " + advance.Label, advance.Detail, () => shell.BuyAdvance(view.MemberId, "characteristic", id));
+        }
+        foreach (var advance in view.Skills.Where(item => item.Enabled))
+        {
+            var id = advance.Id;
+            Add(actions, "Train " + advance.Label, advance.Detail, () => shell.BuyAdvance(view.MemberId, "skill", id));
+        }
+        foreach (var talent in view.Talents.Where(item => item.Enabled))
+        {
+            var id = talent.Id;
+            Add(actions, "Buy " + talent.Label, talent.Detail, () => shell.BuyAdvance(view.MemberId, "talent", id));
+        }
+        Add(actions, view.ReturnLabel, "", () => { shell.CloseSpendXp(); return true; });
         WriteActions(text, actions);
     }
 

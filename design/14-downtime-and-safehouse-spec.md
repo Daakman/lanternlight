@@ -16,9 +16,9 @@ campaign uses.
 The Safe House screen reads `hub_copy` for the place description, the
 Influence earning note, the Leave labels, and the bottom-control
 descriptions for Assign Remaining to Recuperate, Resolve Cycle, Inspect
-Loadout, Save Game, and Return to Title. Each downtime action lists
-`description`, `benefits`, and `costs` so the UI can show what the week
-does and what it spends.
+Loadout, Spend Experience, Save Game, and Return to Title. Each downtime
+action lists `description`, `benefits`, and `costs` so the UI can show
+what the week does and what it spends.
 
 ## 1. Campaign hub
 
@@ -121,6 +121,36 @@ Lost-to-Hollow members cannot purge Taint. Mind-shattered members
 cannot steady the mind. Dead members skip the cycle. Inactive members
 skip without needing an assignment.
 
+`purge_taint` success reduces Hollow-Taint through
+`Corruption.ReduceCorruption` / `reduce_corruption`. A dramatic failure
+adds Mental Fracture through `Insanity.GainInsanity` / `gain_insanity`,
+so a crossing of 10 / 40 / 60 / 80 resolves Trauma and Disorders.
+`steady_mind` success reduces Mental Fracture through
+`Insanity.ReduceInsanity` / `reduce_insanity`. Reducing a meter never
+lifts a Blight or Disorder. Cycle summaries include any newly acquired
+Blight, Disorder, or threshold crossing, and player-facing copy names
+the **retinue**.
+
+## 5.1 Safe House XP spending
+
+Any retinue member with available XP may spend it at the Safe House.
+`list_member_advances` / `ListMemberAdvances` calls
+`Progression.list_available_advances` / `ListAvailableAdvances` and
+returns characteristic advances, skill training, and talents with their
+XP cost and eligibility. `spend_member_xp` / `SpendMemberXp` buys one
+advance through `buy_characteristic_advance`, `buy_skill_advance`, or
+`buy_talent` and writes the updated `MemberSnapshot` back onto the hub
+party.
+
+The Safe House **Spend Experience** screen lists every introduced
+retinue member, that member's available XP, and each affordable or
+blocked advance with its cost. A purchase updates wounds, skills,
+talents, `xp_spent`, and remaining XP on the same snapshot the rest of
+the campaign uses. Unaffordable buys, locked scheme entries, skipped
+skill tiers, and duplicate non-repeatable talents fail with a clean
+rule error and leave the snapshot unchanged. Purchases persist through
+save/load schema v2.
+
 ## 6. Cycle resolution
 
 `resolve_downtime_cycle` runs in this order:
@@ -155,4 +185,5 @@ integer numbers only. Member snapshots use the same keys as
 
 Both engines load `tests/downtime_parity_fixtures.json` and must agree
 on validation, faction tiers, hub construction, upgrades, assignments,
-seeded cycle results, save/party adapters, and JSON round-trips.
+seeded cycle results, meter reductions and Fracture gains, Safe House
+XP lists and purchases, save/party adapters, and JSON round-trips.

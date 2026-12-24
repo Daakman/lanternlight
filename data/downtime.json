@@ -18,6 +18,7 @@
     "leave_case_detail": "Returns you to the exact case scene you left, including the Magister's Study. Downtime assignments stay as you set them until a cycle is resolved.",
     "leave_next_detail": "Resolves the current downtime week if needed, then opens the next Emberreach case from the Safe House.",
     "inspect_loadout": "Opens the loadout screen so you can inspect and swap weapons, armour, and usable gear. Consumable uses are shown before you spend them.",
+    "spend_xp": "Opens the experience ledger so any retinue member can spend available XP on characteristic advances, skill training, or talents. Each line shows the XP cost before you buy.",
     "assign_remaining": "Assigns every unassigned living acolyte who is accompanying the retinue to Recuperate. Recuperate heals wounds, clears Fatigue, and can ease critical damage. A failed Resistance test still heals a little.",
     "resolve_cycle": "Spends the week's downtime assignments, pays Safe House upkeep, applies healing, study, contacts, and heat decay, then advances the campaign. Unassigned acolytes Recuperate.",
     "save_game": "Opens three save slots. Occupied slots ask you to confirm overwrite before they are replaced.",

@@ -115,9 +115,26 @@ When a case reaches an ending, the runner:
 3. Writes case Subtlety back to the hub.
 4. Adds debrief Influence and case Influence delta to the hub.
 5. Applies the ending heat delta and faction standing deltas.
-6. Adds case Corruption / Insanity deltas to hub member snapshots.
+6. Applies case Corruption / Insanity deltas to hub member snapshots
+   through `Campaign.ApplyCaseMeters` / `apply_case_meters`.
 7. Carries remaining seals into the next case.
 8. Advances to downtime, or to the epilogue after Case 3.
+
+`ApplyCaseMeters` / `apply_case_meters` walks the hub roster in order.
+A positive Hollow-Taint delta calls `Corruption.GainCorruption` /
+`gain_corruption`. A negative delta calls `ReduceCorruption` /
+`reduce_corruption`. A positive Mental Fracture delta calls
+`Insanity.GainInsanity` / `gain_insanity`. A negative delta calls
+`ReduceInsanity` / `reduce_insanity`. Threshold crossings therefore
+resolve Willpower tests, Blights, Trauma, and Disorders. The settle
+record and campaign step log include `meter_events` for each retinue
+member: old and new meters, thresholds crossed, Blights gained, and
+Disorders assigned or escalated. Player-facing summaries use
+**retinue**.
+
+Case XP awards go through `Progression.AwardXp` / `award_xp` so
+lifetime XP, available XP, career rank, and rank title stay aligned
+before the Safe House XP screen opens.
 
 ## 6. Entry modifiers
 
@@ -167,5 +184,5 @@ meters, seals, epilogue, and the step log.
 
 Both engines load `tests/campaign_parity_fixtures.json` and must agree
 on case validation, Case 2 / Case 3 playthroughs, campaign start,
-entry modifiers, downtime carry-over, six campaign closes, and
-progress export / import.
+entry modifiers, downtime carry-over, meter threshold events, six
+campaign closes, and progress export / import.

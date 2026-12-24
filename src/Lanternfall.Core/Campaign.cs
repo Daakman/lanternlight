@@ -310,33 +310,165 @@ public static class Campaign
     static void ApplyHeat(CampaignHubState hub, int amount) =>
         hub.Heat = Clamp(hub.Heat + amount, HeatMin, HeatMax);
 
-    static void AwardCaseXp(CampaignHubState hub, int amount)
+    static void AwardCaseXp(CampaignHubState hub, int amount, string? dataDir = null)
     {
         if (amount <= 0) return;
+        var data = GameData.LoadFromDirectory(dataDir ?? DefaultDataDir());
         var roster = hub.ListMembers().ToList();
         foreach (var member in roster)
         {
-            var snapshot = member["snapshot"] as Dictionary<string, object?> ?? [];
-            snapshot["xp"] = SaveLoad.Int(snapshot, "xp") + amount;
-            snapshot["xp_total"] = SaveLoad.Int(snapshot, "xp_total") + amount;
-            member["snapshot"] = snapshot;
+            var snapshot = MemberSnapshot.FromDict(member["snapshot"] as Dictionary<string, object?> ?? []);
+            Progression.AwardXp(snapshot, amount, data);
+            member["snapshot"] = snapshot.ToDict();
         }
         hub.WriteMembers(roster);
     }
 
-    static void ApplyCaseMeters(CampaignHubState hub, int corruptionDelta, int insanityDelta)
+    /// <summary>Apply case Hollow-Taint and Mental Fracture deltas through the
+    /// Corruption and Insanity modules so thresholds, Blights, and Disorders fire.</summary>
+    public static Dictionary<string, object?> ApplyCaseMeters(CampaignHubState hub, int corruptionDelta, int insanityDelta,
+        string? dataDir = null)
     {
+        var root = dataDir ?? DefaultDataDir();
+        var data = GameData.LoadFromDirectory(root);
+        var seed = MeterSeed(hub, "case_meters");
+        var rng = new MeterLcg(seed);
+        var events = new List<object?>();
         var roster = hub.ListMembers().ToList();
         foreach (var member in roster)
         {
-            var snapshot = member["snapshot"] as Dictionary<string, object?> ?? [];
-            snapshot["corruption"] = Clamp(SaveLoad.Int(snapshot, "corruption") + corruptionDelta, MeterMin, MeterMax);
-            snapshot["insanity"] = Clamp(SaveLoad.Int(snapshot, "insanity") + insanityDelta, MeterMin, MeterMax);
-            if (SaveLoad.Int(snapshot, "corruption") >= MeterMax) snapshot["lost_to_hollow"] = true;
-            if (SaveLoad.Int(snapshot, "insanity") >= MeterMax) snapshot["mind_shattered"] = true;
-            member["snapshot"] = snapshot;
+            var snapshot = MemberSnapshot.FromDict(member["snapshot"] as Dictionary<string, object?> ?? []);
+            var memberId = SaveLoad.Str(member, "id");
+            var name = SaveLoad.Str(member, "name", snapshot.Name);
+            Dictionary<string, object?>? corruption = null;
+            Dictionary<string, object?>? insanity = null;
+            if (corruptionDelta > 0)
+                corruption = CorruptionEvent(Corruption.GainCorruption(rng, snapshot, corruptionDelta, data));
+            else if (corruptionDelta < 0)
+                corruption = Corruption.ReduceCorruption(snapshot, -corruptionDelta);
+            if (insanityDelta > 0)
+                insanity = InsanityEvent(Insanity.GainInsanity(rng, snapshot, insanityDelta, data));
+            else if (insanityDelta < 0)
+                insanity = Insanity.ReduceInsanity(snapshot, -insanityDelta);
+            member["snapshot"] = snapshot.ToDict();
+            events.Add(new Dictionary<string, object?>
+            {
+                ["member_id"] = memberId,
+                ["name"] = name,
+                ["corruption"] = snapshot.Corruption,
+                ["insanity"] = snapshot.Insanity,
+                ["lost_to_hollow"] = snapshot.LostToHollow,
+                ["mind_shattered"] = snapshot.MindShattered,
+                ["blights"] = snapshot.Blights.Cast<object?>().ToList(),
+                ["disorders"] = snapshot.Disorders.Select(d => (object?)new Dictionary<string, object?>(d)).ToList(),
+                ["corruption_event"] = corruption,
+                ["insanity_event"] = insanity,
+                ["summary"] = MeterSummary(name, corruption, insanity),
+            });
         }
         hub.WriteMembers(roster);
+        return new Dictionary<string, object?>
+        {
+            ["corruption_delta"] = corruptionDelta,
+            ["insanity_delta"] = insanityDelta,
+            ["members"] = events,
+            ["summary"] = string.Join(" ", events.Select(entry => Convert.ToString(((Dictionary<string, object?>)entry!)["summary"]) ?? "")
+                .Where(text => text.Length > 0)),
+        };
+    }
+
+    static uint MeterSeed(CampaignHubState hub, string tag) =>
+        ((uint)hub.Seed) ^ Lcg.Fnv1a32($"{hub.CampaignId}:{hub.Cycle}:{tag}");
+
+    static Dictionary<string, object?> CorruptionEvent(CorruptionResult result) => new()
+    {
+        ["old"] = result.Old,
+        ["new"] = result.New,
+        ["gained"] = result.Gained,
+        ["thresholds_crossed"] = result.ThresholdsCrossed.Cast<object?>().ToList(),
+        ["blights_gained"] = result.BlightsGained.Cast<object?>().ToList(),
+        ["lost_to_hollow"] = result.LostToHollow,
+        ["tests"] = result.Tests.Select(test => (object?)new Dictionary<string, object?>
+        {
+            ["threshold"] = test.Threshold,
+            ["stage_id"] = test.StageId,
+            ["blight_severity"] = test.BlightSeverity,
+            ["target"] = test.Target,
+            ["roll"] = test.Roll,
+            ["success"] = test.Success,
+            ["blight_id"] = test.BlightId,
+            ["blight_roll"] = test.BlightRoll,
+            ["duplicate_resolved"] = test.DuplicateResolved,
+        }).ToList(),
+    };
+
+    static Dictionary<string, object?> InsanityEvent(InsanityResult result) => new()
+    {
+        ["old"] = result.Old,
+        ["new"] = result.New,
+        ["gained"] = result.Gained,
+        ["requested"] = result.Requested,
+        ["thresholds_crossed"] = result.ThresholdsCrossed.Cast<object?>().ToList(),
+        ["mind_shattered"] = result.MindShattered,
+        ["disorders"] = result.Disorders.Select(d => (object?)new Dictionary<string, object?>
+        {
+            ["id"] = d.Id, ["severity"] = d.Severity,
+        }).ToList(),
+        ["events"] = result.Events.Select(evt => (object?)new Dictionary<string, object?>
+        {
+            ["threshold"] = evt.Threshold,
+            ["stage_id"] = evt.StageId,
+            ["trauma_id"] = evt.Trauma.Id,
+            ["trauma_name"] = evt.Trauma.Name,
+            ["disorder_id"] = evt.Disorder?.Id,
+            ["disorder_severity"] = evt.Disorder?.Severity,
+            ["disorder_escalated"] = evt.Disorder?.Escalated ?? false,
+        }).ToList(),
+    };
+
+    static string MeterSummary(string name, Dictionary<string, object?>? corruption, Dictionary<string, object?>? insanity)
+    {
+        var bits = new List<string>();
+        if (corruption is not null)
+        {
+            if (corruption.TryGetValue("thresholds_crossed", out var crossed) && crossed is List<object?> thresholds && thresholds.Count > 0)
+                bits.Add($"{name} crossed Hollow-Taint {string.Join(", ", thresholds)}");
+            if (corruption.TryGetValue("blights_gained", out var gained) && gained is List<object?> blights && blights.Count > 0)
+                bits.Add($"{name} gained Blight {string.Join(", ", blights)}");
+            if (corruption.TryGetValue("lost_to_hollow", out var lost) && lost is true)
+                bits.Add($"{name} is Lost-to-Hollow");
+        }
+        if (insanity is not null)
+        {
+            if (insanity.TryGetValue("thresholds_crossed", out var crossed) && crossed is List<object?> thresholds && thresholds.Count > 0)
+                bits.Add($"{name} crossed Mental Fracture {string.Join(", ", thresholds)}");
+            if (insanity.TryGetValue("events", out var events) && events is List<object?> rows)
+            {
+                foreach (var row in rows.OfType<Dictionary<string, object?>>())
+                {
+                    if (row.GetValueOrDefault("trauma_name") is string trauma && trauma.Length > 0)
+                        bits.Add($"{name} suffered Trauma {trauma}");
+                    if (row.GetValueOrDefault("disorder_id") is string disorder && disorder.Length > 0)
+                        bits.Add($"{name} gained Disorder {disorder}");
+                }
+            }
+            if (insanity.TryGetValue("mind_shattered", out var shattered) && shattered is true)
+                bits.Add($"{name} is mind-shattered");
+        }
+        return string.Join(". ", bits);
+    }
+
+    sealed class MeterLcg : IRng
+    {
+        public uint State { get; set; }
+        public MeterLcg(uint seed) => State = seed;
+        public int RandInt(int minInclusive, int maxInclusive)
+        {
+            if (maxInclusive < minInclusive)
+                throw new CampaignException("invalid_rng", "randint bounds are inverted");
+            State = Lcg.LcgNext(State);
+            return Lcg.RangeInclusive(State, minInclusive, maxInclusive);
+        }
     }
 
     public static Dictionary<string, object?> CellMeters(CampaignRunState state)
@@ -483,7 +615,9 @@ public static class Campaign
         }
         state.CorruptionTotal += caseState.CorruptionDelta;
         state.InsanityTotal += caseState.InsanityDelta;
-        ApplyCaseMeters(state.Hub, caseState.CorruptionDelta, caseState.InsanityDelta);
+        var meters = ApplyCaseMeters(state.Hub, caseState.CorruptionDelta, caseState.InsanityDelta);
+        record["meter_events"] = meters["members"];
+        record["meter_summary"] = meters["summary"];
         AwardCaseXp(state.Hub, debrief.XpReward);
         state.Seals = caseState.Seals;
         state.StepLog.Add(new Dictionary<string, object?>
@@ -492,6 +626,8 @@ public static class Campaign
             ["case_id"] = caseId,
             ["ending_id"] = endingId,
             ["chapter_index"] = state.ChapterIndex,
+            ["meter_events"] = meters["members"],
+            ["meter_summary"] = meters["summary"],
         });
         AdvanceChapter(campaign, state);
         return record;

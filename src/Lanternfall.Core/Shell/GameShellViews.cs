@@ -11,6 +11,7 @@ public enum ShellScreen
     Load,
     Save,
     Loadout,
+    SpendXp,
 }
 
 public sealed class ShellOption
@@ -182,6 +183,7 @@ public sealed class HubView
     public string CompanionNote { get; set; } = "";
     public string LeaveDetail { get; set; } = "";
     public string InspectLoadoutDetail { get; set; } = "";
+    public string SpendXpDetail { get; set; } = "";
     public string AssignRemainingDetail { get; set; } = "";
     public string ResolveCycleDetail { get; set; } = "";
     public string SaveDetail { get; set; } = "";
@@ -269,6 +271,21 @@ public sealed class ShellBattleAction
     public string Cost { get; set; } = "";
     public bool Enabled { get; set; } = true;
     public string Reason { get; set; } = "";
+}
+
+public sealed class SpendXpView
+{
+    public string MemberId { get; set; } = "";
+    public string MemberName { get; set; } = "";
+    public int XpAvailable { get; set; }
+    public int XpTotal { get; set; }
+    public string CareerRankTitle { get; set; } = "";
+    public string Summary { get; set; } = "";
+    public List<ShellPartyRow> Party { get; set; } = [];
+    public List<ShellOption> Characteristics { get; set; } = [];
+    public List<ShellOption> Skills { get; set; } = [];
+    public List<ShellOption> Talents { get; set; } = [];
+    public string ReturnLabel { get; set; } = "Return to the Safe House";
 }
 
 public sealed class LoadoutView

@@ -173,6 +173,26 @@ def gain_corruption(rng, character, points: int, data, test_modifier: int = 0) -
     }
 
 
+def reduce_corruption(character, points: int) -> dict:
+    """Lower Hollow-Taint. Blights persist. Lost souls cannot recover."""
+    if points < 0:
+        raise ValueError("corruption reduction must be >= 0")
+    ensure_affliction_state(character)
+    old = character.corruption
+    if character.lost_to_hollow:
+        return {
+            "ok": False, "reason": "lost to the Hollow",
+            "old": old, "new": old, "removed": 0,
+            "blights": list(character.blights), "lost_to_hollow": True,
+        }
+    character.corruption = max(0, old - points)
+    return {
+        "ok": True, "reason": "",
+        "old": old, "new": character.corruption, "removed": old - character.corruption,
+        "blights": list(character.blights), "lost_to_hollow": character.lost_to_hollow,
+    }
+
+
 def purify_corruption(rng, character, data, method: str = "lanternate_rite",
                       points: int = 1, test_modifier: int = 0) -> dict:
     """Reduce Hollow-Taint. Blights persist unless cleanse_blight names one."""

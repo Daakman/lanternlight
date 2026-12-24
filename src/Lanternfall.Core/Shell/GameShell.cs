@@ -25,6 +25,7 @@ public sealed partial class GameShell
     readonly CharGenController _charGen;
     readonly SaveLoadController _saveLoad;
     readonly LoadoutController _loadout;
+    readonly ProgressionController _progression;
 
     public ShellScreen Screen { get; private set; } = ShellScreen.Title;
     public string LastError { get; private set; } = "";
@@ -68,6 +69,7 @@ public sealed partial class GameShell
         _charGen = new CharGenController(this);
         _saveLoad = new SaveLoadController(this);
         _loadout = new LoadoutController(this);
+        _progression = new ProgressionController(this);
         Directory.CreateDirectory(SaveDirectory);
     }
 
@@ -112,6 +114,7 @@ public sealed partial class GameShell
                 ? HubCopy("leave_next_detail", "Resolves the current downtime week if needed, then opens the next Emberreach case.")
                 : HubCopy("leave_case_detail", "Returns you to the exact case scene you left, including the Magister's Study."),
             InspectLoadoutDetail = HubCopy("inspect_loadout", "Opens the loadout screen so you can inspect and swap weapons, armour, and usable gear."),
+            SpendXpDetail = HubCopy("spend_xp", "Opens the experience ledger so any retinue member can spend available XP on characteristic advances, skill training, or talents. Each line shows the XP cost before you buy."),
             AssignRemainingDetail = HubCopy("assign_remaining", "Assigns every unassigned accompanying acolyte to Recuperate, which heals wounds and clears Fatigue."),
             ResolveCycleDetail = HubCopy("resolve_cycle", "Spends the week's downtime assignments, pays upkeep, and advances the campaign. Unassigned acolytes Recuperate."),
             SaveDetail = HubCopy("save_game", "Opens three save slots. Occupied slots ask you to confirm overwrite before they are replaced."),
@@ -609,9 +612,12 @@ public sealed partial class GameShell
         if (state is null) { GoTitle(); return; }
         if (state.CaseState is { Completed: true })
         {
-            Campaign.SettleCompletedCase(_campaign, state);
+            var settled = Campaign.SettleCompletedCase(_campaign, state);
             ClearPausedScene();
             SyncPartySeals();
+            var meterSummary = Convert.ToString(settled.GetValueOrDefault("meter_summary")) ?? "";
+            if (!string.IsNullOrEmpty(meterSummary))
+                LastMessage = meterSummary;
         }
         if (state.Completed || state.Phase is "epilogue" or "complete") Screen = ShellScreen.Epilogue;
         else if (state.Phase == "downtime") Screen = ShellScreen.Hub;
@@ -696,7 +702,10 @@ public sealed partial class GameShell
             }
             var result = Campaign.ResolveCampaignDowntime(_campaign, state);
             ClearPausedSceneIfCaseChanged();
-            LastMessage = $"Downtime cycle {result.GetValueOrDefault("cycle")} resolved.";
+            var meterSummary = Convert.ToString(result.GetValueOrDefault("meter_summary")) ?? "";
+            LastMessage = string.IsNullOrEmpty(meterSummary)
+                ? $"Downtime cycle {result.GetValueOrDefault("cycle")} resolved."
+                : $"Downtime cycle {result.GetValueOrDefault("cycle")} resolved. {meterSummary}";
             LastError = "";
             Screen = state.Phase == "case" ? ShellScreen.Case : Screen;
             return true;
@@ -1082,6 +1091,15 @@ public sealed partial class GameShell
 
     public void CloseLoadout() => _loadout.CloseLoadout();
 
+    public void OpenSpendXp(string? memberId = null) => _progression.OpenSpendXp(memberId);
+
+    public void CloseSpendXp() => _progression.CloseSpendXp();
+
+    public SpendXpView SpendXp() => _progression.SpendXp();
+
+    public bool BuyAdvance(string memberId, string kind, string advanceId) =>
+        _progression.BuyAdvance(memberId, kind, advanceId);
+
     public LoadoutView Loadout() => _loadout.Loadout();
 
     public bool EquipWeapon(string memberId, string weaponId) => _loadout.EquipWeapon(memberId, weaponId);
@@ -1089,6 +1107,8 @@ public sealed partial class GameShell
     public bool EquipArmourPiece(string memberId, string armourId) => _loadout.EquipArmourPiece(memberId, armourId);
 
     public bool UseConsumable(string memberId, string gearId) => _loadout.UseConsumable(memberId, gearId);
+
+    internal bool IsIntroducedMember(string id, string name) => IsIntroduced(id, name);
 
     bool IsIntroduced(string id, string name)
     {

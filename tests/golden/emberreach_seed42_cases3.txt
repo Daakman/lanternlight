@@ -449,67 +449,69 @@ Actions
    Returns you to the exact case scene you left, including the Magister's Study. Downtime assignments stay as you set them until a cycle is resolved.
 2. Inspect Loadout
    Opens the loadout screen so you can inspect and swap weapons, armour, and usable gear. Consumable uses are shown before you spend them.
-3. Assign Acolyte Vale to Recuperate
+3. Spend Experience
+   Opens the experience ledger so any retinue member can spend available XP on characteristic advances, skill training, or talents. Each line shows the XP cost before you buy.
+4. Assign Acolyte Vale to Recuperate
    Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
-4. Assign Acolyte Vale to Purge Hollow-Taint
+5. Assign Acolyte Vale to Purge Hollow-Taint
    A week of discipline and warding to scrape Hollow-Taint from the soul. Advantage: Reduces Hollow-Taint. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. A dramatic failure adds Mental Fracture. Lost-to-Hollow members cannot take this action.
-5. Assign Acolyte Vale to Steady the Mind
+6. Assign Acolyte Vale to Steady the Mind
    Quiet watches, confession, and drill to ease Mental Fracture. Advantage: Reduces Mental Fracture. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. Mind-shattered members cannot take this action.
-6. Assign Acolyte Vale to Lay Low
+7. Assign Acolyte Vale to Lay Low
    Stay off the streets, change routes, and let retinue heat cool. Advantage: Extra heat decay and Subtlety recovery. A Watch Post improves the test and the Subtlety gain. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Awareness test can cost a little Subtlety.
-7. Assign Acolyte Vale to Drill and Study
+8. Assign Acolyte Vale to Drill and Study
    Train a skill, copy notes, and bank a bonus for the next case. Advantage: Earns XP and a prepared skill bonus for the next case. A Cipher Desk improves the test, XP, and the prepared bonus. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. A failed study still grants a little XP, but no prepared bonus.
-8. Assign Acolyte Vale to Field Maintenance
+9. Assign Acolyte Vale to Field Maintenance
    Repair tagged gear and restock dressings and draughts. Advantage: Repairs damaged gear and restocks field dressings, Vigil Draught, and the Field Apothecary Kit. An Armoury Locker improves the test and the counts. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure repairs and restocks less.
-9. Assign Acolyte Vale to Cultivate Contacts (Lanternate Curia)
+10. Assign Acolyte Vale to Cultivate Contacts (Lanternate Curia)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-10. Assign Acolyte Vale to Cultivate Contacts (Dock Guilds)
+11. Assign Acolyte Vale to Cultivate Contacts (Dock Guilds)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-11. Assign Acolyte Vale to Cultivate Contacts (Cinder Parishes)
+12. Assign Acolyte Vale to Cultivate Contacts (Cinder Parishes)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-12. Assign Acolyte Vale to Cultivate Contacts (Ash Brokers)
+13. Assign Acolyte Vale to Cultivate Contacts (Ash Brokers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-13. Assign Acolyte Vale to Cultivate Contacts (Hollow Watchers)
+14. Assign Acolyte Vale to Cultivate Contacts (Hollow Watchers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-14. Assign Acolyte Vale to Gather Rumours
+15. Assign Acolyte Vale to Gather Rumours
    Listen in markets and chapels for the next case hook, at some risk of being noticed. Advantage: On success, records a rumour lead and a little faction standing. A Cipher Desk or Whisper Relay improves the test. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure costs Subtlety and can draw attention.
-15. Assign Acolyte Bren to Recuperate
+16. Assign Acolyte Bren to Recuperate
    Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
-16. Assign Acolyte Bren to Purge Hollow-Taint
+17. Assign Acolyte Bren to Purge Hollow-Taint
    A week of discipline and warding to scrape Hollow-Taint from the soul. Advantage: Reduces Hollow-Taint. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. A dramatic failure adds Mental Fracture. Lost-to-Hollow members cannot take this action.
-17. Assign Acolyte Bren to Steady the Mind
+18. Assign Acolyte Bren to Steady the Mind
    Quiet watches, confession, and drill to ease Mental Fracture. Advantage: Reduces Mental Fracture. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. Mind-shattered members cannot take this action.
-18. Assign Acolyte Bren to Lay Low
+19. Assign Acolyte Bren to Lay Low
    Stay off the streets, change routes, and let retinue heat cool. Advantage: Extra heat decay and Subtlety recovery. A Watch Post improves the test and the Subtlety gain. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Awareness test can cost a little Subtlety.
-19. Assign Acolyte Bren to Drill and Study
+20. Assign Acolyte Bren to Drill and Study
    Train a skill, copy notes, and bank a bonus for the next case. Advantage: Earns XP and a prepared skill bonus for the next case. A Cipher Desk improves the test, XP, and the prepared bonus. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. A failed study still grants a little XP, but no prepared bonus.
-20. Assign Acolyte Bren to Field Maintenance
+21. Assign Acolyte Bren to Field Maintenance
    Repair tagged gear and restock dressings and draughts. Advantage: Repairs damaged gear and restocks field dressings, Vigil Draught, and the Field Apothecary Kit. An Armoury Locker improves the test and the counts. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure repairs and restocks less.
-21. Assign Acolyte Bren to Cultivate Contacts (Lanternate Curia)
+22. Assign Acolyte Bren to Cultivate Contacts (Lanternate Curia)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-22. Assign Acolyte Bren to Cultivate Contacts (Dock Guilds)
+23. Assign Acolyte Bren to Cultivate Contacts (Dock Guilds)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-23. Assign Acolyte Bren to Cultivate Contacts (Cinder Parishes)
+24. Assign Acolyte Bren to Cultivate Contacts (Cinder Parishes)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-24. Assign Acolyte Bren to Cultivate Contacts (Ash Brokers)
+25. Assign Acolyte Bren to Cultivate Contacts (Ash Brokers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-25. Assign Acolyte Bren to Cultivate Contacts (Hollow Watchers)
+26. Assign Acolyte Bren to Cultivate Contacts (Hollow Watchers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-26. Assign Acolyte Bren to Gather Rumours
+27. Assign Acolyte Bren to Gather Rumours
    Listen in markets and chapels for the next case hook, at some risk of being noticed. Advantage: On success, records a rumour lead and a little faction standing. A Cipher Desk or Whisper Relay improves the test. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure costs Subtlety and can draw attention.
-27. Assign remaining to Recuperate
+28. Assign remaining to Recuperate
    Assigns every unassigned living acolyte who is accompanying the retinue to Recuperate. Recuperate heals wounds, clears Fatigue, and can ease critical damage. A failed Resistance test still heals a little.
-28. Resolve Cycle
+29. Resolve Cycle
    Spends the week's downtime assignments, pays Safe House upkeep, applies healing, study, contacts, and heat decay, then advances the campaign. Unassigned acolytes Recuperate.
-29. Upgrade Safe House to Dockside Loft
+30. Upgrade Safe House to Dockside Loft
    Costs 8 Influence. Capacity becomes 3 accompanying acolytes. Spends Influence to raise the Safe House one tier. Capacity is how many accompanying acolytes can recover at full rate; a higher tier also improves recuperation, Fatigue, Taint, Fracture, heat, and Subtlety recovery.
-30. Install Apothecary Bench
+31. Install Apothecary Bench
    Influence 6 · min Cellar Bolt-Hole. Costs 6 Influence to install and 1 Influence each week. Recuperate healing +2, Fatigue clear +1, and Recuperate tests +10, so the retinue knits wounds faster between cases.
-31. Install Armoury Locker
+32. Install Armoury Locker
    Influence 5 · min Cellar Bolt-Hole. Costs 5 Influence to install and 1 Influence each week. Field Maintenance tests +10, and the week repairs and restocks 1 extra item.
-32. Save Game
+33. Save Game
    Opens three save slots. Occupied slots ask you to confirm overwrite before they are replaced.
-33. Return to Title
+34. Return to Title
    Leaves the Safe House and returns to the title screen. Unsaved progress since the last save is not kept.
 ```
 
@@ -558,67 +560,69 @@ Actions
    Returns you to the exact case scene you left, including the Magister's Study. Downtime assignments stay as you set them until a cycle is resolved.
 2. Inspect Loadout
    Opens the loadout screen so you can inspect and swap weapons, armour, and usable gear. Consumable uses are shown before you spend them.
-3. Assign Acolyte Vale to Recuperate
+3. Spend Experience
+   Opens the experience ledger so any retinue member can spend available XP on characteristic advances, skill training, or talents. Each line shows the XP cost before you buy.
+4. Assign Acolyte Vale to Recuperate
    Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
-4. Assign Acolyte Vale to Purge Hollow-Taint
+5. Assign Acolyte Vale to Purge Hollow-Taint
    A week of discipline and warding to scrape Hollow-Taint from the soul. Advantage: Reduces Hollow-Taint. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. A dramatic failure adds Mental Fracture. Lost-to-Hollow members cannot take this action.
-5. Assign Acolyte Vale to Steady the Mind
+6. Assign Acolyte Vale to Steady the Mind
    Quiet watches, confession, and drill to ease Mental Fracture. Advantage: Reduces Mental Fracture. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. Mind-shattered members cannot take this action.
-6. Assign Acolyte Vale to Lay Low
+7. Assign Acolyte Vale to Lay Low
    Stay off the streets, change routes, and let retinue heat cool. Advantage: Extra heat decay and Subtlety recovery. A Watch Post improves the test and the Subtlety gain. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Awareness test can cost a little Subtlety.
-7. Assign Acolyte Vale to Drill and Study
+8. Assign Acolyte Vale to Drill and Study
    Train a skill, copy notes, and bank a bonus for the next case. Advantage: Earns XP and a prepared skill bonus for the next case. A Cipher Desk improves the test, XP, and the prepared bonus. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. A failed study still grants a little XP, but no prepared bonus.
-8. Assign Acolyte Vale to Field Maintenance
+9. Assign Acolyte Vale to Field Maintenance
    Repair tagged gear and restock dressings and draughts. Advantage: Repairs damaged gear and restocks field dressings, Vigil Draught, and the Field Apothecary Kit. An Armoury Locker improves the test and the counts. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure repairs and restocks less.
-9. Assign Acolyte Vale to Cultivate Contacts (Lanternate Curia)
+10. Assign Acolyte Vale to Cultivate Contacts (Lanternate Curia)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-10. Assign Acolyte Vale to Cultivate Contacts (Dock Guilds)
+11. Assign Acolyte Vale to Cultivate Contacts (Dock Guilds)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-11. Assign Acolyte Vale to Cultivate Contacts (Cinder Parishes)
+12. Assign Acolyte Vale to Cultivate Contacts (Cinder Parishes)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-12. Assign Acolyte Vale to Cultivate Contacts (Ash Brokers)
+13. Assign Acolyte Vale to Cultivate Contacts (Ash Brokers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-13. Assign Acolyte Vale to Cultivate Contacts (Hollow Watchers)
+14. Assign Acolyte Vale to Cultivate Contacts (Hollow Watchers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-14. Assign Acolyte Vale to Gather Rumours
+15. Assign Acolyte Vale to Gather Rumours
    Listen in markets and chapels for the next case hook, at some risk of being noticed. Advantage: On success, records a rumour lead and a little faction standing. A Cipher Desk or Whisper Relay improves the test. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure costs Subtlety and can draw attention.
-15. Assign Acolyte Bren to Recuperate
+16. Assign Acolyte Bren to Recuperate
    Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
-16. Assign Acolyte Bren to Purge Hollow-Taint
+17. Assign Acolyte Bren to Purge Hollow-Taint
    A week of discipline and warding to scrape Hollow-Taint from the soul. Advantage: Reduces Hollow-Taint. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. A dramatic failure adds Mental Fracture. Lost-to-Hollow members cannot take this action.
-17. Assign Acolyte Bren to Steady the Mind
+18. Assign Acolyte Bren to Steady the Mind
    Quiet watches, confession, and drill to ease Mental Fracture. Advantage: Reduces Mental Fracture. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. Mind-shattered members cannot take this action.
-18. Assign Acolyte Bren to Lay Low
+19. Assign Acolyte Bren to Lay Low
    Stay off the streets, change routes, and let retinue heat cool. Advantage: Extra heat decay and Subtlety recovery. A Watch Post improves the test and the Subtlety gain. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Awareness test can cost a little Subtlety.
-19. Assign Acolyte Bren to Drill and Study
+20. Assign Acolyte Bren to Drill and Study
    Train a skill, copy notes, and bank a bonus for the next case. Advantage: Earns XP and a prepared skill bonus for the next case. A Cipher Desk improves the test, XP, and the prepared bonus. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. A failed study still grants a little XP, but no prepared bonus.
-20. Assign Acolyte Bren to Field Maintenance
+21. Assign Acolyte Bren to Field Maintenance
    Repair tagged gear and restock dressings and draughts. Advantage: Repairs damaged gear and restocks field dressings, Vigil Draught, and the Field Apothecary Kit. An Armoury Locker improves the test and the counts. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure repairs and restocks less.
-21. Assign Acolyte Bren to Cultivate Contacts (Lanternate Curia)
+22. Assign Acolyte Bren to Cultivate Contacts (Lanternate Curia)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-22. Assign Acolyte Bren to Cultivate Contacts (Dock Guilds)
+23. Assign Acolyte Bren to Cultivate Contacts (Dock Guilds)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-23. Assign Acolyte Bren to Cultivate Contacts (Cinder Parishes)
+24. Assign Acolyte Bren to Cultivate Contacts (Cinder Parishes)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-24. Assign Acolyte Bren to Cultivate Contacts (Ash Brokers)
+25. Assign Acolyte Bren to Cultivate Contacts (Ash Brokers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-25. Assign Acolyte Bren to Cultivate Contacts (Hollow Watchers)
+26. Assign Acolyte Bren to Cultivate Contacts (Hollow Watchers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-26. Assign Acolyte Bren to Gather Rumours
+27. Assign Acolyte Bren to Gather Rumours
    Listen in markets and chapels for the next case hook, at some risk of being noticed. Advantage: On success, records a rumour lead and a little faction standing. A Cipher Desk or Whisper Relay improves the test. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure costs Subtlety and can draw attention.
-27. Assign remaining to Recuperate
+28. Assign remaining to Recuperate
    Assigns every unassigned living acolyte who is accompanying the retinue to Recuperate. Recuperate heals wounds, clears Fatigue, and can ease critical damage. A failed Resistance test still heals a little.
-28. Resolve Cycle
+29. Resolve Cycle
    Spends the week's downtime assignments, pays Safe House upkeep, applies healing, study, contacts, and heat decay, then advances the campaign. Unassigned acolytes Recuperate.
-29. Upgrade Safe House to Dockside Loft
+30. Upgrade Safe House to Dockside Loft
    Costs 8 Influence. Capacity becomes 3 accompanying acolytes. Spends Influence to raise the Safe House one tier. Capacity is how many accompanying acolytes can recover at full rate; a higher tier also improves recuperation, Fatigue, Taint, Fracture, heat, and Subtlety recovery.
-30. Install Apothecary Bench
+31. Install Apothecary Bench
    Influence 6 · min Cellar Bolt-Hole. Costs 6 Influence to install and 1 Influence each week. Recuperate healing +2, Fatigue clear +1, and Recuperate tests +10, so the retinue knits wounds faster between cases.
-31. Install Armoury Locker
+32. Install Armoury Locker
    Influence 5 · min Cellar Bolt-Hole. Costs 5 Influence to install and 1 Influence each week. Field Maintenance tests +10, and the week repairs and restocks 1 extra item.
-32. Save Game
+33. Save Game
    Opens three save slots. Occupied slots ask you to confirm overwrite before they are replaced.
-33. Return to Title
+34. Return to Title
    Leaves the Safe House and returns to the title screen. Unsaved progress since the last save is not kept.
 ```
 
@@ -676,6 +680,229 @@ Actions
 
 Chosen: Return to the Safe House
 
+## Safe House — spend experience
+
+```
+Safe House
+Cellar Bolt-Hole
+Influence 40  ·  Subtlety 50  ·  Heat 0  ·  Lantern-Sparks 2  ·  XP 800  ·  Cycle 0  ·  Upkeep 2  ·  Capacity 2
+
+The Emberreach retinue keeps a rented coal cellar under a shuttered lighter-house two streets back from Pier Nine. The grate sticks, the cot is borrowed, and the only honest light is a hooded lamp on a crate. Magisters use the room to brief, bind wounds, hide names, and wait out heat. It is a workplace, not a barracks.
+Influence is the retinue's standing with the Lanternate and the people who keep its doors open. Earn it by closing cases, taking Magister commendations, uncovering key leads, flashing the Lanternate Seal when the warrant requires it, and succeeding at Cultivate Contacts during downtime. Influence pays Safe House upkeep and upgrade installs. It is not coin.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+
+Retinue
+Acolyte Vale  Case-Scribe  Wounds 9/9  Taint 0  Fracture 0
+Acolyte Bren  Ash-Warden  Wounds 11/11  Taint 0  Fracture 0
+Heat is how loudly the harbour is watching the retinue. Cycle is the current downtime week. XP is the retinue total of every acolyte's experience. Lantern-Sparks reroll one failed investigation test.
+Lost-to-Hollow means Hollow-Taint has taken the acolyte past recovery; they cannot Purge Hollow-Taint. Mind-shattered means Mental Fracture has broken the acolyte's nerve; they cannot Steady the Mind. Tagged gear is kit marked damaged or spent in the field; Field Maintenance repairs it.
+Lanternate Curia: 0 (Wary)
+Dock Guilds: 0 (Wary)
+Cinder Parishes: 0 (Wary)
+Ash Brokers: 0 (Wary)
+Hollow Watchers: 0 (Wary)
+
+Downtime actions
+- Recuperate: Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
+- Purge Hollow-Taint: A week of discipline and warding to scrape Hollow-Taint from the soul. Advantage: Reduces Hollow-Taint. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. A dramatic failure adds Mental Fracture. Lost-to-Hollow members cannot take this action.
+- Steady the Mind: Quiet watches, confession, and drill to ease Mental Fracture. Advantage: Reduces Mental Fracture. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. Mind-shattered members cannot take this action.
+- Lay Low: Stay off the streets, change routes, and let retinue heat cool. Advantage: Extra heat decay and Subtlety recovery. A Watch Post improves the test and the Subtlety gain. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Awareness test can cost a little Subtlety.
+- Drill and Study: Train a skill, copy notes, and bank a bonus for the next case. Advantage: Earns XP and a prepared skill bonus for the next case. A Cipher Desk improves the test, XP, and the prepared bonus. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. A failed study still grants a little XP, but no prepared bonus.
+- Field Maintenance: Repair tagged gear and restock dressings and draughts. Advantage: Repairs damaged gear and restocks field dressings, Vigil Draught, and the Field Apothecary Kit. An Armoury Locker improves the test and the counts. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure repairs and restocks less.
+- Cultivate Contacts: Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
+- Gather Rumours: Listen in markets and chapels for the next case hook, at some risk of being noticed. Advantage: On success, records a rumour lead and a little faction standing. A Cipher Desk or Whisper Relay improves the test. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure costs Subtlety and can draw attention.
+
+Upgrades
+- Apothecary Bench: Influence 6 · min Cellar Bolt-Hole. Costs 6 Influence to install and 1 Influence each week. Recuperate healing +2, Fatigue clear +1, and Recuperate tests +10, so the retinue knits wounds faster between cases.
+- Warded Hearth: Influence 8 · min Dockside Loft. Costs 8 Influence to install and 1 Influence each week. Purge Hollow-Taint and Steady the Mind each recover 1 extra point, and both tests gain +10. Locked until that Safe House tier is reached.
+- Cipher Desk: Influence 7 · min Dockside Loft. Costs 7 Influence to install and 1 Influence each week. Drill and Study tests +10, rumour tests +10, study XP +10, and the prepared skill bonus for the next case rises by 10. Locked until that Safe House tier is reached.
+- Armoury Locker: Influence 5 · min Cellar Bolt-Hole. Costs 5 Influence to install and 1 Influence each week. Field Maintenance tests +10, and the week repairs and restocks 1 extra item.
+- Watch Post: Influence 6 · min Dockside Loft. Costs 6 Influence to install and 1 Influence each week. Heat decays 2 extra points, and Lay Low gains +2 Subtlety and +10 on the test. Locked until that Safe House tier is reached.
+- Whisper Relay: Influence 9 · min Parish Crypt. Costs 9 Influence to install and 1 Influence each week. Cultivate Contacts tests +10, rumour tests +5, successful contact work yields +1 Influence, and faction standing gains +2. Locked until that Safe House tier is reached.
+
+Actions
+1. Leave the Safe House and return to the case
+   Returns you to the exact case scene you left, including the Magister's Study. Downtime assignments stay as you set them until a cycle is resolved.
+2. Inspect Loadout
+   Opens the loadout screen so you can inspect and swap weapons, armour, and usable gear. Consumable uses are shown before you spend them.
+3. Spend Experience
+   Opens the experience ledger so any retinue member can spend available XP on characteristic advances, skill training, or talents. Each line shows the XP cost before you buy.
+4. Assign Acolyte Vale to Recuperate
+   Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
+5. Assign Acolyte Vale to Purge Hollow-Taint
+   A week of discipline and warding to scrape Hollow-Taint from the soul. Advantage: Reduces Hollow-Taint. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. A dramatic failure adds Mental Fracture. Lost-to-Hollow members cannot take this action.
+6. Assign Acolyte Vale to Steady the Mind
+   Quiet watches, confession, and drill to ease Mental Fracture. Advantage: Reduces Mental Fracture. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. Mind-shattered members cannot take this action.
+7. Assign Acolyte Vale to Lay Low
+   Stay off the streets, change routes, and let retinue heat cool. Advantage: Extra heat decay and Subtlety recovery. A Watch Post improves the test and the Subtlety gain. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Awareness test can cost a little Subtlety.
+8. Assign Acolyte Vale to Drill and Study
+   Train a skill, copy notes, and bank a bonus for the next case. Advantage: Earns XP and a prepared skill bonus for the next case. A Cipher Desk improves the test, XP, and the prepared bonus. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. A failed study still grants a little XP, but no prepared bonus.
+9. Assign Acolyte Vale to Field Maintenance
+   Repair tagged gear and restock dressings and draughts. Advantage: Repairs damaged gear and restocks field dressings, Vigil Draught, and the Field Apothecary Kit. An Armoury Locker improves the test and the counts. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure repairs and restocks less.
+10. Assign Acolyte Vale to Cultivate Contacts (Lanternate Curia)
+   Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
+11. Assign Acolyte Vale to Cultivate Contacts (Dock Guilds)
+   Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
+12. Assign Acolyte Vale to Cultivate Contacts (Cinder Parishes)
+   Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
+13. Assign Acolyte Vale to Cultivate Contacts (Ash Brokers)
+   Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
+14. Assign Acolyte Vale to Cultivate Contacts (Hollow Watchers)
+   Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
+15. Assign Acolyte Vale to Gather Rumours
+   Listen in markets and chapels for the next case hook, at some risk of being noticed. Advantage: On success, records a rumour lead and a little faction standing. A Cipher Desk or Whisper Relay improves the test. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure costs Subtlety and can draw attention.
+16. Assign Acolyte Bren to Recuperate
+   Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
+17. Assign Acolyte Bren to Purge Hollow-Taint
+   A week of discipline and warding to scrape Hollow-Taint from the soul. Advantage: Reduces Hollow-Taint. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. A dramatic failure adds Mental Fracture. Lost-to-Hollow members cannot take this action.
+18. Assign Acolyte Bren to Steady the Mind
+   Quiet watches, confession, and drill to ease Mental Fracture. Advantage: Reduces Mental Fracture. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. Mind-shattered members cannot take this action.
+19. Assign Acolyte Bren to Lay Low
+   Stay off the streets, change routes, and let retinue heat cool. Advantage: Extra heat decay and Subtlety recovery. A Watch Post improves the test and the Subtlety gain. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Awareness test can cost a little Subtlety.
+20. Assign Acolyte Bren to Drill and Study
+   Train a skill, copy notes, and bank a bonus for the next case. Advantage: Earns XP and a prepared skill bonus for the next case. A Cipher Desk improves the test, XP, and the prepared bonus. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. A failed study still grants a little XP, but no prepared bonus.
+21. Assign Acolyte Bren to Field Maintenance
+   Repair tagged gear and restock dressings and draughts. Advantage: Repairs damaged gear and restocks field dressings, Vigil Draught, and the Field Apothecary Kit. An Armoury Locker improves the test and the counts. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure repairs and restocks less.
+22. Assign Acolyte Bren to Cultivate Contacts (Lanternate Curia)
+   Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
+23. Assign Acolyte Bren to Cultivate Contacts (Dock Guilds)
+   Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
+24. Assign Acolyte Bren to Cultivate Contacts (Cinder Parishes)
+   Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
+25. Assign Acolyte Bren to Cultivate Contacts (Ash Brokers)
+   Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
+26. Assign Acolyte Bren to Cultivate Contacts (Hollow Watchers)
+   Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
+27. Assign Acolyte Bren to Gather Rumours
+   Listen in markets and chapels for the next case hook, at some risk of being noticed. Advantage: On success, records a rumour lead and a little faction standing. A Cipher Desk or Whisper Relay improves the test. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure costs Subtlety and can draw attention.
+28. Assign remaining to Recuperate
+   Assigns every unassigned living acolyte who is accompanying the retinue to Recuperate. Recuperate heals wounds, clears Fatigue, and can ease critical damage. A failed Resistance test still heals a little.
+29. Resolve Cycle
+   Spends the week's downtime assignments, pays Safe House upkeep, applies healing, study, contacts, and heat decay, then advances the campaign. Unassigned acolytes Recuperate.
+30. Upgrade Safe House to Dockside Loft
+   Costs 8 Influence. Capacity becomes 3 accompanying acolytes. Spends Influence to raise the Safe House one tier. Capacity is how many accompanying acolytes can recover at full rate; a higher tier also improves recuperation, Fatigue, Taint, Fracture, heat, and Subtlety recovery.
+31. Install Apothecary Bench
+   Influence 6 · min Cellar Bolt-Hole. Costs 6 Influence to install and 1 Influence each week. Recuperate healing +2, Fatigue clear +1, and Recuperate tests +10, so the retinue knits wounds faster between cases.
+32. Install Armoury Locker
+   Influence 5 · min Cellar Bolt-Hole. Costs 5 Influence to install and 1 Influence each week. Field Maintenance tests +10, and the week repairs and restocks 1 extra item.
+33. Save Game
+   Opens three save slots. Occupied slots ask you to confirm overwrite before they are replaced.
+34. Return to Title
+   Leaves the Safe House and returns to the title screen. Unsaved progress since the last save is not kept.
+```
+
+Chosen: Spend Experience
+
+## Spend Experience
+
+```
+Spend Experience
+Acolyte Vale has 400 XP to spend. Lifetime XP 400. Rank 1: Case-Scribe.
+
+Retinue
+Acolyte Vale  Case-Scribe
+Acolyte Bren  Ash-Warden
+
+Characteristic advances
+- Int: Costs 100 XP. Next step: simple.
+- Wp: Costs 100 XP. Next step: simple.
+- Per: Costs 100 XP. Next step: simple.
+- Fel: Costs 250 XP. Next step: simple.
+Skill training
+- Lore Fall: Costs 300 XP. Next training: +20.
+- Lore Hollow: lore_hollow is already at +20
+- Lore Otherkin: Costs 300 XP. Next training: +20.
+- Artifice: Costs 100 XP. Next training: Trained.
+- Wits: Costs 300 XP. Next training: +20.
+Talents
+- Sharp Watch: Costs 100 XP. sharp_watch is already owned
+- Read the Room: Costs 200 XP. read_the_room is already owned
+- Case-Hardened: Costs 100 XP. requires wp 30
+- Thick Hide: Costs 100 XP.
+- Dock Sense: Costs 100 XP.
+
+Actions
+1. Review Acolyte Vale
+2. Review Acolyte Bren
+3. Advance Int
+   Costs 100 XP. Next step: simple.
+4. Advance Wp
+   Costs 100 XP. Next step: simple.
+5. Advance Per
+   Costs 100 XP. Next step: simple.
+6. Advance Fel
+   Costs 250 XP. Next step: simple.
+7. Train Lore Fall
+   Costs 300 XP. Next training: +20.
+8. Train Lore Otherkin
+   Costs 300 XP. Next training: +20.
+9. Train Artifice
+   Costs 100 XP. Next training: Trained.
+10. Train Wits
+   Costs 300 XP. Next training: +20.
+11. Buy Thick Hide
+   Costs 100 XP.
+12. Buy Dock Sense
+   Costs 100 XP.
+13. Return to the Safe House
+```
+
+## Spend Experience — return
+
+```
+Spend Experience
+Acolyte Vale has 400 XP to spend. Lifetime XP 400. Rank 1: Case-Scribe.
+
+Retinue
+Acolyte Vale  Case-Scribe
+Acolyte Bren  Ash-Warden
+
+Characteristic advances
+- Int: Costs 100 XP. Next step: simple.
+- Wp: Costs 100 XP. Next step: simple.
+- Per: Costs 100 XP. Next step: simple.
+- Fel: Costs 250 XP. Next step: simple.
+Skill training
+- Lore Fall: Costs 300 XP. Next training: +20.
+- Lore Hollow: lore_hollow is already at +20
+- Lore Otherkin: Costs 300 XP. Next training: +20.
+- Artifice: Costs 100 XP. Next training: Trained.
+- Wits: Costs 300 XP. Next training: +20.
+Talents
+- Sharp Watch: Costs 100 XP. sharp_watch is already owned
+- Read the Room: Costs 200 XP. read_the_room is already owned
+- Case-Hardened: Costs 100 XP. requires wp 30
+- Thick Hide: Costs 100 XP.
+- Dock Sense: Costs 100 XP.
+
+Actions
+1. Review Acolyte Vale
+2. Review Acolyte Bren
+3. Advance Int
+   Costs 100 XP. Next step: simple.
+4. Advance Wp
+   Costs 100 XP. Next step: simple.
+5. Advance Per
+   Costs 100 XP. Next step: simple.
+6. Advance Fel
+   Costs 250 XP. Next step: simple.
+7. Train Lore Fall
+   Costs 300 XP. Next training: +20.
+8. Train Lore Otherkin
+   Costs 300 XP. Next training: +20.
+9. Train Artifice
+   Costs 100 XP. Next training: Trained.
+10. Train Wits
+   Costs 300 XP. Next training: +20.
+11. Buy Thick Hide
+   Costs 100 XP.
+12. Buy Dock Sense
+   Costs 100 XP.
+13. Return to the Safe House
+```
+
+Chosen: Return to the Safe House
+
 ## Safe House — leave
 
 ```
@@ -721,67 +948,69 @@ Actions
    Returns you to the exact case scene you left, including the Magister's Study. Downtime assignments stay as you set them until a cycle is resolved.
 2. Inspect Loadout
    Opens the loadout screen so you can inspect and swap weapons, armour, and usable gear. Consumable uses are shown before you spend them.
-3. Assign Acolyte Vale to Recuperate
+3. Spend Experience
+   Opens the experience ledger so any retinue member can spend available XP on characteristic advances, skill training, or talents. Each line shows the XP cost before you buy.
+4. Assign Acolyte Vale to Recuperate
    Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
-4. Assign Acolyte Vale to Purge Hollow-Taint
+5. Assign Acolyte Vale to Purge Hollow-Taint
    A week of discipline and warding to scrape Hollow-Taint from the soul. Advantage: Reduces Hollow-Taint. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. A dramatic failure adds Mental Fracture. Lost-to-Hollow members cannot take this action.
-5. Assign Acolyte Vale to Steady the Mind
+6. Assign Acolyte Vale to Steady the Mind
    Quiet watches, confession, and drill to ease Mental Fracture. Advantage: Reduces Mental Fracture. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. Mind-shattered members cannot take this action.
-6. Assign Acolyte Vale to Lay Low
+7. Assign Acolyte Vale to Lay Low
    Stay off the streets, change routes, and let retinue heat cool. Advantage: Extra heat decay and Subtlety recovery. A Watch Post improves the test and the Subtlety gain. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Awareness test can cost a little Subtlety.
-7. Assign Acolyte Vale to Drill and Study
+8. Assign Acolyte Vale to Drill and Study
    Train a skill, copy notes, and bank a bonus for the next case. Advantage: Earns XP and a prepared skill bonus for the next case. A Cipher Desk improves the test, XP, and the prepared bonus. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. A failed study still grants a little XP, but no prepared bonus.
-8. Assign Acolyte Vale to Field Maintenance
+9. Assign Acolyte Vale to Field Maintenance
    Repair tagged gear and restock dressings and draughts. Advantage: Repairs damaged gear and restocks field dressings, Vigil Draught, and the Field Apothecary Kit. An Armoury Locker improves the test and the counts. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure repairs and restocks less.
-9. Assign Acolyte Vale to Cultivate Contacts (Lanternate Curia)
+10. Assign Acolyte Vale to Cultivate Contacts (Lanternate Curia)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-10. Assign Acolyte Vale to Cultivate Contacts (Dock Guilds)
+11. Assign Acolyte Vale to Cultivate Contacts (Dock Guilds)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-11. Assign Acolyte Vale to Cultivate Contacts (Cinder Parishes)
+12. Assign Acolyte Vale to Cultivate Contacts (Cinder Parishes)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-12. Assign Acolyte Vale to Cultivate Contacts (Ash Brokers)
+13. Assign Acolyte Vale to Cultivate Contacts (Ash Brokers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-13. Assign Acolyte Vale to Cultivate Contacts (Hollow Watchers)
+14. Assign Acolyte Vale to Cultivate Contacts (Hollow Watchers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-14. Assign Acolyte Vale to Gather Rumours
+15. Assign Acolyte Vale to Gather Rumours
    Listen in markets and chapels for the next case hook, at some risk of being noticed. Advantage: On success, records a rumour lead and a little faction standing. A Cipher Desk or Whisper Relay improves the test. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure costs Subtlety and can draw attention.
-15. Assign Acolyte Bren to Recuperate
+16. Assign Acolyte Bren to Recuperate
    Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
-16. Assign Acolyte Bren to Purge Hollow-Taint
+17. Assign Acolyte Bren to Purge Hollow-Taint
    A week of discipline and warding to scrape Hollow-Taint from the soul. Advantage: Reduces Hollow-Taint. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. A dramatic failure adds Mental Fracture. Lost-to-Hollow members cannot take this action.
-17. Assign Acolyte Bren to Steady the Mind
+18. Assign Acolyte Bren to Steady the Mind
    Quiet watches, confession, and drill to ease Mental Fracture. Advantage: Reduces Mental Fracture. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. Mind-shattered members cannot take this action.
-18. Assign Acolyte Bren to Lay Low
+19. Assign Acolyte Bren to Lay Low
    Stay off the streets, change routes, and let retinue heat cool. Advantage: Extra heat decay and Subtlety recovery. A Watch Post improves the test and the Subtlety gain. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Awareness test can cost a little Subtlety.
-19. Assign Acolyte Bren to Drill and Study
+20. Assign Acolyte Bren to Drill and Study
    Train a skill, copy notes, and bank a bonus for the next case. Advantage: Earns XP and a prepared skill bonus for the next case. A Cipher Desk improves the test, XP, and the prepared bonus. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. A failed study still grants a little XP, but no prepared bonus.
-20. Assign Acolyte Bren to Field Maintenance
+21. Assign Acolyte Bren to Field Maintenance
    Repair tagged gear and restock dressings and draughts. Advantage: Repairs damaged gear and restocks field dressings, Vigil Draught, and the Field Apothecary Kit. An Armoury Locker improves the test and the counts. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure repairs and restocks less.
-21. Assign Acolyte Bren to Cultivate Contacts (Lanternate Curia)
+22. Assign Acolyte Bren to Cultivate Contacts (Lanternate Curia)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-22. Assign Acolyte Bren to Cultivate Contacts (Dock Guilds)
+23. Assign Acolyte Bren to Cultivate Contacts (Dock Guilds)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-23. Assign Acolyte Bren to Cultivate Contacts (Cinder Parishes)
+24. Assign Acolyte Bren to Cultivate Contacts (Cinder Parishes)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-24. Assign Acolyte Bren to Cultivate Contacts (Ash Brokers)
+25. Assign Acolyte Bren to Cultivate Contacts (Ash Brokers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-25. Assign Acolyte Bren to Cultivate Contacts (Hollow Watchers)
+26. Assign Acolyte Bren to Cultivate Contacts (Hollow Watchers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-26. Assign Acolyte Bren to Gather Rumours
+27. Assign Acolyte Bren to Gather Rumours
    Listen in markets and chapels for the next case hook, at some risk of being noticed. Advantage: On success, records a rumour lead and a little faction standing. A Cipher Desk or Whisper Relay improves the test. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure costs Subtlety and can draw attention.
-27. Assign remaining to Recuperate
+28. Assign remaining to Recuperate
    Assigns every unassigned living acolyte who is accompanying the retinue to Recuperate. Recuperate heals wounds, clears Fatigue, and can ease critical damage. A failed Resistance test still heals a little.
-28. Resolve Cycle
+29. Resolve Cycle
    Spends the week's downtime assignments, pays Safe House upkeep, applies healing, study, contacts, and heat decay, then advances the campaign. Unassigned acolytes Recuperate.
-29. Upgrade Safe House to Dockside Loft
+30. Upgrade Safe House to Dockside Loft
    Costs 8 Influence. Capacity becomes 3 accompanying acolytes. Spends Influence to raise the Safe House one tier. Capacity is how many accompanying acolytes can recover at full rate; a higher tier also improves recuperation, Fatigue, Taint, Fracture, heat, and Subtlety recovery.
-30. Install Apothecary Bench
+31. Install Apothecary Bench
    Influence 6 · min Cellar Bolt-Hole. Costs 6 Influence to install and 1 Influence each week. Recuperate healing +2, Fatigue clear +1, and Recuperate tests +10, so the retinue knits wounds faster between cases.
-31. Install Armoury Locker
+32. Install Armoury Locker
    Influence 5 · min Cellar Bolt-Hole. Costs 5 Influence to install and 1 Influence each week. Field Maintenance tests +10, and the week repairs and restocks 1 extra item.
-32. Save Game
+33. Save Game
    Opens three save slots. Occupied slots ask you to confirm overwrite before they are replaced.
-33. Return to Title
+34. Return to Title
    Leaves the Safe House and returns to the title screen. Unsaved progress since the last save is not kept.
 ```
 
@@ -2059,11 +2288,11 @@ Influence 47  ·  Subtlety 15  ·  Heat 2  ·  Lantern-Sparks 2  ·  XP 1400  ·
 
 The Emberreach retinue keeps a rented coal cellar under a shuttered lighter-house two streets back from Pier Nine. The grate sticks, the cot is borrowed, and the only honest light is a hooded lamp on a crate. Magisters use the room to brief, bind wounds, hide names, and wait out heat. It is a workplace, not a barracks.
 Influence is the retinue's standing with the Lanternate and the people who keep its doors open. Earn it by closing cases, taking Magister commendations, uncovering key leads, flashing the Lanternate Seal when the warrant requires it, and succeeding at Cultivate Contacts during downtime. Influence pays Safe House upkeep and upgrade installs. It is not coin.
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Pyre-Warden. Currently accompanying the retinue.
 
 Retinue
-Acolyte Vale  Case-Scribe  Wounds 6/9  Taint 0  Fracture 2
-Acolyte Bren  Ash-Warden  Wounds 11/11  Taint 0  Fracture 2
+Acolyte Vale  Warrant Clerk  Wounds 6/9  Taint 0  Fracture 2
+Acolyte Bren  Pyre-Warden  Wounds 11/11  Taint 0  Fracture 2
 Heat is how loudly the harbour is watching the retinue. Cycle is the current downtime week. XP is the retinue total of every acolyte's experience. Lantern-Sparks reroll one failed investigation test.
 Lost-to-Hollow means Hollow-Taint has taken the acolyte past recovery; they cannot Purge Hollow-Taint. Mind-shattered means Mental Fracture has broken the acolyte's nerve; they cannot Steady the Mind. Tagged gear is kit marked damaged or spent in the field; Field Maintenance repairs it.
 Lanternate Curia: 3 (Open)
@@ -2095,67 +2324,69 @@ Actions
    Resolves the current downtime week if needed, then opens the next Emberreach case from the Safe House.
 2. Inspect Loadout
    Opens the loadout screen so you can inspect and swap weapons, armour, and usable gear. Consumable uses are shown before you spend them.
-3. Assign Acolyte Vale to Recuperate
+3. Spend Experience
+   Opens the experience ledger so any retinue member can spend available XP on characteristic advances, skill training, or talents. Each line shows the XP cost before you buy.
+4. Assign Acolyte Vale to Recuperate
    Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
-4. Assign Acolyte Vale to Purge Hollow-Taint
+5. Assign Acolyte Vale to Purge Hollow-Taint
    A week of discipline and warding to scrape Hollow-Taint from the soul. Advantage: Reduces Hollow-Taint. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. A dramatic failure adds Mental Fracture. Lost-to-Hollow members cannot take this action.
-5. Assign Acolyte Vale to Steady the Mind
+6. Assign Acolyte Vale to Steady the Mind
    Quiet watches, confession, and drill to ease Mental Fracture. Advantage: Reduces Mental Fracture. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. Mind-shattered members cannot take this action.
-6. Assign Acolyte Vale to Lay Low
+7. Assign Acolyte Vale to Lay Low
    Stay off the streets, change routes, and let retinue heat cool. Advantage: Extra heat decay and Subtlety recovery. A Watch Post improves the test and the Subtlety gain. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Awareness test can cost a little Subtlety.
-7. Assign Acolyte Vale to Drill and Study
+8. Assign Acolyte Vale to Drill and Study
    Train a skill, copy notes, and bank a bonus for the next case. Advantage: Earns XP and a prepared skill bonus for the next case. A Cipher Desk improves the test, XP, and the prepared bonus. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. A failed study still grants a little XP, but no prepared bonus.
-8. Assign Acolyte Vale to Field Maintenance
+9. Assign Acolyte Vale to Field Maintenance
    Repair tagged gear and restock dressings and draughts. Advantage: Repairs damaged gear and restocks field dressings, Vigil Draught, and the Field Apothecary Kit. An Armoury Locker improves the test and the counts. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure repairs and restocks less.
-9. Assign Acolyte Vale to Cultivate Contacts (Lanternate Curia)
+10. Assign Acolyte Vale to Cultivate Contacts (Lanternate Curia)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-10. Assign Acolyte Vale to Cultivate Contacts (Dock Guilds)
+11. Assign Acolyte Vale to Cultivate Contacts (Dock Guilds)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-11. Assign Acolyte Vale to Cultivate Contacts (Cinder Parishes)
+12. Assign Acolyte Vale to Cultivate Contacts (Cinder Parishes)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-12. Assign Acolyte Vale to Cultivate Contacts (Ash Brokers)
+13. Assign Acolyte Vale to Cultivate Contacts (Ash Brokers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-13. Assign Acolyte Vale to Cultivate Contacts (Hollow Watchers)
+14. Assign Acolyte Vale to Cultivate Contacts (Hollow Watchers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-14. Assign Acolyte Vale to Gather Rumours
+15. Assign Acolyte Vale to Gather Rumours
    Listen in markets and chapels for the next case hook, at some risk of being noticed. Advantage: On success, records a rumour lead and a little faction standing. A Cipher Desk or Whisper Relay improves the test. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure costs Subtlety and can draw attention.
-15. Assign Acolyte Bren to Recuperate
+16. Assign Acolyte Bren to Recuperate
    Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
-16. Assign Acolyte Bren to Purge Hollow-Taint
+17. Assign Acolyte Bren to Purge Hollow-Taint
    A week of discipline and warding to scrape Hollow-Taint from the soul. Advantage: Reduces Hollow-Taint. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. A dramatic failure adds Mental Fracture. Lost-to-Hollow members cannot take this action.
-17. Assign Acolyte Bren to Steady the Mind
+18. Assign Acolyte Bren to Steady the Mind
    Quiet watches, confession, and drill to ease Mental Fracture. Advantage: Reduces Mental Fracture. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. Mind-shattered members cannot take this action.
-18. Assign Acolyte Bren to Lay Low
+19. Assign Acolyte Bren to Lay Low
    Stay off the streets, change routes, and let retinue heat cool. Advantage: Extra heat decay and Subtlety recovery. A Watch Post improves the test and the Subtlety gain. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Awareness test can cost a little Subtlety.
-19. Assign Acolyte Bren to Drill and Study
+20. Assign Acolyte Bren to Drill and Study
    Train a skill, copy notes, and bank a bonus for the next case. Advantage: Earns XP and a prepared skill bonus for the next case. A Cipher Desk improves the test, XP, and the prepared bonus. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. A failed study still grants a little XP, but no prepared bonus.
-20. Assign Acolyte Bren to Field Maintenance
+21. Assign Acolyte Bren to Field Maintenance
    Repair tagged gear and restock dressings and draughts. Advantage: Repairs damaged gear and restocks field dressings, Vigil Draught, and the Field Apothecary Kit. An Armoury Locker improves the test and the counts. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure repairs and restocks less.
-21. Assign Acolyte Bren to Cultivate Contacts (Lanternate Curia)
+22. Assign Acolyte Bren to Cultivate Contacts (Lanternate Curia)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-22. Assign Acolyte Bren to Cultivate Contacts (Dock Guilds)
+23. Assign Acolyte Bren to Cultivate Contacts (Dock Guilds)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-23. Assign Acolyte Bren to Cultivate Contacts (Cinder Parishes)
+24. Assign Acolyte Bren to Cultivate Contacts (Cinder Parishes)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-24. Assign Acolyte Bren to Cultivate Contacts (Ash Brokers)
+25. Assign Acolyte Bren to Cultivate Contacts (Ash Brokers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-25. Assign Acolyte Bren to Cultivate Contacts (Hollow Watchers)
+26. Assign Acolyte Bren to Cultivate Contacts (Hollow Watchers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-26. Assign Acolyte Bren to Gather Rumours
+27. Assign Acolyte Bren to Gather Rumours
    Listen in markets and chapels for the next case hook, at some risk of being noticed. Advantage: On success, records a rumour lead and a little faction standing. A Cipher Desk or Whisper Relay improves the test. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure costs Subtlety and can draw attention.
-27. Assign remaining to Recuperate
+28. Assign remaining to Recuperate
    Assigns every unassigned living acolyte who is accompanying the retinue to Recuperate. Recuperate heals wounds, clears Fatigue, and can ease critical damage. A failed Resistance test still heals a little.
-28. Resolve Cycle
+29. Resolve Cycle
    Spends the week's downtime assignments, pays Safe House upkeep, applies healing, study, contacts, and heat decay, then advances the campaign. Unassigned acolytes Recuperate.
-29. Upgrade Safe House to Dockside Loft
+30. Upgrade Safe House to Dockside Loft
    Costs 8 Influence. Capacity becomes 3 accompanying acolytes. Spends Influence to raise the Safe House one tier. Capacity is how many accompanying acolytes can recover at full rate; a higher tier also improves recuperation, Fatigue, Taint, Fracture, heat, and Subtlety recovery.
-30. Install Apothecary Bench
+31. Install Apothecary Bench
    Influence 6 · min Cellar Bolt-Hole. Costs 6 Influence to install and 1 Influence each week. Recuperate healing +2, Fatigue clear +1, and Recuperate tests +10, so the retinue knits wounds faster between cases.
-31. Install Armoury Locker
+32. Install Armoury Locker
    Influence 5 · min Cellar Bolt-Hole. Costs 5 Influence to install and 1 Influence each week. Field Maintenance tests +10, and the week repairs and restocks 1 extra item.
-32. Save Game
+33. Save Game
    Opens three save slots. Occupied slots ask you to confirm overwrite before they are replaced.
-33. Return to Title
+34. Return to Title
    Leaves the Safe House and returns to the title screen. Unsaved progress since the last save is not kept.
 ```
 
@@ -2168,11 +2399,11 @@ Influence 47  ·  Subtlety 15  ·  Heat 2  ·  Lantern-Sparks 2  ·  XP 1400  ·
 
 The Emberreach retinue keeps a rented coal cellar under a shuttered lighter-house two streets back from Pier Nine. The grate sticks, the cot is borrowed, and the only honest light is a hooded lamp on a crate. Magisters use the room to brief, bind wounds, hide names, and wait out heat. It is a workplace, not a barracks.
 Influence is the retinue's standing with the Lanternate and the people who keep its doors open. Earn it by closing cases, taking Magister commendations, uncovering key leads, flashing the Lanternate Seal when the warrant requires it, and succeeding at Cultivate Contacts during downtime. Influence pays Safe House upkeep and upgrade installs. It is not coin.
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Pyre-Warden. Currently accompanying the retinue.
 
 Retinue
-Acolyte Vale  Case-Scribe  Wounds 6/9  Taint 0  Fracture 2
-Acolyte Bren  Ash-Warden  Wounds 11/11  Taint 0  Fracture 2
+Acolyte Vale  Warrant Clerk  Wounds 6/9  Taint 0  Fracture 2
+Acolyte Bren  Pyre-Warden  Wounds 11/11  Taint 0  Fracture 2
 Heat is how loudly the harbour is watching the retinue. Cycle is the current downtime week. XP is the retinue total of every acolyte's experience. Lantern-Sparks reroll one failed investigation test.
 Lost-to-Hollow means Hollow-Taint has taken the acolyte past recovery; they cannot Purge Hollow-Taint. Mind-shattered means Mental Fracture has broken the acolyte's nerve; they cannot Steady the Mind. Tagged gear is kit marked damaged or spent in the field; Field Maintenance repairs it.
 Lanternate Curia: 3 (Open)
@@ -2204,67 +2435,69 @@ Actions
    Resolves the current downtime week if needed, then opens the next Emberreach case from the Safe House.
 2. Inspect Loadout
    Opens the loadout screen so you can inspect and swap weapons, armour, and usable gear. Consumable uses are shown before you spend them.
-3. Assign Acolyte Vale to Recuperate
+3. Spend Experience
+   Opens the experience ledger so any retinue member can spend available XP on characteristic advances, skill training, or talents. Each line shows the XP cost before you buy.
+4. Assign Acolyte Vale to Recuperate
    Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
-4. Assign Acolyte Vale to Purge Hollow-Taint
+5. Assign Acolyte Vale to Purge Hollow-Taint
    A week of discipline and warding to scrape Hollow-Taint from the soul. Advantage: Reduces Hollow-Taint. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. A dramatic failure adds Mental Fracture. Lost-to-Hollow members cannot take this action.
-5. Assign Acolyte Vale to Steady the Mind
+6. Assign Acolyte Vale to Steady the Mind
    Quiet watches, confession, and drill to ease Mental Fracture. Advantage: Reduces Mental Fracture. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. Mind-shattered members cannot take this action.
-6. Assign Acolyte Vale to Lay Low
+7. Assign Acolyte Vale to Lay Low
    Stay off the streets, change routes, and let retinue heat cool. Advantage: Extra heat decay and Subtlety recovery. A Watch Post improves the test and the Subtlety gain. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Awareness test can cost a little Subtlety.
-7. Assign Acolyte Vale to Drill and Study
+8. Assign Acolyte Vale to Drill and Study
    Train a skill, copy notes, and bank a bonus for the next case. Advantage: Earns XP and a prepared skill bonus for the next case. A Cipher Desk improves the test, XP, and the prepared bonus. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. A failed study still grants a little XP, but no prepared bonus.
-8. Assign Acolyte Vale to Field Maintenance
+9. Assign Acolyte Vale to Field Maintenance
    Repair tagged gear and restock dressings and draughts. Advantage: Repairs damaged gear and restocks field dressings, Vigil Draught, and the Field Apothecary Kit. An Armoury Locker improves the test and the counts. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure repairs and restocks less.
-9. Assign Acolyte Vale to Cultivate Contacts (Lanternate Curia)
+10. Assign Acolyte Vale to Cultivate Contacts (Lanternate Curia)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-10. Assign Acolyte Vale to Cultivate Contacts (Dock Guilds)
+11. Assign Acolyte Vale to Cultivate Contacts (Dock Guilds)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-11. Assign Acolyte Vale to Cultivate Contacts (Cinder Parishes)
+12. Assign Acolyte Vale to Cultivate Contacts (Cinder Parishes)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-12. Assign Acolyte Vale to Cultivate Contacts (Ash Brokers)
+13. Assign Acolyte Vale to Cultivate Contacts (Ash Brokers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-13. Assign Acolyte Vale to Cultivate Contacts (Hollow Watchers)
+14. Assign Acolyte Vale to Cultivate Contacts (Hollow Watchers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-14. Assign Acolyte Vale to Gather Rumours
+15. Assign Acolyte Vale to Gather Rumours
    Listen in markets and chapels for the next case hook, at some risk of being noticed. Advantage: On success, records a rumour lead and a little faction standing. A Cipher Desk or Whisper Relay improves the test. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure costs Subtlety and can draw attention.
-15. Assign Acolyte Bren to Recuperate
+16. Assign Acolyte Bren to Recuperate
    Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
-16. Assign Acolyte Bren to Purge Hollow-Taint
+17. Assign Acolyte Bren to Purge Hollow-Taint
    A week of discipline and warding to scrape Hollow-Taint from the soul. Advantage: Reduces Hollow-Taint. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. A dramatic failure adds Mental Fracture. Lost-to-Hollow members cannot take this action.
-17. Assign Acolyte Bren to Steady the Mind
+18. Assign Acolyte Bren to Steady the Mind
    Quiet watches, confession, and drill to ease Mental Fracture. Advantage: Reduces Mental Fracture. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. Mind-shattered members cannot take this action.
-18. Assign Acolyte Bren to Lay Low
+19. Assign Acolyte Bren to Lay Low
    Stay off the streets, change routes, and let retinue heat cool. Advantage: Extra heat decay and Subtlety recovery. A Watch Post improves the test and the Subtlety gain. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Awareness test can cost a little Subtlety.
-19. Assign Acolyte Bren to Drill and Study
+20. Assign Acolyte Bren to Drill and Study
    Train a skill, copy notes, and bank a bonus for the next case. Advantage: Earns XP and a prepared skill bonus for the next case. A Cipher Desk improves the test, XP, and the prepared bonus. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. A failed study still grants a little XP, but no prepared bonus.
-20. Assign Acolyte Bren to Field Maintenance
+21. Assign Acolyte Bren to Field Maintenance
    Repair tagged gear and restock dressings and draughts. Advantage: Repairs damaged gear and restocks field dressings, Vigil Draught, and the Field Apothecary Kit. An Armoury Locker improves the test and the counts. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure repairs and restocks less.
-21. Assign Acolyte Bren to Cultivate Contacts (Lanternate Curia)
+22. Assign Acolyte Bren to Cultivate Contacts (Lanternate Curia)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-22. Assign Acolyte Bren to Cultivate Contacts (Dock Guilds)
+23. Assign Acolyte Bren to Cultivate Contacts (Dock Guilds)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-23. Assign Acolyte Bren to Cultivate Contacts (Cinder Parishes)
+24. Assign Acolyte Bren to Cultivate Contacts (Cinder Parishes)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-24. Assign Acolyte Bren to Cultivate Contacts (Ash Brokers)
+25. Assign Acolyte Bren to Cultivate Contacts (Ash Brokers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-25. Assign Acolyte Bren to Cultivate Contacts (Hollow Watchers)
+26. Assign Acolyte Bren to Cultivate Contacts (Hollow Watchers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-26. Assign Acolyte Bren to Gather Rumours
+27. Assign Acolyte Bren to Gather Rumours
    Listen in markets and chapels for the next case hook, at some risk of being noticed. Advantage: On success, records a rumour lead and a little faction standing. A Cipher Desk or Whisper Relay improves the test. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure costs Subtlety and can draw attention.
-27. Assign remaining to Recuperate
+28. Assign remaining to Recuperate
    Assigns every unassigned living acolyte who is accompanying the retinue to Recuperate. Recuperate heals wounds, clears Fatigue, and can ease critical damage. A failed Resistance test still heals a little.
-28. Resolve Cycle
+29. Resolve Cycle
    Spends the week's downtime assignments, pays Safe House upkeep, applies healing, study, contacts, and heat decay, then advances the campaign. Unassigned acolytes Recuperate.
-29. Upgrade Safe House to Dockside Loft
+30. Upgrade Safe House to Dockside Loft
    Costs 8 Influence. Capacity becomes 3 accompanying acolytes. Spends Influence to raise the Safe House one tier. Capacity is how many accompanying acolytes can recover at full rate; a higher tier also improves recuperation, Fatigue, Taint, Fracture, heat, and Subtlety recovery.
-30. Install Apothecary Bench
+31. Install Apothecary Bench
    Influence 6 · min Cellar Bolt-Hole. Costs 6 Influence to install and 1 Influence each week. Recuperate healing +2, Fatigue clear +1, and Recuperate tests +10, so the retinue knits wounds faster between cases.
-31. Install Armoury Locker
+32. Install Armoury Locker
    Influence 5 · min Cellar Bolt-Hole. Costs 5 Influence to install and 1 Influence each week. Field Maintenance tests +10, and the week repairs and restocks 1 extra item.
-32. Save Game
+33. Save Game
    Opens three save slots. Occupied slots ask you to confirm overwrite before they are replaced.
-33. Return to Title
+34. Return to Title
    Leaves the Safe House and returns to the title screen. Unsaved progress since the last save is not kept.
 ```
 
@@ -2279,11 +2512,11 @@ Influence 47  ·  Subtlety 15  ·  Heat 2  ·  Lantern-Sparks 2  ·  XP 1400  ·
 
 The Emberreach retinue keeps a rented coal cellar under a shuttered lighter-house two streets back from Pier Nine. The grate sticks, the cot is borrowed, and the only honest light is a hooded lamp on a crate. Magisters use the room to brief, bind wounds, hide names, and wait out heat. It is a workplace, not a barracks.
 Influence is the retinue's standing with the Lanternate and the people who keep its doors open. Earn it by closing cases, taking Magister commendations, uncovering key leads, flashing the Lanternate Seal when the warrant requires it, and succeeding at Cultivate Contacts during downtime. Influence pays Safe House upkeep and upgrade installs. It is not coin.
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Pyre-Warden. Currently accompanying the retinue.
 
 Retinue
-Acolyte Vale  Case-Scribe  Wounds 6/9  Taint 0  Fracture 2
-Acolyte Bren  Ash-Warden  Wounds 11/11  Taint 0  Fracture 2
+Acolyte Vale  Warrant Clerk  Wounds 6/9  Taint 0  Fracture 2
+Acolyte Bren  Pyre-Warden  Wounds 11/11  Taint 0  Fracture 2
 Heat is how loudly the harbour is watching the retinue. Cycle is the current downtime week. XP is the retinue total of every acolyte's experience. Lantern-Sparks reroll one failed investigation test.
 Lost-to-Hollow means Hollow-Taint has taken the acolyte past recovery; they cannot Purge Hollow-Taint. Mind-shattered means Mental Fracture has broken the acolyte's nerve; they cannot Steady the Mind. Tagged gear is kit marked damaged or spent in the field; Field Maintenance repairs it.
 Lanternate Curia: 3 (Open)
@@ -2315,67 +2548,69 @@ Actions
    Resolves the current downtime week if needed, then opens the next Emberreach case from the Safe House.
 2. Inspect Loadout
    Opens the loadout screen so you can inspect and swap weapons, armour, and usable gear. Consumable uses are shown before you spend them.
-3. Assign Acolyte Vale to Recuperate
+3. Spend Experience
+   Opens the experience ledger so any retinue member can spend available XP on characteristic advances, skill training, or talents. Each line shows the XP cost before you buy.
+4. Assign Acolyte Vale to Recuperate
    Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
-4. Assign Acolyte Vale to Purge Hollow-Taint
+5. Assign Acolyte Vale to Purge Hollow-Taint
    A week of discipline and warding to scrape Hollow-Taint from the soul. Advantage: Reduces Hollow-Taint. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. A dramatic failure adds Mental Fracture. Lost-to-Hollow members cannot take this action.
-5. Assign Acolyte Vale to Steady the Mind
+6. Assign Acolyte Vale to Steady the Mind
    Quiet watches, confession, and drill to ease Mental Fracture. Advantage: Reduces Mental Fracture. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. Mind-shattered members cannot take this action.
-6. Assign Acolyte Vale to Lay Low
+7. Assign Acolyte Vale to Lay Low
    Stay off the streets, change routes, and let retinue heat cool. Advantage: Extra heat decay and Subtlety recovery. A Watch Post improves the test and the Subtlety gain. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Awareness test can cost a little Subtlety.
-7. Assign Acolyte Vale to Drill and Study
+8. Assign Acolyte Vale to Drill and Study
    Train a skill, copy notes, and bank a bonus for the next case. Advantage: Earns XP and a prepared skill bonus for the next case. A Cipher Desk improves the test, XP, and the prepared bonus. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. A failed study still grants a little XP, but no prepared bonus.
-8. Assign Acolyte Vale to Field Maintenance
+9. Assign Acolyte Vale to Field Maintenance
    Repair tagged gear and restock dressings and draughts. Advantage: Repairs damaged gear and restocks field dressings, Vigil Draught, and the Field Apothecary Kit. An Armoury Locker improves the test and the counts. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure repairs and restocks less.
-9. Assign Acolyte Vale to Cultivate Contacts (Lanternate Curia)
+10. Assign Acolyte Vale to Cultivate Contacts (Lanternate Curia)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-10. Assign Acolyte Vale to Cultivate Contacts (Dock Guilds)
+11. Assign Acolyte Vale to Cultivate Contacts (Dock Guilds)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-11. Assign Acolyte Vale to Cultivate Contacts (Cinder Parishes)
+12. Assign Acolyte Vale to Cultivate Contacts (Cinder Parishes)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-12. Assign Acolyte Vale to Cultivate Contacts (Ash Brokers)
+13. Assign Acolyte Vale to Cultivate Contacts (Ash Brokers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-13. Assign Acolyte Vale to Cultivate Contacts (Hollow Watchers)
+14. Assign Acolyte Vale to Cultivate Contacts (Hollow Watchers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-14. Assign Acolyte Vale to Gather Rumours
+15. Assign Acolyte Vale to Gather Rumours
    Listen in markets and chapels for the next case hook, at some risk of being noticed. Advantage: On success, records a rumour lead and a little faction standing. A Cipher Desk or Whisper Relay improves the test. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure costs Subtlety and can draw attention.
-15. Assign Acolyte Bren to Recuperate
+16. Assign Acolyte Bren to Recuperate
    Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
-16. Assign Acolyte Bren to Purge Hollow-Taint
+17. Assign Acolyte Bren to Purge Hollow-Taint
    A week of discipline and warding to scrape Hollow-Taint from the soul. Advantage: Reduces Hollow-Taint. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. A dramatic failure adds Mental Fracture. Lost-to-Hollow members cannot take this action.
-17. Assign Acolyte Bren to Steady the Mind
+18. Assign Acolyte Bren to Steady the Mind
    Quiet watches, confession, and drill to ease Mental Fracture. Advantage: Reduces Mental Fracture. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. Mind-shattered members cannot take this action.
-18. Assign Acolyte Bren to Lay Low
+19. Assign Acolyte Bren to Lay Low
    Stay off the streets, change routes, and let retinue heat cool. Advantage: Extra heat decay and Subtlety recovery. A Watch Post improves the test and the Subtlety gain. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Awareness test can cost a little Subtlety.
-19. Assign Acolyte Bren to Drill and Study
+20. Assign Acolyte Bren to Drill and Study
    Train a skill, copy notes, and bank a bonus for the next case. Advantage: Earns XP and a prepared skill bonus for the next case. A Cipher Desk improves the test, XP, and the prepared bonus. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. A failed study still grants a little XP, but no prepared bonus.
-20. Assign Acolyte Bren to Field Maintenance
+21. Assign Acolyte Bren to Field Maintenance
    Repair tagged gear and restock dressings and draughts. Advantage: Repairs damaged gear and restocks field dressings, Vigil Draught, and the Field Apothecary Kit. An Armoury Locker improves the test and the counts. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure repairs and restocks less.
-21. Assign Acolyte Bren to Cultivate Contacts (Lanternate Curia)
+22. Assign Acolyte Bren to Cultivate Contacts (Lanternate Curia)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-22. Assign Acolyte Bren to Cultivate Contacts (Dock Guilds)
+23. Assign Acolyte Bren to Cultivate Contacts (Dock Guilds)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-23. Assign Acolyte Bren to Cultivate Contacts (Cinder Parishes)
+24. Assign Acolyte Bren to Cultivate Contacts (Cinder Parishes)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-24. Assign Acolyte Bren to Cultivate Contacts (Ash Brokers)
+25. Assign Acolyte Bren to Cultivate Contacts (Ash Brokers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-25. Assign Acolyte Bren to Cultivate Contacts (Hollow Watchers)
+26. Assign Acolyte Bren to Cultivate Contacts (Hollow Watchers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-26. Assign Acolyte Bren to Gather Rumours
+27. Assign Acolyte Bren to Gather Rumours
    Listen in markets and chapels for the next case hook, at some risk of being noticed. Advantage: On success, records a rumour lead and a little faction standing. A Cipher Desk or Whisper Relay improves the test. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure costs Subtlety and can draw attention.
-27. Assign remaining to Recuperate
+28. Assign remaining to Recuperate
    Assigns every unassigned living acolyte who is accompanying the retinue to Recuperate. Recuperate heals wounds, clears Fatigue, and can ease critical damage. A failed Resistance test still heals a little.
-28. Resolve Cycle
+29. Resolve Cycle
    Spends the week's downtime assignments, pays Safe House upkeep, applies healing, study, contacts, and heat decay, then advances the campaign. Unassigned acolytes Recuperate.
-29. Upgrade Safe House to Dockside Loft
+30. Upgrade Safe House to Dockside Loft
    Costs 8 Influence. Capacity becomes 3 accompanying acolytes. Spends Influence to raise the Safe House one tier. Capacity is how many accompanying acolytes can recover at full rate; a higher tier also improves recuperation, Fatigue, Taint, Fracture, heat, and Subtlety recovery.
-30. Install Apothecary Bench
+31. Install Apothecary Bench
    Influence 6 · min Cellar Bolt-Hole. Costs 6 Influence to install and 1 Influence each week. Recuperate healing +2, Fatigue clear +1, and Recuperate tests +10, so the retinue knits wounds faster between cases.
-31. Install Armoury Locker
+32. Install Armoury Locker
    Influence 5 · min Cellar Bolt-Hole. Costs 5 Influence to install and 1 Influence each week. Field Maintenance tests +10, and the week repairs and restocks 1 extra item.
-32. Save Game
+33. Save Game
    Opens three save slots. Occupied slots ask you to confirm overwrite before they are replaced.
-33. Return to Title
+34. Return to Title
    Leaves the Safe House and returns to the title screen. Unsaved progress since the last save is not kept.
 ```
 
@@ -2391,7 +2626,7 @@ Rain ticks on the counting-house shutters, and the second warrant lies beside a 
 
 Subtlety 10  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: none
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Pyre-Warden. Currently accompanying the retinue.
 
 What unfolded
 Downtime cycle 1 resolved.
@@ -2421,7 +2656,7 @@ The cordon is a rope of wet chain and parish cloth, and a quarantine seal is sta
 
 Subtlety 10  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: none
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Pyre-Warden. Currently accompanying the retinue.
 
 What unfolded
 You take the second warrant and leave the study for Saint Vael. Rain follows the retinue to the quarantine chain.
@@ -2461,7 +2696,7 @@ The cordon is a rope of wet chain and parish cloth, and a quarantine seal is sta
 
 Subtlety 15  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: none
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Pyre-Warden. Currently accompanying the retinue.
 
 What unfolded
 You keep the warrant close and walk the cordon as if you belonged to the rain. The watch-lamps do not lift. Subtlety rose by 5 after that choice, and is now 15.
@@ -2501,7 +2736,7 @@ The cordon is a rope of wet chain and parish cloth, and a quarantine seal is sta
 
 Subtlety 10  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: none
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Pyre-Warden. Currently accompanying the retinue.
 
 What unfolded
 Hollow Watchers fall in beside you. Their lamps are honest, and the cordon hears them coming. Subtlety fell by 5 after that choice, and is now 10.
@@ -2539,7 +2774,7 @@ The cordon is a rope of wet chain and parish cloth, and a quarantine seal is sta
 
 Subtlety 10  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Quarantine Seal
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Pyre-Warden. Currently accompanying the retinue.
 
 What unfolded
 The quarantine seal is warm, as if the hymn never cooled. Parish wax sits over a Curia cordon mark, and the stamp is a shuttered lantern. A clue settles into the case file: Quarantine Seal.
@@ -2575,7 +2810,7 @@ The cordon is a rope of wet chain and parish cloth, and a quarantine seal is sta
 
 Subtlety 10  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Quarantine Seal, Ward Testimony
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Pyre-Warden. Currently accompanying the retinue.
 
 What unfolded
 A watcher talks because six silent nights were too many. The midnight hymn comes from the loft, and the fracture ward keeps the ones who listened too well. A clue settles into the case file: Ward Testimony.
@@ -2611,7 +2846,7 @@ The nave is packed with empty pews and warm ash, and a dropped parish token glin
 
 Subtlety 10  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Quarantine Seal, Ward Testimony
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Pyre-Warden. Currently accompanying the retinue.
 
 What unfolded
 You pass the cordon on the quiet brief and enter the ash chapel. The pews are empty. The loft is not.
@@ -2651,7 +2886,7 @@ The nave is packed with empty pews and warm ash, and a dropped parish token glin
 
 Subtlety 10  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Quarantine Seal, Ward Testimony, Hymn Fragment
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Pyre-Warden. Currently accompanying the retinue.
 
 What unfolded
 You listen without answering. Three lines of ash-choir notation settle in your memory, and the rests are longer than the notes. A clue settles into the case file: Hymn Fragment.
@@ -2689,7 +2924,7 @@ The nave is packed with empty pews and warm ash, and a dropped parish token glin
 
 Subtlety 10  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Quarantine Seal, Ward Testimony, Hymn Fragment
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Pyre-Warden. Currently accompanying the retinue.
 
 What unfolded
 The hymn finds the rafters and tries to find you. You hold. The unfinished rest stays in the loft, not in your mouth.
@@ -2725,7 +2960,7 @@ The nave is packed with empty pews and warm ash, and a dropped parish token glin
 
 Subtlety 10  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Quarantine Seal, Ward Testimony, Hymn Fragment
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Pyre-Warden. Currently accompanying the retinue.
 
 What unfolded
 Under a pew your fingers find a parish token stamped with the same warm wax as the cordon seal. Someone dropped it when the singing started.
@@ -2759,7 +2994,7 @@ The loft is a narrow throat of timber above the nave. Slates of notation hang fr
 
 Subtlety 10  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Quarantine Seal, Ward Testimony, Hymn Fragment
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Pyre-Warden. Currently accompanying the retinue.
 
 What unfolded
 You climb the loft stair meant only for the choir. The rail is packed with ash, and the last singer's warmth is still in the timber.
@@ -2793,7 +3028,7 @@ The loft is a narrow throat of timber above the nave. Slates of notation hang fr
 
 Subtlety 10  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Quarantine Seal, Ward Testimony, Hymn Fragment, Choir Cipher
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Pyre-Warden. Currently accompanying the retinue.
 
 What unfolded
 You copy the loft cipher before the ash shifts. Hymn rests map to vault lots from Pier Nine, and the buyer mark is a shuttered lantern. A clue settles into the case file: Choir Cipher.
@@ -2827,7 +3062,7 @@ Bone-niches run into the dark, and ash has been packed into the grooves like a f
 
 Subtlety 10  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Quarantine Seal, Ward Testimony, Hymn Fragment, Choir Cipher
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Pyre-Warden. Currently accompanying the retinue.
 
 What unfolded
 The cipher is enough to read the prayer-cord stair. You follow it down to the ossuary, where the brand is cooling.
@@ -2861,7 +3096,7 @@ Bone-niches run into the dark, and ash has been packed into the grooves like a f
 
 Subtlety 10  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Quarantine Seal, Ward Testimony, Hymn Fragment, Choir Cipher, Ossuary Brand
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Pyre-Warden. Currently accompanying the retinue.
 
 What unfolded
 The branding iron is on the stone shelf, cooled in ossuary ash. The stamp matches the Pier Nine cinder brand. A clue settles into the case file: Ossuary Brand.
@@ -2895,7 +3130,7 @@ Bone-niches run into the dark, and ash has been packed into the grooves like a f
 
 Subtlety 10  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Quarantine Seal, Ward Testimony, Hymn Fragment, Choir Cipher, Ossuary Brand
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Pyre-Warden. Currently accompanying the retinue.
 
 What unfolded
 You read the ash-rite without stepping the circle. The hymn fragment is written in the grooves, and the wick is older than this parish.
@@ -2927,7 +3162,7 @@ A narrow cell behind the loft holds the choir-master, ash on the tongue and a sh
 
 Subtlety 10  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Quarantine Seal, Ward Testimony, Hymn Fragment, Choir Cipher, Ossuary Brand
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Pyre-Warden. Currently accompanying the retinue.
 
 What unfolded
 You carry the brand to the choir-master's cell. The shuttered lantern on the iron matches the mark burned into his desk.
@@ -2961,7 +3196,7 @@ A narrow cell behind the loft holds the choir-master, ash on the tongue and a sh
 
 Subtlety 10  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Quarantine Seal, Ward Testimony, Hymn Fragment, Choir Cipher, Ossuary Brand, Fracture Notes
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Pyre-Warden. Currently accompanying the retinue.
 
 What unfolded
 You offer a quiet exit. The choir-master takes it and leaves the fracture notes, still warm from the desk. A clue settles into the case file: Fracture Notes.
@@ -2995,7 +3230,7 @@ The loft fills, and the choir takes the unfinished rest and holds it. The choir 
 
 Subtlety 10  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Quarantine Seal, Ward Testimony, Hymn Fragment, Choir Cipher, Ossuary Brand, Fracture Notes
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Pyre-Warden. Currently accompanying the retinue.
 
 What unfolded
 You carry the fracture notes to the midnight hymn. The wick has a name, and the loft is already filling.
@@ -3033,7 +3268,7 @@ Continue to the Safe House to apply these changes.
 
 Subtlety 5  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Quarantine Seal, Ward Testimony, Hymn Fragment, Choir Cipher, Ossuary Brand, Fracture Notes
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Pyre-Warden. Currently accompanying the retinue.
 
 Case ending
 The choir takes the quiet exit and leaves the cipher. The hymn breaks. The parish is not clean, but it is no longer singing. Subtlety fell by 5 after that choice, and is now 5.
@@ -3065,7 +3300,7 @@ Continue to the Safe House to apply these changes.
 
 Subtlety 5  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Quarantine Seal, Ward Testimony, Hymn Fragment, Choir Cipher, Ossuary Brand, Fracture Notes
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Pyre-Warden. Currently accompanying the retinue.
 
 Case ending
 The choir takes the quiet exit and leaves the cipher. The hymn breaks. The parish is not clean, but it is no longer singing. Subtlety fell by 5 after that choice, and is now 5.
@@ -3090,11 +3325,11 @@ Influence 51  ·  Subtlety 5  ·  Heat 3  ·  Lantern-Sparks 2  ·  XP 2040  · 
 
 The Emberreach retinue keeps a rented coal cellar under a shuttered lighter-house two streets back from Pier Nine. The grate sticks, the cot is borrowed, and the only honest light is a hooded lamp on a crate. Magisters use the room to brief, bind wounds, hide names, and wait out heat. It is a workplace, not a barracks.
 Influence is the retinue's standing with the Lanternate and the people who keep its doors open. Earn it by closing cases, taking Magister commendations, uncovering key leads, flashing the Lanternate Seal when the warrant requires it, and succeeding at Cultivate Contacts during downtime. Influence pays Safe House upkeep and upgrade installs. It is not coin.
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Oath Speaker. Currently accompanying the retinue.
 
 Retinue
-Acolyte Vale  Case-Scribe  Wounds 9/9  Taint 0  Fracture 4
-Acolyte Bren  Ash-Warden  Wounds 11/11  Taint 0  Fracture 4
+Acolyte Vale  Field Scribe  Wounds 9/9  Taint 0  Fracture 4
+Acolyte Bren  Oath Speaker  Wounds 11/11  Taint 0  Fracture 4
 Heat is how loudly the harbour is watching the retinue. Cycle is the current downtime week. XP is the retinue total of every acolyte's experience. Lantern-Sparks reroll one failed investigation test.
 Lost-to-Hollow means Hollow-Taint has taken the acolyte past recovery; they cannot Purge Hollow-Taint. Mind-shattered means Mental Fracture has broken the acolyte's nerve; they cannot Steady the Mind. Tagged gear is kit marked damaged or spent in the field; Field Maintenance repairs it.
 Lanternate Curia: 5 (Open)
@@ -3126,67 +3361,69 @@ Actions
    Resolves the current downtime week if needed, then opens the next Emberreach case from the Safe House.
 2. Inspect Loadout
    Opens the loadout screen so you can inspect and swap weapons, armour, and usable gear. Consumable uses are shown before you spend them.
-3. Assign Acolyte Vale to Recuperate
+3. Spend Experience
+   Opens the experience ledger so any retinue member can spend available XP on characteristic advances, skill training, or talents. Each line shows the XP cost before you buy.
+4. Assign Acolyte Vale to Recuperate
    Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
-4. Assign Acolyte Vale to Purge Hollow-Taint
+5. Assign Acolyte Vale to Purge Hollow-Taint
    A week of discipline and warding to scrape Hollow-Taint from the soul. Advantage: Reduces Hollow-Taint. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. A dramatic failure adds Mental Fracture. Lost-to-Hollow members cannot take this action.
-5. Assign Acolyte Vale to Steady the Mind
+6. Assign Acolyte Vale to Steady the Mind
    Quiet watches, confession, and drill to ease Mental Fracture. Advantage: Reduces Mental Fracture. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. Mind-shattered members cannot take this action.
-6. Assign Acolyte Vale to Lay Low
+7. Assign Acolyte Vale to Lay Low
    Stay off the streets, change routes, and let retinue heat cool. Advantage: Extra heat decay and Subtlety recovery. A Watch Post improves the test and the Subtlety gain. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Awareness test can cost a little Subtlety.
-7. Assign Acolyte Vale to Drill and Study
+8. Assign Acolyte Vale to Drill and Study
    Train a skill, copy notes, and bank a bonus for the next case. Advantage: Earns XP and a prepared skill bonus for the next case. A Cipher Desk improves the test, XP, and the prepared bonus. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. A failed study still grants a little XP, but no prepared bonus.
-8. Assign Acolyte Vale to Field Maintenance
+9. Assign Acolyte Vale to Field Maintenance
    Repair tagged gear and restock dressings and draughts. Advantage: Repairs damaged gear and restocks field dressings, Vigil Draught, and the Field Apothecary Kit. An Armoury Locker improves the test and the counts. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure repairs and restocks less.
-9. Assign Acolyte Vale to Cultivate Contacts (Lanternate Curia)
+10. Assign Acolyte Vale to Cultivate Contacts (Lanternate Curia)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-10. Assign Acolyte Vale to Cultivate Contacts (Dock Guilds)
+11. Assign Acolyte Vale to Cultivate Contacts (Dock Guilds)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-11. Assign Acolyte Vale to Cultivate Contacts (Cinder Parishes)
+12. Assign Acolyte Vale to Cultivate Contacts (Cinder Parishes)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-12. Assign Acolyte Vale to Cultivate Contacts (Ash Brokers)
+13. Assign Acolyte Vale to Cultivate Contacts (Ash Brokers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-13. Assign Acolyte Vale to Cultivate Contacts (Hollow Watchers)
+14. Assign Acolyte Vale to Cultivate Contacts (Hollow Watchers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-14. Assign Acolyte Vale to Gather Rumours
+15. Assign Acolyte Vale to Gather Rumours
    Listen in markets and chapels for the next case hook, at some risk of being noticed. Advantage: On success, records a rumour lead and a little faction standing. A Cipher Desk or Whisper Relay improves the test. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure costs Subtlety and can draw attention.
-15. Assign Acolyte Bren to Recuperate
+16. Assign Acolyte Bren to Recuperate
    Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
-16. Assign Acolyte Bren to Purge Hollow-Taint
+17. Assign Acolyte Bren to Purge Hollow-Taint
    A week of discipline and warding to scrape Hollow-Taint from the soul. Advantage: Reduces Hollow-Taint. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. A dramatic failure adds Mental Fracture. Lost-to-Hollow members cannot take this action.
-17. Assign Acolyte Bren to Steady the Mind
+18. Assign Acolyte Bren to Steady the Mind
    Quiet watches, confession, and drill to ease Mental Fracture. Advantage: Reduces Mental Fracture. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. Mind-shattered members cannot take this action.
-18. Assign Acolyte Bren to Lay Low
+19. Assign Acolyte Bren to Lay Low
    Stay off the streets, change routes, and let retinue heat cool. Advantage: Extra heat decay and Subtlety recovery. A Watch Post improves the test and the Subtlety gain. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Awareness test can cost a little Subtlety.
-19. Assign Acolyte Bren to Drill and Study
+20. Assign Acolyte Bren to Drill and Study
    Train a skill, copy notes, and bank a bonus for the next case. Advantage: Earns XP and a prepared skill bonus for the next case. A Cipher Desk improves the test, XP, and the prepared bonus. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. A failed study still grants a little XP, but no prepared bonus.
-20. Assign Acolyte Bren to Field Maintenance
+21. Assign Acolyte Bren to Field Maintenance
    Repair tagged gear and restock dressings and draughts. Advantage: Repairs damaged gear and restocks field dressings, Vigil Draught, and the Field Apothecary Kit. An Armoury Locker improves the test and the counts. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure repairs and restocks less.
-21. Assign Acolyte Bren to Cultivate Contacts (Lanternate Curia)
+22. Assign Acolyte Bren to Cultivate Contacts (Lanternate Curia)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-22. Assign Acolyte Bren to Cultivate Contacts (Dock Guilds)
+23. Assign Acolyte Bren to Cultivate Contacts (Dock Guilds)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-23. Assign Acolyte Bren to Cultivate Contacts (Cinder Parishes)
+24. Assign Acolyte Bren to Cultivate Contacts (Cinder Parishes)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-24. Assign Acolyte Bren to Cultivate Contacts (Ash Brokers)
+25. Assign Acolyte Bren to Cultivate Contacts (Ash Brokers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-25. Assign Acolyte Bren to Cultivate Contacts (Hollow Watchers)
+26. Assign Acolyte Bren to Cultivate Contacts (Hollow Watchers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-26. Assign Acolyte Bren to Gather Rumours
+27. Assign Acolyte Bren to Gather Rumours
    Listen in markets and chapels for the next case hook, at some risk of being noticed. Advantage: On success, records a rumour lead and a little faction standing. A Cipher Desk or Whisper Relay improves the test. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure costs Subtlety and can draw attention.
-27. Assign remaining to Recuperate
+28. Assign remaining to Recuperate
    Assigns every unassigned living acolyte who is accompanying the retinue to Recuperate. Recuperate heals wounds, clears Fatigue, and can ease critical damage. A failed Resistance test still heals a little.
-28. Resolve Cycle
+29. Resolve Cycle
    Spends the week's downtime assignments, pays Safe House upkeep, applies healing, study, contacts, and heat decay, then advances the campaign. Unassigned acolytes Recuperate.
-29. Upgrade Safe House to Dockside Loft
+30. Upgrade Safe House to Dockside Loft
    Costs 8 Influence. Capacity becomes 3 accompanying acolytes. Spends Influence to raise the Safe House one tier. Capacity is how many accompanying acolytes can recover at full rate; a higher tier also improves recuperation, Fatigue, Taint, Fracture, heat, and Subtlety recovery.
-30. Install Apothecary Bench
+31. Install Apothecary Bench
    Influence 6 · min Cellar Bolt-Hole. Costs 6 Influence to install and 1 Influence each week. Recuperate healing +2, Fatigue clear +1, and Recuperate tests +10, so the retinue knits wounds faster between cases.
-31. Install Armoury Locker
+32. Install Armoury Locker
    Influence 5 · min Cellar Bolt-Hole. Costs 5 Influence to install and 1 Influence each week. Field Maintenance tests +10, and the week repairs and restocks 1 extra item.
-32. Save Game
+33. Save Game
    Opens three save slots. Occupied slots ask you to confirm overwrite before they are replaced.
-33. Return to Title
+34. Return to Title
    Leaves the Safe House and returns to the title screen. Unsaved progress since the last save is not kept.
 ```
 
@@ -3199,11 +3436,11 @@ Influence 51  ·  Subtlety 5  ·  Heat 3  ·  Lantern-Sparks 2  ·  XP 2040  · 
 
 The Emberreach retinue keeps a rented coal cellar under a shuttered lighter-house two streets back from Pier Nine. The grate sticks, the cot is borrowed, and the only honest light is a hooded lamp on a crate. Magisters use the room to brief, bind wounds, hide names, and wait out heat. It is a workplace, not a barracks.
 Influence is the retinue's standing with the Lanternate and the people who keep its doors open. Earn it by closing cases, taking Magister commendations, uncovering key leads, flashing the Lanternate Seal when the warrant requires it, and succeeding at Cultivate Contacts during downtime. Influence pays Safe House upkeep and upgrade installs. It is not coin.
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Oath Speaker. Currently accompanying the retinue.
 
 Retinue
-Acolyte Vale  Case-Scribe  Wounds 9/9  Taint 0  Fracture 4
-Acolyte Bren  Ash-Warden  Wounds 11/11  Taint 0  Fracture 4
+Acolyte Vale  Field Scribe  Wounds 9/9  Taint 0  Fracture 4
+Acolyte Bren  Oath Speaker  Wounds 11/11  Taint 0  Fracture 4
 Heat is how loudly the harbour is watching the retinue. Cycle is the current downtime week. XP is the retinue total of every acolyte's experience. Lantern-Sparks reroll one failed investigation test.
 Lost-to-Hollow means Hollow-Taint has taken the acolyte past recovery; they cannot Purge Hollow-Taint. Mind-shattered means Mental Fracture has broken the acolyte's nerve; they cannot Steady the Mind. Tagged gear is kit marked damaged or spent in the field; Field Maintenance repairs it.
 Lanternate Curia: 5 (Open)
@@ -3235,67 +3472,69 @@ Actions
    Resolves the current downtime week if needed, then opens the next Emberreach case from the Safe House.
 2. Inspect Loadout
    Opens the loadout screen so you can inspect and swap weapons, armour, and usable gear. Consumable uses are shown before you spend them.
-3. Assign Acolyte Vale to Recuperate
+3. Spend Experience
+   Opens the experience ledger so any retinue member can spend available XP on characteristic advances, skill training, or talents. Each line shows the XP cost before you buy.
+4. Assign Acolyte Vale to Recuperate
    Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
-4. Assign Acolyte Vale to Purge Hollow-Taint
+5. Assign Acolyte Vale to Purge Hollow-Taint
    A week of discipline and warding to scrape Hollow-Taint from the soul. Advantage: Reduces Hollow-Taint. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. A dramatic failure adds Mental Fracture. Lost-to-Hollow members cannot take this action.
-5. Assign Acolyte Vale to Steady the Mind
+6. Assign Acolyte Vale to Steady the Mind
    Quiet watches, confession, and drill to ease Mental Fracture. Advantage: Reduces Mental Fracture. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. Mind-shattered members cannot take this action.
-6. Assign Acolyte Vale to Lay Low
+7. Assign Acolyte Vale to Lay Low
    Stay off the streets, change routes, and let retinue heat cool. Advantage: Extra heat decay and Subtlety recovery. A Watch Post improves the test and the Subtlety gain. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Awareness test can cost a little Subtlety.
-7. Assign Acolyte Vale to Drill and Study
+8. Assign Acolyte Vale to Drill and Study
    Train a skill, copy notes, and bank a bonus for the next case. Advantage: Earns XP and a prepared skill bonus for the next case. A Cipher Desk improves the test, XP, and the prepared bonus. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. A failed study still grants a little XP, but no prepared bonus.
-8. Assign Acolyte Vale to Field Maintenance
+9. Assign Acolyte Vale to Field Maintenance
    Repair tagged gear and restock dressings and draughts. Advantage: Repairs damaged gear and restocks field dressings, Vigil Draught, and the Field Apothecary Kit. An Armoury Locker improves the test and the counts. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure repairs and restocks less.
-9. Assign Acolyte Vale to Cultivate Contacts (Lanternate Curia)
+10. Assign Acolyte Vale to Cultivate Contacts (Lanternate Curia)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-10. Assign Acolyte Vale to Cultivate Contacts (Dock Guilds)
+11. Assign Acolyte Vale to Cultivate Contacts (Dock Guilds)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-11. Assign Acolyte Vale to Cultivate Contacts (Cinder Parishes)
+12. Assign Acolyte Vale to Cultivate Contacts (Cinder Parishes)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-12. Assign Acolyte Vale to Cultivate Contacts (Ash Brokers)
+13. Assign Acolyte Vale to Cultivate Contacts (Ash Brokers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-13. Assign Acolyte Vale to Cultivate Contacts (Hollow Watchers)
+14. Assign Acolyte Vale to Cultivate Contacts (Hollow Watchers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-14. Assign Acolyte Vale to Gather Rumours
+15. Assign Acolyte Vale to Gather Rumours
    Listen in markets and chapels for the next case hook, at some risk of being noticed. Advantage: On success, records a rumour lead and a little faction standing. A Cipher Desk or Whisper Relay improves the test. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure costs Subtlety and can draw attention.
-15. Assign Acolyte Bren to Recuperate
+16. Assign Acolyte Bren to Recuperate
    Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
-16. Assign Acolyte Bren to Purge Hollow-Taint
+17. Assign Acolyte Bren to Purge Hollow-Taint
    A week of discipline and warding to scrape Hollow-Taint from the soul. Advantage: Reduces Hollow-Taint. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. A dramatic failure adds Mental Fracture. Lost-to-Hollow members cannot take this action.
-17. Assign Acolyte Bren to Steady the Mind
+18. Assign Acolyte Bren to Steady the Mind
    Quiet watches, confession, and drill to ease Mental Fracture. Advantage: Reduces Mental Fracture. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. Mind-shattered members cannot take this action.
-18. Assign Acolyte Bren to Lay Low
+19. Assign Acolyte Bren to Lay Low
    Stay off the streets, change routes, and let retinue heat cool. Advantage: Extra heat decay and Subtlety recovery. A Watch Post improves the test and the Subtlety gain. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Awareness test can cost a little Subtlety.
-19. Assign Acolyte Bren to Drill and Study
+20. Assign Acolyte Bren to Drill and Study
    Train a skill, copy notes, and bank a bonus for the next case. Advantage: Earns XP and a prepared skill bonus for the next case. A Cipher Desk improves the test, XP, and the prepared bonus. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. A failed study still grants a little XP, but no prepared bonus.
-20. Assign Acolyte Bren to Field Maintenance
+21. Assign Acolyte Bren to Field Maintenance
    Repair tagged gear and restock dressings and draughts. Advantage: Repairs damaged gear and restocks field dressings, Vigil Draught, and the Field Apothecary Kit. An Armoury Locker improves the test and the counts. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure repairs and restocks less.
-21. Assign Acolyte Bren to Cultivate Contacts (Lanternate Curia)
+22. Assign Acolyte Bren to Cultivate Contacts (Lanternate Curia)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-22. Assign Acolyte Bren to Cultivate Contacts (Dock Guilds)
+23. Assign Acolyte Bren to Cultivate Contacts (Dock Guilds)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-23. Assign Acolyte Bren to Cultivate Contacts (Cinder Parishes)
+24. Assign Acolyte Bren to Cultivate Contacts (Cinder Parishes)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-24. Assign Acolyte Bren to Cultivate Contacts (Ash Brokers)
+25. Assign Acolyte Bren to Cultivate Contacts (Ash Brokers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-25. Assign Acolyte Bren to Cultivate Contacts (Hollow Watchers)
+26. Assign Acolyte Bren to Cultivate Contacts (Hollow Watchers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-26. Assign Acolyte Bren to Gather Rumours
+27. Assign Acolyte Bren to Gather Rumours
    Listen in markets and chapels for the next case hook, at some risk of being noticed. Advantage: On success, records a rumour lead and a little faction standing. A Cipher Desk or Whisper Relay improves the test. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure costs Subtlety and can draw attention.
-27. Assign remaining to Recuperate
+28. Assign remaining to Recuperate
    Assigns every unassigned living acolyte who is accompanying the retinue to Recuperate. Recuperate heals wounds, clears Fatigue, and can ease critical damage. A failed Resistance test still heals a little.
-28. Resolve Cycle
+29. Resolve Cycle
    Spends the week's downtime assignments, pays Safe House upkeep, applies healing, study, contacts, and heat decay, then advances the campaign. Unassigned acolytes Recuperate.
-29. Upgrade Safe House to Dockside Loft
+30. Upgrade Safe House to Dockside Loft
    Costs 8 Influence. Capacity becomes 3 accompanying acolytes. Spends Influence to raise the Safe House one tier. Capacity is how many accompanying acolytes can recover at full rate; a higher tier also improves recuperation, Fatigue, Taint, Fracture, heat, and Subtlety recovery.
-30. Install Apothecary Bench
+31. Install Apothecary Bench
    Influence 6 · min Cellar Bolt-Hole. Costs 6 Influence to install and 1 Influence each week. Recuperate healing +2, Fatigue clear +1, and Recuperate tests +10, so the retinue knits wounds faster between cases.
-31. Install Armoury Locker
+32. Install Armoury Locker
    Influence 5 · min Cellar Bolt-Hole. Costs 5 Influence to install and 1 Influence each week. Field Maintenance tests +10, and the week repairs and restocks 1 extra item.
-32. Save Game
+33. Save Game
    Opens three save slots. Occupied slots ask you to confirm overwrite before they are replaced.
-33. Return to Title
+34. Return to Title
    Leaves the Safe House and returns to the title screen. Unsaved progress since the last save is not kept.
 ```
 
@@ -3310,11 +3549,11 @@ Influence 51  ·  Subtlety 5  ·  Heat 3  ·  Lantern-Sparks 2  ·  XP 2040  · 
 
 The Emberreach retinue keeps a rented coal cellar under a shuttered lighter-house two streets back from Pier Nine. The grate sticks, the cot is borrowed, and the only honest light is a hooded lamp on a crate. Magisters use the room to brief, bind wounds, hide names, and wait out heat. It is a workplace, not a barracks.
 Influence is the retinue's standing with the Lanternate and the people who keep its doors open. Earn it by closing cases, taking Magister commendations, uncovering key leads, flashing the Lanternate Seal when the warrant requires it, and succeeding at Cultivate Contacts during downtime. Influence pays Safe House upkeep and upgrade installs. It is not coin.
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Oath Speaker. Currently accompanying the retinue.
 
 Retinue
-Acolyte Vale  Case-Scribe  Wounds 9/9  Taint 0  Fracture 4
-Acolyte Bren  Ash-Warden  Wounds 11/11  Taint 0  Fracture 4
+Acolyte Vale  Field Scribe  Wounds 9/9  Taint 0  Fracture 4
+Acolyte Bren  Oath Speaker  Wounds 11/11  Taint 0  Fracture 4
 Heat is how loudly the harbour is watching the retinue. Cycle is the current downtime week. XP is the retinue total of every acolyte's experience. Lantern-Sparks reroll one failed investigation test.
 Lost-to-Hollow means Hollow-Taint has taken the acolyte past recovery; they cannot Purge Hollow-Taint. Mind-shattered means Mental Fracture has broken the acolyte's nerve; they cannot Steady the Mind. Tagged gear is kit marked damaged or spent in the field; Field Maintenance repairs it.
 Lanternate Curia: 5 (Open)
@@ -3346,67 +3585,69 @@ Actions
    Resolves the current downtime week if needed, then opens the next Emberreach case from the Safe House.
 2. Inspect Loadout
    Opens the loadout screen so you can inspect and swap weapons, armour, and usable gear. Consumable uses are shown before you spend them.
-3. Assign Acolyte Vale to Recuperate
+3. Spend Experience
+   Opens the experience ledger so any retinue member can spend available XP on characteristic advances, skill training, or talents. Each line shows the XP cost before you buy.
+4. Assign Acolyte Vale to Recuperate
    Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
-4. Assign Acolyte Vale to Purge Hollow-Taint
+5. Assign Acolyte Vale to Purge Hollow-Taint
    A week of discipline and warding to scrape Hollow-Taint from the soul. Advantage: Reduces Hollow-Taint. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. A dramatic failure adds Mental Fracture. Lost-to-Hollow members cannot take this action.
-5. Assign Acolyte Vale to Steady the Mind
+6. Assign Acolyte Vale to Steady the Mind
    Quiet watches, confession, and drill to ease Mental Fracture. Advantage: Reduces Mental Fracture. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. Mind-shattered members cannot take this action.
-6. Assign Acolyte Vale to Lay Low
+7. Assign Acolyte Vale to Lay Low
    Stay off the streets, change routes, and let retinue heat cool. Advantage: Extra heat decay and Subtlety recovery. A Watch Post improves the test and the Subtlety gain. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Awareness test can cost a little Subtlety.
-7. Assign Acolyte Vale to Drill and Study
+8. Assign Acolyte Vale to Drill and Study
    Train a skill, copy notes, and bank a bonus for the next case. Advantage: Earns XP and a prepared skill bonus for the next case. A Cipher Desk improves the test, XP, and the prepared bonus. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. A failed study still grants a little XP, but no prepared bonus.
-8. Assign Acolyte Vale to Field Maintenance
+9. Assign Acolyte Vale to Field Maintenance
    Repair tagged gear and restock dressings and draughts. Advantage: Repairs damaged gear and restocks field dressings, Vigil Draught, and the Field Apothecary Kit. An Armoury Locker improves the test and the counts. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure repairs and restocks less.
-9. Assign Acolyte Vale to Cultivate Contacts (Lanternate Curia)
+10. Assign Acolyte Vale to Cultivate Contacts (Lanternate Curia)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-10. Assign Acolyte Vale to Cultivate Contacts (Dock Guilds)
+11. Assign Acolyte Vale to Cultivate Contacts (Dock Guilds)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-11. Assign Acolyte Vale to Cultivate Contacts (Cinder Parishes)
+12. Assign Acolyte Vale to Cultivate Contacts (Cinder Parishes)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-12. Assign Acolyte Vale to Cultivate Contacts (Ash Brokers)
+13. Assign Acolyte Vale to Cultivate Contacts (Ash Brokers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-13. Assign Acolyte Vale to Cultivate Contacts (Hollow Watchers)
+14. Assign Acolyte Vale to Cultivate Contacts (Hollow Watchers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-14. Assign Acolyte Vale to Gather Rumours
+15. Assign Acolyte Vale to Gather Rumours
    Listen in markets and chapels for the next case hook, at some risk of being noticed. Advantage: On success, records a rumour lead and a little faction standing. A Cipher Desk or Whisper Relay improves the test. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure costs Subtlety and can draw attention.
-15. Assign Acolyte Bren to Recuperate
+16. Assign Acolyte Bren to Recuperate
    Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
-16. Assign Acolyte Bren to Purge Hollow-Taint
+17. Assign Acolyte Bren to Purge Hollow-Taint
    A week of discipline and warding to scrape Hollow-Taint from the soul. Advantage: Reduces Hollow-Taint. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. A dramatic failure adds Mental Fracture. Lost-to-Hollow members cannot take this action.
-17. Assign Acolyte Bren to Steady the Mind
+18. Assign Acolyte Bren to Steady the Mind
    Quiet watches, confession, and drill to ease Mental Fracture. Advantage: Reduces Mental Fracture. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. Mind-shattered members cannot take this action.
-18. Assign Acolyte Bren to Lay Low
+19. Assign Acolyte Bren to Lay Low
    Stay off the streets, change routes, and let retinue heat cool. Advantage: Extra heat decay and Subtlety recovery. A Watch Post improves the test and the Subtlety gain. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Awareness test can cost a little Subtlety.
-19. Assign Acolyte Bren to Drill and Study
+20. Assign Acolyte Bren to Drill and Study
    Train a skill, copy notes, and bank a bonus for the next case. Advantage: Earns XP and a prepared skill bonus for the next case. A Cipher Desk improves the test, XP, and the prepared bonus. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. A failed study still grants a little XP, but no prepared bonus.
-20. Assign Acolyte Bren to Field Maintenance
+21. Assign Acolyte Bren to Field Maintenance
    Repair tagged gear and restock dressings and draughts. Advantage: Repairs damaged gear and restocks field dressings, Vigil Draught, and the Field Apothecary Kit. An Armoury Locker improves the test and the counts. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure repairs and restocks less.
-21. Assign Acolyte Bren to Cultivate Contacts (Lanternate Curia)
+22. Assign Acolyte Bren to Cultivate Contacts (Lanternate Curia)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-22. Assign Acolyte Bren to Cultivate Contacts (Dock Guilds)
+23. Assign Acolyte Bren to Cultivate Contacts (Dock Guilds)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-23. Assign Acolyte Bren to Cultivate Contacts (Cinder Parishes)
+24. Assign Acolyte Bren to Cultivate Contacts (Cinder Parishes)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-24. Assign Acolyte Bren to Cultivate Contacts (Ash Brokers)
+25. Assign Acolyte Bren to Cultivate Contacts (Ash Brokers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-25. Assign Acolyte Bren to Cultivate Contacts (Hollow Watchers)
+26. Assign Acolyte Bren to Cultivate Contacts (Hollow Watchers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-26. Assign Acolyte Bren to Gather Rumours
+27. Assign Acolyte Bren to Gather Rumours
    Listen in markets and chapels for the next case hook, at some risk of being noticed. Advantage: On success, records a rumour lead and a little faction standing. A Cipher Desk or Whisper Relay improves the test. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure costs Subtlety and can draw attention.
-27. Assign remaining to Recuperate
+28. Assign remaining to Recuperate
    Assigns every unassigned living acolyte who is accompanying the retinue to Recuperate. Recuperate heals wounds, clears Fatigue, and can ease critical damage. A failed Resistance test still heals a little.
-28. Resolve Cycle
+29. Resolve Cycle
    Spends the week's downtime assignments, pays Safe House upkeep, applies healing, study, contacts, and heat decay, then advances the campaign. Unassigned acolytes Recuperate.
-29. Upgrade Safe House to Dockside Loft
+30. Upgrade Safe House to Dockside Loft
    Costs 8 Influence. Capacity becomes 3 accompanying acolytes. Spends Influence to raise the Safe House one tier. Capacity is how many accompanying acolytes can recover at full rate; a higher tier also improves recuperation, Fatigue, Taint, Fracture, heat, and Subtlety recovery.
-30. Install Apothecary Bench
+31. Install Apothecary Bench
    Influence 6 · min Cellar Bolt-Hole. Costs 6 Influence to install and 1 Influence each week. Recuperate healing +2, Fatigue clear +1, and Recuperate tests +10, so the retinue knits wounds faster between cases.
-31. Install Armoury Locker
+32. Install Armoury Locker
    Influence 5 · min Cellar Bolt-Hole. Costs 5 Influence to install and 1 Influence each week. Field Maintenance tests +10, and the week repairs and restocks 1 extra item.
-32. Save Game
+33. Save Game
    Opens three save slots. Occupied slots ask you to confirm overwrite before they are replaced.
-33. Return to Title
+34. Return to Title
    Leaves the Safe House and returns to the title screen. Unsaved progress since the last save is not kept.
 ```
 
@@ -3422,7 +3663,7 @@ The counting-house is colder than the last two briefs, and the last warrant lies
 
 Subtlety 0  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: none
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Oath Speaker. Currently accompanying the retinue.
 
 What unfolded
 Downtime cycle 2 resolved.
@@ -3452,7 +3693,7 @@ The annex smells of wax and cold ink, and clerks keep their eyes on the ledgers 
 
 Subtlety 0  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: none
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Oath Speaker. Currently accompanying the retinue.
 
 What unfolded
 You take the last warrant and leave the colder study for the annex. The vault key stays blank until the retinue earns the lock.
@@ -3492,7 +3733,7 @@ The annex smells of wax and cold ink, and clerks keep their eyes on the ledgers 
 
 Subtlety 5  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: none
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Oath Speaker. Currently accompanying the retinue.
 
 What unfolded
 You keep the last warrant close and walk the annex as if you belonged to the rain. The clerks do not look up. Subtlety rose by 5 after that choice, and is now 5.
@@ -3530,7 +3771,7 @@ The annex smells of wax and cold ink, and clerks keep their eyes on the ledgers 
 
 Subtlety 5  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Curia Docket
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Oath Speaker. Currently accompanying the retinue.
 
 What unfolded
 You read the sealed docket without lifting it. Pier Nine ash-lots route through this annex vault, signed with a shuttered lantern over a Curia stamp. A clue settles into the case file: Curia Docket.
@@ -3568,7 +3809,7 @@ The annex smells of wax and cold ink, and clerks keep their eyes on the ledgers 
 
 Subtlety 5  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Curia Docket, Broker Pact
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Oath Speaker. Currently accompanying the retinue.
 
 What unfolded
 The annex clerk talks because the vault stair has been too quiet. An ash-broker paid in sealed tins to keep the vault off the harbour rolls. A clue settles into the case file: Broker Pact.
@@ -3606,7 +3847,7 @@ A counting-house behind a shuttered lantern sign keeps tins of grey ash in ranks
 
 Subtlety 5  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Curia Docket, Broker Pact
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Oath Speaker. Currently accompanying the retinue.
 
 What unfolded
 The broker's name is enough. You leave the annex for the exchange, where a shuttered lantern sign hangs over a second book.
@@ -3638,7 +3879,7 @@ A counting-house behind a shuttered lantern sign keeps tins of grey ash in ranks
 
 Subtlety 5  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Curia Docket, Broker Pact
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Oath Speaker. Currently accompanying the retinue.
 
 What unfolded
 The broker breaks and names the Curia clerk who paid in sealed tins. The second book stays under his hand, but the name is yours.
@@ -3668,7 +3909,7 @@ A counting-house behind a shuttered lantern sign keeps tins of grey ash in ranks
 
 Subtlety 5  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Curia Docket, Broker Pact, Conspiracy Ledger
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Oath Speaker. Currently accompanying the retinue.
 
 What unfolded
 You offer a quiet Curia leak. The brokers take it and slide the second book across, loyalty bought with a thinner Magister. A clue settles into the case file: Conspiracy Ledger.
@@ -3698,7 +3939,7 @@ The stair ends at a door of black iron, a shuttered lantern cut into the lock an
 
 Subtlety 5  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Curia Docket, Broker Pact, Conspiracy Ledger
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Oath Speaker. Currently accompanying the retinue.
 
 What unfolded
 The second book names the stair. You take it toward the vault, and the iron door is no longer a rumour.
@@ -3732,7 +3973,7 @@ The stair ends at a door of black iron, a shuttered lantern cut into the lock an
 
 Subtlety 5  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Curia Docket, Broker Pact, Conspiracy Ledger, Vault Cipher
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Oath Speaker. Currently accompanying the retinue.
 
 What unfolded
 You read the lock-cipher without turning the wheel. The brass rests match the ash-choir hymn, and the last rest opens the inner stack. A clue settles into the case file: Vault Cipher.
@@ -3766,7 +4007,7 @@ Shelves of sealed tins run into the dark, and some of those tins are warm. A cra
 
 Subtlety 5  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Curia Docket, Broker Pact, Conspiracy Ledger, Vault Cipher
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Oath Speaker. Currently accompanying the retinue.
 
 What unfolded
 You turn the cipher-wheel on the vault cipher and enter the stacks. Warm tins wait in the dark, and the light is already wrong.
@@ -3802,7 +4043,7 @@ Shelves of sealed tins run into the dark, and some of those tins are warm. A cra
 
 Subtlety 5  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Curia Docket, Broker Pact, Conspiracy Ledger, Vault Cipher, Cracked Lantern Focus
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Oath Speaker. Currently accompanying the retinue.
 
 What unfolded
 You find the cracked lantern-focus on the reading stand. The crack drinks light and leaves a Hollow stain on the palm. A clue settles into the case file: Cracked Lantern Focus.
@@ -3838,7 +4079,7 @@ Shelves of sealed tins run into the dark, and some of those tins are warm. A cra
 
 Subtlety 5  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Curia Docket, Broker Pact, Conspiracy Ledger, Vault Cipher, Cracked Lantern Focus
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Oath Speaker. Currently accompanying the retinue.
 
 What unfolded
 The Hollow stain on the cracked focus wants a home. You keep your blood your own, and the light stays bent around the stand.
@@ -3872,7 +4113,7 @@ Shelves of sealed tins run into the dark, and some of those tins are warm. A cra
 
 Subtlety 5  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Curia Docket, Broker Pact, Conspiracy Ledger, Vault Cipher, Cracked Lantern Focus
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Oath Speaker. Currently accompanying the retinue.
 
 What unfolded
 The stacks keep the hymn rest, and the rest tries to keep you. You hold. The unfinished note stays in the dark, not in your mouth.
@@ -3904,7 +4145,7 @@ A desk, two chairs, and a book that should not exist. Curia stipends sit beside 
 
 Subtlety 5  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Curia Docket, Broker Pact, Conspiracy Ledger, Vault Cipher, Cracked Lantern Focus
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Oath Speaker. Currently accompanying the retinue.
 
 What unfolded
 You follow the warm tins to the quiet ledger room. A book that should not exist is waiting on the desk.
@@ -3938,7 +4179,7 @@ A desk, two chairs, and a book that should not exist. Curia stipends sit beside 
 
 Subtlety 5  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Curia Docket, Broker Pact, Conspiracy Ledger, Vault Cipher, Cracked Lantern Focus
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Oath Speaker. Currently accompanying the retinue.
 
 What unfolded
 You read the conspiracy ledger without taking it. Curia stipends, broker lots, parish hymns, and a buyer mark that never left Emberreach.
@@ -3970,7 +4211,7 @@ A desk, two chairs, and a book that should not exist. Curia stipends sit beside 
 
 Subtlety 5  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Curia Docket, Broker Pact, Conspiracy Ledger, Vault Cipher, Cracked Lantern Focus
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Oath Speaker. Currently accompanying the retinue.
 
 What unfolded
 You copy the last page into a sealed tin. The conspiracy travels with you now, small enough to hide and heavy enough to hang a name.
@@ -4000,7 +4241,7 @@ The well is a circle of black water under the stacks, and Lanternlight dies at t
 
 Subtlety 5  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Curia Docket, Broker Pact, Conspiracy Ledger, Vault Cipher, Cracked Lantern Focus
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Oath Speaker. Currently accompanying the retinue.
 
 What unfolded
 You take the ledger toward the unlight well. The water is already keeping time with the last page.
@@ -4032,7 +4273,7 @@ The well is a circle of black water under the stacks, and Lanternlight dies at t
 
 Subtlety 5  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Curia Docket, Broker Pact, Conspiracy Ledger, Vault Cipher, Cracked Lantern Focus, Watcher Chart
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Oath Speaker. Currently accompanying the retinue.
 
 What unfolded
 You read the Watcher chart without leaning over the well. The stain is not cargo. It is a wick meant to light the Curia itself. A clue settles into the case file: Watcher Chart.
@@ -4066,7 +4307,7 @@ The well is a circle of black water under the stacks, and Lanternlight dies at t
 
 Subtlety 5  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Curia Docket, Broker Pact, Conspiracy Ledger, Vault Cipher, Cracked Lantern Focus, Watcher Chart
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Oath Speaker. Currently accompanying the retinue.
 
 What unfolded
 You raise Lanternlight against the well without overdriving it. The rim holds. The water hates the light and keeps its rest anyway.
@@ -4098,7 +4339,7 @@ The well is a circle of black water under the stacks, and Lanternlight dies at t
 
 Subtlety 5  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Curia Docket, Broker Pact, Conspiracy Ledger, Vault Cipher, Cracked Lantern Focus, Watcher Chart
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Oath Speaker. Currently accompanying the retinue.
 
 What unfolded
 You give the well chart to the Hollow Watchers. They take it without thanks, and a loyalty is marked that the Curia will not like.
@@ -4128,7 +4369,7 @@ The vault door can still be closed, or opened for the harbour to see. The conspi
 
 Subtlety 5  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Curia Docket, Broker Pact, Conspiracy Ledger, Vault Cipher, Cracked Lantern Focus, Watcher Chart
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Oath Speaker. Currently accompanying the retinue.
 
 What unfolded
 You carry the chart to the last seal. The wick has a map, and the iron door is still waiting.
@@ -4166,7 +4407,7 @@ Continue to the Safe House to apply these changes.
 
 Subtlety 0  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Curia Docket, Broker Pact, Conspiracy Ledger, Vault Cipher, Cracked Lantern Focus, Watcher Chart
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Oath Speaker. Currently accompanying the retinue.
 
 Case ending
 The Curia clerk takes the quiet exit and leaves the ledger. The book is yours. The vault is not clean, but it is closed. Subtlety fell by 5 after that choice, and is now 0.
@@ -4198,7 +4439,7 @@ Continue to the Safe House to apply these changes.
 
 Subtlety 0  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Curia Docket, Broker Pact, Conspiracy Ledger, Vault Cipher, Cracked Lantern Focus, Watcher Chart
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
-Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Oath Speaker. Currently accompanying the retinue.
 
 Case ending
 The Curia clerk takes the quiet exit and leaves the ledger. The book is yours. The vault is not clean, but it is closed. Subtlety fell by 5 after that choice, and is now 0.

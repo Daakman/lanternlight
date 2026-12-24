@@ -185,6 +185,28 @@ def gain_insanity(rng, character, points: int, data, test_modifier: int = 0) -> 
     }
 
 
+def reduce_insanity(character, points: int) -> dict:
+    """Lower Mental Fracture. Disorders persist. Shattered minds cannot recover."""
+    if points < 0:
+        raise ValueError("insanity reduction must be >= 0")
+    ensure_affliction_state(character)
+    old = character.insanity
+    if character.mind_shattered:
+        return {
+            "ok": False, "reason": "mind shattered",
+            "old": old, "new": old, "removed": 0,
+            "disorders": [dict(entry) for entry in character.disorders],
+            "mind_shattered": True,
+        }
+    character.insanity = max(0, old - points)
+    return {
+        "ok": True, "reason": "",
+        "old": old, "new": character.insanity, "removed": old - character.insanity,
+        "disorders": [dict(entry) for entry in character.disorders],
+        "mind_shattered": character.mind_shattered,
+    }
+
+
 def _fear_rating(payload, fear_rating: int) -> dict:
     for entry in payload["fear_ratings"]:
         if entry["rating"] == fear_rating:

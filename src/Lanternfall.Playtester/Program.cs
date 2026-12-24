@@ -127,6 +127,9 @@ static int RunAutoTranscript(GameShell shell, int seed, int caseLimit)
     Pick("Safe House — inspect loadout", action => action.Label == "Inspect Loadout");
     Dump("Loadout from Safe House");
     Pick("Loadout — return", action => action.Label.Contains("Return"));
+    Pick("Safe House — spend experience", action => action.Label == "Spend Experience");
+    Dump("Spend Experience");
+    Pick("Spend Experience — return", action => action.Label.Contains("Return"));
     Pick("Safe House — leave", action => action.Label.Contains("Leave the Safe House"));
     Dump("Returned to the Magister's Study");
 

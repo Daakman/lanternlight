@@ -257,6 +257,33 @@ public static class Insanity
             character.MindShattered, GetInsanityStage(character.Insanity, data));
     }
 
+    /// <summary>Lower Mental Fracture. Disorders persist. Shattered minds cannot recover.</summary>
+    public static Dictionary<string, object?> ReduceInsanity(MemberSnapshot character, int points)
+    {
+        if (points < 0)
+            throw new ArgumentOutOfRangeException(nameof(points), "insanity reduction must be >= 0");
+        Corruption.EnsureAfflictionState(character);
+        var old = character.Insanity;
+        if (character.MindShattered)
+        {
+            return new Dictionary<string, object?>
+            {
+                ["ok"] = false, ["reason"] = "mind shattered",
+                ["old"] = old, ["new"] = old, ["removed"] = 0,
+                ["disorders"] = character.Disorders.Select(d => new Dictionary<string, object?>(d)).ToList(),
+                ["mind_shattered"] = true,
+            };
+        }
+        character.Insanity = Math.Max(0, old - points);
+        return new Dictionary<string, object?>
+        {
+            ["ok"] = true, ["reason"] = "",
+            ["old"] = old, ["new"] = character.Insanity, ["removed"] = old - character.Insanity,
+            ["disorders"] = character.Disorders.Select(d => new Dictionary<string, object?>(d)).ToList(),
+            ["mind_shattered"] = character.MindShattered,
+        };
+    }
+
     private static JsonElement FearRating(JsonElement payload, int fearRating)
     {
         foreach (var entry in payload.GetProperty("fear_ratings").EnumerateArray())

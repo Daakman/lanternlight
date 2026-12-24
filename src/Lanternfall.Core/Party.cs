@@ -126,6 +126,14 @@ public sealed class MemberSnapshot
         ["crowns"] = Crowns,
         ["influence"] = Influence,
         };
+        if (CharacteristicAdvances.Count > 0)
+            payload["characteristic_advances"] = CharacteristicAdvances.ToDictionary(p => p.Key, p => (object?)p.Value);
+        if (SkillAdvances.Count > 0)
+            payload["skill_advances"] = SkillAdvances.ToDictionary(p => p.Key, p => (object?)p.Value);
+        if (SkillTiers.Count > 0)
+            payload["skill_tiers"] = SkillTiers.ToDictionary(p => p.Key, p => (object?)p.Value);
+        if (TalentCounts.Count > 0)
+            payload["talent_counts"] = TalentCounts.ToDictionary(p => p.Key, p => (object?)p.Value);
         if (ArmourByLocation.Count > 0)
             payload["armour_by_location"] = ArmourByLocation.ToDictionary(p => p.Key, p => (object?)p.Value);
         if (!string.IsNullOrEmpty(EquippedWeapon))

@@ -2,6 +2,24 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-24 — Emberreach meters and Safe House XP use the rules modules
+- **Case close and downtime meter changes** go through `Corruption` and
+  `Insanity` (`GainCorruption` / `ReduceCorruption`, `GainInsanity` /
+  `ReduceInsanity`) in both engines. Crossing Hollow-Taint 30 / 60 / 90
+  or Mental Fracture 10 / 40 / 60 / 80 now resolves Willpower tests,
+  Blights, Trauma, and Disorders instead of raw clamped arithmetic.
+- **Reducing a meter never lifts a Blight or Disorder.** Lost-to-Hollow
+  and mind-shattered acolytes cannot have those meters reduced.
+- **Safe House XP spending** lists affordable characteristic advances,
+  skill training, and talents for every retinue member through
+  `Progression`, shows the XP cost, and writes the purchase onto that
+  member's `MemberSnapshot`. Unaffordable, locked, or duplicate buys
+  return a clean rule error.
+- **Case and study XP awards** go through `Progression.AwardXp` so
+  career rank and rank title stay in lock-step with lifetime XP.
+- **Breaking seeded meter outcomes, campaign fixtures, downtime
+  fixtures, and the golden transcript is approved** for this wiring.
+
 ## 2026-12-24 — Port critical injuries into TacticalLoop (Task 9d)
 - **Wounds-buffer critical damage** matches `Combat.cs` immediately before
   PR #49 and `data/combat.json` `critical_damage`. Damage up to remaining

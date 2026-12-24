@@ -787,6 +787,7 @@ tests.AddRange(ShellContentTests.RunAll());
 tests.AddRange(IsoMathTests.RunAll());
 tests.AddRange(EmberreachPlaythroughTests.RunAll());
 tests.AddRange(PartyHubDriftTests.RunAll());
+tests.AddRange(EmberreachMeterTests.RunAll());
 tests.AddRange(GoldenTranscriptTests.RunAll());
 tests.AddRange(AuditFixTests.RunAll());
 tests.AddRange(HardeningTests.RunAll());

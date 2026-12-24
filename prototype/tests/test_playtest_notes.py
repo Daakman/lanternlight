@@ -124,7 +124,7 @@ class TestRetinueTerminologyAndChoices(unittest.TestCase):
     def test_safe_house_bottom_copy_and_chargen_note_data(self):
         downtime = _load("downtime.json")
         copy = downtime["hub_copy"]
-        for key in ("assign_remaining", "resolve_cycle", "inspect_loadout", "save_game", "return_title"):
+        for key in ("assign_remaining", "resolve_cycle", "inspect_loadout", "spend_xp", "save_game", "return_title"):
             self.assertGreater(len(copy[key]), 40, key)
         self.assertIn("Recuperate", copy["assign_remaining"])
         self.assertIn("upkeep", copy["resolve_cycle"].lower())

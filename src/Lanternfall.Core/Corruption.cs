@@ -192,6 +192,31 @@ public static class Corruption
             character.LostToHollow, GetCorruptionStage(neu, data));
     }
 
+    /// <summary>Lower Hollow-Taint. Blights persist. Lost souls cannot recover.</summary>
+    public static Dictionary<string, object?> ReduceCorruption(MemberSnapshot character, int points)
+    {
+        if (points < 0)
+            throw new ArgumentOutOfRangeException(nameof(points), "corruption reduction must be >= 0");
+        EnsureAfflictionState(character);
+        var old = character.Corruption;
+        if (character.LostToHollow)
+        {
+            return new Dictionary<string, object?>
+            {
+                ["ok"] = false, ["reason"] = "lost to the Hollow",
+                ["old"] = old, ["new"] = old, ["removed"] = 0,
+                ["blights"] = character.Blights.ToList(), ["lost_to_hollow"] = true,
+            };
+        }
+        character.Corruption = Math.Max(0, old - points);
+        return new Dictionary<string, object?>
+        {
+            ["ok"] = true, ["reason"] = "",
+            ["old"] = old, ["new"] = character.Corruption, ["removed"] = old - character.Corruption,
+            ["blights"] = character.Blights.ToList(), ["lost_to_hollow"] = character.LostToHollow,
+        };
+    }
+
     public static Dictionary<string, object?> PurifyCorruption(IRng rng, MemberSnapshot character, GameData data,
         string method = "lanternate_rite", int points = 1, int testModifier = 0)
     {

@@ -13,8 +13,21 @@ import json
 import pathlib
 from dataclasses import dataclass, field
 
+from .corruption import reduce_corruption
+from .data_loader import load_all
 from .dice import characteristic_bonus, resolve_test
+from .insanity import gain_insanity, reduce_insanity
 from .party import CellParty, MemberSnapshot, PartyMember
+from .progression import (
+    award_xp,
+    buy_characteristic_advance,
+    buy_skill_advance,
+    buy_talent,
+    can_buy_characteristic_advance,
+    can_buy_skill_advance,
+    can_buy_talent,
+    list_available_advances,
+)
 from .rng import fnv1a32 as _fnv1a32
 from .rng import lcg_next as _lcg_next
 from .rng import range_inclusive
@@ -841,6 +854,9 @@ def resolve_downtime_cycle(hub: CampaignHubState, data=None) -> dict:
         hub.subtlety = _clamp(hub.subtlety + bonuses["subtlety_recover"], defaults["subtlety_min"], defaults["subtlety_max"])
 
     rng = LcgRng(_cycle_seed(hub, catalog), catalog)
+    affliction_seed = (_cycle_seed(hub, catalog) ^ fnv1a_32(f"{hub.campaign_id}:{hub.cycle}:affliction", catalog)) & catalog["lcg"]["modulus_mask"]
+    affliction_rng = LcgRng(affliction_seed, catalog)
+    rules = load_all(default_data_dir())
     over_capacity = len(living) > int(tier["capacity"])
     lay_low_successes = 0
     member_results = []
@@ -918,12 +934,23 @@ def resolve_downtime_cycle(hub: CampaignHubState, data=None) -> dict:
                 outcome.update({"success": False, "reduced": 0, "corruption": snapshot.corruption, "blocked": "lost_to_hollow"})
             else:
                 reduced = 0
+                insanity_event = None
                 if success:
                     reduced = int(action["reduce_base"]) + degrees + bonuses.get("taint_reduce", 0)
-                    snapshot.corruption = max(0, snapshot.corruption - reduced)
+                    reduced = int(reduce_corruption(snapshot, reduced)["removed"])
                 elif test and test.get("dramatic_failure"):
-                    snapshot.insanity = min(100, snapshot.insanity + int(action.get("fail_insanity", 0)))
-                outcome.update({"reduced": reduced, "corruption": snapshot.corruption, "insanity": snapshot.insanity})
+                    gained = int(action.get("fail_insanity", 0))
+                    if gained > 0:
+                        insanity_event = gain_insanity(affliction_rng, snapshot, gained, rules)
+                outcome.update({
+                    "reduced": reduced,
+                    "corruption": snapshot.corruption,
+                    "insanity": snapshot.insanity,
+                    "insanity_event": insanity_event,
+                    "thresholds_crossed": list((insanity_event or {}).get("thresholds_crossed") or []),
+                    "disorders": [dict(entry) for entry in snapshot.disorders],
+                    "mind_shattered": snapshot.mind_shattered,
+                })
         elif action["id"] == "steady_mind":
             if snapshot.mind_shattered:
                 outcome.update({"success": False, "reduced": 0, "insanity": snapshot.insanity, "blocked": "mind_shattered"})
@@ -931,7 +958,7 @@ def resolve_downtime_cycle(hub: CampaignHubState, data=None) -> dict:
                 reduced = 0
                 if success:
                     reduced = int(action["reduce_base"]) + degrees + bonuses.get("fracture_reduce", 0)
-                    snapshot.insanity = max(0, snapshot.insanity - reduced)
+                    reduced = int(reduce_insanity(snapshot, reduced)["removed"])
                 outcome.update({"reduced": reduced, "insanity": snapshot.insanity})
         elif action["id"] == "lay_low":
             applied = lay_low_successes < int(action.get("stack_cap", 2))
@@ -951,8 +978,7 @@ def resolve_downtime_cycle(hub: CampaignHubState, data=None) -> dict:
             xp = int(action["xp_success"] if success else action["xp_fail"])
             if success:
                 xp += bonuses.get("study_xp", 0)
-            snapshot.xp = int(snapshot.xp) + xp
-            snapshot.xp_total = int(snapshot.xp_total) + xp
+            award_xp(snapshot, xp, rules)
             prepared = None
             if success:
                 bonus = int(action.get("prepared_bonus", 0)) + bonuses.get("prepared_bonus", 0)
@@ -1035,5 +1061,89 @@ def resolve_downtime_cycle(hub: CampaignHubState, data=None) -> dict:
         "influence": hub.influence,
         "members": member_results,
         "leads": generated_leads,
+        "meter_summary": _cycle_meter_summary(member_results),
         "hub": hub.to_dict(),
+    }
+
+
+def _cycle_meter_summary(member_results) -> str:
+    bits = []
+    for entry in member_results:
+        event = entry.get("insanity_event") or {}
+        crossed = list(event.get("thresholds_crossed") or [])
+        name = entry.get("member_id") or "retinue member"
+        if crossed:
+            bits.append(f"{name} crossed Mental Fracture {', '.join(str(item) for item in crossed)}")
+        for trauma in event.get("events") or []:
+            disorder = trauma.get("disorder") or {}
+            if disorder.get("id"):
+                bits.append(f"{name} gained Disorder {disorder['id']}")
+        if event.get("mind_shattered"):
+            bits.append(f"{name} is mind-shattered")
+    return ". ".join(bits)
+
+
+def _hub_member(hub: CampaignHubState, member_id: str) -> dict:
+    for member in hub.list_members():
+        if member.get("id") == member_id:
+            return member
+    raise DowntimeError("unknown_member", f"unknown retinue member: {member_id}")
+
+
+def list_member_advances(hub: CampaignHubState, member_id: str, data=None) -> dict:
+    """List Progression advances and talents for one retinue member."""
+    rules = data or load_all(default_data_dir())
+    member = _hub_member(hub, member_id)
+    snapshot = _snapshot_of(member)
+    if not snapshot.career_id:
+        raise DowntimeError("missing_career", f"{member_id} has no career scheme")
+    try:
+        listing = list_available_advances(snapshot, rules)
+    except KeyError as err:
+        raise DowntimeError("missing_career", f"{member_id} has no career scheme") from err
+    _write_snapshot(member, snapshot)
+    hub.write_members(hub.list_members())
+    listing["member_id"] = member_id
+    listing["name"] = member.get("name") or snapshot.name
+    return listing
+
+
+def spend_member_xp(hub: CampaignHubState, member_id: str, kind: str, advance_id: str, data=None) -> dict:
+    """Buy one characteristic, skill, or talent advance for a retinue member."""
+    rules = data or load_all(default_data_dir())
+    member = _hub_member(hub, member_id)
+    snapshot = _snapshot_of(member)
+    if not snapshot.career_id:
+        raise DowntimeError("missing_career", f"{member_id} has no career scheme")
+    kind = str(kind or "")
+    advance_id = str(advance_id or "")
+    if kind == "characteristic":
+        check = can_buy_characteristic_advance(snapshot, advance_id, rules)
+        buyer = lambda: buy_characteristic_advance(snapshot, advance_id, rules)
+    elif kind == "skill":
+        check = can_buy_skill_advance(snapshot, advance_id, rules)
+        buyer = lambda: buy_skill_advance(snapshot, advance_id, rules)
+    elif kind == "talent":
+        check = can_buy_talent(snapshot, advance_id, rules)
+        buyer = lambda: buy_talent(snapshot, advance_id, rules)
+    else:
+        raise DowntimeError("unknown_advance_kind", f"unknown advance kind: {kind}")
+    if not check.get("ok"):
+        raise DowntimeError("advance_rejected", check.get("reason") or "cannot buy that advance")
+    if not buyer():
+        raise DowntimeError("advance_rejected", check.get("reason") or "cannot buy that advance")
+    roster = hub.list_members()
+    for entry in roster:
+        if entry.get("id") == member_id:
+            _write_snapshot(entry, snapshot)
+    hub.write_members(roster)
+    return {
+        "ok": True,
+        "member_id": member_id,
+        "kind": kind,
+        "advance_id": advance_id,
+        "cost": check.get("cost"),
+        "xp_available": snapshot.xp_available,
+        "xp_spent": snapshot.xp_spent,
+        "snapshot": snapshot.to_dict(),
     }

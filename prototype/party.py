@@ -182,6 +182,14 @@ class MemberSnapshot:
             "crowns": int(self.crowns),
             "influence": int(self.influence),
         }
+        if self.characteristic_advances:
+            payload["characteristic_advances"] = {str(k): int(v) for k, v in _copy_map(self.characteristic_advances).items()}
+        if self.skill_advances:
+            payload["skill_advances"] = {str(k): int(v) for k, v in _copy_map(self.skill_advances).items()}
+        if self.skill_tiers:
+            payload["skill_tiers"] = {str(k): int(v) for k, v in _copy_map(self.skill_tiers).items()}
+        if self.talent_counts:
+            payload["talent_counts"] = {str(k): int(v) for k, v in _copy_map(self.talent_counts).items()}
         if self.armour_by_location:
             payload["armour_by_location"] = {str(k): int(v) for k, v in _copy_map(self.armour_by_location).items()}
         if self.equipped_weapon:

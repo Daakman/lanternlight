@@ -877,6 +877,9 @@ public static class Downtime
             hub.Subtlety = Clamp(hub.Subtlety + bonuses["subtlety_recover"], defaults.GetProperty("subtlety_min").GetInt32(), defaults.GetProperty("subtlety_max").GetInt32());
 
         var rng = new LcgRng((int)CycleSeed(hub, catalog), catalog);
+        var afflictionSeed = CycleSeed(hub, catalog) ^ Fnv1a32($"{hub.CampaignId}:{hub.Cycle}:affliction", catalog);
+        var afflictionRng = new LcgRng((int)afflictionSeed, catalog);
+        var rules = GameData.LoadFromDirectory(DefaultDataDir());
         var overCapacity = living.Count > tier.GetProperty("capacity").GetInt32();
         var layLowSuccesses = 0;
         var memberResults = new List<object?>();
@@ -965,18 +968,27 @@ public static class Downtime
                     else
                     {
                         var reduced = 0;
+                        Dictionary<string, object?>? insanityEvent = null;
                         if (success)
                         {
                             reduced = IntProp(action, "reduce_base") + degrees + bonuses.GetValueOrDefault("taint_reduce");
-                            snapshot.Corruption = Math.Max(0, snapshot.Corruption - reduced);
+                            reduced = Convert.ToInt32(Corruption.ReduceCorruption(snapshot, reduced)["removed"]);
                         }
                         else if (test is not null && (bool)test["dramatic_failure"]!)
                         {
-                            snapshot.Insanity = Math.Min(100, snapshot.Insanity + IntProp(action, "fail_insanity"));
+                            var gained = IntProp(action, "fail_insanity");
+                            if (gained > 0)
+                                insanityEvent = InsanityCycleEvent(Insanity.GainInsanity(afflictionRng, snapshot, gained, rules));
                         }
                         outcome["reduced"] = reduced;
                         outcome["corruption"] = snapshot.Corruption;
                         outcome["insanity"] = snapshot.Insanity;
+                        outcome["insanity_event"] = insanityEvent;
+                        outcome["thresholds_crossed"] = insanityEvent is null
+                            ? new List<object?>()
+                            : insanityEvent["thresholds_crossed"];
+                        outcome["disorders"] = snapshot.Disorders.Select(d => (object?)new Dictionary<string, object?>(d)).ToList();
+                        outcome["mind_shattered"] = snapshot.MindShattered;
                     }
                     break;
                 }
@@ -995,7 +1007,7 @@ public static class Downtime
                         if (success)
                         {
                             reduced = IntProp(action, "reduce_base") + degrees + bonuses.GetValueOrDefault("fracture_reduce");
-                            snapshot.Insanity = Math.Max(0, snapshot.Insanity - reduced);
+                            reduced = Convert.ToInt32(Insanity.ReduceInsanity(snapshot, reduced)["removed"]);
                         }
                         outcome["reduced"] = reduced;
                         outcome["insanity"] = snapshot.Insanity;
@@ -1030,8 +1042,7 @@ public static class Downtime
                 {
                     var xp = success ? IntProp(action, "xp_success") : IntProp(action, "xp_fail");
                     if (success) xp += bonuses.GetValueOrDefault("study_xp");
-                    snapshot.Xp += xp;
-                    snapshot.XpTotal += xp;
+                    Progression.AwardXp(snapshot, xp, rules);
                     Dictionary<string, object?>? prepared = null;
                     if (success)
                     {
@@ -1142,7 +1153,128 @@ public static class Downtime
             ["influence"] = hub.Influence,
             ["members"] = memberResults,
             ["leads"] = generatedLeads,
+            ["meter_summary"] = CycleMeterSummary(memberResults),
             ["hub"] = hub.ToDict(),
+        };
+    }
+
+    static Dictionary<string, object?> InsanityCycleEvent(InsanityResult result) => new()
+    {
+        ["old"] = result.Old,
+        ["new"] = result.New,
+        ["gained"] = result.Gained,
+        ["thresholds_crossed"] = result.ThresholdsCrossed.Cast<object?>().ToList(),
+        ["mind_shattered"] = result.MindShattered,
+        ["events"] = result.Events.Select(evt => (object?)new Dictionary<string, object?>
+        {
+            ["threshold"] = evt.Threshold,
+            ["trauma_name"] = evt.Trauma.Name,
+            ["disorder"] = evt.Disorder is null ? null : new Dictionary<string, object?>
+            {
+                ["id"] = evt.Disorder.Id, ["severity"] = evt.Disorder.Severity, ["escalated"] = evt.Disorder.Escalated,
+            },
+        }).ToList(),
+    };
+
+    static string CycleMeterSummary(List<object?> memberResults)
+    {
+        var bits = new List<string>();
+        foreach (var raw in memberResults)
+        {
+            if (raw is not Dictionary<string, object?> entry) continue;
+            var name = Convert.ToString(entry.GetValueOrDefault("member_id")) ?? "retinue member";
+            if (entry.GetValueOrDefault("insanity_event") is not Dictionary<string, object?> evt) continue;
+            if (evt.GetValueOrDefault("thresholds_crossed") is List<object?> crossed && crossed.Count > 0)
+                bits.Add($"{name} crossed Mental Fracture {string.Join(", ", crossed)}");
+            if (evt.GetValueOrDefault("events") is List<object?> rows)
+            {
+                foreach (var row in rows.OfType<Dictionary<string, object?>>())
+                {
+                    if (row.GetValueOrDefault("disorder") is Dictionary<string, object?> disorder
+                        && disorder.GetValueOrDefault("id") is string disorderId && disorderId.Length > 0)
+                        bits.Add($"{name} gained Disorder {disorderId}");
+                }
+            }
+            if (evt.GetValueOrDefault("mind_shattered") is true)
+                bits.Add($"{name} is mind-shattered");
+        }
+        return string.Join(". ", bits);
+    }
+
+    static Dictionary<string, object?> HubMember(CampaignHubState hub, string memberId)
+    {
+        foreach (var member in hub.ListMembers())
+            if (SaveLoad.Str(member, "id") == memberId)
+                return member;
+        throw new DowntimeException("unknown_member", $"unknown retinue member: {memberId}");
+    }
+
+    public static Dictionary<string, object> ListMemberAdvances(CampaignHubState hub, string memberId, GameData? data = null)
+    {
+        var rules = data ?? GameData.LoadFromDirectory(DefaultDataDir());
+        var member = HubMember(hub, memberId);
+        var snapshot = SnapshotOf(member);
+        if (string.IsNullOrEmpty(snapshot.CareerId))
+            throw new DowntimeException("missing_career", $"{memberId} has no career scheme");
+        Dictionary<string, object> listing;
+        try { listing = Progression.ListAvailableAdvances(snapshot, rules); }
+        catch (KeyNotFoundException)
+        {
+            throw new DowntimeException("missing_career", $"{memberId} has no career scheme");
+        }
+        WriteSnapshot(member, snapshot);
+        hub.WriteMembers(hub.ListMembers());
+        listing["member_id"] = memberId;
+        listing["name"] = SaveLoad.Str(member, "name", snapshot.Name);
+        return listing;
+    }
+
+    public static Dictionary<string, object?> SpendMemberXp(CampaignHubState hub, string memberId, string kind, string advanceId,
+        GameData? data = null)
+    {
+        var rules = data ?? GameData.LoadFromDirectory(DefaultDataDir());
+        var member = HubMember(hub, memberId);
+        var snapshot = SnapshotOf(member);
+        if (string.IsNullOrEmpty(snapshot.CareerId))
+            throw new DowntimeException("missing_career", $"{memberId} has no career scheme");
+        AdvanceCheck check;
+        Func<bool> buyer;
+        switch (kind)
+        {
+            case "characteristic":
+                check = Progression.CanBuyCharacteristicAdvance(snapshot, advanceId, rules);
+                buyer = () => Progression.BuyCharacteristicAdvance(snapshot, advanceId, rules);
+                break;
+            case "skill":
+                check = Progression.CanBuySkillAdvance(snapshot, advanceId, rules);
+                buyer = () => Progression.BuySkillAdvance(snapshot, advanceId, rules);
+                break;
+            case "talent":
+                check = Progression.CanBuyTalent(snapshot, advanceId, rules);
+                buyer = () => Progression.BuyTalent(snapshot, advanceId, rules);
+                break;
+            default:
+                throw new DowntimeException("unknown_advance_kind", $"unknown advance kind: {kind}");
+        }
+        if (!check.Ok)
+            throw new DowntimeException("advance_rejected", string.IsNullOrEmpty(check.Reason) ? "cannot buy that advance" : check.Reason);
+        if (!buyer())
+            throw new DowntimeException("advance_rejected", string.IsNullOrEmpty(check.Reason) ? "cannot buy that advance" : check.Reason);
+        var roster = hub.ListMembers().ToList();
+        foreach (var entry in roster)
+            if (SaveLoad.Str(entry, "id") == memberId)
+                WriteSnapshot(entry, snapshot);
+        hub.WriteMembers(roster);
+        return new Dictionary<string, object?>
+        {
+            ["ok"] = true,
+            ["member_id"] = memberId,
+            ["kind"] = kind,
+            ["advance_id"] = advanceId,
+            ["cost"] = check.Cost,
+            ["xp_available"] = snapshot.XpAvailable,
+            ["xp_spent"] = snapshot.XpSpent,
+            ["snapshot"] = snapshot.ToDict(),
         };
     }
 }
