@@ -59,8 +59,32 @@ public sealed class CampaignHubState
     public string Notes { get; set; } = "";
     public bool UpkeepUnpaid { get; set; }
 
-    public Dictionary<string, object?>? MemberById(string memberId) =>
-        Members.FirstOrDefault(member => SaveLoad.Str(member, "id") == memberId);
+    /// <summary>
+    /// Roster records currently stored on the hub, in roster order.
+    /// Task 6b will redirect this accessor to <see cref="CellParty"/>.
+    /// Downtime and Campaign must not read <see cref="Members"/> directly.
+    /// </summary>
+    public IReadOnlyList<Dictionary<string, object?>> ListMembers() => Members;
+
+    /// <summary>Look up one hub member record by id.</summary>
+    public Dictionary<string, object?>? MemberById(string memberId)
+    {
+        foreach (var member in ListMembers())
+        {
+            if (SaveLoad.Str(member, "id") == memberId)
+                return member;
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// Replace the hub roster with <paramref name="members"/>.
+    /// Task 6b will redirect this accessor to <see cref="CellParty"/>.
+    /// </summary>
+    public void WriteMembers(IEnumerable<Dictionary<string, object?>> members)
+    {
+        Members = members as List<Dictionary<string, object?>> ?? [.. members];
+    }
 
     public Dictionary<string, object?> ToDict()
     {
@@ -75,7 +99,7 @@ public sealed class CampaignHubState
             ["safehouse_tier"] = SafehouseTier,
             ["upgrades"] = Upgrades.Cast<object?>().ToList(),
             ["faction_standing"] = FactionStanding.ToDictionary(p => p.Key, p => (object?)p.Value),
-            ["members"] = Members.Select(member => (object?)Downtime.MemberRecord(member)).ToList(),
+            ["members"] = ListMembers().Select(member => (object?)Downtime.MemberRecord(member)).ToList(),
             ["assignments"] = Assignments.ToDictionary(
                 p => p.Key,
                 p => (object?)new Dictionary<string, object?>
@@ -175,7 +199,6 @@ public sealed class CampaignHubState
             SafehouseTier = string.IsNullOrEmpty(SaveLoad.Str(payload, "safehouse_tier")) ? defaults.GetProperty("starting_tier").GetString()! : SaveLoad.Str(payload, "safehouse_tier"),
             Upgrades = SaveLoad.StrList(payload, "upgrades"),
             FactionStanding = standing,
-            Members = members,
             Assignments = assignments,
             Leads = leads,
             PreparedBonuses = prepared,
@@ -184,6 +207,7 @@ public sealed class CampaignHubState
             Notes = SaveLoad.Str(payload, "notes"),
             UpkeepUnpaid = SaveLoad.Bool(payload, "upkeep_unpaid", false),
         };
+        hub.WriteMembers(members);
         Downtime.TierById(catalog, hub.SafehouseTier);
         return hub;
     }
@@ -547,7 +571,7 @@ public static class Downtime
         if (influence is null && members.Count > 0)
             cellInfluence = SaveLoad.Int((Dictionary<string, object?>)members[0]["snapshot"]!, "influence", defaults.GetProperty("influence").GetInt32());
         var standing = FactionIds(catalog).ToDictionary(id => id, _ => catalog.Root.GetProperty("reputation").GetProperty("default").GetInt32());
-        return new CampaignHubState
+        var hub = new CampaignHubState
         {
             CampaignId = string.IsNullOrEmpty(campaignId) ? "campaign" : campaignId,
             Cycle = 0,
@@ -557,11 +581,12 @@ public static class Downtime
             Heat = Clamp(SaveLoad.Int(investigation, "heat", defaults.GetProperty("heat").GetInt32()), defaults.GetProperty("heat_min").GetInt32(), defaults.GetProperty("heat_max").GetInt32()),
             SafehouseTier = defaults.GetProperty("starting_tier").GetString()!,
             FactionStanding = standing,
-            Members = members,
             Stash = stash,
             DamagedGear = damagedGear?.ToDictionary(p => p.Key, p => p.Value.ToList()) ?? [],
             Notes = notes ?? "",
         };
+        hub.WriteMembers(members);
+        return hub;
     }
 
     public static CampaignHubState HubFromSave(object save, int seed = 1, DowntimeCatalog? data = null, CampaignHubState? existingHub = null)
@@ -574,7 +599,7 @@ public static class Downtime
         {
             return CreateHub(party, investigation, SaveLoad.Str(loaded, "campaign_id", "campaign"), seed, data: data);
         }
-        existingHub.Members = party.Members.Select(MemberRecord).ToList();
+        existingHub.WriteMembers(party.Members.Select(MemberRecord).ToList());
         existingHub.Stash = [.. party.SharedStash];
         var defaults = (data ?? LoadDowntime()).Root.GetProperty("hub_defaults");
         existingHub.Subtlety = Clamp(SaveLoad.Int(investigation, "subtlety", existingHub.Subtlety), defaults.GetProperty("subtlety_min").GetInt32(), defaults.GetProperty("subtlety_max").GetInt32());
@@ -733,7 +758,7 @@ public static class Downtime
     static List<Dictionary<string, object?>> LivingActive(CampaignHubState hub)
     {
         var living = new List<Dictionary<string, object?>>();
-        foreach (var member in hub.Members)
+        foreach (var member in hub.ListMembers())
         {
             var snapshot = SnapshotOf(member);
             if (SaveLoad.Bool(member, "active", true) && !snapshot.Dead) living.Add(member);
@@ -834,7 +859,7 @@ public static class Downtime
         var memberResults = new List<object?>();
         var generatedLeads = new List<object?>();
 
-        foreach (var member in hub.Members)
+        foreach (var member in hub.ListMembers())
         {
             var snapshot = SnapshotOf(member);
             var memberId = SaveLoad.Str(member, "id");
@@ -1076,6 +1101,7 @@ public static class Downtime
             WriteSnapshot(member, snapshot);
             memberResults.Add(outcome);
         }
+        hub.WriteMembers(hub.ListMembers());
 
         hub.Cycle += 1;
         hub.Assignments = [];

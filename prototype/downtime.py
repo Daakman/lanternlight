@@ -412,7 +412,7 @@ class CampaignHubState:
             "safehouse_tier": self.safehouse_tier,
             "upgrades": list(self.upgrades),
             "faction_standing": {str(k): int(v) for k, v in self.faction_standing.items()},
-            "members": [_member_record(member) for member in self.members],
+            "members": [_member_record(member) for member in self.list_members()],
             "assignments": {
                 str(member_id): {
                     "action_id": str(entry.get("action_id") or ""),
@@ -476,7 +476,6 @@ class CampaignHubState:
             safehouse_tier=str(payload.get("safehouse_tier") or defaults["starting_tier"]),
             upgrades=_copy_list(payload.get("upgrades")),
             faction_standing=standing,
-            members=members,
             assignments=assignments,
             leads=leads,
             prepared_bonuses=prepared,
@@ -485,14 +484,33 @@ class CampaignHubState:
             notes=str(payload.get("notes") or ""),
             upkeep_unpaid=bool(payload.get("upkeep_unpaid", False)),
         )
+        hub.write_members(members)
         _tier_by_id(catalog, hub.safehouse_tier)
         return hub
 
+    def list_members(self) -> list:
+        """Roster records currently stored on the hub, in roster order.
+
+        Task 6b will redirect this accessor to CellParty. Downtime and
+        Campaign callers must not read ``self.members`` directly.
+        """
+        return self.members
+
     def member_by_id(self, member_id: str) -> dict | None:
-        for member in self.members:
+        """Look up one hub member record by id."""
+        for member in self.list_members():
             if member["id"] == member_id:
                 return member
         return None
+
+    def write_members(self, members) -> None:
+        """Replace the hub roster with ``members``.
+
+        Task 6b will redirect this accessor to CellParty.
+        """
+        roster = members if isinstance(members, list) else list(members)
+        if roster is not self.members:
+            self.members = roster
 
 
 SafeHouseState = CampaignHubState
@@ -530,11 +548,11 @@ def create_hub(party=None, investigation_state=None, campaign_id: str = "campaig
         heat=_clamp(int(investigation.get("heat", defaults["heat"])), defaults["heat_min"], defaults["heat_max"]),
         safehouse_tier=defaults["starting_tier"],
         faction_standing=standing,
-        members=members,
         stash=stash,
         damaged_gear={str(k): list(v) for k, v in dict(damaged_gear or {}).items()},
         notes=str(notes or ""),
     )
+    hub.write_members(members)
     return hub
 
 
@@ -555,7 +573,7 @@ def hub_from_save(save, seed: int = 1, data=None, existing_hub=None) -> Campaign
             data=data,
         )
     hub = existing_hub if isinstance(existing_hub, CampaignHubState) else CampaignHubState.from_dict(existing_hub, data)
-    hub.members = [_member_record(member) for member in party.members]
+    hub.write_members([_member_record(member) for member in party.members])
     hub.stash = list(party.shared_stash)
     defaults = _data(data)["hub_defaults"]
     hub.subtlety = _clamp(int(investigation.get("subtlety", hub.subtlety)), defaults["subtlety_min"], defaults["subtlety_max"])
@@ -720,7 +738,7 @@ def _paid_bonuses(hub: CampaignHubState, catalog) -> dict:
 
 def _living_active(hub: CampaignHubState) -> list:
     living = []
-    for member in hub.members:
+    for member in hub.list_members():
         snapshot = _snapshot_of(member)
         if member.get("active", True) and not snapshot.dead:
             living.append(member)
@@ -809,7 +827,7 @@ def resolve_downtime_cycle(hub: CampaignHubState, data=None) -> dict:
     member_results = []
     generated_leads = []
 
-    for member in hub.members:
+    for member in hub.list_members():
         snapshot = _snapshot_of(member)
         if snapshot.dead or not member.get("active", True):
             member_results.append({
@@ -981,6 +999,7 @@ def resolve_downtime_cycle(hub: CampaignHubState, data=None) -> dict:
 
         _write_snapshot(member, snapshot)
         member_results.append(outcome)
+    hub.write_members(hub.list_members())
 
     hub.cycle += 1
     hub.assignments = {}

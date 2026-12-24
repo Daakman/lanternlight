@@ -313,18 +313,19 @@ public static class Campaign
     static void AwardCaseXp(CampaignHubState hub, int amount)
     {
         if (amount <= 0) return;
-        foreach (var member in hub.Members)
+        foreach (var member in hub.ListMembers())
         {
             var snapshot = member["snapshot"] as Dictionary<string, object?> ?? [];
             snapshot["xp"] = SaveLoad.Int(snapshot, "xp") + amount;
             snapshot["xp_total"] = SaveLoad.Int(snapshot, "xp_total") + amount;
             member["snapshot"] = snapshot;
         }
+        hub.WriteMembers(hub.ListMembers());
     }
 
     static void ApplyCaseMeters(CampaignHubState hub, int corruptionDelta, int insanityDelta)
     {
-        foreach (var member in hub.Members)
+        foreach (var member in hub.ListMembers())
         {
             var snapshot = member["snapshot"] as Dictionary<string, object?> ?? [];
             snapshot["corruption"] = Clamp(SaveLoad.Int(snapshot, "corruption") + corruptionDelta, MeterMin, MeterMax);
@@ -333,6 +334,7 @@ public static class Campaign
             if (SaveLoad.Int(snapshot, "insanity") >= MeterMax) snapshot["mind_shattered"] = true;
             member["snapshot"] = snapshot;
         }
+        hub.WriteMembers(hub.ListMembers());
     }
 
     public static Dictionary<string, object?> CellMeters(CampaignRunState state)
@@ -341,7 +343,7 @@ public static class Campaign
         var insanity = state.InsanityTotal;
         var lost = false;
         var shattered = false;
-        foreach (var member in state.Hub.Members)
+        foreach (var member in state.Hub.ListMembers())
         {
             var snapshot = member["snapshot"] as Dictionary<string, object?> ?? [];
             corruption = Math.Max(corruption, SaveLoad.Int(snapshot, "corruption"));

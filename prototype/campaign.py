@@ -337,15 +337,16 @@ def _apply_heat(hub: CampaignHubState, amount: int) -> None:
 def _award_case_xp(hub: CampaignHubState, amount: int) -> None:
     if amount <= 0:
         return
-    for member in hub.members:
+    for member in hub.list_members():
         snapshot = dict(member.get("snapshot") or {})
         snapshot["xp"] = int(snapshot.get("xp") or 0) + int(amount)
         snapshot["xp_total"] = int(snapshot.get("xp_total") or 0) + int(amount)
         member["snapshot"] = snapshot
+    hub.write_members(hub.list_members())
 
 
 def _apply_case_meters(hub: CampaignHubState, corruption_delta: int, insanity_delta: int) -> None:
-    for member in hub.members:
+    for member in hub.list_members():
         snapshot = dict(member.get("snapshot") or {})
         snapshot["corruption"] = _clamp(int(snapshot.get("corruption") or 0) + int(corruption_delta),
                                         METER_MIN, METER_MAX)
@@ -356,6 +357,7 @@ def _apply_case_meters(hub: CampaignHubState, corruption_delta: int, insanity_de
         if snapshot["insanity"] >= METER_MAX:
             snapshot["mind_shattered"] = True
         member["snapshot"] = snapshot
+    hub.write_members(hub.list_members())
 
 
 def cell_meters(state: CampaignRunState) -> dict:
@@ -366,7 +368,7 @@ def cell_meters(state: CampaignRunState) -> dict:
     shattered = False
     hub = state.hub
     if hub is not None:
-        for member in hub.members:
+        for member in hub.list_members():
             snapshot = member.get("snapshot") or {}
             corruption = max(corruption, int(snapshot.get("corruption") or 0))
             insanity = max(insanity, int(snapshot.get("insanity") or 0))

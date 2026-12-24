@@ -119,6 +119,18 @@ class TestCampaignHub(unittest.TestCase):
         self.assertEqual(hub.influence, expected["influence"])
         self.assertEqual([member["id"] for member in hub.members], expected["member_ids"])
 
+    def test_hub_member_accessors_list_lookup_and_write(self):
+        hub = create_hub(_party_from_fixture())
+        self.assertEqual([member["id"] for member in hub.list_members()],
+                         [member["id"] for member in hub.members])
+        self.assertEqual(hub.member_by_id("vess")["id"], "vess")
+        self.assertIsNone(hub.member_by_id("missing"))
+        rewritten = [dict(member) for member in hub.list_members()]
+        rewritten[0]["name"] = "Accessor Lead"
+        hub.write_members(rewritten)
+        self.assertEqual(hub.member_by_id(rewritten[0]["id"])["name"], "Accessor Lead")
+        self.assertEqual(len(hub.list_members()), len(rewritten))
+
     def test_upgrade_and_install_fixture(self):
         spec = FIXTURE["upgrade_and_install"]
         hub = create_hub(_party_from_fixture(), influence=spec["influence_start"])

@@ -124,6 +124,20 @@ static class DowntimeTests
                 expected.GetProperty("member_ids").EnumerateArray().Select(v => v.GetString()!)));
         });
 
+        Test("hub member accessors list, lookup, and write the roster", () =>
+        {
+            var hub = Downtime.CreateHub(PartyFromFixture());
+            True(hub.ListMembers().Select(m => SaveLoad.Str(m, "id")).SequenceEqual(
+                hub.Members.Select(m => SaveLoad.Str(m, "id"))));
+            Eq("vess", SaveLoad.Str(hub.MemberById("vess")!, "id"));
+            True(hub.MemberById("missing") is null);
+            var rewritten = hub.ListMembers().Select(member => new Dictionary<string, object?>(member)).ToList();
+            rewritten[0]["name"] = "Accessor Lead";
+            hub.WriteMembers(rewritten);
+            Eq("Accessor Lead", SaveLoad.Str(hub.MemberById(SaveLoad.Str(rewritten[0], "id"))!, "name"));
+            Eq(rewritten.Count, hub.ListMembers().Count);
+        });
+
         Test("upgrade and install fixture", () =>
         {
             var spec = Fixtures().GetProperty("upgrade_and_install");
