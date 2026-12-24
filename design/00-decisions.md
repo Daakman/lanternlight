@@ -2,6 +2,14 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-24 — BattleController owns tactical shell flow
+- **`BattleController` owns** encounter setup, turn flow, reactions,
+  auto-fight, combatant construction, battle-log formatting, and the
+  battle restore fields used by v2 `shell` saves.
+- **`GameShell` keeps the public battle API** and delegates to
+  `BattleController` so Godot, the Playtester, and tests stay unchanged.
+- **Behaviour is pinned** by `tests/golden/emberreach_seed42_cases3.txt`.
+
 ## 2026-12-24 — Save schema v2
 - **`CURRENT_SCHEMA_VERSION` is 2.** Payload sections are `party`,
   `investigation_state`, `world_flags`, `encounter_log`, `campaign`, and

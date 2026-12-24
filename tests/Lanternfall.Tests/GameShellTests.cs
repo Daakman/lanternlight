@@ -757,6 +757,7 @@ static class GameShellTests
         {
             var root = TestPaths.FindRepoRoot();
             var blob = File.ReadAllText(Path.Combine(root, "src", "Lanternfall.Core", "Shell", "GameShell.cs"))
+                       + File.ReadAllText(Path.Combine(root, "src", "Lanternfall.Core", "Shell", "BattleController.cs"))
                        + File.ReadAllText(Path.Combine(root, "godot", "Scripts", "Shell.cs"));
             True(!Regex.IsMatch(blob, @"\bcell\b"));
             var shell = Fresh();
@@ -770,6 +771,7 @@ static class GameShellTests
             var root = TestPaths.FindRepoRoot();
             var blob = File.ReadAllText(Path.Combine(root, "design", "18-godot-ui-shell-spec.md"))
                        + File.ReadAllText(Path.Combine(root, "src", "Lanternfall.Core", "Shell", "GameShell.cs"))
+                       + File.ReadAllText(Path.Combine(root, "src", "Lanternfall.Core", "Shell", "BattleController.cs"))
                        + File.ReadAllText(Path.Combine(root, "godot", "Scripts", "Shell.cs"));
             var forbidden = new Regex(
                 @"\b(warhammer|games workshop|dark heresy|bolter|lasgun|psyker|warp|chaos|imperium|inquisitor|adeptus|servitor|ork|eldar|tyranid|astartes)\b",
