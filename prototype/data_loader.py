@@ -24,7 +24,7 @@ def _entries(payload, key, filename):
     return payload[key]
 
 
-def validate_data(data):
+def validate_data(data, data_dir="data"):
     """Raise ValueError on the first structural problem found in loaded data.
     Cheap sanity checks only: shapes, unique ids, cross-references that code
     dereferences unconditionally."""
@@ -100,6 +100,7 @@ def validate_data(data):
     _validate_perils(data)
     _validate_fate_gear(data)
     _validate_investigation(data)
+    _validate_shell_content(data, data_dir)
     return data
 
 
@@ -485,6 +486,160 @@ def _validate_investigation(data):
         raise ValueError("investigation.json: influence.default must be 25")
 
 
+def _catalog_ids(path, key, filename):
+    payload = load_json(path)
+    if not isinstance(payload, dict) or not isinstance(payload.get(key), list):
+        raise ValueError(f"{filename}: expected a top-level list under key {key!r}")
+    ids = set()
+    for entry in payload[key]:
+        if not isinstance(entry, dict) or not isinstance(entry.get("id"), str) or not entry["id"]:
+            raise ValueError(f"{filename}: entry under {key!r} has no 'id'")
+        ids.add(entry["id"])
+    return ids
+
+
+def _require_shell_string(obj, key, where):
+    value = obj.get(key) if isinstance(obj, dict) else None
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{where}: missing {key!r}")
+    return value
+
+
+def _require_known_id(known, entry_id, where):
+    if entry_id not in known:
+        raise ValueError(f"{where} references unknown id {entry_id!r}")
+
+
+def _validate_item_ids(obj, item_ids, where):
+    if not isinstance(obj, dict):
+        return
+    for key in ("item_ids", "weapon_ids", "armour_ids", "gear_ids"):
+        if key not in obj:
+            continue
+        values = obj[key]
+        if not isinstance(values, list):
+            raise ValueError(f"{where}: {key} must be a list")
+        for item_id in values:
+            if not isinstance(item_id, str) or not item_id:
+                raise ValueError(f"{where}: {key} entries must be strings")
+            _require_known_id(item_ids, item_id, f"{where} {key}")
+
+
+def _validate_skirmish(skirmish_id, skirmish, map_ids, enemy_ids, item_ids):
+    where = f"shell_content.json skirmish {skirmish_id!r}"
+    if not isinstance(skirmish, dict):
+        raise ValueError(f"{where} must be an object")
+    declared = _require_shell_string(skirmish, "id", where)
+    if declared != skirmish_id:
+        raise ValueError(f"shell_content.json: skirmish key {skirmish_id!r} must match id {declared!r}")
+    _require_shell_string(skirmish, "title", where)
+    map_id = _require_shell_string(skirmish, "map_id", where)
+    _require_known_id(map_ids, map_id, f"{where} map_id")
+    _require_shell_string(skirmish, "briefing", where)
+    enemies = skirmish.get("enemy_ids")
+    if not isinstance(enemies, list) or not enemies:
+        raise ValueError(f"{where} needs a non-empty enemy_ids list")
+    for enemy_id in enemies:
+        if not isinstance(enemy_id, str) or not enemy_id:
+            raise ValueError(f"{where} enemy_ids must be strings")
+        _require_known_id(enemy_ids, enemy_id, f"{where} enemy_ids")
+    _validate_item_ids(skirmish, item_ids, where)
+    defaults = skirmish.get("defaults")
+    if defaults is None:
+        return
+    if not isinstance(defaults, dict):
+        raise ValueError(f"{where} defaults must be an object")
+    _validate_item_ids(defaults, item_ids, f"{where} defaults")
+    recruits = defaults.get("recruits")
+    if recruits is None:
+        return
+    if not isinstance(recruits, list):
+        raise ValueError(f"{where} defaults.recruits must be a list")
+    for recruit in recruits:
+        if not isinstance(recruit, dict):
+            raise ValueError(f"{where} recruit must be an object")
+        _require_shell_string(recruit, "name", f"{where} recruit")
+        if not isinstance(recruit.get("seed_offset"), int):
+            raise ValueError(f"{where} recruit needs an integer seed_offset")
+
+
+def _validate_shell_content(data, data_dir="data"):
+    payload = data.get("shell_content")
+    if not isinstance(payload, dict):
+        raise ValueError("shell_content.json: root must be an object")
+    _require_shell_string(payload, "default_lead_name", "shell_content.json")
+    maps = payload.get("maps")
+    dialogue = payload.get("dialogue")
+    skirmishes = payload.get("skirmishes")
+    companions = payload.get("companions")
+    if not isinstance(maps, dict):
+        raise ValueError("shell_content.json: missing maps")
+    if not isinstance(dialogue, dict):
+        raise ValueError("shell_content.json: missing dialogue")
+    if not isinstance(skirmishes, dict):
+        raise ValueError("shell_content.json: missing skirmishes")
+    if not isinstance(companions, dict):
+        raise ValueError("shell_content.json: missing companions")
+
+    root = pathlib.Path(data_dir)
+    map_ids = _catalog_ids(root / "tactical_maps.json", "maps", "tactical_maps.json")
+    enemy_ids = _catalog_ids(root / "bestiary.json", "adversaries", "bestiary.json")
+    item_ids = (
+        {entry["id"] for entry in data["weapons"]["weapons"]}
+        | {entry["id"] for entry in data["gear"]["gear"]}
+        | {entry["id"] for entry in data["armour"]["armour"]}
+    )
+
+    default_map = _require_shell_string(maps, "default_case_map", "shell_content.json maps")
+    _require_known_id(map_ids, default_map, "shell_content.json maps.default_case_map")
+    for key in ("case_maps", "conflict_maps"):
+        table = maps.get(key)
+        if not isinstance(table, dict):
+            raise ValueError(f"shell_content.json maps.{key} must be an object")
+        for case_or_conflict, map_id in table.items():
+            if not isinstance(map_id, str) or not map_id:
+                raise ValueError(f"shell_content.json maps.{key} {case_or_conflict!r} must be a map id")
+            _require_known_id(map_ids, map_id, f"shell_content.json maps.{key} {case_or_conflict!r}")
+
+    default_greeting = _require_shell_string(dialogue, "default_greeting", "shell_content.json dialogue")
+    if "{npc}" not in default_greeting:
+        raise ValueError("shell_content.json dialogue.default_greeting must include {npc}")
+    greetings = dialogue.get("greetings")
+    if not isinstance(greetings, dict):
+        raise ValueError("shell_content.json: dialogue.greetings must be an object")
+    for npc, greeting in greetings.items():
+        if not isinstance(greeting, str) or not greeting.strip():
+            raise ValueError(f"shell_content.json: greeting for {npc!r} must be a non-empty string")
+
+    for required in ("title", "hub"):
+        if required not in skirmishes:
+            raise ValueError(f"shell_content.json: missing skirmish {required!r}")
+        _validate_skirmish(required, skirmishes[required], map_ids, enemy_ids, item_ids)
+    for extra_id, extra in skirmishes.items():
+        if extra_id in ("title", "hub"):
+            continue
+        _validate_skirmish(extra_id, extra, map_ids, enemy_ids, item_ids)
+
+    assigned_id = _require_shell_string(companions, "assigned_id", "shell_content.json companions")
+    roster = companions.get("roster")
+    if not isinstance(roster, list) or not roster:
+        raise ValueError("shell_content.json: companions.roster must be a non-empty list")
+    seen = set()
+    for companion in roster:
+        if not isinstance(companion, dict):
+            raise ValueError("shell_content.json: companion roster entries must be objects")
+        companion_id = _require_shell_string(companion, "id", "shell_content.json companion")
+        _require_shell_string(companion, "name", f"shell_content.json companion {companion_id!r}")
+        if not isinstance(companion.get("seed_offset"), int):
+            raise ValueError(f"shell_content.json: companion {companion_id!r} needs an integer seed_offset")
+        if companion_id in seen:
+            raise ValueError(f"shell_content.json: duplicate companion id {companion_id!r}")
+        seen.add(companion_id)
+        _validate_item_ids(companion, item_ids, f"shell_content.json companion {companion_id!r}")
+    if assigned_id not in seen:
+        raise ValueError(f"shell_content.json: assigned_id {assigned_id!r} is not on the companion roster")
+
+
 def load_all(data_dir="data"):
     d = pathlib.Path(data_dir)
     return validate_data({
@@ -507,7 +662,8 @@ def load_all(data_dir="data"):
         "gear": load_json(d / "gear.json"),
         "investigation": load_json(d / "investigation.json"),
         "criticals": load_json(d / "criticals.json"),
-    })
+        "shell_content": load_json(d / "shell_content.json"),
+    }, data_dir)
 
 
 def by_id(collection, entry_id, kind="entry"):

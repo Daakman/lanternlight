@@ -16,7 +16,7 @@ public sealed class GameData
     public static GameData LoadFromDirectory(string dataDir)
     {
         var files = new Dictionary<string, JsonElement>(StringComparer.OrdinalIgnoreCase);
-        foreach (var key in new[] { "characteristics", "skills", "homeworlds", "careers", "weapons", "enemies", "combat", "talents", "progression", "corruption", "insanity", "powers", "perils", "fate", "conditions", "armour", "gear", "investigation", "criticals" })
+        foreach (var key in new[] { "characteristics", "skills", "homeworlds", "careers", "weapons", "enemies", "combat", "talents", "progression", "corruption", "insanity", "powers", "perils", "fate", "conditions", "armour", "gear", "investigation", "criticals", "shell_content" })
         {
             using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(dataDir, key + ".json")));
             files[key] = doc.RootElement.Clone();
@@ -27,7 +27,183 @@ public sealed class GameData
         data.ValidatePowersData();
         data.ValidateFateGearData();
         data.ValidateInvestigationData();
+        data.ValidateShellContentData(dataDir);
         return data;
+    }
+
+    /// <summary>Strict checks for GameShell maps, dialogue, skirmishes, and companions.</summary>
+    public void ValidateShellContentData(string dataDir)
+    {
+        var payload = _files["shell_content"];
+        if (payload.ValueKind != JsonValueKind.Object)
+            throw new InvalidDataException("shell_content.json: root must be an object");
+        RequireShellString(payload, "default_lead_name", "shell_content.json");
+        if (!payload.TryGetProperty("maps", out var maps) || maps.ValueKind != JsonValueKind.Object)
+            throw new InvalidDataException("shell_content.json: missing maps");
+        if (!payload.TryGetProperty("dialogue", out var dialogue) || dialogue.ValueKind != JsonValueKind.Object)
+            throw new InvalidDataException("shell_content.json: missing dialogue");
+        if (!payload.TryGetProperty("skirmishes", out var skirmishes) || skirmishes.ValueKind != JsonValueKind.Object)
+            throw new InvalidDataException("shell_content.json: missing skirmishes");
+        if (!payload.TryGetProperty("companions", out var companions) || companions.ValueKind != JsonValueKind.Object)
+            throw new InvalidDataException("shell_content.json: missing companions");
+
+        var mapIds = LoadCatalogIds(Path.Combine(dataDir, "tactical_maps.json"), "maps", "tactical_maps.json");
+        var enemyIds = LoadCatalogIds(Path.Combine(dataDir, "bestiary.json"), "adversaries", "bestiary.json");
+        var itemIds = CatalogIds(_files["weapons"], "weapons")
+            .Concat(CatalogIds(_files["gear"], "gear"))
+            .Concat(CatalogIds(_files["armour"], "armour"))
+            .ToHashSet(StringComparer.Ordinal);
+
+        var defaultMap = RequireShellString(maps, "default_case_map", "shell_content.json maps");
+        RequireKnownId(mapIds, defaultMap, "shell_content.json maps.default_case_map");
+        RequireObjectMap(maps, "case_maps", mapIds, "shell_content.json maps.case_maps");
+        RequireObjectMap(maps, "conflict_maps", mapIds, "shell_content.json maps.conflict_maps");
+
+        var defaultGreeting = RequireShellString(dialogue, "default_greeting", "shell_content.json dialogue");
+        if (!defaultGreeting.Contains("{npc}", StringComparison.Ordinal))
+            throw new InvalidDataException("shell_content.json dialogue.default_greeting must include {npc}");
+        if (!dialogue.TryGetProperty("greetings", out var greetings) || greetings.ValueKind != JsonValueKind.Object)
+            throw new InvalidDataException("shell_content.json: dialogue.greetings must be an object");
+        foreach (var greeting in greetings.EnumerateObject())
+        {
+            if (greeting.Value.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(greeting.Value.GetString()))
+                throw new InvalidDataException($"shell_content.json: greeting for '{greeting.Name}' must be a non-empty string");
+        }
+
+        foreach (var requiredSkirmish in new[] { "title", "hub" })
+        {
+            if (!skirmishes.TryGetProperty(requiredSkirmish, out var skirmish) || skirmish.ValueKind != JsonValueKind.Object)
+                throw new InvalidDataException($"shell_content.json: missing skirmish '{requiredSkirmish}'");
+            ValidateSkirmish(requiredSkirmish, skirmish, mapIds, enemyIds, itemIds);
+        }
+        foreach (var extra in skirmishes.EnumerateObject())
+        {
+            if (extra.Name is "title" or "hub") continue;
+            if (extra.Value.ValueKind != JsonValueKind.Object)
+                throw new InvalidDataException($"shell_content.json: skirmish '{extra.Name}' must be an object");
+            ValidateSkirmish(extra.Name, extra.Value, mapIds, enemyIds, itemIds);
+        }
+
+        var assignedId = RequireShellString(companions, "assigned_id", "shell_content.json companions");
+        if (!companions.TryGetProperty("roster", out var roster) || roster.ValueKind != JsonValueKind.Array || roster.GetArrayLength() == 0)
+            throw new InvalidDataException("shell_content.json: companions.roster must be a non-empty list");
+        var seenCompanions = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var companion in roster.EnumerateArray())
+        {
+            if (companion.ValueKind != JsonValueKind.Object)
+                throw new InvalidDataException("shell_content.json: companion roster entries must be objects");
+            var id = RequireShellString(companion, "id", "shell_content.json companion");
+            RequireShellString(companion, "name", $"shell_content.json companion '{id}'");
+            if (!companion.TryGetProperty("seed_offset", out var seed) || seed.ValueKind != JsonValueKind.Number || !seed.TryGetInt32(out _))
+                throw new InvalidDataException($"shell_content.json: companion '{id}' needs an integer seed_offset");
+            if (!seenCompanions.Add(id))
+                throw new InvalidDataException($"shell_content.json: duplicate companion id '{id}'");
+            ValidateItemIds(companion, itemIds, $"shell_content.json companion '{id}'");
+        }
+        if (!seenCompanions.Contains(assignedId))
+            throw new InvalidDataException($"shell_content.json: assigned_id '{assignedId}' is not on the companion roster");
+    }
+
+    static void ValidateSkirmish(string id, JsonElement skirmish, HashSet<string> mapIds, HashSet<string> enemyIds, HashSet<string> itemIds)
+    {
+        var declaredId = RequireShellString(skirmish, "id", $"shell_content.json skirmish '{id}'");
+        if (!string.Equals(declaredId, id, StringComparison.Ordinal))
+            throw new InvalidDataException($"shell_content.json: skirmish key '{id}' must match id '{declaredId}'");
+        RequireShellString(skirmish, "title", $"shell_content.json skirmish '{id}'");
+        var mapId = RequireShellString(skirmish, "map_id", $"shell_content.json skirmish '{id}'");
+        RequireKnownId(mapIds, mapId, $"shell_content.json skirmish '{id}' map_id");
+        RequireShellString(skirmish, "briefing", $"shell_content.json skirmish '{id}'");
+        if (!skirmish.TryGetProperty("enemy_ids", out var enemies) || enemies.ValueKind != JsonValueKind.Array || enemies.GetArrayLength() == 0)
+            throw new InvalidDataException($"shell_content.json: skirmish '{id}' needs a non-empty enemy_ids list");
+        foreach (var enemy in enemies.EnumerateArray())
+        {
+            if (enemy.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(enemy.GetString()))
+                throw new InvalidDataException($"shell_content.json: skirmish '{id}' enemy_ids must be strings");
+            RequireKnownId(enemyIds, enemy.GetString()!, $"shell_content.json skirmish '{id}' enemy_ids");
+        }
+        ValidateItemIds(skirmish, itemIds, $"shell_content.json skirmish '{id}'");
+        if (skirmish.TryGetProperty("defaults", out var defaults))
+        {
+            if (defaults.ValueKind != JsonValueKind.Object)
+                throw new InvalidDataException($"shell_content.json: skirmish '{id}' defaults must be an object");
+            ValidateItemIds(defaults, itemIds, $"shell_content.json skirmish '{id}' defaults");
+            if (defaults.TryGetProperty("recruits", out var recruits))
+            {
+                if (recruits.ValueKind != JsonValueKind.Array)
+                    throw new InvalidDataException($"shell_content.json: skirmish '{id}' defaults.recruits must be a list");
+                foreach (var recruit in recruits.EnumerateArray())
+                {
+                    if (recruit.ValueKind != JsonValueKind.Object)
+                        throw new InvalidDataException($"shell_content.json: skirmish '{id}' recruit must be an object");
+                    RequireShellString(recruit, "name", $"shell_content.json skirmish '{id}' recruit");
+                    if (!recruit.TryGetProperty("seed_offset", out var seed) || seed.ValueKind != JsonValueKind.Number || !seed.TryGetInt32(out _))
+                        throw new InvalidDataException($"shell_content.json: skirmish '{id}' recruit needs an integer seed_offset");
+                }
+            }
+        }
+    }
+
+    static void ValidateItemIds(JsonElement obj, HashSet<string> itemIds, string where)
+    {
+        foreach (var key in new[] { "item_ids", "weapon_ids", "armour_ids", "gear_ids" })
+        {
+            if (!obj.TryGetProperty(key, out var list)) continue;
+            if (list.ValueKind != JsonValueKind.Array)
+                throw new InvalidDataException($"{where}: {key} must be a list");
+            foreach (var item in list.EnumerateArray())
+            {
+                if (item.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(item.GetString()))
+                    throw new InvalidDataException($"{where}: {key} entries must be strings");
+                RequireKnownId(itemIds, item.GetString()!, $"{where} {key}");
+            }
+        }
+    }
+
+    static void RequireObjectMap(JsonElement parent, string key, HashSet<string> knownIds, string where)
+    {
+        if (!parent.TryGetProperty(key, out var map) || map.ValueKind != JsonValueKind.Object)
+            throw new InvalidDataException($"{where} must be an object");
+        foreach (var entry in map.EnumerateObject())
+        {
+            if (entry.Value.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(entry.Value.GetString()))
+                throw new InvalidDataException($"{where} '{entry.Name}' must be a map id");
+            RequireKnownId(knownIds, entry.Value.GetString()!, $"{where} '{entry.Name}'");
+        }
+    }
+
+    static HashSet<string> LoadCatalogIds(string path, string key, string filename)
+    {
+        if (!File.Exists(path))
+            throw new InvalidDataException($"shell_content.json: missing {filename} for cross-reference checks");
+        using var doc = JsonDocument.Parse(File.ReadAllText(path));
+        return CatalogIds(doc.RootElement, key, filename);
+    }
+
+    static HashSet<string> CatalogIds(JsonElement payload, string key, string filename = "")
+    {
+        if (!payload.TryGetProperty(key, out var list) || list.ValueKind != JsonValueKind.Array)
+            throw new InvalidDataException($"{(filename.Length > 0 ? filename : key)}: expected a list under '{key}'");
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var entry in list.EnumerateArray())
+        {
+            if (entry.ValueKind != JsonValueKind.Object || !entry.TryGetProperty("id", out var idEl) || idEl.ValueKind != JsonValueKind.String)
+                throw new InvalidDataException($"{(filename.Length > 0 ? filename : key)}: entry under '{key}' has no id");
+            ids.Add(idEl.GetString()!);
+        }
+        return ids;
+    }
+
+    static string RequireShellString(JsonElement obj, string key, string where)
+    {
+        if (!obj.TryGetProperty(key, out var value) || value.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(value.GetString()))
+            throw new InvalidDataException($"{where}: missing '{key}'");
+        return value.GetString()!;
+    }
+
+    static void RequireKnownId(HashSet<string> known, string id, string where)
+    {
+        if (!known.Contains(id))
+            throw new InvalidDataException($"{where} references unknown id '{id}'");
     }
 
     /// <summary>Strict checks for Subtlety, Influence requisition, and case boards.</summary>

@@ -540,8 +540,8 @@ public sealed partial class GameShell
         {
             if (_host.Party is null) { _host.Fail("no retinue"); return; }
             _skirmishOnly = false;
-            StartBattle("pier_nine_warehouse", ["gutter_knife_pack", "ash_broker_runner"], "hub",
-                "A Safe House drill spills onto the warehouse grid.");
+            StartBattle(_host._shellContent.SkirmishMapId("hub"), _host._shellContent.SkirmishEnemyIds("hub"), "hub",
+                _host._shellContent.SkirmishBriefing("hub"));
         }
 
         public void LeaveBattle()

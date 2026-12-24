@@ -1,0 +1,71 @@
+{
+  "$comment": "Original Lanternfall GameShell content tables. Engines read case maps, encounter maps, dialogue greetings, skirmish definitions, and the companion roster from here; never hard-code them.",
+  "schema_version": 1,
+  "default_lead_name": "Acolyte Vale",
+  "maps": {
+    "default_case_map": "pier_nine_warehouse",
+    "case_maps": {
+      "ash_ledger": "pier_nine_warehouse",
+      "cinder_choir": "st_vael_cloister",
+      "lantern_vault": "sealed_lantern_vault"
+    },
+    "conflict_maps": {
+      "unlight_shrine": "shrine_under_pier"
+    }
+  },
+  "dialogue": {
+    "default_greeting": "{npc} looks up from the work at hand. \"What do you need to know?\"",
+    "greetings": {
+      "Magister Ivelle": "Ivelle does not rise. The warrant stays under her hand. \"Ask what you need. The harbour will not wait on courtesy.\""
+    }
+  },
+  "skirmishes": {
+    "title": {
+      "id": "title",
+      "title": "Quick Tactical Skirmish",
+      "map_id": "pier_nine_warehouse",
+      "enemy_ids": ["gutter_knife_pack", "ash_broker_runner"],
+      "briefing": "Quick tactical skirmish on Pier Nine. Clear the warehouse floor.",
+      "start_message": "Quick tactical skirmish on Pier Nine.",
+      "return": "title",
+      "defaults": {
+        "recruits": [
+          { "name": "Acolyte Vale", "seed_offset": 0 },
+          { "name": "Acolyte Bren", "seed_offset": 3 }
+        ]
+      }
+    },
+    "hub": {
+      "id": "hub",
+      "title": "Safe House Drill",
+      "map_id": "pier_nine_warehouse",
+      "enemy_ids": ["gutter_knife_pack", "ash_broker_runner"],
+      "briefing": "A Safe House drill spills onto the warehouse grid.",
+      "return": "hub",
+      "defaults": {}
+    }
+  },
+  "companions": {
+    "assigned_id": "companion_bren",
+    "roster": [
+      {
+        "id": "companion_bren",
+        "name": "Acolyte Bren",
+        "seed_offset": 3,
+        "role": "field_acolyte"
+      },
+      {
+        "id": "companion_sera",
+        "name": "Acolyte Sera",
+        "seed_offset": 5,
+        "role": "field_acolyte"
+      },
+      {
+        "id": "companion_holt",
+        "name": "Acolyte Holt",
+        "seed_offset": 7,
+        "role": "field_acolyte"
+      }
+    ]
+  }
+}

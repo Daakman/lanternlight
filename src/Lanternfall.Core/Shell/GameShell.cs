@@ -10,7 +10,6 @@ public sealed partial class GameShell
     public const string CompanionBrenId = "companion_bren";
     public const string CompanionSeraId = "companion_sera";
     public const string CompanionHoltId = "companion_holt";
-    static readonly string[] CompanionNames = ["Acolyte Bren", "Acolyte Sera", "Acolyte Holt"];
 
     readonly string _dataDir;
     readonly CharGenCatalog _chargenCatalog;
@@ -20,6 +19,7 @@ public sealed partial class GameShell
     readonly TurnOrderCatalog _turnOrder;
     readonly JsonElement _maps;
     readonly GameData _gameData;
+    readonly ShellContent _shellContent;
     IShellRandom _rng;
     readonly BattleController _battle;
     readonly CharGenController _charGen;
@@ -59,6 +59,11 @@ public sealed partial class GameShell
         _turnOrder = TacticalLoop.LoadTurnOrder(Path.Combine(_dataDir, "turn_order.json"));
         _maps = TacticalGrid.LoadTacticalMaps(Path.Combine(_dataDir, "tactical_maps.json"));
         _gameData = GameData.LoadFromDirectory(_dataDir);
+        _shellContent = ShellContent.FromGameData(_gameData);
+        foreach (var companionId in new[] { CompanionBrenId, CompanionSeraId, CompanionHoltId })
+            _ = _shellContent.CompanionById(companionId);
+        if (_shellContent.AssignedCompanionId != CompanionBrenId)
+            throw new InvalidDataException("shell_content.json companion ids must match the public GameShell companion constants");
         _battle = new BattleController(this);
         _charGen = new CharGenController(this);
         _saveLoad = new SaveLoadController(this);
@@ -391,9 +396,9 @@ public sealed partial class GameShell
             Party = _charGen.BuildParty();
             CampaignState = null;
             _battle.SkirmishOnly = true;
-            _battle.StartBattle("pier_nine_warehouse", ["gutter_knife_pack", "ash_broker_runner"], "title",
-                "Quick tactical skirmish on Pier Nine. Clear the warehouse floor.");
-            LastMessage = "Quick tactical skirmish on Pier Nine.";
+            _battle.StartBattle(_shellContent.SkirmishMapId("title"), _shellContent.SkirmishEnemyIds("title"), "title",
+                _shellContent.SkirmishBriefing("title"));
+            LastMessage = _shellContent.SkirmishStartMessage("title");
         }
         catch (CharGenException ex) { Fail(ex.Message); }
         catch (PartyException ex) { Fail(ex.Message); }
@@ -894,20 +899,8 @@ public sealed partial class GameShell
         return null;
     }
 
-    static string MapForCase(string? caseId) => caseId switch
-    {
-        "cinder_choir" => "st_vael_cloister",
-        "lantern_vault" => "sealed_lantern_vault",
-        _ => "pier_nine_warehouse",
-    };
-
-    string MapForEncounter(string? caseId, CaseEncounter encounter)
-    {
-        if (!string.IsNullOrEmpty(encounter.MapId)) return encounter.MapId;
-        if (string.Equals(encounter.ConflictId, "unlight_shrine", StringComparison.Ordinal))
-            return "shrine_under_pier";
-        return MapForCase(caseId);
-    }
+    string MapForEncounter(string? caseId, CaseEncounter encounter) =>
+        _shellContent.MapForEncounter(caseId, encounter);
 
     int RollD100() => _rng.Next(1, 101);
 
@@ -995,7 +988,8 @@ public sealed partial class GameShell
         var byId = Party.MemberById(CompanionBrenId);
         if (byId is not null) return byId;
         var leadId = Party.Members.FirstOrDefault()?.Id;
-        return Party.Members.FirstOrDefault(member => member.Name == "Acolyte Bren" && member.Id != leadId);
+        var brenName = _shellContent.CompanionName(CompanionBrenId);
+        return Party.Members.FirstOrDefault(member => member.Name == brenName && member.Id != leadId);
     }
 
     void ClearPausedScene()
@@ -1041,7 +1035,7 @@ public sealed partial class GameShell
         if (Party is null) return;
         if (BrenMember() is not null) return;
         if (Party.Members.Count >= 4) return;
-        var built = CharGen.GenerateRandomAcolyte(_chargenCatalog, "Acolyte Bren", Seed + 3);
+        var built = CharGen.GenerateRandomAcolyte(_chargenCatalog, _shellContent.CompanionName(CompanionBrenId), Seed + _shellContent.CompanionSeedOffset(CompanionBrenId));
         Lanternfall.Core.Party.AddMember(Party, new PartyMember
         {
             Id = CompanionBrenId,
@@ -1206,11 +1200,7 @@ public sealed partial class GameShell
         });
     }
 
-    static string DialogueGreeting(string npc) => npc switch
-    {
-        "Magister Ivelle" => "Ivelle does not rise. The warrant stays under her hand. \"Ask what you need. The harbour will not wait on courtesy.\"",
-        _ => $"{npc} looks up from the work at hand. \"What do you need to know?\"",
-    };
+    string DialogueGreeting(string npc) => _shellContent.DialogueGreeting(npc);
 
     void AddUnavailableSealChoices(CaseView view, JsonElement caseDef, CaseRunState caseState)
     {

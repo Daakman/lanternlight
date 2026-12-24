@@ -24,15 +24,15 @@ public sealed partial class GameShell
 
         internal void ResetForNewCampaign()
         {
-            _draft = new CharGenDraft { Name = "Acolyte Vale" };
+            _draft = new CharGenDraft { Name = _host._shellContent.DefaultLeadName };
             _recruits.Clear();
         }
 
         internal void PrepareQuickSkirmish()
         {
             _recruits.Clear();
-            _recruits.Add(CharGen.GenerateRandomAcolyte(_host._chargenCatalog, "Acolyte Vale", _host.Seed));
-            _recruits.Add(CharGen.GenerateRandomAcolyte(_host._chargenCatalog, "Acolyte Bren", _host.Seed + 3));
+            foreach (var recruit in _host._shellContent.SkirmishRecruits("title"))
+                _recruits.Add(CharGen.GenerateRandomAcolyte(_host._chargenCatalog, recruit.Name, _host.Seed + recruit.SeedOffset));
         }
 
         public CharGenView CharGenScreen()

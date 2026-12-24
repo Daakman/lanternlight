@@ -1946,6 +1946,7 @@ tests.AddRange(TacticalGridTests.RunAll());
 tests.AddRange(TacticalLoopTests.RunAll());
 tests.AddRange(GameShellTests.RunAll());
 tests.AddRange(ShellExceptionTests.RunAll());
+tests.AddRange(ShellContentTests.RunAll());
 tests.AddRange(IsoMathTests.RunAll());
 tests.AddRange(EmberreachPlaythroughTests.RunAll());
 tests.AddRange(PartyHubDriftTests.RunAll());

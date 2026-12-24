@@ -4,7 +4,7 @@ PC turn-based tactical RPG (d100 roll-under, original grimdark investigation set
 All names, factions, and text must stay 100% original (see `design/03-ip-and-naming.md`).
 
 ## Architecture
-- `data/*.json` — Single source of truth for both engines. Adventures live in `data/adventures/`; cases in `data/cases/`; the Emberreach arc in `data/campaigns/`. Change rules/stats here first, never hard-code them.
+- `data/*.json` — Single source of truth for both engines. Adventures live in `data/adventures/`; cases in `data/cases/`; the Emberreach arc in `data/campaigns/`; GameShell maps, dialogue, skirmishes, and companions live in `data/shell_content.json`. Change rules/stats here first, never hard-code them.
 - `prototype/` — Python reference rules engine + CLI.
 - `gui/` — Tkinter front-end over the Python engine.
 - `src/Lanternfall.Core/` — BCL-only C# core (no Godot deps). Keep in lock-step with `prototype/`. Includes `Shell/GameShell.cs`, the headless campaign controller, `Shell/BattleController.cs`, the tactical battle subsystem it owns, `Shell/CharGenController.cs`, the character-creation subsystem it owns, `Shell/SaveLoadController.cs`, the save/load subsystem it owns, `Shell/LoadoutController.cs`, the loadout subsystem it owns, and `Shell/ShellRuleException.cs` for expected shell guard-clause rejections.

@@ -2,6 +2,17 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-24 — Shell content tables live in data/shell_content.json
+- **Case maps, conflict-map fallbacks, NPC dialogue greetings, title/hub
+  skirmish definitions, and the companion roster** move out of
+  `src/Lanternfall.Core/Shell/` into `data/shell_content.json`.
+- **`GameData` and `prototype/data_loader.py` load and validate that file**,
+  including cross-references to tactical maps, bestiary adversaries, and
+  weapon/armour/gear item ids. Malformed or missing entries fail loudly.
+- **`GameShell` public APIs stay unchanged.** Player-facing wording, RNG
+  draw order, and save schema v2 stay the same, and
+  `tests/golden/emberreach_seed42_cases3.txt` stays byte-identical.
+
 ## 2026-12-24 — Shell catches typed domain exceptions
 - **`ShellRuleException` covers expected shell guard-clause rejections**
   such as a missing campaign, an action with no active encounter, or an
