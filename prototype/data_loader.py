@@ -102,6 +102,7 @@ def validate_data(data, data_dir="data"):
     _validate_fate_gear(data)
     _validate_investigation(data)
     _validate_shell_content(data, data_dir)
+    _validate_iso_rooms(data, data_dir)
     return data
 
 
@@ -729,6 +730,119 @@ def _validate_shell_content(data, data_dir="data"):
         raise ValueError(f"shell_content.json: assigned_id {assigned_id!r} is not on the companion roster")
 
 
+_ISO_FLOORS = {"stone", "timber", "dock", "ash", "chapel", "vault", "earth"}
+_ISO_PROP_KINDS = {"lantern", "crate", "desk", "cot", "pew", "pillar", "barrel", "altar", "shelf", "grate", "door"}
+_ISO_HOTSPOT_KINDS = {"hotspot", "exit", "npc", "service"}
+
+
+def _iso_require_str(entry, key, where):
+    value = entry.get(key) if isinstance(entry, dict) else None
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{where}: missing {key!r}")
+    return value
+
+
+def _iso_require_int(entry, key, where):
+    value = entry.get(key) if isinstance(entry, dict) else None
+    if not _is_int(value):
+        raise ValueError(f"{where}: missing integer {key!r}")
+    return value
+
+
+def _iso_points(room, key, room_id, width, height):
+    entries = room.get(key) or []
+    if not isinstance(entries, list):
+        raise ValueError(f"iso_rooms.json: room {room_id!r} {key} must be a list")
+    for entry in entries:
+        if not isinstance(entry, dict):
+            raise ValueError(f"iso_rooms.json: room {room_id!r} {key} entry must be an object")
+        x = _iso_require_int(entry, "x", f"iso_rooms.json room {room_id!r} {key}")
+        y = _iso_require_int(entry, "y", f"iso_rooms.json room {room_id!r} {key}")
+        if x < 0 or y < 0 or x >= width or y >= height:
+            raise ValueError(f"iso_rooms.json: room {room_id!r} {key} ({x},{y}) is out of bounds")
+        yield entry
+
+
+def _case_scenes(data_dir):
+    root = pathlib.Path(data_dir) / "cases"
+    scenes = {}
+    if not root.is_dir():
+        return scenes
+    for path in root.glob("*.json"):
+        payload = load_json(path)
+        scenes[payload["id"]] = set((payload.get("scenes") or {}).keys())
+    return scenes
+
+
+def _validate_iso_rooms(data, data_dir="data"):
+    payload = data.get("iso_rooms")
+    if not isinstance(payload, dict):
+        raise ValueError("iso_rooms.json: root must be an object")
+    rooms = payload.get("rooms")
+    if not isinstance(rooms, list) or not rooms:
+        raise ValueError("iso_rooms.json: expected a non-empty 'rooms' list")
+    safehouse_id = _iso_require_str(payload, "safehouse_id", "iso_rooms.json")
+    room_ids = set()
+    for room in rooms:
+        if not isinstance(room, dict):
+            raise ValueError("iso_rooms.json: room entry must be an object")
+        room_id = _iso_require_str(room, "id", "iso_rooms.json room")
+        if room_id in room_ids:
+            raise ValueError(f"iso_rooms.json: duplicate room id {room_id!r}")
+        room_ids.add(room_id)
+        _iso_require_str(room, "name", f"iso_rooms.json room {room_id!r}")
+        width = _iso_require_int(room, "width", f"iso_rooms.json room {room_id!r}")
+        height = _iso_require_int(room, "height", f"iso_rooms.json room {room_id!r}")
+        if width < 6 or width > 24 or height < 6 or height > 24:
+            raise ValueError(f"iso_rooms.json: room {room_id!r} width/height must be 6-24")
+        floor = room.get("floor", "stone")
+        if floor not in _ISO_FLOORS:
+            raise ValueError(f"iso_rooms.json: room {room_id!r} has unknown floor {floor!r}")
+        for prop in _iso_points(room, "props", room_id, width, height):
+            kind = prop.get("kind", "crate")
+            if kind not in _ISO_PROP_KINDS:
+                raise ValueError(f"iso_rooms.json: room {room_id!r} prop has unknown kind {kind!r}")
+        for npc in _iso_points(room, "npcs", room_id, width, height):
+            _iso_require_str(npc, "name", f"iso_rooms.json room {room_id!r} npc")
+        for hotspot in _iso_points(room, "hotspots", room_id, width, height):
+            kind = hotspot.get("kind", "hotspot")
+            if kind not in _ISO_HOTSPOT_KINDS:
+                raise ValueError(f"iso_rooms.json: room {room_id!r} hotspot has unknown kind {kind!r}")
+        list(_iso_points(room, "retinue_slots", room_id, width, height))
+        tiles = room.get("tiles") or []
+        if tiles and not isinstance(tiles, list):
+            raise ValueError(f"iso_rooms.json: room {room_id!r} tiles must be a list")
+        for tile in tiles:
+            x = _iso_require_int(tile, "x", f"iso_rooms.json room {room_id!r} tile")
+            y = _iso_require_int(tile, "y", f"iso_rooms.json room {room_id!r} tile")
+            if x < 0 or y < 0 or x >= width or y >= height:
+                raise ValueError(f"iso_rooms.json: room {room_id!r} tile ({x},{y}) is out of bounds")
+    if safehouse_id not in room_ids:
+        raise ValueError(f"iso_rooms.json: safehouse_id {safehouse_id!r} is not a room")
+    bindings = payload.get("bindings")
+    if not isinstance(bindings, list):
+        raise ValueError("iso_rooms.json: expected a 'bindings' list")
+    seen = set()
+    case_scenes = _case_scenes(data_dir)
+    for binding in bindings:
+        if not isinstance(binding, dict):
+            raise ValueError("iso_rooms.json: binding must be an object")
+        case_id = _iso_require_str(binding, "case_id", "iso_rooms.json binding")
+        scene_id = _iso_require_str(binding, "scene_id", "iso_rooms.json binding")
+        room_id = _iso_require_str(binding, "room_id", "iso_rooms.json binding")
+        key = f"{case_id}:{scene_id}"
+        if key in seen:
+            raise ValueError(f"iso_rooms.json: duplicate binding {key!r}")
+        seen.add(key)
+        if room_id not in room_ids:
+            raise ValueError(f"iso_rooms.json: binding {key!r} uses unknown room {room_id!r}")
+        if case_scenes:
+            if case_id not in case_scenes:
+                raise ValueError(f"iso_rooms.json: binding {key!r} uses unknown case {case_id!r}")
+            if scene_id not in case_scenes[case_id]:
+                raise ValueError(f"iso_rooms.json: binding {key!r} uses unknown scene {scene_id!r}")
+
+
 def load_all(data_dir="data"):
     d = pathlib.Path(data_dir)
     return validate_data({
@@ -751,6 +865,7 @@ def load_all(data_dir="data"):
         "investigation": load_json(d / "investigation.json"),
         "criticals": load_json(d / "criticals.json"),
         "shell_content": load_json(d / "shell_content.json"),
+        "iso_rooms": load_json(d / "iso_rooms.json"),
     }, data_dir)
 
 

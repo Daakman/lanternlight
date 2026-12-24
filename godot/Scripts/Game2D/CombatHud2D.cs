@@ -17,21 +17,29 @@ public partial class CombatHud2D : CanvasLayer
 
     Label _objective = null!;
     Label _turn = null!;
+    Label _intro = null!;
     Label _hover = null!;
     Label _budget = null!;
+    Label _ammo = null!;
+    Label _legend = null!;
     VBoxContainer _roster = null!;
     VBoxContainer _log = null!;
     HBoxContainer _hotbar = null!;
+    HBoxContainer _hotbarB = null!;
     PanelContainer _reaction = null!;
     Label _reactionPrompt = null!;
     HBoxContainer _reactionButtons = null!;
     Label _banner = null!;
     Button _leave = null!;
+    PanelContainer _transition = null!;
+    Label _transitionBody = null!;
+    Button _transitionEnter = null!;
 
     public event Action<string>? ActionPressed;
     public event Action<string>? ReactionPressed;
     public event Action? LeavePressed;
     public event Action<string>? TargetPressed;
+    public event Action? EnterCombatPressed;
 
     public override void _Ready()
     {
@@ -44,7 +52,7 @@ public partial class CombatHud2D : CanvasLayer
         left.OffsetLeft = 8;
         left.OffsetTop = 8;
         left.OffsetRight = 228;
-        left.OffsetBottom = -78;
+        left.OffsetBottom = -92;
         root.AddChild(left);
         var leftCol = new VBoxContainer();
         left.AddChild(leftCol);
@@ -54,10 +62,10 @@ public partial class CombatHud2D : CanvasLayer
 
         var right = MakePanel();
         right.SetAnchorsPreset(Control.LayoutPreset.RightWide);
-        right.OffsetLeft = -292;
+        right.OffsetLeft = -308;
         right.OffsetTop = 8;
         right.OffsetRight = -8;
-        right.OffsetBottom = -78;
+        right.OffsetBottom = -92;
         root.AddChild(right);
         var rightCol = new VBoxContainer();
         right.AddChild(rightCol);
@@ -65,24 +73,31 @@ public partial class CombatHud2D : CanvasLayer
         rightCol.AddChild(_objective);
         _turn = MakeLabel("", 12, Parchment);
         rightCol.AddChild(_turn);
+        _intro = MakeLabel("", 11, Muted);
+        rightCol.AddChild(_intro);
         rightCol.AddChild(MakeLabel("Combat Log", 14, Gold));
         _log = new VBoxContainer();
         rightCol.AddChild(_log);
-        rightCol.AddChild(MakeLabel("Half cover · Full cover · Wall · Reachable · Attackable", 11, Muted));
+        _legend = MakeLabel("Half cover · Full cover · Wall · Reachable · Attackable", 11, Muted);
+        rightCol.AddChild(_legend);
 
         var bottom = MakePanel();
         bottom.SetAnchorsPreset(Control.LayoutPreset.BottomWide);
         bottom.OffsetLeft = 236;
-        bottom.OffsetTop = -70;
-        bottom.OffsetRight = -300;
+        bottom.OffsetTop = -86;
+        bottom.OffsetRight = -316;
         bottom.OffsetBottom = -8;
         root.AddChild(bottom);
         var bottomCol = new VBoxContainer();
         bottom.AddChild(bottomCol);
         _budget = MakeLabel("", 12, Gold);
         bottomCol.AddChild(_budget);
+        _ammo = MakeLabel("", 12, Parchment);
+        bottomCol.AddChild(_ammo);
         _hotbar = new HBoxContainer();
         bottomCol.AddChild(_hotbar);
+        _hotbarB = new HBoxContainer();
+        bottomCol.AddChild(_hotbarB);
 
         _hover = MakeLabel("", 12, Parchment);
         _hover.SetAnchorsPreset(Control.LayoutPreset.CenterTop);
@@ -96,16 +111,16 @@ public partial class CombatHud2D : CanvasLayer
 
         _leave = MakeButton("Return to Case", () => LeavePressed?.Invoke());
         _leave.SetAnchorsPreset(Control.LayoutPreset.CenterBottom);
-        _leave.OffsetTop = -108;
+        _leave.OffsetTop = -118;
         _leave.Visible = false;
         root.AddChild(_leave);
 
         _reaction = MakePanel();
         _reaction.SetAnchorsPreset(Control.LayoutPreset.Center);
-        _reaction.OffsetLeft = -180;
-        _reaction.OffsetTop = -70;
-        _reaction.OffsetRight = 180;
-        _reaction.OffsetBottom = 70;
+        _reaction.OffsetLeft = -200;
+        _reaction.OffsetTop = -80;
+        _reaction.OffsetRight = 200;
+        _reaction.OffsetBottom = 80;
         _reaction.Visible = false;
         root.AddChild(_reaction);
         var reactCol = new VBoxContainer();
@@ -114,17 +129,39 @@ public partial class CombatHud2D : CanvasLayer
         reactCol.AddChild(_reactionPrompt);
         _reactionButtons = new HBoxContainer();
         reactCol.AddChild(_reactionButtons);
+
+        _transition = MakePanel();
+        _transition.SetAnchorsPreset(Control.LayoutPreset.Center);
+        _transition.OffsetLeft = -280;
+        _transition.OffsetTop = -160;
+        _transition.OffsetRight = 280;
+        _transition.OffsetBottom = 160;
+        _transition.Visible = false;
+        root.AddChild(_transition);
+        var transCol = new VBoxContainer();
+        _transition.AddChild(transCol);
+        transCol.AddChild(MakeLabel("Confrontation", 18, Gold));
+        _transitionBody = MakeLabel("", 13, Parchment);
+        transCol.AddChild(_transitionBody);
+        _transitionEnter = MakeButton("Enter the confrontation", () => EnterCombatPressed?.Invoke());
+        transCol.AddChild(_transitionEnter);
     }
 
-    public void Bind(BattleView battle, string hoverText)
+    public void Bind(BattleView battle, string hoverText, IReadOnlyDictionary<string, string>? unitStatus = null)
     {
+        _transition.Visible = false;
         _objective.Text = $"Objective: {battle.Objective}";
         _turn.Text = string.IsNullOrEmpty(battle.TurnPrompt) ? battle.TurnOrderStrip : battle.TurnPrompt;
-        _budget.Text = battle.ActionBudget;
+        _intro.Text = battle.Intro;
+        _budget.Text = FormatBudget(battle);
+        _ammo.Text = string.IsNullOrEmpty(battle.LoadoutSummary) ? "" : battle.LoadoutSummary;
         _hover.Text = hoverText;
         _banner.Text = battle.StatusBanner;
         _leave.Visible = battle.Status != "active";
         _leave.Text = battle.LeaveLabel;
+        _legend.Text = battle.Legend.Count == 0
+            ? "Half cover · Full cover · Wall · Reachable · Attackable"
+            : string.Join("  ", battle.Legend);
 
         Clear(_roster);
         foreach (var row in battle.Roster.Where(r => !r.IsFoe))
@@ -132,7 +169,10 @@ public partial class CombatHud2D : CanvasLayer
             var pips = ActionPips(row.Active ? battle.HalfActionsLeft : 0);
             var ammo = string.IsNullOrEmpty(row.Ammo) ? "" : $"  {row.Ammo}";
             var down = row.Alive ? "" : "  DOWN";
-            _roster.AddChild(MakeLabel($"{row.Callsign}  {row.Name}\n{row.Wounds}/{row.MaxWounds}{ammo}  {pips}{down}", 12, row.Active ? Gold : Parchment));
+            var extra = unitStatus is not null && unitStatus.TryGetValue(row.UnitId, out var status) && !string.IsNullOrEmpty(status)
+                ? "  " + status
+                : "";
+            _roster.AddChild(MakeLabel($"{row.Callsign}  {row.Name}\n{row.Wounds}/{row.MaxWounds}{ammo}  {pips}{down}{extra}", 12, row.Active ? Gold : Parchment));
         }
         foreach (var row in battle.Roster.Where(r => r.IsFoe && r.Alive))
         {
@@ -148,10 +188,17 @@ public partial class CombatHud2D : CanvasLayer
             _log.AddChild(MakeLabel(line, 11, Muted));
 
         Clear(_hotbar);
-        foreach (var action in HotbarActions(battle))
+        Clear(_hotbarB);
+        var actions = HotbarActions(battle).ToList();
+        foreach (var action in actions.Take(5))
         {
             var id = action.Id;
             _hotbar.AddChild(MakeButton(action.Label, () => ActionPressed?.Invoke(id), action.Enabled));
+        }
+        foreach (var action in actions.Skip(5))
+        {
+            var id = action.Id;
+            _hotbarB.AddChild(MakeButton(action.Label, () => ActionPressed?.Invoke(id), action.Enabled));
         }
 
         Clear(_reactionButtons);
@@ -159,32 +206,82 @@ public partial class CombatHud2D : CanvasLayer
         if (battle.PendingReaction)
         {
             _reactionPrompt.Text = battle.ReactionPrompt;
-            _reactionButtons.AddChild(MakeButton("Dodge", () => ReactionPressed?.Invoke("dodge"), battle.CanDodge));
-            _reactionButtons.AddChild(MakeButton("Parry", () => ReactionPressed?.Invoke("parry"), battle.CanParry));
+            _reactionButtons.AddChild(MakeButton("Dodge [Reaction]", () => ReactionPressed?.Invoke("dodge"), battle.CanDodge));
+            _reactionButtons.AddChild(MakeButton("Parry [Reaction]", () => ReactionPressed?.Invoke("parry"), battle.CanParry));
             _reactionButtons.AddChild(MakeButton("Take the Hit", () => ReactionPressed?.Invoke("take_hit")));
         }
     }
 
+    public void BindExploration(string roomName, string hoverText)
+    {
+        _transition.Visible = false;
+        _reaction.Visible = false;
+        _leave.Visible = false;
+        _banner.Text = "";
+        _objective.Text = roomName;
+        _turn.Text = "Explore the room. Click a hotspot, NPC, or exit.";
+        _intro.Text = "";
+        _budget.Text = "";
+        _ammo.Text = "";
+        _hover.Text = hoverText;
+        _legend.Text = "Hotspot · NPC · [Travel → Destination] · Retinue";
+        Clear(_roster);
+        Clear(_log);
+        Clear(_hotbar);
+        Clear(_hotbarB);
+    }
+
+    public void ShowTransition(string narrative, string objective, string callsigns, string legend, string roster)
+    {
+        _transition.Visible = true;
+        _reaction.Visible = false;
+        _transitionBody.Text = string.Join("\n\n", new[]
+        {
+            narrative,
+            "Objective: " + objective,
+            "Callsigns: " + callsigns,
+            legend,
+            roster,
+        }.Where(line => !string.IsNullOrWhiteSpace(line)));
+    }
+
+    public void HideTransition() => _transition.Visible = false;
+
+    public bool TransitionVisible => _transition.Visible;
+
     public IReadOnlyList<string> HotbarLabels()
     {
         var labels = new List<string>();
-        foreach (var child in _hotbar.GetChildren())
+        foreach (var child in _hotbar.GetChildren().Concat(_hotbarB.GetChildren()))
             if (child is Button button) labels.Add(button.Text);
         return labels;
     }
 
     static IEnumerable<ShellBattleAction> HotbarActions(BattleView battle)
     {
-        string[] order = ["attack", "aim", "reload", "stance", "end_turn"];
+        string[] order = ["attack", "semi_burst", "full_burst", "clear_jam", "aim", "reload", "stance", "end_turn"];
         foreach (var id in order)
         {
             var action = battle.Actions.FirstOrDefault(a => a.Id == id);
             if (action is null) continue;
+            if (id == "semi_burst" && action.Reason == "weapon cannot use that firing mode") continue;
+            if (id == "full_burst" && action.Reason == "weapon cannot use that firing mode") continue;
+            if (id == "clear_jam" && !action.Enabled && action.Reason == "weapon is not jammed") continue;
             if (id == "stance")
-                yield return new ShellBattleAction { Id = "stance", Label = "Overwatch", Cost = action.Cost, Enabled = action.Enabled, Reason = action.Reason };
+                yield return new ShellBattleAction { Id = "stance", Label = "Overwatch [" + action.Cost + "]", Cost = action.Cost, Enabled = action.Enabled, Reason = action.Reason };
             else
                 yield return action;
         }
+    }
+
+    static string FormatBudget(BattleView battle)
+    {
+        if (string.IsNullOrEmpty(battle.ActionBudget)) return "";
+        var halves = battle.HalfActionsLeft;
+        var full = halves >= 2 ? "Full ready" : "no Full";
+        var half = halves >= 1 ? "Half ready" : "no Half";
+        var reaction = battle.ReactionAvailable ? "Reaction Ready" : "Reaction Spent";
+        return $"{battle.ActionBudget}  ·  {half} / {full} / {reaction}";
     }
 
     static string ActionPips(int halves) => halves switch

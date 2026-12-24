@@ -27,7 +27,7 @@ public sealed class GameData
     public static GameData LoadFromDirectory(string dataDir)
     {
         var files = new Dictionary<string, JsonElement>(StringComparer.OrdinalIgnoreCase);
-        foreach (var key in new[] { "characteristics", "skills", "homeworlds", "careers", "weapons", "combat", "talents", "progression", "corruption", "insanity", "powers", "perils", "fate", "conditions", "armour", "gear", "investigation", "criticals", "shell_content" })
+        foreach (var key in new[] { "characteristics", "skills", "homeworlds", "careers", "weapons", "combat", "talents", "progression", "corruption", "insanity", "powers", "perils", "fate", "conditions", "armour", "gear", "investigation", "criticals", "shell_content", "iso_rooms" })
         {
             using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(dataDir, key + ".json")));
             files[key] = doc.RootElement.Clone();
@@ -40,6 +40,7 @@ public sealed class GameData
         data.ValidateFateGearData();
         data.ValidateInvestigationData();
         data.ValidateShellContentData(dataDir);
+        data.ValidateIsoRoomsData(dataDir);
         return data;
     }
 
@@ -267,6 +268,9 @@ public sealed class GameData
             }
         }
     }
+
+    /// <summary>Structural checks for Emberreach isometric exploration rooms.</summary>
+    public void ValidateIsoRoomsData(string dataDir) => IsoRoomCatalog.Validate(_files["iso_rooms"], dataDir);
 
     static void ValidateItemIds(JsonElement obj, HashSet<string> itemIds, string where)
     {

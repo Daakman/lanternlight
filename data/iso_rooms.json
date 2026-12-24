@@ -1,0 +1,1832 @@
+{
+  "$comment": "Original Lanternfall isometric exploration rooms for the Emberreach Safe House and case scenes. Engines validate shape and bindings; Game2D renders these layouts. Scenes without a binding use the fallback generator.",
+  "safehouse_id": "emberreach_safehouse",
+  "rooms": [
+    {
+      "id": "emberreach_safehouse",
+      "name": "Emberreach Safe House",
+      "kind": "safehouse",
+      "width": 12,
+      "height": 10,
+      "floor": "stone",
+      "props": [
+        {
+          "id": "lamp",
+          "kind": "lantern",
+          "x": 6,
+          "y": 3,
+          "label": "Hooded lamp"
+        },
+        {
+          "id": "cot",
+          "kind": "cot",
+          "x": 2,
+          "y": 7,
+          "label": "Borrowed cot"
+        },
+        {
+          "id": "crate",
+          "kind": "crate",
+          "x": 9,
+          "y": 6,
+          "label": "Supply crate"
+        },
+        {
+          "id": "grate",
+          "kind": "grate",
+          "x": 6,
+          "y": 1,
+          "label": "Street grate"
+        }
+      ],
+      "npcs": [],
+      "hotspots": [
+        {
+          "id": "svc_loadout",
+          "kind": "service",
+          "x": 3,
+          "y": 3,
+          "label": "Inspect Loadout",
+          "action": "loadout"
+        },
+        {
+          "id": "svc_xp",
+          "kind": "service",
+          "x": 8,
+          "y": 3,
+          "label": "Spend Experience",
+          "action": "spend_xp"
+        },
+        {
+          "id": "svc_downtime",
+          "kind": "service",
+          "x": 4,
+          "y": 6,
+          "label": "Downtime board",
+          "action": "downtime"
+        },
+        {
+          "id": "svc_save",
+          "kind": "service",
+          "x": 9,
+          "y": 3,
+          "label": "Save Game",
+          "action": "save"
+        },
+        {
+          "id": "exit_leave",
+          "kind": "exit",
+          "x": 6,
+          "y": 9,
+          "label": "Leave the Safe House",
+          "action": "leave"
+        }
+      ],
+      "retinue_slots": [
+        {
+          "x": 5,
+          "y": 6
+        },
+        {
+          "x": 6,
+          "y": 6
+        },
+        {
+          "x": 7,
+          "y": 6
+        },
+        {
+          "x": 4,
+          "y": 6
+        }
+      ]
+    },
+    {
+      "id": "magister_study",
+      "name": "The Magister's Study",
+      "kind": "study",
+      "width": 12,
+      "height": 10,
+      "floor": "timber",
+      "props": [
+        {
+          "id": "desk",
+          "kind": "desk",
+          "x": 6,
+          "y": 3,
+          "label": "Warrant desk"
+        },
+        {
+          "id": "shelf",
+          "kind": "shelf",
+          "x": 2,
+          "y": 2,
+          "label": "Case shelves"
+        },
+        {
+          "id": "lamp",
+          "kind": "lantern",
+          "x": 9,
+          "y": 3,
+          "label": "Reading lamp"
+        }
+      ],
+      "npcs": [
+        {
+          "id": "ivelle",
+          "name": "Magister Ivelle",
+          "x": 6,
+          "y": 2
+        },
+        {
+          "id": "bren",
+          "name": "Acolyte Bren",
+          "x": 9,
+          "y": 7
+        }
+      ],
+      "hotspots": [
+        {
+          "id": "npc_ivelle",
+          "kind": "npc",
+          "x": 6,
+          "y": 2,
+          "label": "Speak with Magister Ivelle",
+          "npc_name": "Magister Ivelle"
+        },
+        {
+          "id": "exit_depart",
+          "kind": "exit",
+          "x": 6,
+          "y": 9,
+          "label": "Leave the study",
+          "destination": "Pier Nine"
+        }
+      ],
+      "retinue_slots": [
+        {
+          "x": 6,
+          "y": 5
+        },
+        {
+          "x": 5,
+          "y": 5
+        },
+        {
+          "x": 7,
+          "y": 5
+        },
+        {
+          "x": 6,
+          "y": 6
+        }
+      ]
+    },
+    {
+      "id": "pier_nine",
+      "name": "Pier Nine",
+      "kind": "docks",
+      "width": 14,
+      "height": 10,
+      "floor": "dock",
+      "props": [
+        {
+          "id": "piling",
+          "kind": "pillar",
+          "x": 3,
+          "y": 4,
+          "label": "Wet pilings"
+        },
+        {
+          "id": "crate",
+          "kind": "crate",
+          "x": 8,
+          "y": 3,
+          "label": "Ash crates"
+        },
+        {
+          "id": "barrel",
+          "kind": "barrel",
+          "x": 11,
+          "y": 6,
+          "label": "Tar barrel"
+        },
+        {
+          "id": "lamp",
+          "kind": "lantern",
+          "x": 6,
+          "y": 2,
+          "label": "Harbour lamp"
+        }
+      ],
+      "npcs": [
+        {
+          "id": "haulers",
+          "name": "Night haulers",
+          "x": 10,
+          "y": 5
+        },
+        {
+          "id": "watch",
+          "name": "Harbour watch",
+          "x": 4,
+          "y": 6
+        }
+      ],
+      "hotspots": [
+        {
+          "id": "hs_pilings",
+          "kind": "hotspot",
+          "x": 3,
+          "y": 5,
+          "label": "Search the pilings",
+          "choice_id": "search_pilings"
+        },
+        {
+          "id": "exit_warehouse",
+          "kind": "exit",
+          "x": 12,
+          "y": 9,
+          "label": "Cinder warehouse",
+          "destination": "warehouse"
+        },
+        {
+          "id": "exit_tally",
+          "kind": "exit",
+          "x": 2,
+          "y": 9,
+          "label": "Tally office",
+          "destination": "tally"
+        }
+      ],
+      "retinue_slots": [
+        {
+          "x": 7,
+          "y": 5
+        },
+        {
+          "x": 6,
+          "y": 5
+        },
+        {
+          "x": 8,
+          "y": 5
+        },
+        {
+          "x": 7,
+          "y": 6
+        }
+      ]
+    },
+    {
+      "id": "tally_office",
+      "name": "Harbour Tally Office",
+      "kind": "office",
+      "width": 12,
+      "height": 10,
+      "floor": "timber",
+      "props": [
+        {
+          "id": "desk",
+          "kind": "desk",
+          "x": 6,
+          "y": 3,
+          "label": "Tally desk"
+        },
+        {
+          "id": "shelf",
+          "kind": "shelf",
+          "x": 2,
+          "y": 3,
+          "label": "Ledger shelves"
+        },
+        {
+          "id": "lamp",
+          "kind": "lantern",
+          "x": 9,
+          "y": 2,
+          "label": "Clerk's lamp"
+        }
+      ],
+      "npcs": [
+        {
+          "id": "clerk",
+          "name": "Clerk Holm",
+          "x": 6,
+          "y": 4
+        }
+      ],
+      "hotspots": [
+        {
+          "id": "hs_decode",
+          "kind": "hotspot",
+          "x": 6,
+          "y": 3,
+          "label": "Decode the ash-ledger",
+          "choice_id": "decode_ash_ledger"
+        },
+        {
+          "id": "npc_clerk",
+          "kind": "npc",
+          "x": 6,
+          "y": 4,
+          "label": "Question Clerk Holm",
+          "npc_name": "Clerk Holm"
+        },
+        {
+          "id": "exit_pier",
+          "kind": "exit",
+          "x": 6,
+          "y": 9,
+          "label": "Pier Nine",
+          "destination": "Pier Nine"
+        }
+      ],
+      "retinue_slots": [
+        {
+          "x": 6,
+          "y": 5
+        },
+        {
+          "x": 5,
+          "y": 5
+        },
+        {
+          "x": 7,
+          "y": 5
+        },
+        {
+          "x": 6,
+          "y": 6
+        }
+      ]
+    },
+    {
+      "id": "cinder_warehouse",
+      "name": "Cinder Warehouse",
+      "kind": "warehouse",
+      "width": 14,
+      "height": 12,
+      "floor": "dock",
+      "props": [
+        {
+          "id": "stack",
+          "kind": "crate",
+          "x": 4,
+          "y": 4,
+          "label": "Cinder stacks"
+        },
+        {
+          "id": "stack2",
+          "kind": "crate",
+          "x": 9,
+          "y": 4,
+          "label": "Cinder stacks"
+        },
+        {
+          "id": "brand",
+          "kind": "altar",
+          "x": 7,
+          "y": 3,
+          "label": "Brand bench"
+        },
+        {
+          "id": "lamp",
+          "kind": "lantern",
+          "x": 7,
+          "y": 8,
+          "label": "Work lamp"
+        }
+      ],
+      "npcs": [
+        {
+          "id": "broker",
+          "name": "Broker Sallow",
+          "x": 8,
+          "y": 6
+        }
+      ],
+      "hotspots": [
+        {
+          "id": "hs_stacks",
+          "kind": "hotspot",
+          "x": 4,
+          "y": 5,
+          "label": "Search the stacks",
+          "choice_id": "infiltrate_stacks"
+        },
+        {
+          "id": "exit_shrine",
+          "kind": "exit",
+          "x": 7,
+          "y": 11,
+          "label": "Shrine under the pier",
+          "destination": "shrine"
+        }
+      ],
+      "retinue_slots": [
+        {
+          "x": 7,
+          "y": 6
+        },
+        {
+          "x": 6,
+          "y": 6
+        },
+        {
+          "x": 8,
+          "y": 6
+        },
+        {
+          "x": 7,
+          "y": 7
+        }
+      ]
+    },
+    {
+      "id": "unlight_shrine",
+      "name": "Shrine Under the Pier",
+      "kind": "shrine",
+      "width": 12,
+      "height": 10,
+      "floor": "chapel",
+      "props": [
+        {
+          "id": "altar",
+          "kind": "altar",
+          "x": 6,
+          "y": 3,
+          "label": "Chalk altar"
+        },
+        {
+          "id": "pillar",
+          "kind": "pillar",
+          "x": 3,
+          "y": 4,
+          "label": "Wet pillar"
+        },
+        {
+          "id": "pillar2",
+          "kind": "pillar",
+          "x": 9,
+          "y": 4,
+          "label": "Wet pillar"
+        },
+        {
+          "id": "lamp",
+          "kind": "lantern",
+          "x": 6,
+          "y": 6,
+          "label": "guttering lamp"
+        }
+      ],
+      "npcs": [],
+      "hotspots": [
+        {
+          "id": "hs_rite",
+          "kind": "hotspot",
+          "x": 6,
+          "y": 4,
+          "label": "Read the rite",
+          "choice_id": "read_rite"
+        },
+        {
+          "id": "exit_pier",
+          "kind": "exit",
+          "x": 6,
+          "y": 9,
+          "label": "Pier Nine",
+          "destination": "Pier Nine"
+        }
+      ],
+      "retinue_slots": [
+        {
+          "x": 6,
+          "y": 5
+        },
+        {
+          "x": 5,
+          "y": 5
+        },
+        {
+          "x": 7,
+          "y": 5
+        },
+        {
+          "x": 6,
+          "y": 6
+        }
+      ]
+    },
+    {
+      "id": "ash_confrontation",
+      "name": "The Purge at Pier Nine",
+      "kind": "confrontation",
+      "width": 12,
+      "height": 10,
+      "floor": "dock",
+      "props": [
+        {
+          "id": "crate",
+          "kind": "crate",
+          "x": 3,
+          "y": 4,
+          "label": "Cover crates"
+        },
+        {
+          "id": "barrel",
+          "kind": "barrel",
+          "x": 9,
+          "y": 5,
+          "label": "Tar barrel"
+        },
+        {
+          "id": "lamp",
+          "kind": "lantern",
+          "x": 6,
+          "y": 2,
+          "label": "Harbour lamp"
+        }
+      ],
+      "npcs": [],
+      "hotspots": [
+        {
+          "id": "hs_purge",
+          "kind": "hotspot",
+          "x": 6,
+          "y": 4,
+          "label": "Press the purge",
+          "choice_id": "loud_purge"
+        }
+      ],
+      "retinue_slots": [
+        {
+          "x": 6,
+          "y": 5
+        },
+        {
+          "x": 5,
+          "y": 5
+        },
+        {
+          "x": 7,
+          "y": 5
+        },
+        {
+          "x": 6,
+          "y": 6
+        }
+      ]
+    },
+    {
+      "id": "cordon_gate",
+      "name": "Cinder Parish Cordon",
+      "kind": "street",
+      "width": 12,
+      "height": 10,
+      "floor": "stone",
+      "props": [
+        {
+          "id": "grate",
+          "kind": "grate",
+          "x": 6,
+          "y": 2,
+          "label": "Cordon grate"
+        },
+        {
+          "id": "crate",
+          "kind": "crate",
+          "x": 3,
+          "y": 6,
+          "label": "Watch crate"
+        },
+        {
+          "id": "lamp",
+          "kind": "lantern",
+          "x": 9,
+          "y": 3,
+          "label": "Cordon lamp"
+        }
+      ],
+      "npcs": [
+        {
+          "id": "watch",
+          "name": "Cordon watch",
+          "x": 5,
+          "y": 4
+        }
+      ],
+      "hotspots": [
+        {
+          "id": "hs_seal",
+          "kind": "hotspot",
+          "x": 6,
+          "y": 3,
+          "label": "Inspect the cordon seal",
+          "choice_id": "inspect_cordon_seal"
+        },
+        {
+          "id": "exit_chapel",
+          "kind": "exit",
+          "x": 6,
+          "y": 9,
+          "label": "Ash chapel",
+          "destination": "chapel"
+        }
+      ],
+      "retinue_slots": [
+        {
+          "x": 6,
+          "y": 5
+        },
+        {
+          "x": 5,
+          "y": 5
+        },
+        {
+          "x": 7,
+          "y": 5
+        },
+        {
+          "x": 6,
+          "y": 6
+        }
+      ]
+    },
+    {
+      "id": "ash_chapel",
+      "name": "Chapel of St. Vael",
+      "kind": "chapel",
+      "width": 14,
+      "height": 12,
+      "floor": "chapel",
+      "props": [
+        {
+          "id": "pew",
+          "kind": "pew",
+          "x": 4,
+          "y": 6,
+          "label": "Ash pews"
+        },
+        {
+          "id": "pew2",
+          "kind": "pew",
+          "x": 9,
+          "y": 6,
+          "label": "Ash pews"
+        },
+        {
+          "id": "altar",
+          "kind": "altar",
+          "x": 7,
+          "y": 3,
+          "label": "Chapel altar"
+        },
+        {
+          "id": "lamp",
+          "kind": "lantern",
+          "x": 7,
+          "y": 8,
+          "label": "Nave lamp"
+        }
+      ],
+      "npcs": [],
+      "hotspots": [
+        {
+          "id": "hs_pews",
+          "kind": "hotspot",
+          "x": 4,
+          "y": 7,
+          "label": "Search the pews",
+          "choice_id": "search_pews"
+        },
+        {
+          "id": "exit_loft",
+          "kind": "exit",
+          "x": 12,
+          "y": 2,
+          "label": "Ash-choir loft",
+          "destination": "loft"
+        }
+      ],
+      "retinue_slots": [
+        {
+          "x": 7,
+          "y": 6
+        },
+        {
+          "x": 6,
+          "y": 6
+        },
+        {
+          "x": 8,
+          "y": 6
+        },
+        {
+          "x": 7,
+          "y": 7
+        }
+      ]
+    },
+    {
+      "id": "hymn_loft",
+      "name": "The Ash-Choir Loft",
+      "kind": "loft",
+      "width": 12,
+      "height": 10,
+      "floor": "timber",
+      "props": [
+        {
+          "id": "shelf",
+          "kind": "shelf",
+          "x": 3,
+          "y": 3,
+          "label": "Hymn shelves"
+        },
+        {
+          "id": "desk",
+          "kind": "desk",
+          "x": 8,
+          "y": 3,
+          "label": "Copy desk"
+        },
+        {
+          "id": "lamp",
+          "kind": "lantern",
+          "x": 6,
+          "y": 2,
+          "label": "Loft lamp"
+        }
+      ],
+      "npcs": [],
+      "hotspots": [
+        {
+          "id": "hs_cipher",
+          "kind": "hotspot",
+          "x": 8,
+          "y": 4,
+          "label": "Copy the cipher",
+          "choice_id": "copy_cipher"
+        },
+        {
+          "id": "exit_chapel",
+          "kind": "exit",
+          "x": 6,
+          "y": 9,
+          "label": "Chapel",
+          "destination": "chapel"
+        }
+      ],
+      "retinue_slots": [
+        {
+          "x": 6,
+          "y": 5
+        },
+        {
+          "x": 5,
+          "y": 5
+        },
+        {
+          "x": 7,
+          "y": 5
+        },
+        {
+          "x": 6,
+          "y": 6
+        }
+      ]
+    },
+    {
+      "id": "quarantine_ward",
+      "name": "Fracture Ward",
+      "kind": "ward",
+      "width": 12,
+      "height": 10,
+      "floor": "stone",
+      "props": [
+        {
+          "id": "cot",
+          "kind": "cot",
+          "x": 3,
+          "y": 4,
+          "label": "Ward cot"
+        },
+        {
+          "id": "cot2",
+          "kind": "cot",
+          "x": 8,
+          "y": 4,
+          "label": "Ward cot"
+        },
+        {
+          "id": "lamp",
+          "kind": "lantern",
+          "x": 6,
+          "y": 2,
+          "label": "Ward lamp"
+        }
+      ],
+      "npcs": [
+        {
+          "id": "patients",
+          "name": "Ward patients",
+          "x": 6,
+          "y": 5
+        }
+      ],
+      "hotspots": [
+        {
+          "id": "hs_patients",
+          "kind": "hotspot",
+          "x": 6,
+          "y": 5,
+          "label": "Question the patients",
+          "choice_id": "question_patients"
+        },
+        {
+          "id": "exit_chapel",
+          "kind": "exit",
+          "x": 6,
+          "y": 9,
+          "label": "Chapel",
+          "destination": "chapel"
+        }
+      ],
+      "retinue_slots": [
+        {
+          "x": 6,
+          "y": 5
+        },
+        {
+          "x": 5,
+          "y": 5
+        },
+        {
+          "x": 7,
+          "y": 5
+        },
+        {
+          "x": 6,
+          "y": 6
+        }
+      ]
+    },
+    {
+      "id": "parish_scriptorium",
+      "name": "Parish Scriptorium",
+      "kind": "office",
+      "width": 12,
+      "height": 10,
+      "floor": "timber",
+      "props": [
+        {
+          "id": "desk",
+          "kind": "desk",
+          "x": 6,
+          "y": 3,
+          "label": "Copy desk"
+        },
+        {
+          "id": "shelf",
+          "kind": "shelf",
+          "x": 2,
+          "y": 3,
+          "label": "Parish rolls"
+        },
+        {
+          "id": "lamp",
+          "kind": "lantern",
+          "x": 9,
+          "y": 3,
+          "label": "Scriptorium lamp"
+        }
+      ],
+      "npcs": [
+        {
+          "id": "sister",
+          "name": "Parish sister",
+          "x": 6,
+          "y": 4
+        }
+      ],
+      "hotspots": [
+        {
+          "id": "hs_roll",
+          "kind": "hotspot",
+          "x": 6,
+          "y": 3,
+          "label": "Read the parish roll",
+          "choice_id": "read_parish_roll"
+        },
+        {
+          "id": "exit_ossuary",
+          "kind": "exit",
+          "x": 6,
+          "y": 9,
+          "label": "Ossuary",
+          "destination": "ossuary"
+        }
+      ],
+      "retinue_slots": [
+        {
+          "x": 6,
+          "y": 5
+        },
+        {
+          "x": 5,
+          "y": 5
+        },
+        {
+          "x": 7,
+          "y": 5
+        },
+        {
+          "x": 6,
+          "y": 6
+        }
+      ]
+    },
+    {
+      "id": "cinder_ossuary",
+      "name": "Cinder Ossuary",
+      "kind": "ossuary",
+      "width": 12,
+      "height": 10,
+      "floor": "chapel",
+      "props": [
+        {
+          "id": "altar",
+          "kind": "altar",
+          "x": 6,
+          "y": 3,
+          "label": "Bone altar"
+        },
+        {
+          "id": "pillar",
+          "kind": "pillar",
+          "x": 3,
+          "y": 5,
+          "label": "Ossuary pillar"
+        },
+        {
+          "id": "pillar2",
+          "kind": "pillar",
+          "x": 9,
+          "y": 5,
+          "label": "Ossuary pillar"
+        }
+      ],
+      "npcs": [],
+      "hotspots": [
+        {
+          "id": "hs_brand",
+          "kind": "hotspot",
+          "x": 6,
+          "y": 4,
+          "label": "Find the ossuary brand",
+          "choice_id": "find_ossuary_brand"
+        },
+        {
+          "id": "exit_master",
+          "kind": "exit",
+          "x": 6,
+          "y": 9,
+          "label": "Choir-Master's chamber",
+          "destination": "choir"
+        }
+      ],
+      "retinue_slots": [
+        {
+          "x": 6,
+          "y": 5
+        },
+        {
+          "x": 5,
+          "y": 5
+        },
+        {
+          "x": 7,
+          "y": 5
+        },
+        {
+          "x": 6,
+          "y": 6
+        }
+      ]
+    },
+    {
+      "id": "choir_master",
+      "name": "Choir-Master's Chamber",
+      "kind": "chamber",
+      "width": 12,
+      "height": 10,
+      "floor": "ash",
+      "props": [
+        {
+          "id": "desk",
+          "kind": "desk",
+          "x": 6,
+          "y": 3,
+          "label": "Master's desk"
+        },
+        {
+          "id": "lamp",
+          "kind": "lantern",
+          "x": 9,
+          "y": 3,
+          "label": "Ash lamp"
+        },
+        {
+          "id": "shelf",
+          "kind": "shelf",
+          "x": 2,
+          "y": 4,
+          "label": "Hymn shelves"
+        }
+      ],
+      "npcs": [
+        {
+          "id": "master",
+          "name": "Choir-Master",
+          "x": 6,
+          "y": 4
+        }
+      ],
+      "hotspots": [
+        {
+          "id": "hs_break",
+          "kind": "hotspot",
+          "x": 6,
+          "y": 4,
+          "label": "Break the master",
+          "choice_id": "break_master"
+        },
+        {
+          "id": "exit_hymn",
+          "kind": "exit",
+          "x": 6,
+          "y": 9,
+          "label": "Midnight hymn",
+          "destination": "confrontation"
+        }
+      ],
+      "retinue_slots": [
+        {
+          "x": 6,
+          "y": 5
+        },
+        {
+          "x": 5,
+          "y": 5
+        },
+        {
+          "x": 7,
+          "y": 5
+        },
+        {
+          "x": 6,
+          "y": 6
+        }
+      ]
+    },
+    {
+      "id": "choir_confrontation",
+      "name": "The Midnight Hymn",
+      "kind": "confrontation",
+      "width": 12,
+      "height": 10,
+      "floor": "chapel",
+      "props": [
+        {
+          "id": "pew",
+          "kind": "pew",
+          "x": 4,
+          "y": 5,
+          "label": "Ash pews"
+        },
+        {
+          "id": "altar",
+          "kind": "altar",
+          "x": 6,
+          "y": 3,
+          "label": "Hymn altar"
+        },
+        {
+          "id": "lamp",
+          "kind": "lantern",
+          "x": 8,
+          "y": 6,
+          "label": "Nave lamp"
+        }
+      ],
+      "npcs": [],
+      "hotspots": [
+        {
+          "id": "hs_silence",
+          "kind": "hotspot",
+          "x": 6,
+          "y": 4,
+          "label": "Press the silence",
+          "choice_id": "loud_silence"
+        }
+      ],
+      "retinue_slots": [
+        {
+          "x": 6,
+          "y": 5
+        },
+        {
+          "x": 5,
+          "y": 5
+        },
+        {
+          "x": 7,
+          "y": 5
+        },
+        {
+          "x": 6,
+          "y": 6
+        }
+      ]
+    },
+    {
+      "id": "curia_annex",
+      "name": "Curia Annex",
+      "kind": "office",
+      "width": 12,
+      "height": 10,
+      "floor": "timber",
+      "props": [
+        {
+          "id": "desk",
+          "kind": "desk",
+          "x": 6,
+          "y": 3,
+          "label": "Docket desk"
+        },
+        {
+          "id": "shelf",
+          "kind": "shelf",
+          "x": 2,
+          "y": 3,
+          "label": "Curia shelves"
+        },
+        {
+          "id": "lamp",
+          "kind": "lantern",
+          "x": 9,
+          "y": 3,
+          "label": "Annex lamp"
+        }
+      ],
+      "npcs": [
+        {
+          "id": "clerk",
+          "name": "Annex clerk",
+          "x": 6,
+          "y": 4
+        }
+      ],
+      "hotspots": [
+        {
+          "id": "hs_docket",
+          "kind": "hotspot",
+          "x": 6,
+          "y": 3,
+          "label": "Read the curia docket",
+          "choice_id": "read_curia_docket"
+        },
+        {
+          "id": "exit_vault",
+          "kind": "exit",
+          "x": 6,
+          "y": 9,
+          "label": "Vault approach",
+          "destination": "vault"
+        }
+      ],
+      "retinue_slots": [
+        {
+          "x": 6,
+          "y": 5
+        },
+        {
+          "x": 5,
+          "y": 5
+        },
+        {
+          "x": 7,
+          "y": 5
+        },
+        {
+          "x": 6,
+          "y": 6
+        }
+      ]
+    },
+    {
+      "id": "broker_exchange",
+      "name": "Ash-Broker Exchange",
+      "kind": "exchange",
+      "width": 12,
+      "height": 10,
+      "floor": "ash",
+      "props": [
+        {
+          "id": "desk",
+          "kind": "desk",
+          "x": 6,
+          "y": 4,
+          "label": "Broker desk"
+        },
+        {
+          "id": "crate",
+          "kind": "crate",
+          "x": 3,
+          "y": 6,
+          "label": "Ash crates"
+        },
+        {
+          "id": "lamp",
+          "kind": "lantern",
+          "x": 9,
+          "y": 3,
+          "label": "Exchange lamp"
+        }
+      ],
+      "npcs": [
+        {
+          "id": "broker",
+          "name": "Ash broker",
+          "x": 6,
+          "y": 5
+        }
+      ],
+      "hotspots": [
+        {
+          "id": "hs_book",
+          "kind": "hotspot",
+          "x": 6,
+          "y": 4,
+          "label": "Lift the second book",
+          "choice_id": "lift_second_book"
+        },
+        {
+          "id": "exit_annex",
+          "kind": "exit",
+          "x": 6,
+          "y": 9,
+          "label": "Curia annex",
+          "destination": "annex"
+        }
+      ],
+      "retinue_slots": [
+        {
+          "x": 6,
+          "y": 5
+        },
+        {
+          "x": 5,
+          "y": 5
+        },
+        {
+          "x": 7,
+          "y": 5
+        },
+        {
+          "x": 6,
+          "y": 6
+        }
+      ]
+    },
+    {
+      "id": "parish_refuge",
+      "name": "Parish Refuge",
+      "kind": "refuge",
+      "width": 12,
+      "height": 10,
+      "floor": "stone",
+      "props": [
+        {
+          "id": "cot",
+          "kind": "cot",
+          "x": 3,
+          "y": 5,
+          "label": "Refuge cot"
+        },
+        {
+          "id": "lamp",
+          "kind": "lantern",
+          "x": 6,
+          "y": 3,
+          "label": "Refuge lamp"
+        },
+        {
+          "id": "crate",
+          "kind": "crate",
+          "x": 9,
+          "y": 6,
+          "label": "Alms crate"
+        }
+      ],
+      "npcs": [
+        {
+          "id": "witness",
+          "name": "Parish witness",
+          "x": 6,
+          "y": 5
+        }
+      ],
+      "hotspots": [
+        {
+          "id": "hs_witness",
+          "kind": "hotspot",
+          "x": 6,
+          "y": 5,
+          "label": "Hear the parish witness",
+          "choice_id": "hear_parish_witness"
+        },
+        {
+          "id": "exit_annex",
+          "kind": "exit",
+          "x": 6,
+          "y": 9,
+          "label": "Annex",
+          "destination": "annex"
+        }
+      ],
+      "retinue_slots": [
+        {
+          "x": 6,
+          "y": 5
+        },
+        {
+          "x": 5,
+          "y": 5
+        },
+        {
+          "x": 7,
+          "y": 5
+        },
+        {
+          "x": 6,
+          "y": 6
+        }
+      ]
+    },
+    {
+      "id": "vault_approach",
+      "name": "Sealed Vault Approach",
+      "kind": "approach",
+      "width": 12,
+      "height": 10,
+      "floor": "vault",
+      "props": [
+        {
+          "id": "door",
+          "kind": "door",
+          "x": 6,
+          "y": 2,
+          "label": "Vault door"
+        },
+        {
+          "id": "pillar",
+          "kind": "pillar",
+          "x": 3,
+          "y": 4,
+          "label": "Approach pillar"
+        },
+        {
+          "id": "pillar2",
+          "kind": "pillar",
+          "x": 9,
+          "y": 4,
+          "label": "Approach pillar"
+        }
+      ],
+      "npcs": [],
+      "hotspots": [
+        {
+          "id": "hs_lock",
+          "kind": "hotspot",
+          "x": 6,
+          "y": 3,
+          "label": "Read the vault lock",
+          "choice_id": "read_vault_lock"
+        },
+        {
+          "id": "exit_stacks",
+          "kind": "exit",
+          "x": 6,
+          "y": 9,
+          "label": "Vault stacks",
+          "destination": "stacks"
+        }
+      ],
+      "retinue_slots": [
+        {
+          "x": 6,
+          "y": 5
+        },
+        {
+          "x": 5,
+          "y": 5
+        },
+        {
+          "x": 7,
+          "y": 5
+        },
+        {
+          "x": 6,
+          "y": 6
+        }
+      ]
+    },
+    {
+      "id": "vault_stacks",
+      "name": "Lantern Vault Stacks",
+      "kind": "stacks",
+      "width": 14,
+      "height": 12,
+      "floor": "vault",
+      "props": [
+        {
+          "id": "shelf",
+          "kind": "shelf",
+          "x": 3,
+          "y": 4,
+          "label": "Sealed stacks"
+        },
+        {
+          "id": "shelf2",
+          "kind": "shelf",
+          "x": 10,
+          "y": 4,
+          "label": "Sealed stacks"
+        },
+        {
+          "id": "lamp",
+          "kind": "lantern",
+          "x": 7,
+          "y": 6,
+          "label": "Vault lamp"
+        }
+      ],
+      "npcs": [],
+      "hotspots": [
+        {
+          "id": "hs_search",
+          "kind": "hotspot",
+          "x": 7,
+          "y": 5,
+          "label": "Search the stacks",
+          "choice_id": "search_stacks"
+        },
+        {
+          "id": "exit_chamber",
+          "kind": "exit",
+          "x": 7,
+          "y": 11,
+          "label": "Quiet ledger room",
+          "destination": "chamber"
+        }
+      ],
+      "retinue_slots": [
+        {
+          "x": 7,
+          "y": 6
+        },
+        {
+          "x": 6,
+          "y": 6
+        },
+        {
+          "x": 8,
+          "y": 6
+        },
+        {
+          "x": 7,
+          "y": 7
+        }
+      ]
+    },
+    {
+      "id": "conspiracy_chamber",
+      "name": "The Quiet Ledger Room",
+      "kind": "chamber",
+      "width": 12,
+      "height": 10,
+      "floor": "vault",
+      "props": [
+        {
+          "id": "desk",
+          "kind": "desk",
+          "x": 6,
+          "y": 3,
+          "label": "Ledger desk"
+        },
+        {
+          "id": "shelf",
+          "kind": "shelf",
+          "x": 2,
+          "y": 4,
+          "label": "Quiet shelves"
+        },
+        {
+          "id": "lamp",
+          "kind": "lantern",
+          "x": 9,
+          "y": 3,
+          "label": "Hooded lamp"
+        }
+      ],
+      "npcs": [],
+      "hotspots": [
+        {
+          "id": "hs_ledger",
+          "kind": "hotspot",
+          "x": 6,
+          "y": 4,
+          "label": "Read the conspiracy ledger",
+          "choice_id": "read_conspiracy_ledger"
+        },
+        {
+          "id": "exit_well",
+          "kind": "exit",
+          "x": 6,
+          "y": 9,
+          "label": "Unlight well",
+          "destination": "well"
+        }
+      ],
+      "retinue_slots": [
+        {
+          "x": 6,
+          "y": 5
+        },
+        {
+          "x": 5,
+          "y": 5
+        },
+        {
+          "x": 7,
+          "y": 5
+        },
+        {
+          "x": 6,
+          "y": 6
+        }
+      ]
+    },
+    {
+      "id": "hollow_well",
+      "name": "Unlight Well",
+      "kind": "well",
+      "width": 12,
+      "height": 10,
+      "floor": "vault",
+      "props": [
+        {
+          "id": "altar",
+          "kind": "altar",
+          "x": 6,
+          "y": 4,
+          "label": "Well rim"
+        },
+        {
+          "id": "pillar",
+          "kind": "pillar",
+          "x": 3,
+          "y": 5,
+          "label": "Well pillar"
+        },
+        {
+          "id": "lamp",
+          "kind": "lantern",
+          "x": 9,
+          "y": 3,
+          "label": "Watcher lamp"
+        }
+      ],
+      "npcs": [],
+      "hotspots": [
+        {
+          "id": "hs_chart",
+          "kind": "hotspot",
+          "x": 6,
+          "y": 5,
+          "label": "Read the watcher chart",
+          "choice_id": "read_watcher_chart"
+        },
+        {
+          "id": "exit_stacks",
+          "kind": "exit",
+          "x": 6,
+          "y": 9,
+          "label": "Stacks",
+          "destination": "stacks"
+        }
+      ],
+      "retinue_slots": [
+        {
+          "x": 6,
+          "y": 5
+        },
+        {
+          "x": 5,
+          "y": 5
+        },
+        {
+          "x": 7,
+          "y": 5
+        },
+        {
+          "x": 6,
+          "y": 6
+        }
+      ]
+    },
+    {
+      "id": "vault_confrontation",
+      "name": "The Last Seal",
+      "kind": "confrontation",
+      "width": 12,
+      "height": 10,
+      "floor": "vault",
+      "props": [
+        {
+          "id": "door",
+          "kind": "door",
+          "x": 6,
+          "y": 2,
+          "label": "Last seal"
+        },
+        {
+          "id": "pillar",
+          "kind": "pillar",
+          "x": 3,
+          "y": 5,
+          "label": "Vault pillar"
+        },
+        {
+          "id": "lamp",
+          "kind": "lantern",
+          "x": 9,
+          "y": 5,
+          "label": "Seal lamp"
+        }
+      ],
+      "npcs": [],
+      "hotspots": [
+        {
+          "id": "hs_seal",
+          "kind": "hotspot",
+          "x": 6,
+          "y": 4,
+          "label": "Press the last seal",
+          "choice_id": "loud_seal"
+        }
+      ],
+      "retinue_slots": [
+        {
+          "x": 6,
+          "y": 5
+        },
+        {
+          "x": 5,
+          "y": 5
+        },
+        {
+          "x": 7,
+          "y": 5
+        },
+        {
+          "x": 6,
+          "y": 6
+        }
+      ]
+    }
+  ],
+  "bindings": [
+    {
+      "case_id": "ash_ledger",
+      "scene_id": "magister_briefing",
+      "room_id": "magister_study"
+    },
+    {
+      "case_id": "ash_ledger",
+      "scene_id": "pier_nine",
+      "room_id": "pier_nine"
+    },
+    {
+      "case_id": "ash_ledger",
+      "scene_id": "tally_office",
+      "room_id": "tally_office"
+    },
+    {
+      "case_id": "ash_ledger",
+      "scene_id": "cinder_warehouse",
+      "room_id": "cinder_warehouse"
+    },
+    {
+      "case_id": "ash_ledger",
+      "scene_id": "unlight_shrine",
+      "room_id": "unlight_shrine"
+    },
+    {
+      "case_id": "ash_ledger",
+      "scene_id": "confrontation",
+      "room_id": "ash_confrontation"
+    },
+    {
+      "case_id": "cinder_choir",
+      "scene_id": "magister_briefing",
+      "room_id": "magister_study"
+    },
+    {
+      "case_id": "cinder_choir",
+      "scene_id": "cordon_gate",
+      "room_id": "cordon_gate"
+    },
+    {
+      "case_id": "cinder_choir",
+      "scene_id": "ash_chapel",
+      "room_id": "ash_chapel"
+    },
+    {
+      "case_id": "cinder_choir",
+      "scene_id": "hymn_loft",
+      "room_id": "hymn_loft"
+    },
+    {
+      "case_id": "cinder_choir",
+      "scene_id": "quarantine_ward",
+      "room_id": "quarantine_ward"
+    },
+    {
+      "case_id": "cinder_choir",
+      "scene_id": "parish_scriptorium",
+      "room_id": "parish_scriptorium"
+    },
+    {
+      "case_id": "cinder_choir",
+      "scene_id": "cinder_ossuary",
+      "room_id": "cinder_ossuary"
+    },
+    {
+      "case_id": "cinder_choir",
+      "scene_id": "choir_master",
+      "room_id": "choir_master"
+    },
+    {
+      "case_id": "cinder_choir",
+      "scene_id": "confrontation",
+      "room_id": "choir_confrontation"
+    },
+    {
+      "case_id": "lantern_vault",
+      "scene_id": "magister_briefing",
+      "room_id": "magister_study"
+    },
+    {
+      "case_id": "lantern_vault",
+      "scene_id": "curia_annex",
+      "room_id": "curia_annex"
+    },
+    {
+      "case_id": "lantern_vault",
+      "scene_id": "broker_exchange",
+      "room_id": "broker_exchange"
+    },
+    {
+      "case_id": "lantern_vault",
+      "scene_id": "parish_refuge",
+      "room_id": "parish_refuge"
+    },
+    {
+      "case_id": "lantern_vault",
+      "scene_id": "vault_approach",
+      "room_id": "vault_approach"
+    },
+    {
+      "case_id": "lantern_vault",
+      "scene_id": "vault_stacks",
+      "room_id": "vault_stacks"
+    },
+    {
+      "case_id": "lantern_vault",
+      "scene_id": "conspiracy_chamber",
+      "room_id": "conspiracy_chamber"
+    },
+    {
+      "case_id": "lantern_vault",
+      "scene_id": "hollow_well",
+      "room_id": "hollow_well"
+    },
+    {
+      "case_id": "lantern_vault",
+      "scene_id": "confrontation",
+      "room_id": "vault_confrontation"
+    }
+  ]
+}

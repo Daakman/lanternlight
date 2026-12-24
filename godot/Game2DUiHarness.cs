@@ -23,6 +23,7 @@ public sealed class Game2DUiHarness : IDisposable
     public static async Task<Game2DUiHarness> Boot(Node parent)
     {
         var ui = GD.Load<PackedScene>("res://Game2D.tscn").Instantiate<Game2D>();
+        ui.SeedOverride = 42;
         parent.AddChild(ui);
         var harness = new Game2DUiHarness(parent, ui);
         await harness.Frames(4);
@@ -124,13 +125,23 @@ public sealed class Game2DUiHarness : IDisposable
         ForceRoll(1);
         await Press(substring);
         if (Screen == ShellScreen.Battle)
+        {
+            await ConfirmBattleIntro();
             await FightToEnd();
+        }
     }
 
     public async Task ClickTile(int x, int y)
     {
         GD.Print($"  tile: {x},{y}");
         _ui.ClickBoardTile(x, y);
+        await Frames(2);
+    }
+
+    public async Task ClickExplore(int x, int y)
+    {
+        GD.Print($"  explore: {x},{y}");
+        _ui.ClickExploreTile(x, y);
         await Frames(2);
     }
 
@@ -155,10 +166,17 @@ public sealed class Game2DUiHarness : IDisposable
         await Frames(2);
     }
 
+    public async Task ConfirmBattleIntro()
+    {
+        if (ButtonLabels().Any(label => label.Contains("Enter the confrontation", StringComparison.OrdinalIgnoreCase)))
+            await Press("Enter the confrontation");
+    }
+
     public async Task FightToEnd()
     {
+        await ConfirmBattleIntro();
         var guard = 0;
-        while (Screen == ShellScreen.Battle && _shell.Encounter is { Status: "active" } && guard++ < 80)
+        while (Screen == ShellScreen.Battle && _shell.Encounter is { Status: "active" } && guard++ < 160)
         {
             if (_shell.Battle().PendingReaction)
             {
@@ -167,8 +185,25 @@ public sealed class Game2DUiHarness : IDisposable
             }
             if (_shell.Battle().PlayerTurn)
             {
+                var battle = _shell.Battle();
+                var actor = _shell.Encounter is null ? null : TacticalLoop.CurrentCombatant(_shell.Encounter);
+                var jammed = actor is { Jammed: true, WeaponRange: > 1 };
+                var empty = actor is { WeaponSpent: true, WeaponRange: > 1 } || (actor is { WeaponRange: > 1 } && actor.Ammo <= 0);
+                var clearJam = battle.Actions.FirstOrDefault(a => a.Id == "clear_jam");
+                var reload = battle.Actions.FirstOrDefault(a => a.Id == "reload");
+                if (jammed && clearJam is { Enabled: true })
+                {
+                    await Hotbar("clear_jam");
+                    continue;
+                }
+                if (empty && reload is { Enabled: true })
+                {
+                    await Hotbar("reload");
+                    continue;
+                }
                 var attackable = _shell.AttackableEnemyIds();
-                if (attackable.Count > 0 && _shell.Battle().Actions.First(a => a.Id == "attack").Enabled)
+                var attack = battle.Actions.FirstOrDefault(a => a.Id == "attack");
+                if (attackable.Count > 0 && attack is { Enabled: true })
                 {
                     await ClickTarget(attackable[0]);
                     continue;
@@ -178,6 +213,11 @@ public sealed class Game2DUiHarness : IDisposable
                 {
                     var dest = reachable[0];
                     await ClickTile(dest.X, dest.Y);
+                    continue;
+                }
+                if (reload is { Enabled: true } && actor is { WeaponRange: > 1 } && actor.Ammo < actor.WeaponClip)
+                {
+                    await Hotbar("reload");
                     continue;
                 }
                 await Hotbar("end_turn");
