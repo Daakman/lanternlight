@@ -1188,9 +1188,7 @@ public sealed partial class GameShell
         {
             var encounter = Encounter;
             if (encounter?.PendingReaction is null) return;
-            var kind = Convert.ToString(encounter.PendingReaction.GetValueOrDefault("kind"));
-            if (kind is null && encounter.PendingReaction.GetValueOrDefault("kind") is System.Text.Json.JsonElement el)
-                kind = el.GetString();
+            var kind = encounter.PendingReaction.Kind;
             ResolveReaction(kind == "melee" ? "parry" : "dodge");
         }
 
@@ -1256,18 +1254,14 @@ public sealed partial class GameShell
         internal static string PendingKind(TacticalEncounterState encounter)
         {
             if (encounter.PendingReaction is null) return "";
-            var value = encounter.PendingReaction.GetValueOrDefault("kind");
-            if (value is JsonElement el) return el.GetString() ?? "";
-            return Convert.ToString(value) ?? "";
+            return encounter.PendingReaction.Kind;
         }
 
         internal string ReactionPromptText(TacticalEncounterState encounter)
         {
             if (encounter.PendingReaction is null) return "";
-            var attacker = Convert.ToString(encounter.PendingReaction.GetValueOrDefault("attacker_id"));
-            var defender = Convert.ToString(encounter.PendingReaction.GetValueOrDefault("defender_id"));
-            if (encounter.PendingReaction.GetValueOrDefault("attacker_id") is JsonElement a) attacker = a.GetString();
-            if (encounter.PendingReaction.GetValueOrDefault("defender_id") is JsonElement d) defender = d.GetString();
+            var attacker = encounter.PendingReaction.AttackerId;
+            var defender = encounter.PendingReaction.DefenderId;
             var callsigns = Callsigns(encounter);
             var atk = attacker is not null && encounter.Combatants.TryGetValue(attacker, out var ac) ? $"{callsigns.GetValueOrDefault(attacker, attacker)} ({UnitName(ac)})" : "A hostile";
             var def = defender is not null && encounter.Combatants.TryGetValue(defender, out var dc) ? $"{callsigns.GetValueOrDefault(defender, defender)} ({UnitName(dc)})" : "you";

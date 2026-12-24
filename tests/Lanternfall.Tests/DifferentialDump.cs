@@ -136,14 +136,14 @@ static class DifferentialDump
         output["tactical_hit_location"] = new Dictionary<string, object?>
         {
             ["mapping"] = mapping,
-            ["hit"] = shot.GetValueOrDefault("hit") is true,
-            ["roll"] = Convert.ToInt32(shot["roll"]),
-            ["hit_location"] = Convert.ToString(shot["hit_location"]),
-            ["location_ap"] = Convert.ToInt32(shot["location_ap"]),
-            ["soak"] = Convert.ToInt32(shot["soak"]),
-            ["damage_dealt"] = Convert.ToInt32(shot["damage_dealt"]),
-            ["defender_wounds"] = Convert.ToInt32(shot["defender_wounds"]),
-            ["cover_ap"] = Convert.ToInt32(shot["cover_ap"]),
+            ["hit"] = shot.Hit,
+            ["roll"] = shot.Roll,
+            ["hit_location"] = shot.HitLocation,
+            ["location_ap"] = shot.LocationAp,
+            ["soak"] = shot.Soak,
+            ["damage_dealt"] = shot.DamageDealt,
+            ["defender_wounds"] = shot.DefenderWounds,
+            ["cover_ap"] = shot.CoverAp,
         };
 
         return SaveLoad.CanonicalJson(output);

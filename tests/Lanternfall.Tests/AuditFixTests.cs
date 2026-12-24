@@ -254,7 +254,7 @@ static class AuditFixTests
             target.WoundsMax = 20;
             var actorId = TacticalLoop.CurrentCombatant(state)!.Id;
             var first = TacticalLoop.ExecuteAction(state, "standard_attack", catalog, maps, targetId: ranged.GetProperty("target_id").GetString());
-            Eq("ranged", Convert.ToString(first.GetValueOrDefault("kind")));
+            Eq("ranged", first.Shot?.Kind);
             True(state.Combatants[actorId].WeaponSpent);
             ThrowsLoop(() => TacticalLoop.ExecuteAction(state, "standard_attack", catalog, maps, targetId: ranged.GetProperty("target_id").GetString()), "weapon_spent");
             TacticalLoop.ExecuteAction(state, "end_turn", catalog, maps);
@@ -475,7 +475,7 @@ static class AuditFixTests
             if (state.Status == "active" && TacticalLoop.CurrentCombatant(state) is { Faction: "opposition" })
             {
                 var result = TacticalLoop.RunAiTurn(state, catalog, maps, bestiary);
-                True(result.GetValueOrDefault("ok") is true);
+                True(result.Ok);
             }
         });
 

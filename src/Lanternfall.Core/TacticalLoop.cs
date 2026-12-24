@@ -12,7 +12,12 @@ public sealed class TacticalLoopException : InvalidOperationException
 public sealed class TurnOrderCatalog
 {
     public JsonElement Root { get; }
-    public TurnOrderCatalog(JsonElement root) => Root = root;
+    public TurnOrderRules Rules { get; }
+    public TurnOrderCatalog(JsonElement root, TurnOrderRules rules)
+    {
+        Root = root;
+        Rules = rules;
+    }
 }
 
 public sealed class TurnOrderRng
@@ -253,7 +258,7 @@ public sealed class TacticalEncounterState
     public string MapId { get; set; } = "";
     public int Seed { get; set; }
     public bool InteractivePlayerReactions { get; set; }
-    public Dictionary<string, object?>? PendingReaction { get; set; }
+    public PendingReactionState? PendingReaction { get; set; }
 
     public Dictionary<string, object?> ToDictionary()
     {
@@ -274,7 +279,7 @@ public sealed class TacticalEncounterState
         if (InteractivePlayerReactions)
             payload["interactive_player_reactions"] = true;
         if (PendingReaction is not null)
-            payload["pending_reaction"] = PendingReaction.ToDictionary(kv => kv.Key, kv => kv.Value);
+            payload["pending_reaction"] = PendingReaction.ToDictionary();
         return payload;
     }
 
@@ -318,7 +323,7 @@ public sealed class TacticalEncounterState
             Seed = payload.TryGetProperty("seed", out var seed) ? seed.GetInt32() : 0,
             InteractivePlayerReactions = payload.TryGetProperty("interactive_player_reactions", out var interactive) && interactive.ValueKind == JsonValueKind.True,
             PendingReaction = payload.TryGetProperty("pending_reaction", out var pending) && pending.ValueKind == JsonValueKind.Object
-                ? JsonSerializer.Deserialize<Dictionary<string, object?>>(pending.GetRawText())
+                ? PendingReactionState.FromJson(pending)
                 : null,
         };
     }
@@ -363,9 +368,7 @@ public static class TacticalLoop
     };
     private static readonly Regex DamageRe = new(@"^(\d+)d(\d+)([+-]\d+)?$", RegexOptions.Compiled);
     private static TurnOrderCatalog? _cached;
-    private static JsonElement? _combatRoot;
-    private static JsonElement? _criticalsRoot;
-    private static JsonElement? _conditionsRoot;
+    private static TacticalCombatCatalog? _combatCatalog;
 
     public static void Require(bool condition, string code, string message)
     {
@@ -420,31 +423,11 @@ public static class TacticalLoop
 
     public static TurnOrderCatalog Catalog(TurnOrderCatalog? catalog) => catalog ?? _cached ?? LoadTurnOrder();
 
-    static JsonElement CombatRules()
+    static TacticalCombatCatalog CombatCatalog()
     {
-        if (_combatRoot is { } cached) return cached;
-        var path = Path.Combine(DefaultDataDir(), "combat.json");
-        using var doc = JsonDocument.Parse(File.ReadAllText(path));
-        _combatRoot = doc.RootElement.Clone();
-        return _combatRoot.Value;
-    }
-
-    static JsonElement CriticalsCatalog()
-    {
-        if (_criticalsRoot is { } cached) return cached;
-        var path = Path.Combine(DefaultDataDir(), "criticals.json");
-        using var doc = JsonDocument.Parse(File.ReadAllText(path));
-        _criticalsRoot = doc.RootElement.Clone();
-        return _criticalsRoot.Value;
-    }
-
-    static JsonElement ConditionsCatalog()
-    {
-        if (_conditionsRoot is { } cached) return cached;
-        var path = Path.Combine(DefaultDataDir(), "conditions.json");
-        using var doc = JsonDocument.Parse(File.ReadAllText(path));
-        _conditionsRoot = doc.RootElement.Clone();
-        return _conditionsRoot.Value;
+        if (_combatCatalog is { } cached) return cached;
+        _combatCatalog = TacticalCombatCatalog.Load(DefaultDataDir());
+        return _combatCatalog;
     }
 
     public static string NormalizeDamageType(string? damageType)
@@ -455,63 +438,33 @@ public static class TacticalLoop
 
     public static int MaxCriticalDamage()
     {
-        try
-        {
-            var combat = CombatRules();
-            if (combat.TryGetProperty("critical_damage", out var section) && section.ValueKind == JsonValueKind.Object
-                && section.TryGetProperty("max", out var max) && max.TryGetInt32(out var n) && n >= 1)
-                return n;
-        }
-        catch (IOException)
-        {
-        }
-        return 10;
+        try { return CombatCatalog().MaxCriticalDamage; }
+        catch (IOException) { return 10; }
     }
 
     public static int ClampCriticalSeverity(int severity) => Math.Clamp(severity, 1, MaxCriticalDamage());
 
-    public static Dictionary<string, object?>? LookupCriticalInjury(string damageType, string location, int severity)
+    public static CriticalInjuryResult? LookupCriticalInjury(string damageType, string location, int severity)
     {
         damageType = NormalizeDamageType(damageType);
         location = string.IsNullOrWhiteSpace(location) ? "body" : location;
         severity = ClampCriticalSeverity(severity);
-        JsonElement catalog;
-        try { catalog = CriticalsCatalog(); }
+        TacticalCombatCatalog catalog;
+        try { catalog = CombatCatalog(); }
         catch (IOException) { return null; }
-        if (catalog.ValueKind != JsonValueKind.Object
-            || !catalog.TryGetProperty("critical_injuries", out var list)
-            || list.ValueKind != JsonValueKind.Array)
-            return null;
-        foreach (var entry in list.EnumerateArray())
+        foreach (var entry in catalog.CriticalInjuries)
         {
-            if (entry.TryGetProperty("damage_type", out var dt) && dt.GetString() == damageType
-                && entry.TryGetProperty("location", out var loc) && loc.GetString() == location
-                && JsonHelpers.IntOr(entry, "severity", -1) == severity)
+            if (entry.DamageType == damageType && entry.Location == location && entry.Severity == severity)
             {
-                var effects = new Dictionary<string, object?>();
-                if (entry.TryGetProperty("effects", out var effectObj) && effectObj.ValueKind == JsonValueKind.Object)
+                return new CriticalInjuryResult
                 {
-                    foreach (var prop in effectObj.EnumerateObject())
-                    {
-                        effects[prop.Name] = prop.Value.ValueKind switch
-                        {
-                            JsonValueKind.True => true,
-                            JsonValueKind.False => false,
-                            JsonValueKind.Number => prop.Value.GetInt32(),
-                            _ => prop.Value.GetString() ?? "",
-                        };
-                    }
-                }
-                var fatal = JsonHelpers.BoolOr(entry, "instant_death", false);
-                return new Dictionary<string, object?>
-                {
-                    ["severity"] = severity,
-                    ["location"] = location,
-                    ["damage_type"] = damageType,
-                    ["description"] = entry.TryGetProperty("description", out var desc) ? desc.GetString() ?? "" : "",
-                    ["effects"] = effects,
-                    ["instant_death"] = fatal,
-                    ["fatal"] = fatal,
+                    Severity = severity,
+                    Location = location,
+                    DamageType = damageType,
+                    Description = entry.Description,
+                    Effects = CriticalInjuryEffects.FromDictionary(entry.Effects.ToDictionary(kv => kv.Key, kv => kv.Value)),
+                    InstantDeath = entry.InstantDeath,
+                    Fatal = entry.InstantDeath,
                 };
             }
         }
@@ -534,16 +487,10 @@ public static class TacticalLoop
         var value = ReverseD100Digits(roll);
         try
         {
-            var combat = CombatRules();
-            if (combat.TryGetProperty("hit_locations", out var bands) && bands.ValueKind == JsonValueKind.Array)
+            foreach (var band in CombatCatalog().HitLocations)
             {
-                foreach (var band in bands.EnumerateArray())
-                {
-                    var min = JsonHelpers.IntOr(band, "min", 1);
-                    var max = JsonHelpers.IntOr(band, "max", 100);
-                    if (min <= value && value <= max && band.TryGetProperty("location", out var location))
-                        return location.GetString() ?? "body";
-                }
+                if (band.Min <= value && value <= band.Max)
+                    return string.IsNullOrEmpty(band.Location) ? "body" : band.Location;
             }
         }
         catch (IOException)
@@ -558,20 +505,15 @@ public static class TacticalLoop
     public static Dictionary<string, int> UniformLocationArmour(int rating) =>
         HitLocations.ToDictionary(location => location, _ => rating, StringComparer.Ordinal);
 
-    public static Dictionary<string, int> FiringModeConfig(string mode)
+    public static FiringModeRules FiringModeConfig(string mode)
     {
         var key = string.IsNullOrWhiteSpace(mode) ? "single" : mode.ToLowerInvariant();
-        var merged = new Dictionary<string, int>(DefaultFiringModes.GetValueOrDefault(key) ?? DefaultFiringModes["single"], StringComparer.Ordinal);
+        var fallback = DefaultFiringModes.GetValueOrDefault(key) ?? DefaultFiringModes["single"];
+        var merged = new FiringModeRules(fallback["modifier"], fallback["dos_per_extra_hit"], fallback["jam_threshold"]);
         try
         {
-            var combat = CombatRules();
-            if (combat.TryGetProperty("firing_modes", out var section) && section.ValueKind == JsonValueKind.Object
-                && section.TryGetProperty(key, out var entry) && entry.ValueKind == JsonValueKind.Object)
-            {
-                foreach (var prop in entry.EnumerateObject())
-                    if (prop.Value.ValueKind == JsonValueKind.Number && prop.Value.TryGetInt32(out var n))
-                        merged[prop.Name] = n;
-            }
+            if (CombatCatalog().FiringModes.TryGetValue(key, out var entry))
+                return entry;
         }
         catch (IOException)
         {
@@ -592,11 +534,8 @@ public static class TacticalLoop
         string[]? progression = null;
         try
         {
-            var combat = CombatRules();
-            if (combat.TryGetProperty("burst_location_progression", out var section)
-                && section.ValueKind == JsonValueKind.Object
-                && section.TryGetProperty(startingLocation, out var list) && list.ValueKind == JsonValueKind.Array)
-                progression = list.EnumerateArray().Select(v => v.GetString() ?? startingLocation).ToArray();
+            if (CombatCatalog().BurstLocationProgression.TryGetValue(startingLocation, out var list) && list.Count > 0)
+                progression = list.ToArray();
         }
         catch (IOException)
         {
@@ -611,27 +550,18 @@ public static class TacticalLoop
 
     public static int JamThresholdFor(LoopCombatant combatant, string mode)
     {
-        var threshold = FiringModeConfig(mode).GetValueOrDefault("jam_threshold", 96);
+        var threshold = FiringModeConfig(mode).JamThreshold;
         var traits = combatant.WeaponTraits.Select(item => item.ToLowerInvariant()).ToHashSet(StringComparer.Ordinal);
-        JsonElement qualities = default;
-        var hasQualities = false;
-        try
-        {
-            var combat = CombatRules();
-            hasQualities = combat.TryGetProperty("weapon_qualities", out qualities) && qualities.ValueKind == JsonValueKind.Object;
-        }
-        catch (IOException)
-        {
-        }
+        IReadOnlyDictionary<string, WeaponQualityRules>? qualities = null;
+        try { qualities = CombatCatalog().WeaponQualities; }
+        catch (IOException) { }
         void Apply(string trait, int fallbackThreshold, int fallbackModifier, bool hasFallbackThreshold)
         {
             if (!traits.Contains(trait)) return;
-            if (hasQualities && qualities.TryGetProperty(trait, out var entry) && entry.ValueKind == JsonValueKind.Object)
+            if (qualities is not null && qualities.TryGetValue(trait, out var entry))
             {
-                if (entry.TryGetProperty("jam_threshold", out var set) && set.ValueKind == JsonValueKind.Number)
-                    threshold = set.GetInt32();
-                if (entry.TryGetProperty("jam_threshold_modifier", out var mod) && mod.ValueKind == JsonValueKind.Number)
-                    threshold += mod.GetInt32();
+                if (entry.JamThreshold is int set) threshold = set;
+                if (entry.JamThresholdModifier is int mod) threshold += mod;
                 return;
             }
             if (hasFallbackThreshold) threshold = fallbackThreshold;
@@ -650,7 +580,7 @@ public static class TacticalLoop
     };
 
     public static uint LcgMask(TurnOrderCatalog catalog) =>
-        (uint)catalog.Root.GetProperty("lcg").GetProperty("modulus_mask").GetInt64();
+        (uint)catalog.Rules.Lcg.ModulusMask;
 
     public static uint LcgNext(uint state, TurnOrderCatalog? catalog = null)
     {
@@ -763,15 +693,11 @@ public static class TacticalLoop
                     "invalid_ai", $"{role}.{bandId} intent is required");
         Require(!string.IsNullOrEmpty(ai.GetProperty("fallback_intent").GetString()), "invalid_ai", "fallback_intent is required");
         Require(ai.GetProperty("low_health_percent").ValueKind == JsonValueKind.Number, "invalid_ai", "low_health_percent must be an integer");
-        return new TurnOrderCatalog(payload);
+        return new TurnOrderCatalog(payload, TurnOrderRules.Parse(payload));
     }
 
-    public static bool IsPlayerFaction(string faction, TurnOrderCatalog? catalog = null)
-    {
-        foreach (var entry in Catalog(catalog).Root.GetProperty("player_factions").EnumerateArray())
-            if (entry.GetString() == faction) return true;
-        return false;
-    }
+    public static bool IsPlayerFaction(string faction, TurnOrderCatalog? catalog = null) =>
+        Catalog(catalog).Rules.IsPlayerFaction(faction);
 
     private static uint MixSeed(int seed, string mapId, TurnOrderCatalog catalog)
     {
@@ -841,20 +767,16 @@ public static class TacticalLoop
     private static int HalfMovePoints(LoopCombatant combatant, TurnOrderCatalog catalog)
     {
         var bonus = CharacteristicBonus(combatant.Agility);
-        return Math.Max(catalog.Root.GetProperty("movement").GetProperty("minimum_points").GetInt32(), bonus);
+        return Math.Max(catalog.Rules.Movement.MinimumPoints, bonus);
     }
-
-    private static JsonElement ConditionRules(TurnOrderCatalog catalog, string conditionId) =>
-        catalog.Root.GetProperty("conditions").TryGetProperty(conditionId, out var rules) ? rules : default;
 
     private static bool CanAct(LoopCombatant combatant, TurnOrderCatalog catalog)
     {
         if (!combatant.Alive || combatant.Wounds <= 0) return false;
         foreach (var conditionId in combatant.Conditions)
         {
-            var rules = ConditionRules(catalog, conditionId);
-            if (rules.ValueKind != JsonValueKind.Object) continue;
-            if (rules.GetProperty("skip_turn").GetBoolean() || !rules.GetProperty("can_act").GetBoolean())
+            if (!catalog.Rules.TryCondition(conditionId, out var rules)) continue;
+            if (rules.SkipTurn || !rules.CanAct)
                 return false;
         }
         return true;
@@ -865,8 +787,7 @@ public static class TacticalLoop
         if (!CanAct(combatant, catalog)) return false;
         foreach (var conditionId in combatant.Conditions)
         {
-            var rules = ConditionRules(catalog, conditionId);
-            if (rules.ValueKind == JsonValueKind.Object && !rules.GetProperty("can_move").GetBoolean())
+            if (catalog.Rules.TryCondition(conditionId, out var rules) && !rules.CanMove)
                 return false;
         }
         return true;
@@ -909,10 +830,9 @@ public static class TacticalLoop
             combatant.Conditions.Add(conditionId);
             combatant.Conditions.Sort(StringComparer.Ordinal);
         }
-        var rules = ConditionRules(catalog, conditionId);
-        if (rules.ValueKind == JsonValueKind.Object && rules.GetProperty("tick").GetString() == "decrement")
+        if (catalog.Rules.TryCondition(conditionId, out var rules) && rules.Tick == "decrement")
         {
-            var wanted = rounds ?? (rules.TryGetProperty("default_rounds", out var def) ? def.GetInt32() : 1);
+            var wanted = rounds ?? rules.DefaultRounds ?? 1;
             var current = combatant.ConditionRounds.GetValueOrDefault(conditionId);
             combatant.ConditionRounds[conditionId] = Math.Max(current, wanted);
         }
@@ -921,15 +841,8 @@ public static class TacticalLoop
     private static int FatigueThreshold(LoopCombatant combatant)
     {
         var minimum = 1;
-        try
-        {
-            var catalog = ConditionsCatalog();
-            if (catalog.TryGetProperty("fatigue", out var fatigue) && fatigue.ValueKind == JsonValueKind.Object)
-                minimum = JsonHelpers.IntOr(fatigue, "threshold_minimum", 1);
-        }
-        catch (IOException)
-        {
-        }
+        try { minimum = CombatCatalog().Fatigue.ThresholdMinimum; }
+        catch (IOException) { }
         var bonus = combatant.Tgh >= 1 ? CharacteristicBonus(combatant.Tgh) : 0;
         return Math.Max(minimum, bonus);
     }
@@ -940,16 +853,11 @@ public static class TacticalLoop
         var unconsciousId = "unconscious";
         try
         {
-            var data = ConditionsCatalog();
-            if (data.TryGetProperty("fatigue", out var fatigue) && fatigue.ValueKind == JsonValueKind.Object)
-            {
-                fatiguedId = fatigue.TryGetProperty("fatigued_condition", out var f) ? f.GetString() ?? fatiguedId : fatiguedId;
-                unconsciousId = fatigue.TryGetProperty("unconscious_condition", out var u) ? u.GetString() ?? unconsciousId : unconsciousId;
-            }
+            var fatigue = CombatCatalog().Fatigue;
+            fatiguedId = fatigue.FatiguedCondition;
+            unconsciousId = fatigue.UnconsciousCondition;
         }
-        catch (IOException)
-        {
-        }
+        catch (IOException) { }
         if (combatant.Fatigue > 0) AddCondition(combatant, fatiguedId, catalog);
         else combatant.Conditions.Remove(fatiguedId);
         var threshold = FatigueThreshold(combatant);
@@ -957,25 +865,23 @@ public static class TacticalLoop
         else if (combatant.Fatigue <= threshold) combatant.Conditions.Remove(unconsciousId);
     }
 
-    private static Dictionary<string, object?>? ApplyCriticalInjury(
-        TacticalEncounterState state, LoopCombatant combatant, Dictionary<string, object?>? injury, TurnOrderCatalog catalog)
+    private static CriticalInjuryResult? ApplyCriticalInjury(
+        TacticalEncounterState state, LoopCombatant combatant, CriticalInjuryResult? injury, TurnOrderCatalog catalog)
     {
         if (injury is null) return null;
-        var recorded = injury.ToDictionary(kv => kv.Key, kv => kv.Value);
-        combatant.CriticalInjuries.Add(recorded);
-        var effects = recorded.GetValueOrDefault("effects") as Dictionary<string, object?> ?? [];
-        var stunned = Convert.ToInt32(effects.GetValueOrDefault("stunned_rounds") ?? 0);
-        if (stunned > 0) AddCondition(combatant, "stunned", catalog, stunned);
-        if (effects.GetValueOrDefault("bleeding") is true) AddCondition(combatant, "bleeding", catalog);
-        var fatigue = Convert.ToInt32(effects.GetValueOrDefault("fatigue") ?? 0);
-        if (fatigue > 0)
+        var recorded = injury.Clone();
+        combatant.CriticalInjuries.Add(recorded.ToDictionary());
+        var effects = recorded.Effects;
+        if (effects.StunnedRounds > 0) AddCondition(combatant, "stunned", catalog, effects.StunnedRounds);
+        if (effects.Bleeding) AddCondition(combatant, "bleeding", catalog);
+        if (effects.Fatigue > 0)
         {
-            combatant.Fatigue += fatigue;
+            combatant.Fatigue += effects.Fatigue;
             SyncFatigue(combatant, catalog);
         }
-        if (effects.GetValueOrDefault("limb_disabled") is true)
+        if (effects.LimbDisabled)
         {
-            var location = Convert.ToString(recorded.GetValueOrDefault("location")) ?? "";
+            var location = recorded.Location;
             if (!string.IsNullOrEmpty(location) && !combatant.DisabledLimbs.Contains(location))
             {
                 combatant.DisabledLimbs.Add(location);
@@ -984,7 +890,7 @@ public static class TacticalLoop
             if (location.EndsWith("_leg", StringComparison.Ordinal))
                 AddCondition(combatant, "prone", catalog);
         }
-        if (recorded.GetValueOrDefault("instant_death") is true || recorded.GetValueOrDefault("fatal") is true)
+        if (recorded.InstantDeath || recorded.Fatal)
         {
             combatant.Wounds = 0;
             combatant.CriticalDamage = combatant.MaxCriticalDamage;
@@ -994,7 +900,7 @@ public static class TacticalLoop
         return recorded;
     }
 
-    private static Dictionary<string, object?>? ResolveCriticalHit(
+    private static CriticalInjuryResult? ResolveCriticalHit(
         TacticalEncounterState state, LoopCombatant attacker, LoopCombatant defender,
         string location, DamageApplyOutcome outcome, TurnOrderCatalog catalog, string? damageType = null)
     {
@@ -1006,14 +912,13 @@ public static class TacticalLoop
     private static int InitiativeScore(LoopCombatant combatant, int roll, TurnOrderCatalog catalog)
     {
         var score = roll;
-        if (catalog.Root.GetProperty("initiative").GetProperty("use_agility_bonus").GetBoolean())
+        if (catalog.Rules.Initiative.UseAgilityBonus)
             score += CharacteristicBonus(combatant.Agility);
-        var talents = catalog.Root.GetProperty("initiative").GetProperty("talent_modifiers");
         foreach (var talentId in combatant.Talents)
-            if (talents.TryGetProperty(talentId, out var bonus))
-                score += bonus.GetInt32();
+            if (catalog.Rules.Initiative.TalentModifiers.TryGetValue(talentId, out var bonus))
+                score += bonus;
         if (combatant.Surprised)
-            score += catalog.Root.GetProperty("initiative").GetProperty("surprise_modifier").GetInt32();
+            score += catalog.Rules.Initiative.SurpriseModifier;
         return score;
     }
 
@@ -1074,7 +979,7 @@ public static class TacticalLoop
         var rng = new TurnOrderRng(MixSeed(seed, mapId, data), data);
         foreach (var combatant in parsed.OrderBy(c => c.Id, StringComparer.Ordinal))
         {
-            var roll = rng.Die(data.Root.GetProperty("initiative").GetProperty("die_sides").GetInt32());
+            var roll = rng.Die(data.Rules.Initiative.DieSides);
             combatant.InitiativeRoll = roll;
             combatant.Initiative = InitiativeScore(combatant, roll, data);
         }
@@ -1104,7 +1009,7 @@ public static class TacticalLoop
     private static void TickHazards(TacticalEncounterState state, LoopCombatant combatant, TurnOrderRng rng,
         TurnOrderCatalog catalog, JsonElement grid)
     {
-        if (!catalog.Root.GetProperty("hazards").GetProperty("apply_on_turn_start").GetBoolean()) return;
+        if (!catalog.Rules.Hazards.ApplyOnTurnStart) return;
         var unit = state.Board.GetUnit(combatant.Id);
         var terrain = TacticalGrid.TerrainDef(grid, state.Board.Tiles[unit.Y][unit.X]);
         if (!terrain.GetProperty("hazard").GetBoolean()) return;
@@ -1113,13 +1018,13 @@ public static class TacticalLoop
         if (profile.TryGetValue("damage", out var expression) && !string.IsNullOrEmpty(expression))
         {
             damage = RollExpression(rng, expression);
-            if (catalog.Root.GetProperty("hazards").GetProperty("soak_with_toughness").GetBoolean())
+            if (catalog.Rules.Hazards.SoakWithToughness)
                 damage = Math.Max(0, damage - CharacteristicBonus(combatant.Tgh));
             var outcome = ApplyWounds(state, combatant, damage, catalog);
             var hazardType = profile.GetValueOrDefault("damage_type") ?? DefaultDamageType;
             ResolveCriticalHit(state, combatant, combatant, "body", outcome, catalog, hazardType);
         }
-        if (catalog.Root.GetProperty("hazards").GetProperty("apply_condition").GetBoolean()
+        if (catalog.Rules.Hazards.ApplyCondition
             && profile.TryGetValue("condition", out var conditionId) && !string.IsNullOrEmpty(conditionId))
             AddCondition(combatant, conditionId, catalog);
         Log(state, new Dictionary<string, object?>
@@ -1138,24 +1043,23 @@ public static class TacticalLoop
         var remaining = new List<string>();
         foreach (var conditionId in combatant.Conditions.ToList())
         {
-            var rules = ConditionRules(catalog, conditionId);
-            if (rules.ValueKind != JsonValueKind.Object)
+            if (!catalog.Rules.TryCondition(conditionId, out var rules))
             {
                 remaining.Add(conditionId);
                 continue;
             }
-            var tick = rules.GetProperty("tick").GetString();
+            var tick = rules.Tick;
             if (tick == "damage")
             {
-                var amount = rules.TryGetProperty("damage", out var dmg) ? dmg.GetInt32() : 0;
+                var amount = rules.Damage ?? 0;
                 var outcome = ApplyWounds(state, combatant, amount, catalog);
                 ResolveCriticalHit(state, combatant, combatant, "body", outcome, catalog, conditionId == "bleeding" ? "rending" : DefaultDamageType);
                 Log(state, new Dictionary<string, object?> { ["type"] = "condition_tick", ["unit_id"] = combatant.Id, ["condition"] = conditionId, ["damage"] = amount, ["wounds"] = combatant.Wounds });
             }
             else if (tick == "damage_die")
             {
-                var sides = rules.TryGetProperty("damage_sides", out var sidesEl) ? sidesEl.GetInt32() : 10;
-                var bonus = rules.TryGetProperty("damage_bonus", out var bonusEl) ? bonusEl.GetInt32() : 0;
+                var sides = rules.DamageSides ?? 10;
+                var bonus = rules.DamageBonus ?? 0;
                 var amount = rng.Die(sides) + bonus;
                 var outcome = ApplyWounds(state, combatant, amount, catalog);
                 ResolveCriticalHit(state, combatant, combatant, "body", outcome, catalog, conditionId == "burning" ? "energy" : DefaultDamageType);
@@ -1163,7 +1067,7 @@ public static class TacticalLoop
             }
             else if (tick == "decrement")
             {
-                var current = combatant.ConditionRounds.GetValueOrDefault(conditionId, rules.TryGetProperty("default_rounds", out var def) ? def.GetInt32() : 1);
+                var current = combatant.ConditionRounds.GetValueOrDefault(conditionId, rules.DefaultRounds ?? 1);
                 var left = current - 1;
                 combatant.ConditionRounds[conditionId] = Math.Max(0, left);
                 Log(state, new Dictionary<string, object?> { ["type"] = "condition_tick", ["unit_id"] = combatant.Id, ["condition"] = conditionId, ["rounds_left"] = combatant.ConditionRounds[conditionId] });
@@ -1178,7 +1082,7 @@ public static class TacticalLoop
             combatant.Conditions.Add("downed");
     }
 
-    public static Dictionary<string, object?> BeginTurn(TacticalEncounterState state, TurnOrderCatalog? catalog = null, JsonElement? gridCatalog = null)
+    public static BeginTurnOutcome BeginTurn(TacticalEncounterState state, TurnOrderCatalog? catalog = null, JsonElement? gridCatalog = null)
     {
         var data = Catalog(catalog);
         var grid = gridCatalog ?? TacticalGrid.LoadTacticalMaps();
@@ -1190,13 +1094,13 @@ public static class TacticalLoop
             if (!combatant!.Alive || combatant.Wounds <= 0)
             {
                 state.TurnBegun = false;
-                return AdvanceTurn(state, data, grid, combatant.Id);
+                return new BeginTurnOutcome { Advance = AdvanceTurn(state, data, grid, combatant.Id) };
             }
-            return new Dictionary<string, object?> { ["ok"] = true, ["unit_id"] = combatant.Id, ["skipped"] = false, ["already_begun"] = true };
+            return new BeginTurnOutcome { Begin = new BeginTurnResult { Ok = true, UnitId = combatant.Id, Skipped = false, AlreadyBegun = true } };
         }
 
-        combatant!.HalfActionsLeft = data.Root.GetProperty("action_economy").GetProperty("half_actions_per_turn").GetInt32();
-        combatant.ReactionAvailable = data.Root.GetProperty("action_economy").GetProperty("reactions_per_round").GetInt32() > 0;
+        combatant!.HalfActionsLeft = data.Rules.ActionEconomy.HalfActionsPerTurn;
+        combatant.ReactionAvailable = data.Rules.ActionEconomy.ReactionsPerRound > 0;
         combatant.DefensiveStance = false;
         combatant.Delayed = false;
         var unit = state.Board.GetUnit(combatant.Id);
@@ -1222,9 +1126,9 @@ public static class TacticalLoop
         if (skipped)
         {
             state.TurnBegun = false;
-            return AdvanceTurn(state, data, grid, combatant.Id);
+            return new BeginTurnOutcome { Advance = AdvanceTurn(state, data, grid, combatant.Id) };
         }
-        return new Dictionary<string, object?> { ["ok"] = true, ["unit_id"] = combatant.Id, ["skipped"] = false, ["already_begun"] = false };
+        return new BeginTurnOutcome { Begin = new BeginTurnResult { Ok = true, UnitId = combatant.Id, Skipped = false, AlreadyBegun = false } };
     }
 
     static void ReadyWeapon(LoopCombatant combatant)
@@ -1262,10 +1166,10 @@ public static class TacticalLoop
         return spent;
     }
 
-    private static void SpendActions(LoopCombatant combatant, JsonElement action)
+    private static void SpendActions(LoopCombatant combatant, TurnOrderActionRules action)
     {
-        var cost = action.GetProperty("half_actions").GetInt32();
-        if (action.GetProperty("id").GetString() == "reload")
+        var cost = action.HalfActions;
+        if (action.Id == "reload")
             cost = ReloadCost(combatant);
         Require(combatant.HalfActionsLeft >= cost, "insufficient_actions",
             $"{combatant.Id} needs {cost} half actions and has {combatant.HalfActionsLeft}");
@@ -1277,22 +1181,14 @@ public static class TacticalLoop
         var total = 0;
         foreach (var conditionId in combatant.Conditions)
         {
-            var rules = ConditionRules(catalog, conditionId);
-            if (rules.ValueKind == JsonValueKind.Object && rules.TryGetProperty("attack_modifier", out var mod))
-                total += mod.GetInt32();
+            if (catalog.Rules.TryCondition(conditionId, out var rules) && rules.AttackModifier is int mod)
+                total += mod;
         }
         if (combatant.Fatigue > 0)
         {
             var modifier = -10;
-            try
-            {
-                var data = ConditionsCatalog();
-                if (data.TryGetProperty("fatigue", out var fatigue) && fatigue.ValueKind == JsonValueKind.Object)
-                    modifier = JsonHelpers.IntOr(fatigue, "test_modifier", -10);
-            }
-            catch (IOException)
-            {
-            }
+            try { modifier = CombatCatalog().Fatigue.TestModifier; }
+            catch (IOException) { }
             total += modifier;
         }
         return total;
@@ -1303,36 +1199,36 @@ public static class TacticalLoop
     public static int ArmourFor(LoopCombatant defender, string location)
         => defender.ArmourByLocation.TryGetValue(location, out var rating) ? rating : defender.Armour;
 
-    private static Dictionary<string, object?>? MaybeReact(
+    private static ReactionResult? MaybeReact(
         TacticalEncounterState state, LoopCombatant defender, string attackKind, string? requested,
         TurnOrderRng rng, TurnOrderCatalog catalog)
     {
         if (!defender.ReactionAvailable || !defender.Alive) return null;
         var reactionId = requested;
-        if (reactionId is null && catalog.Root.GetProperty("combat").GetProperty("ai_auto_react").GetBoolean()
+        if (reactionId is null && catalog.Rules.Combat.AiAutoReact
             && !IsPlayerFaction(defender.Faction, catalog))
             reactionId = attackKind == "melee" ? "parry" : "dodge";
         if (string.IsNullOrEmpty(reactionId)) return null;
-        Require(catalog.Root.GetProperty("reactions").TryGetProperty(reactionId, out var rules), "unknown_reaction", $"unknown reaction {reactionId}");
-        if (rules.GetProperty("vs").GetString() == "melee" && attackKind != "melee") return null;
+        Require(catalog.Rules.TryReaction(reactionId, out var rules), "unknown_reaction", $"unknown reaction {reactionId}");
+        if (rules.Vs == "melee" && attackKind != "melee") return null;
         if (reactionId == "opportunity_attack") return null;
-        var characteristic = rules.GetProperty("characteristic").GetString() switch
+        var characteristic = rules.Characteristic switch
         {
             "agil" => defender.Agility,
             "ws" => defender.Ws,
             _ => defender.Bs,
         };
-        var target = characteristic + rules.GetProperty("modifier").GetInt32();
+        var target = characteristic + rules.Modifier;
         var roll = rng.D100();
         var success = ResolveTest(roll, target);
         defender.ReactionAvailable = false;
-        var result = new Dictionary<string, object?>
+        var result = new ReactionResult
         {
-            ["reaction"] = reactionId,
-            ["unit_id"] = defender.Id,
-            ["roll"] = roll,
-            ["target"] = target,
-            ["success"] = success,
+            Reaction = reactionId,
+            UnitId = defender.Id,
+            Roll = roll,
+            Target = target,
+            Success = success,
         };
         Log(state, new Dictionary<string, object?>
         {
@@ -1346,7 +1242,7 @@ public static class TacticalLoop
         return result;
     }
 
-    public static Dictionary<string, object?> ResolveAttack(
+    public static AttackResult ResolveAttack(
         TacticalEncounterState state, string attackerId, string defenderId, TurnOrderRng rng,
         TurnOrderCatalog catalog, JsonElement grid, bool? melee = null, int wsBonus = 0,
         string? reaction = null, bool opportunity = false, string fireMode = "single")
@@ -1357,7 +1253,7 @@ public static class TacticalLoop
         var attackerUnit = state.Board.GetUnit(attackerId);
         var defenderUnit = state.Board.GetUnit(defenderId);
         var distance = TacticalGrid.ChebyshevDistance(attackerUnit.X, attackerUnit.Y, defenderUnit.X, defenderUnit.Y);
-        var meleeRange = catalog.Root.GetProperty("combat").GetProperty("melee_range").GetInt32();
+        var meleeRange = catalog.Rules.Combat.MeleeRange;
         var useMelee = melee ?? distance <= meleeRange;
         var mode = useMelee ? "single" : (string.IsNullOrWhiteSpace(fireMode) ? "single" : fireMode.ToLowerInvariant());
         Require(mode is "single" or "semi" or "full", "invalid_fire_mode", $"unknown firing mode {fireMode}");
@@ -1395,15 +1291,15 @@ public static class TacticalLoop
             Require(distance <= attacker.WeaponRange, "out_of_range", $"{defenderId} is beyond {attackerId} weapon range");
             var context = TacticalGrid.EvaluateRangedShot(state.Board, attackerId, defenderId, grid);
             Require(context.Ok, context.Reason ?? "no_los", $"{attackerId} cannot shoot {defenderId}");
-            target = attacker.Bs + context.TotalBsModifier + attacker.AimBonus + FiringModeConfig(mode).GetValueOrDefault("modifier", 0);
-            coverAp = catalog.Root.GetProperty("combat").GetProperty("cover_adds_armour").GetBoolean() ? context.CoverAp : 0;
+            target = attacker.Bs + context.TotalBsModifier + attacker.AimBonus + FiringModeConfig(mode).Modifier;
+            coverAp = catalog.Rules.Combat.CoverAddsArmour ? context.CoverAp : 0;
             rangeBand = context.RangeBand;
             totalBs = context.TotalBsModifier;
             attackKind = "ranged";
         }
         target += AttackModifierFromConditions(attacker, catalog);
         if (defender.DefensiveStance)
-            target += catalog.Root.GetProperty("actions").GetProperty("defensive_stance").GetProperty("incoming_modifier").GetInt32();
+            target += catalog.Rules.Action("defensive_stance").IncomingModifier ?? 0;
         if (attackKind == "ranged")
         {
             var wanted = mode == "single" ? 1 : WeaponRof(attacker, mode);
@@ -1422,34 +1318,34 @@ public static class TacticalLoop
         }
         else if (hit && attackKind == "ranged" && mode != "single")
         {
-            var per = FiringModeConfig(mode).GetValueOrDefault("dos_per_extra_hit", 0);
+            var per = FiringModeConfig(mode).DosPerExtraHit;
             var rof = WeaponRof(attacker, mode);
             hits = per <= 0 ? 1 : Math.Min(rof, Math.Min(ammoSpent, 1 + degrees / per));
         }
         var aimUsed = attacker.AimBonus;
-        if (catalog.Root.GetProperty("actions").GetProperty("standard_attack").GetProperty("consumes_aim").GetBoolean())
+        if (catalog.Rules.Action("standard_attack").ConsumesAim)
             attacker.AimBonus = 0;
         if (hit && !opportunity && ShouldPausePlayerReaction(state, attacker, defender, reaction, catalog))
         {
-            state.PendingReaction = new Dictionary<string, object?>
+            state.PendingReaction = new PendingReactionState
             {
-                ["attacker_id"] = attackerId,
-                ["defender_id"] = defenderId,
-                ["kind"] = attackKind,
-                ["melee"] = useMelee,
-                ["ws_bonus"] = wsBonus,
-                ["opportunity"] = opportunity,
-                ["roll"] = roll,
-                ["target"] = target,
-                ["cover_ap"] = coverAp,
-                ["range_band"] = rangeBand,
-                ["total_bs_modifier"] = totalBs,
-                ["gang_bonus"] = gangBonus,
-                ["distance"] = distance,
-                ["fire_mode"] = mode,
-                ["hits"] = hits,
-                ["ammo_spent"] = ammoSpent,
-                ["degrees_of_success"] = degrees,
+                AttackerId = attackerId,
+                DefenderId = defenderId,
+                Kind = attackKind,
+                Melee = useMelee,
+                WsBonus = wsBonus,
+                Opportunity = opportunity,
+                Roll = roll,
+                Target = target,
+                CoverAp = coverAp,
+                RangeBand = rangeBand,
+                TotalBsModifier = totalBs,
+                GangBonus = gangBonus,
+                Distance = distance,
+                FireMode = mode,
+                Hits = hits,
+                AmmoSpent = ammoSpent,
+                DegreesOfSuccess = degrees,
             };
             Log(state, new Dictionary<string, object?>
             {
@@ -1460,31 +1356,31 @@ public static class TacticalLoop
                 ["hit"] = true,
                 ["cover_ap"] = coverAp,
             });
-            return new Dictionary<string, object?>
+            return new AttackResult
             {
-                ["ok"] = true,
-                ["pending_reaction"] = true,
-                ["attacker_id"] = attackerId,
-                ["defender_id"] = defenderId,
-                ["kind"] = attackKind,
-                ["opportunity"] = opportunity,
-                ["hit"] = true,
-                ["roll"] = roll,
-                ["target"] = target,
-                ["damage_roll"] = 0,
-                ["damage_dealt"] = 0,
-                ["defender_wounds"] = defender.Wounds,
-                ["defender_alive"] = defender.Alive,
-                ["cover_ap"] = coverAp,
-                ["range_band"] = rangeBand,
-                ["total_bs_modifier"] = totalBs,
-                ["gang_bonus"] = gangBonus,
-                ["reaction"] = null,
-                ["distance"] = distance,
-                ["fire_mode"] = mode,
-                ["hits"] = hits,
-                ["ammo_spent"] = ammoSpent,
-                ["jammed"] = false,
+                Ok = true,
+                PendingReaction = true,
+                AttackerId = attackerId,
+                DefenderId = defenderId,
+                Kind = attackKind,
+                Opportunity = opportunity,
+                Hit = true,
+                Roll = roll,
+                Target = target,
+                DamageRoll = 0,
+                DamageDealt = 0,
+                DefenderWounds = defender.Wounds,
+                DefenderAlive = defender.Alive,
+                CoverAp = coverAp,
+                RangeBand = rangeBand,
+                TotalBsModifier = totalBs,
+                GangBonus = gangBonus,
+                Reaction = null,
+                Distance = distance,
+                FireMode = mode,
+                Hits = hits,
+                AmmoSpent = ammoSpent,
+                Jammed = false,
             };
         }
         return FinishAttack(state, attacker, defender, rng, catalog, attackKind, opportunity, hit, roll, target,
@@ -1500,17 +1396,17 @@ public static class TacticalLoop
         && IsPlayerFaction(defender.Faction, catalog)
         && !IsPlayerFaction(attacker.Faction, catalog);
 
-    static Dictionary<string, object?> FinishAttack(
+    static AttackResult FinishAttack(
         TacticalEncounterState state, LoopCombatant attacker, LoopCombatant defender, TurnOrderRng rng,
         TurnOrderCatalog catalog, string attackKind, bool opportunity, bool hit, int roll, int target,
         int coverAp, string? rangeBand, int totalBs, int gangBonus, int distance, string? reaction, int aimUsed = 0,
         string fireMode = "single", int hits = 1, int ammoSpent = 0, bool jammed = false, int degreesOfSuccess = 0)
     {
-        Dictionary<string, object?>? reactionResult = null;
+        ReactionResult? reactionResult = null;
         if (hit)
         {
             reactionResult = MaybeReact(state, defender, attackKind, reaction, rng, catalog);
-            if (reactionResult is not null && reactionResult["success"] is true) hit = false;
+            if (reactionResult is not null && reactionResult.Success) hit = false;
         }
         var damageRoll = 0;
         var damageDealt = 0;
@@ -1518,9 +1414,9 @@ public static class TacticalLoop
         var hitLocation = "";
         var locationAp = 0;
         var hitLocations = new List<string>();
-        var hitDetails = new List<Dictionary<string, object?>>();
+        var hitDetails = new List<HitDetail>();
         var resolvedHits = 0;
-        var injuries = new List<Dictionary<string, object?>>();
+        var injuries = new List<CriticalInjuryResult>();
         var criticalGained = 0;
         if (hit)
         {
@@ -1532,7 +1428,7 @@ public static class TacticalLoop
                 locationAp = ArmourFor(defender, location);
                 var oneRoll = rng.Die(attacker.WeaponDamageSides) + attacker.WeaponBonus;
                 var oneSoak = CharacteristicBonus(defender.Tgh) + Math.Max(0, locationAp + coverAp - attacker.WeaponPen);
-                var oneDamage = Math.Max(catalog.Root.GetProperty("combat").GetProperty("minimum_damage").GetInt32(), oneRoll - oneSoak);
+                var oneDamage = Math.Max(catalog.Rules.Combat.MinimumDamage, oneRoll - oneSoak);
                 var outcome = ApplyWounds(state, defender, oneDamage, catalog);
                 var injury = ResolveCriticalHit(state, attacker, defender, location, outcome, catalog);
                 damageRoll += oneRoll;
@@ -1542,62 +1438,62 @@ public static class TacticalLoop
                 criticalGained += outcome.CriticalGained;
                 hitLocations.Add(location);
                 if (injury is not null) injuries.Add(injury);
-                hitDetails.Add(new Dictionary<string, object?>
+                hitDetails.Add(new HitDetail
                 {
-                    ["location"] = location,
-                    ["location_ap"] = locationAp,
-                    ["damage_roll"] = oneRoll,
-                    ["soak"] = oneSoak,
-                    ["damage_dealt"] = oneDamage,
-                    ["critical_gained"] = outcome.CriticalGained,
-                    ["critical_damage"] = defender.CriticalDamage,
-                    ["critical_injury"] = injury,
+                    Location = location,
+                    LocationAp = locationAp,
+                    DamageRoll = oneRoll,
+                    Soak = oneSoak,
+                    DamageDealt = oneDamage,
+                    CriticalGained = outcome.CriticalGained,
+                    CriticalDamage = defender.CriticalDamage,
+                    CriticalInjury = injury,
                 });
                 if (defender.Wounds <= 0 || defender.Dead) break;
             }
-            locationAp = Convert.ToInt32(hitDetails[0]["location_ap"]);
+            locationAp = hitDetails[0].LocationAp;
             if (hitDetails.Count == 1)
-                soak = Convert.ToInt32(hitDetails[0]["soak"]);
+                soak = hitDetails[0].Soak;
         }
-        var result = new Dictionary<string, object?>
+        var result = new AttackResult
         {
-            ["ok"] = true,
-            ["attacker_id"] = attacker.Id,
-            ["defender_id"] = defender.Id,
-            ["kind"] = attackKind,
-            ["opportunity"] = opportunity,
-            ["hit"] = hit,
-            ["roll"] = roll,
-            ["target"] = target,
-            ["damage_roll"] = damageRoll,
-            ["damage_dealt"] = damageDealt,
-            ["defender_wounds"] = defender.Wounds,
-            ["defender_alive"] = defender.Alive,
-            ["defender_dead"] = defender.Dead,
-            ["defender_critical_damage"] = defender.CriticalDamage,
-            ["critical_gained"] = criticalGained,
-            ["critical_damage"] = defender.CriticalDamage,
-            ["critical_injuries"] = injuries,
-            ["cover_ap"] = coverAp,
-            ["soak"] = soak,
-            ["armour"] = hit ? locationAp : ArmourFor(defender, "body"),
-            ["hit_location"] = hitLocation,
-            ["location_ap"] = hit ? locationAp : 0,
-            ["toughness_bonus"] = CharacteristicBonus(defender.Tgh),
-            ["range_band"] = rangeBand,
-            ["total_bs_modifier"] = totalBs,
-            ["gang_bonus"] = gangBonus,
-            ["reaction"] = reactionResult,
-            ["distance"] = distance,
-            ["fire_mode"] = fireMode,
-            ["hits"] = resolvedHits,
-            ["hit_locations"] = hitLocations,
-            ["hit_details"] = hitDetails,
-            ["ammo_spent"] = ammoSpent,
-            ["jammed"] = jammed || attacker.Jammed,
-            ["degrees_of_success"] = degreesOfSuccess,
-            ["ammo"] = attacker.Ammo,
-            ["weapon_clip"] = attacker.WeaponClip,
+            Ok = true,
+            AttackerId = attacker.Id,
+            DefenderId = defender.Id,
+            Kind = attackKind,
+            Opportunity = opportunity,
+            Hit = hit,
+            Roll = roll,
+            Target = target,
+            DamageRoll = damageRoll,
+            DamageDealt = damageDealt,
+            DefenderWounds = defender.Wounds,
+            DefenderAlive = defender.Alive,
+            DefenderDead = defender.Dead,
+            DefenderCriticalDamage = defender.CriticalDamage,
+            CriticalGained = criticalGained,
+            CriticalDamage = defender.CriticalDamage,
+            CriticalInjuries = injuries,
+            CoverAp = coverAp,
+            Soak = soak,
+            Armour = hit ? locationAp : ArmourFor(defender, "body"),
+            HitLocation = hitLocation,
+            LocationAp = hit ? locationAp : 0,
+            ToughnessBonus = CharacteristicBonus(defender.Tgh),
+            RangeBand = rangeBand,
+            TotalBsModifier = totalBs,
+            GangBonus = gangBonus,
+            Reaction = reactionResult,
+            Distance = distance,
+            FireMode = fireMode,
+            Hits = resolvedHits,
+            HitLocations = hitLocations,
+            HitDetails = hitDetails,
+            AmmoSpent = ammoSpent,
+            Jammed = jammed || attacker.Jammed,
+            DegreesOfSuccess = degreesOfSuccess,
+            Ammo = attacker.Ammo,
+            WeaponClip = attacker.WeaponClip,
         };
         Log(state, new Dictionary<string, object?>
         {
@@ -1623,60 +1519,60 @@ public static class TacticalLoop
             ["fire_mode"] = fireMode,
             ["hits"] = resolvedHits,
             ["hit_locations"] = hitLocations,
-            ["hit_details"] = hitDetails,
+            ["hit_details"] = hitDetails.Select(item => item.ToDictionary()).ToList(),
             ["ammo_spent"] = ammoSpent,
             ["jammed"] = jammed || attacker.Jammed,
             ["critical_gained"] = criticalGained,
             ["critical_damage"] = defender.CriticalDamage,
-            ["critical_injuries"] = injuries,
+            ["critical_injuries"] = injuries.Select(item => item.ToDictionary()).ToList(),
             ["defender_dead"] = defender.Dead,
-            ["dodged"] = reactionResult is not null && reactionResult.GetValueOrDefault("success") is true && Convert.ToString(reactionResult.GetValueOrDefault("reaction")) == "dodge",
-            ["parried"] = reactionResult is not null && reactionResult.GetValueOrDefault("success") is true && Convert.ToString(reactionResult.GetValueOrDefault("reaction")) == "parry",
+            ["dodged"] = reactionResult is not null && reactionResult.Success && reactionResult.Reaction == "dodge",
+            ["parried"] = reactionResult is not null && reactionResult.Success && reactionResult.Reaction == "parry",
         });
         return result;
     }
 
-    public static Dictionary<string, object?> ResolvePendingReaction(
+    public static AttackResult ResolvePendingReaction(
         TacticalEncounterState state, string choice, TurnOrderCatalog? catalog = null)
     {
         var data = Catalog(catalog);
         Require(state.PendingReaction is not null, "no_pending_reaction", "no reaction is waiting");
         Require(choice is "dodge" or "parry" or "take_hit", "invalid_reaction", "choice must be dodge, parry, or take_hit");
         var pending = state.PendingReaction!;
-        var attacker = state.Combatants[PendingString(pending, "attacker_id")];
-        var defender = state.Combatants[PendingString(pending, "defender_id")];
+        var attacker = state.Combatants[pending.AttackerId];
+        var defender = state.Combatants[pending.DefenderId];
         if (choice == "parry")
-            Require(PendingString(pending, "kind") == "melee", "invalid_reaction", "parry is only available against melee attacks");
+            Require(pending.Kind == "melee", "invalid_reaction", "parry is only available against melee attacks");
         var rng = new TurnOrderRng(state.RngState, data);
         var reaction = choice == "take_hit" ? null : choice;
         var result = FinishAttack(
             state, attacker, defender, rng, data,
-            PendingString(pending, "kind", "melee"),
-            PendingBool(pending, "opportunity"),
+            string.IsNullOrEmpty(pending.Kind) ? "melee" : pending.Kind,
+            pending.Opportunity,
             true,
-            PendingInt(pending, "roll"),
-            PendingInt(pending, "target"),
-            PendingInt(pending, "cover_ap"),
-            PendingString(pending, "range_band"),
-            PendingInt(pending, "total_bs_modifier"),
-            PendingInt(pending, "gang_bonus"),
-            PendingInt(pending, "distance"),
+            pending.Roll,
+            pending.Target,
+            pending.CoverAp,
+            pending.RangeBand,
+            pending.TotalBsModifier,
+            pending.GangBonus,
+            pending.Distance,
             reaction,
             0,
-            PendingString(pending, "fire_mode", "single"),
-            PendingInt(pending, "hits") is var pendingHits && pendingHits > 0 ? pendingHits : 1,
-            PendingInt(pending, "ammo_spent"),
+            string.IsNullOrEmpty(pending.FireMode) ? "single" : pending.FireMode,
+            pending.Hits > 0 ? pending.Hits : 1,
+            pending.AmmoSpent,
             false,
-            PendingInt(pending, "degrees_of_success"));
+            pending.DegreesOfSuccess);
         state.RngState = rng.State;
         state.PendingReaction = null;
-        result["choice"] = choice;
+        result.Choice = choice;
         var advanced = AdvanceIfCurrentDown(state, data);
-        if (advanced is not null) result["advance"] = advanced;
+        if (advanced is not null) result.Advance = advanced;
         return result;
     }
 
-    public static Dictionary<string, object?>? AdvanceIfCurrentDown(
+    public static AdvanceTurnResult? AdvanceIfCurrentDown(
         TacticalEncounterState state, TurnOrderCatalog? catalog = null, JsonElement? gridCatalog = null)
     {
         var data = Catalog(catalog);
@@ -1691,40 +1587,19 @@ public static class TacticalLoop
     static bool ShotBlocked(LoopCombatant combatant) =>
         combatant.WeaponRange > 1 && (combatant.Jammed || combatant.WeaponSpent);
 
-    static void PrepareAiShot(LoopCombatant combatant, Func<string, int?, int?, string?, Dictionary<string, object?>?> act)
+    static void PrepareAiShot(LoopCombatant combatant, Func<string, int?, int?, string?, ActionResult?> act)
     {
         if (combatant.WeaponRange <= 1 || combatant.HalfActionsLeft < 1) return;
         if (combatant.Jammed) act("clear_jam", null, null, null);
         if (combatant.WeaponSpent && combatant.HalfActionsLeft >= 1) act("reload", null, null, null);
     }
 
-    static string PendingString(Dictionary<string, object?> pending, string key, string fallback = "")
-    {
-        if (!pending.TryGetValue(key, out var value) || value is null) return fallback;
-        if (value is JsonElement el) return el.ValueKind == JsonValueKind.String ? el.GetString() ?? fallback : fallback;
-        return Convert.ToString(value) ?? fallback;
-    }
-
-    static int PendingInt(Dictionary<string, object?> pending, string key)
-    {
-        if (!pending.TryGetValue(key, out var value) || value is null) return 0;
-        if (value is JsonElement el) return el.ValueKind == JsonValueKind.Number ? el.GetInt32() : 0;
-        return Convert.ToInt32(value);
-    }
-
-    static bool PendingBool(Dictionary<string, object?> pending, string key)
-    {
-        if (!pending.TryGetValue(key, out var value) || value is null) return false;
-        if (value is JsonElement el) return el.ValueKind == JsonValueKind.True;
-        return value is true;
-    }
-
-    private static List<Dictionary<string, object?>> ResolveOpportunityAttacks(
+    private static List<AttackResult> ResolveOpportunityAttacks(
         TacticalEncounterState state, string moverId, int destX, int destY,
         TurnOrderRng rng, TurnOrderCatalog catalog, JsonElement grid)
     {
         var trigger = TacticalGrid.DisengageTriggersOpportunityAttack(state.Board, moverId, destX, destY, grid);
-        var results = new List<Dictionary<string, object?>>();
+        var results = new List<AttackResult>();
         if (!trigger.Triggers) return results;
         foreach (var enemyId in trigger.ThreateningEnemyIds)
         {
@@ -1740,27 +1615,25 @@ public static class TacticalLoop
         return results;
     }
 
-    private static Dictionary<string, object?> DoMove(
+    private static MoveActionResult DoMove(
         TacticalEncounterState state, LoopCombatant combatant, int destX, int destY, int mp,
-        TurnOrderCatalog catalog, JsonElement grid, TurnOrderRng rng, JsonElement action)
+        TurnOrderCatalog catalog, JsonElement grid, TurnOrderRng rng, TurnOrderActionRules action)
     {
         Require(CanMove(combatant, catalog), "cannot_move", $"{combatant.Id} cannot move");
         var unit = state.Board.GetUnit(combatant.Id);
         unit.MovementPoints = mp;
-        var opportunity = new List<Dictionary<string, object?>>();
-        var triggers = action.TryGetProperty("triggers_opportunity", out var trig) && trig.GetBoolean();
-        var avoids = action.TryGetProperty("avoids_opportunity", out var av) && av.GetBoolean();
-        if (triggers && !avoids)
+        var opportunity = new List<AttackResult>();
+        if (action.TriggersOpportunity && !action.AvoidsOpportunity)
         {
             opportunity = ResolveOpportunityAttacks(state, combatant.Id, destX, destY, rng, catalog, grid);
             if (!combatant.Alive)
             {
-                return new Dictionary<string, object?>
+                return new MoveActionResult
                 {
-                    ["ok"] = false,
-                    ["reason"] = "downed_by_opportunity",
-                    ["opportunity_attacks"] = opportunity,
-                    ["moved"] = false,
+                    Ok = false,
+                    Reason = "downed_by_opportunity",
+                    OpportunityAttacks = opportunity,
+                    Moved = false,
                 };
             }
         }
@@ -1768,20 +1641,20 @@ public static class TacticalLoop
         try { moved = TacticalGrid.MoveUnit(state.Board, combatant.Id, destX, destY, grid); }
         catch (TacticalGridException ex) { throw new TacticalLoopException(ex.Code, ex.Message); }
         SyncPositions(state);
-        return new Dictionary<string, object?>
+        return new MoveActionResult
         {
-            ["ok"] = true,
-            ["moved"] = true,
-            ["path"] = moved.Path.Select(p => new Dictionary<string, object?> { ["x"] = p.X, ["y"] = p.Y }).ToList(),
-            ["cost"] = moved.Cost,
-            ["x"] = combatant.X,
-            ["y"] = combatant.Y,
-            ["hazards"] = moved.Hazards,
-            ["opportunity_attacks"] = opportunity,
+            Ok = true,
+            Moved = true,
+            Path = moved.Path.Select(p => new PathPoint(p.X, p.Y)).ToList(),
+            Cost = moved.Cost,
+            X = combatant.X,
+            Y = combatant.Y,
+            Hazards = moved.Hazards.ToList(),
+            OpportunityAttacks = opportunity,
         };
     }
 
-    public static Dictionary<string, object?> ExecuteAction(
+    public static ActionResult ExecuteAction(
         TacticalEncounterState state, string actionId, TurnOrderCatalog? catalog = null, JsonElement? gridCatalog = null,
         int? destX = null, int? destY = null, string? targetId = null, string? reaction = null)
     {
@@ -1793,18 +1666,18 @@ public static class TacticalLoop
         {
             BeginTurn(state, data, grid);
             if (state.Status != "active")
-                return new Dictionary<string, object?> { ["ok"] = false, ["reason"] = state.Status };
+                return new ActionResult { Ok = false, Reason = state.Status, EncounterStopped = true };
         }
         var combatant = CurrentCombatant(state);
         Require(combatant is not null, "no_actor", "no current combatant");
         Require(CanAct(combatant!, data), "cannot_act", $"{combatant!.Id} cannot act");
-        Require(data.Root.GetProperty("actions").TryGetProperty(actionId, out var action), "unknown_action", $"unknown action {actionId}");
+        Require(data.Rules.TryAction(actionId, out var action), "unknown_action", $"unknown action {actionId}");
         if (actionId is "standard_attack" or "semi_burst" or "full_burst" && !string.IsNullOrEmpty(targetId) && state.Combatants.ContainsKey(targetId))
         {
             var origin = state.Board.GetUnit(combatant.Id);
             var dest = state.Board.GetUnit(targetId);
             var distance = TacticalGrid.ChebyshevDistance(origin.X, origin.Y, dest.X, dest.Y);
-            var rangedShot = actionId != "standard_attack" || distance > data.Root.GetProperty("combat").GetProperty("melee_range").GetInt32();
+            var rangedShot = actionId != "standard_attack" || distance > data.Rules.Combat.MeleeRange;
             if (rangedShot)
             {
                 ReadyWeapon(combatant);
@@ -1815,7 +1688,23 @@ public static class TacticalLoop
         if (actionId is not "delay" and not "end_turn")
             Log(state, new Dictionary<string, object?> { ["type"] = "action", ["unit_id"] = combatant.Id, ["action_id"] = actionId, ["ok"] = true });
         var rng = new TurnOrderRng(state.RngState, data);
-        var result = new Dictionary<string, object?> { ["ok"] = true, ["action_id"] = actionId, ["unit_id"] = combatant.Id };
+        var result = new ActionResult { Ok = true, ActionId = actionId, UnitId = combatant.Id };
+
+        void ApplyMove(MoveActionResult moved)
+        {
+            result.Ok = moved.Ok;
+            result.Reason = moved.Reason;
+            result.Moved = moved.Moved;
+            result.OpportunityAttacks = moved.OpportunityAttacks;
+            if (moved.Ok)
+            {
+                result.Path = moved.Path;
+                result.Cost = moved.Cost;
+                result.X = moved.X;
+                result.Y = moved.Y;
+                result.Hazards = moved.Hazards;
+            }
+        }
 
         if (actionId is "half_move" or "full_move" or "disengage")
         {
@@ -1829,7 +1718,7 @@ public static class TacticalLoop
                     if (!other.Alive || other.Faction == combatant.Faction) continue;
                     var otherUnit = state.Board.GetUnit(other.Id);
                     if (TacticalGrid.ChebyshevDistance(unit.X, unit.Y, otherUnit.X, otherUnit.Y)
-                        <= data.Root.GetProperty("combat").GetProperty("melee_range").GetInt32())
+                        <= data.Rules.Combat.MeleeRange)
                     {
                         engaged = true;
                         break;
@@ -1837,15 +1726,14 @@ public static class TacticalLoop
                 }
                 Require(engaged, "not_engaged", $"{combatant.Id} is not engaged");
             }
-            var multiplier = actionId == "full_move" ? data.Root.GetProperty("movement").GetProperty("full_move_multiplier").GetInt32() : 1;
+            var multiplier = actionId == "full_move" ? data.Rules.Movement.FullMoveMultiplier : 1;
             var mp = HalfMovePoints(combatant, data) * multiplier;
-            foreach (var kv in DoMove(state, combatant, destX!.Value, destY!.Value, mp, data, grid, rng, action))
-                result[kv.Key] = kv.Value;
+            ApplyMove(DoMove(state, combatant, destX!.Value, destY!.Value, mp, data, grid, rng, action));
         }
         else if (actionId is "aim_half" or "aim_full")
         {
-            combatant.AimBonus = action.GetProperty("aim_bonus").GetInt32();
-            result["aim_bonus"] = combatant.AimBonus;
+            combatant.AimBonus = action.AimBonus ?? 0;
+            result.AimBonus = combatant.AimBonus;
         }
         else if (actionId is "standard_attack" or "semi_burst" or "full_burst")
         {
@@ -1853,9 +1741,9 @@ public static class TacticalLoop
             Require(state.Combatants.ContainsKey(targetId!), "unknown_unit", $"unknown target {targetId}");
             var fireMode = actionId == "standard_attack"
                 ? "single"
-                : action.TryGetProperty("fire_mode", out var modeEl) ? modeEl.GetString() ?? (actionId == "semi_burst" ? "semi" : "full") : (actionId == "semi_burst" ? "semi" : "full");
-            foreach (var kv in ResolveAttack(state, combatant.Id, targetId!, rng, data, grid, reaction: reaction, fireMode: fireMode))
-                result[kv.Key] = kv.Value;
+                : action.FireMode ?? (actionId == "semi_burst" ? "semi" : "full");
+            result.Shot = ResolveAttack(state, combatant.Id, targetId!, rng, data, grid, reaction: reaction, fireMode: fireMode);
+            result.Ok = result.Shot.Ok;
         }
         else if (actionId == "charge")
         {
@@ -1864,18 +1752,17 @@ public static class TacticalLoop
             Require(state.Combatants.TryGetValue(targetId!, out var target) && target.Alive, "unknown_unit", $"unknown target {targetId}");
             var targetUnit = state.Board.GetUnit(targetId!);
             Require(TacticalGrid.ChebyshevDistance(destX!.Value, destY!.Value, targetUnit.X, targetUnit.Y)
-                == data.Root.GetProperty("combat").GetProperty("melee_range").GetInt32(),
+                == data.Rules.Combat.MeleeRange,
                 "invalid_charge", "charge destination must be adjacent to the target");
-            var mp = HalfMovePoints(combatant, data) * data.Root.GetProperty("movement").GetProperty("charge_multiplier").GetInt32();
-            foreach (var kv in DoMove(state, combatant, destX.Value, destY.Value, mp, data, grid, rng, action))
-                result[kv.Key] = kv.Value;
+            var mp = HalfMovePoints(combatant, data) * data.Rules.Movement.ChargeMultiplier;
+            ApplyMove(DoMove(state, combatant, destX.Value, destY.Value, mp, data, grid, rng, action));
             if (combatant.Alive && target!.Alive)
-                result["attack"] = ResolveAttack(state, combatant.Id, targetId!, rng, data, grid, melee: true, wsBonus: action.GetProperty("ws_bonus").GetInt32(), reaction: reaction);
+                result.Attack = ResolveAttack(state, combatant.Id, targetId!, rng, data, grid, melee: true, wsBonus: action.WsBonus ?? 0, reaction: reaction);
         }
         else if (actionId == "defensive_stance")
         {
             combatant.DefensiveStance = true;
-            result["defensive_stance"] = true;
+            result.DefensiveStance = true;
         }
         else if (actionId == "reload")
         {
@@ -1883,10 +1770,10 @@ public static class TacticalLoop
             Require(combatant.WeaponRange > 1, "cannot_reload", $"{combatant.Id} has no magazine to reload");
             combatant.Ammo = combatant.WeaponClip > 0 ? combatant.WeaponClip : combatant.Ammo;
             combatant.WeaponSpent = false;
-            result["weapon_spent"] = false;
-            result["ammo"] = combatant.Ammo;
-            result["weapon_clip"] = combatant.WeaponClip;
-            result["jammed"] = combatant.Jammed;
+            result.WeaponSpent = false;
+            result.Ammo = combatant.Ammo;
+            result.WeaponClip = combatant.WeaponClip;
+            result.Jammed = combatant.Jammed;
         }
         else if (actionId == "clear_jam")
         {
@@ -1894,7 +1781,7 @@ public static class TacticalLoop
             Require(combatant.WeaponRange > 1, "cannot_clear_jam", $"{combatant.Id} has no ranged weapon to clear");
             Require(combatant.Jammed, "not_jammed", $"{combatant.Id} weapon is not jammed");
             combatant.Jammed = false;
-            result["jammed"] = false;
+            result.Jammed = false;
             Log(state, new Dictionary<string, object?> { ["type"] = "clear_jam", ["unit_id"] = combatant.Id, ["jammed"] = false });
         }
         else if (actionId == "use_power")
@@ -1907,32 +1794,32 @@ public static class TacticalLoop
             var damage = 0;
             if (success)
             {
-                damage = rng.Die(action.GetProperty("damage_sides").GetInt32()) + action.GetProperty("damage_bonus").GetInt32();
+                damage = rng.Die(action.DamageSides ?? 10) + (action.DamageBonus ?? 0);
                 var outcome = ApplyWounds(state, target!, damage, data);
                 ResolveCriticalHit(state, combatant, target!, "body", outcome, data, "energy");
             }
-            result["hit"] = success;
-            result["roll"] = roll;
-            result["target"] = powerTarget;
-            result["damage_dealt"] = damage;
-            result["defender_wounds"] = target!.Wounds;
-            result["target_id"] = targetId;
+            result.Hit = success;
+            result.Roll = roll;
+            result.Target = powerTarget;
+            result.DamageDealt = damage;
+            result.DefenderWounds = target!.Wounds;
+            result.TargetId = targetId;
             Log(state, new Dictionary<string, object?> { ["type"] = "power", ["unit_id"] = combatant.Id, ["target_id"] = targetId, ["hit"] = success, ["damage_dealt"] = damage });
         }
         else if (actionId == "delay")
         {
             combatant.Delayed = true;
             combatant.HalfActionsLeft = 0;
-            result["delayed"] = true;
+            result.Delayed = true;
             state.RngState = rng.State;
-            result["advance"] = AdvanceTurn(state, data, grid);
+            result.Advance = AdvanceTurn(state, data, grid);
             return result;
         }
         else if (actionId == "end_turn")
         {
             combatant.HalfActionsLeft = 0;
             state.RngState = rng.State;
-            result["advance"] = AdvanceTurn(state, data, grid);
+            result.Advance = AdvanceTurn(state, data, grid);
             return result;
         }
         else
@@ -1942,20 +1829,19 @@ public static class TacticalLoop
 
         state.RngState = rng.State;
         SyncPositions(state);
-        result["half_actions_left"] = combatant.HalfActionsLeft;
-        result["status"] = state.Status;
+        result.HalfActionsLeft = combatant.HalfActionsLeft;
+        result.Status = state.Status;
         var advanced = AdvanceIfCurrentDown(state, data, grid);
-        if (advanced is not null) result["advance"] = advanced;
+        if (advanced is not null) result.Advance = advanced;
         return result;
     }
 
     private static string DistanceBand(int distance, TurnOrderCatalog catalog)
     {
-        var bands = catalog.Root.GetProperty("ai").GetProperty("distance_bands");
         foreach (var bandId in new[] { "engaged", "short", "medium", "long" })
         {
-            var band = bands.GetProperty(bandId);
-            if (band.GetProperty("min").GetInt32() <= distance && distance <= band.GetProperty("max").GetInt32())
+            if (!catalog.Rules.Ai.DistanceBands.TryGetValue(bandId, out var band)) continue;
+            if (band.Min <= distance && distance <= band.Max)
                 return bandId;
         }
         return "long";
@@ -1963,9 +1849,8 @@ public static class TacticalLoop
 
     private static string MapAiRole(string role, TurnOrderCatalog catalog)
     {
-        var map = catalog.Root.GetProperty("ai").GetProperty("bestiary_role_map");
-        if (!string.IsNullOrEmpty(role) && map.TryGetProperty(role, out var mapped))
-            return mapped.GetString() ?? "bruiser";
+        if (!string.IsNullOrEmpty(role) && catalog.Rules.Ai.BestiaryRoleMap.TryGetValue(role, out var mapped))
+            return string.IsNullOrEmpty(mapped) ? "bruiser" : mapped;
         if (RequiredAiRoles.Contains(role)) return role;
         return "bruiser";
     }
@@ -1991,7 +1876,7 @@ public static class TacticalLoop
 
     private static string ChooseIntent(TacticalEncounterState state, LoopCombatant combatant, LoopCombatant? enemy, TurnOrderCatalog catalog, BestiaryCatalog? bestiary = null)
     {
-        if (enemy is null) return catalog.Root.GetProperty("ai").GetProperty("fallback_intent").GetString()!;
+        if (enemy is null) return catalog.Rules.Ai.FallbackIntent;
         var unit = state.Board.GetUnit(combatant.Id);
         var enemyUnit = state.Board.GetUnit(enemy.Id);
         var distance = TacticalGrid.ChebyshevDistance(unit.X, unit.Y, enemyUnit.X, enemyUnit.Y);
@@ -2013,10 +1898,10 @@ public static class TacticalLoop
             }
         }
         var health = combatant.WoundsMax <= 0 ? 0 : (combatant.Wounds * 100) / combatant.WoundsMax;
-        if (health <= catalog.Root.GetProperty("ai").GetProperty("low_health_percent").GetInt32())
-            return catalog.Root.GetProperty("ai").GetProperty("fallback_intent").GetString()!;
+        if (health <= catalog.Rules.Ai.LowHealthPercent)
+            return catalog.Rules.Ai.FallbackIntent;
         var role = MapAiRole(combatant.AiRole, catalog);
-        return catalog.Root.GetProperty("ai").GetProperty("intents").GetProperty(role).GetProperty(band).GetString()!;
+        return catalog.Rules.Ai.Intents[role][band];
     }
 
     private static (int X, int Y)? BestStepToward(TacticalEncounterState state, LoopCombatant combatant, int targetX, int targetY, JsonElement grid, bool maximize = false)
@@ -2044,7 +1929,7 @@ public static class TacticalLoop
     {
         if (!combatant.Alive || combatant.Wounds <= 0) return null;
         var tiles = TacticalGrid.ReachableTiles(state.Board, combatant.Id, grid);
-        var preferred = catalog.Root.GetProperty("ai").GetProperty("prefer_cover_terrain").EnumerateArray().Select(v => v.GetString() ?? "").ToHashSet();
+        var preferred = catalog.Rules.Ai.PreferCoverTerrain.ToHashSet(StringComparer.Ordinal);
         var unit = state.Board.GetUnit(combatant.Id);
         var candidates = new List<(int Y, int X, ReachableTile Tile)>();
         foreach (var tile in tiles)
@@ -2077,34 +1962,34 @@ public static class TacticalLoop
         return (options[0].X, options[0].Y);
     }
 
-    public static Dictionary<string, object?> RunAiTurn(TacticalEncounterState state, TurnOrderCatalog? catalog = null, JsonElement? gridCatalog = null, BestiaryCatalog? bestiary = null)
+    public static AiTurnResult RunAiTurn(TacticalEncounterState state, TurnOrderCatalog? catalog = null, JsonElement? gridCatalog = null, BestiaryCatalog? bestiary = null)
     {
         var data = Catalog(catalog);
         var grid = gridCatalog ?? TacticalGrid.LoadTacticalMaps();
         Require(state.Status == "active", "encounter_over", $"encounter status is {state.Status}");
         AdvanceIfCurrentDown(state, data, grid);
         if (state.Status != "active")
-            return new Dictionary<string, object?> { ["ok"] = true, ["skipped"] = true, ["status"] = state.Status, ["actions"] = new List<Dictionary<string, object?>>() };
+            return new AiTurnResult { Ok = true, Skipped = true, Status = state.Status };
         if (!state.TurnBegun)
         {
             var begun = BeginTurn(state, data, grid);
-            if (begun.GetValueOrDefault("skipped") is true || state.Status != "active")
-                return new Dictionary<string, object?> { ["ok"] = true, ["skipped"] = true, ["status"] = state.Status, ["actions"] = new List<Dictionary<string, object?>>() };
+            if (begun.Begin?.Skipped is true || state.Status != "active")
+                return new AiTurnResult { Ok = true, Skipped = true, Status = state.Status };
         }
         var combatant = CurrentCombatant(state);
         Require(combatant is not null, "no_actor", "no current combatant");
         if (!combatant!.Alive || combatant.Wounds <= 0)
         {
             AdvanceIfCurrentDown(state, data, grid);
-            return new Dictionary<string, object?> { ["ok"] = true, ["skipped"] = true, ["status"] = state.Status, ["actions"] = new List<Dictionary<string, object?>>() };
+            return new AiTurnResult { Ok = true, Skipped = true, Status = state.Status };
         }
         Require(!IsPlayerFaction(combatant.Faction, data), "not_ai", $"{combatant.Id} is player-controlled");
-        var actions = new List<Dictionary<string, object?>>();
+        var actions = new List<AiActionRecord>();
         var enemy = NearestEnemy(state, combatant);
         var intent = ChooseIntent(state, combatant, enemy, data, bestiary);
         var role = MapAiRole(combatant.AiRole, data);
 
-        Dictionary<string, object?>? Act(string actionId, int? destX = null, int? destY = null, string? targetId = null)
+        ActionResult? Act(string actionId, int? destX = null, int? destY = null, string? targetId = null)
         {
             if (state.Status != "active" || state.PendingReaction is not null) return null;
             var current = CurrentCombatant(state);
@@ -2114,14 +1999,27 @@ public static class TacticalLoop
             {
                 var outcome = ExecuteAction(state, actionId, data, grid, destX, destY, targetId);
                 var detail = new Dictionary<string, object?>();
-                foreach (var key in new[] { "hit", "damage_dealt", "x", "y", "moved", "aim_bonus", "target_id" })
-                    if (outcome.TryGetValue(key, out var value)) detail[key] = value;
-                actions.Add(new Dictionary<string, object?> { ["action_id"] = actionId, ["ok"] = outcome.GetValueOrDefault("ok") ?? true, ["detail"] = detail });
+                if (outcome.Shot is not null)
+                {
+                    detail["hit"] = outcome.Shot.Hit;
+                    detail["damage_dealt"] = outcome.Shot.DamageDealt;
+                }
+                else if (outcome.Hit is not null)
+                {
+                    detail["hit"] = outcome.Hit;
+                    if (outcome.DamageDealt is not null) detail["damage_dealt"] = outcome.DamageDealt;
+                }
+                if (outcome.X is not null) detail["x"] = outcome.X;
+                if (outcome.Y is not null) detail["y"] = outcome.Y;
+                if (outcome.Moved is not null) detail["moved"] = outcome.Moved;
+                if (outcome.AimBonus is not null) detail["aim_bonus"] = outcome.AimBonus;
+                if (outcome.TargetId is not null) detail["target_id"] = outcome.TargetId;
+                actions.Add(new AiActionRecord { ActionId = actionId, Ok = outcome.Ok, Detail = detail });
                 return outcome;
             }
             catch (TacticalLoopException ex)
             {
-                actions.Add(new Dictionary<string, object?> { ["action_id"] = actionId, ["ok"] = false, ["reason"] = ex.Code });
+                actions.Add(new AiActionRecord { ActionId = actionId, Ok = false, Reason = ex.Code });
                 return null;
             }
         }
@@ -2151,7 +2049,7 @@ public static class TacticalLoop
         {
             var cover = BestCoverTile(state, combatant, grid, data);
             var unit = state.Board.GetUnit(combatant.Id);
-            var preferred = data.Root.GetProperty("ai").GetProperty("prefer_cover_terrain").EnumerateArray().Select(v => v.GetString()).ToHashSet();
+            var preferred = data.Rules.Ai.PreferCoverTerrain.ToHashSet(StringComparer.Ordinal);
             var onCover = preferred.Contains(state.Board.Tiles[unit.Y][unit.X]);
             if (cover is not null && !onCover && CanMove(combatant, data))
             {
@@ -2210,7 +2108,7 @@ public static class TacticalLoop
                 {
                     if (combatant.HalfActionsLeft >= 2 && role == "bruiser")
                     {
-                        unit.MovementPoints = HalfMovePoints(combatant, data) * data.Root.GetProperty("movement").GetProperty("full_move_multiplier").GetInt32();
+                        unit.MovementPoints = HalfMovePoints(combatant, data) * data.Rules.Movement.FullMoveMultiplier;
                         Act("full_move", dest.Value.X, dest.Value.Y);
                     }
                     else
@@ -2230,27 +2128,27 @@ public static class TacticalLoop
 
         if (state.PendingReaction is not null)
         {
-            return new Dictionary<string, object?>
+            return new AiTurnResult
             {
-                ["ok"] = true,
-                ["unit_id"] = combatant.Id,
-                ["intent"] = intent,
-                ["role"] = role,
-                ["actions"] = actions,
-                ["status"] = state.Status,
-                ["pending_reaction"] = true,
+                Ok = true,
+                UnitId = combatant.Id,
+                Intent = intent,
+                Role = role,
+                Actions = actions,
+                Status = state.Status,
+                PendingReaction = true,
             };
         }
         if (state.Status == "active" && CurrentCombatant(state) is { } still && still.Id == combatant.Id)
             Act("end_turn");
-        return new Dictionary<string, object?>
+        return new AiTurnResult
         {
-            ["ok"] = true,
-            ["unit_id"] = combatant.Id,
-            ["intent"] = intent,
-            ["role"] = role,
-            ["actions"] = actions,
-            ["status"] = state.Status,
+            Ok = true,
+            UnitId = combatant.Id,
+            Intent = intent,
+            Role = role,
+            Actions = actions,
+            Status = state.Status,
         };
     }
 
@@ -2267,7 +2165,7 @@ public static class TacticalLoop
         return null;
     }
 
-    public static Dictionary<string, object?> AdvanceTurn(
+    public static AdvanceTurnResult AdvanceTurn(
         TacticalEncounterState state, TurnOrderCatalog? catalog = null, JsonElement? gridCatalog = null, string? skippedFrom = null)
     {
         var data = Catalog(catalog);
@@ -2277,7 +2175,7 @@ public static class TacticalLoop
         {
             state.TurnBegun = false;
             Log(state, new Dictionary<string, object?> { ["type"] = "encounter_end", ["status"] = state.Status });
-            return new Dictionary<string, object?> { ["ok"] = true, ["status"] = state.Status, ["round_number"] = state.RoundNumber, ["turn_index"] = state.TurnIndex };
+            return new AdvanceTurnResult { Ok = true, Status = state.Status, RoundNumber = state.RoundNumber, TurnIndex = state.TurnIndex, EncounterEnded = true };
         }
 
         var current = CurrentCombatant(state);
@@ -2314,7 +2212,7 @@ public static class TacticalLoop
         {
             RefreshStatus(state, data);
             state.TurnBegun = false;
-            return new Dictionary<string, object?> { ["ok"] = true, ["status"] = state.Status, ["round_number"] = state.RoundNumber, ["turn_index"] = state.TurnIndex };
+            return new AdvanceTurnResult { Ok = true, Status = state.Status, RoundNumber = state.RoundNumber, TurnIndex = state.TurnIndex, EncounterEnded = true };
         }
         if (livingIndex < nextIndex)
         {
@@ -2333,15 +2231,15 @@ public static class TacticalLoop
             ["wrapped"] = wrapped,
         });
         var begun = BeginTurn(state, data, grid);
-        return new Dictionary<string, object?>
+        return new AdvanceTurnResult
         {
-            ["ok"] = true,
-            ["status"] = state.Status,
-            ["round_number"] = state.RoundNumber,
-            ["turn_index"] = state.TurnIndex,
-            ["unit_id"] = state.InitiativeOrder.Count > 0 ? state.InitiativeOrder[state.TurnIndex] : null,
-            ["begin"] = begun,
-            ["skipped_from"] = skippedFrom,
+            Ok = true,
+            Status = state.Status,
+            RoundNumber = state.RoundNumber,
+            TurnIndex = state.TurnIndex,
+            UnitId = state.InitiativeOrder.Count > 0 ? state.InitiativeOrder[state.TurnIndex] : null,
+            Begin = begun,
+            SkippedFrom = skippedFrom,
         };
     }
 
@@ -2354,11 +2252,11 @@ public static class TacticalLoop
         return TacticalEncounterState.FromJson(doc.RootElement.Clone(), catalog, gridCatalog);
     }
 
-    public static Dictionary<string, object?> RetreatEncounter(TacticalEncounterState state)
+    public static RetreatResult RetreatEncounter(TacticalEncounterState state)
     {
         state.Status = "retreated";
         state.TurnBegun = false;
         Log(state, new Dictionary<string, object?> { ["type"] = "retreated" });
-        return new Dictionary<string, object?> { ["ok"] = true, ["status"] = state.Status };
+        return new RetreatResult { Ok = true, Status = state.Status };
     }
 }

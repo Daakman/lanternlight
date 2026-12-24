@@ -564,8 +564,8 @@ static class GameShellTests
                 {
                     var result = TacticalLoop.ExecuteAction(state, "standard_attack", catalog, maps, targetId: "knife_1");
                     shots++;
-                    if (result.GetValueOrDefault("hit") is true) hits++;
-                    True(Convert.ToInt32(result.GetValueOrDefault("target") ?? 0) >= 30);
+                    if (result.Shot?.Hit is true) hits++;
+                    True((result.Shot?.Target ?? 0) >= 30);
                 }
                 catch (TacticalLoopException) { }
             }

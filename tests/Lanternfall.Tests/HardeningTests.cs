@@ -83,7 +83,7 @@ static class HardeningTests
                 next.Alive = false;
                 state.Board.GetUnit(next.Id).Alive = false;
                 var ai = TacticalLoop.RunAiTurn(state, catalog, maps, Bestiary.LoadBestiary(Path.Combine(TestPaths.FindDataDir(), "bestiary.json")));
-                True(ai.GetValueOrDefault("ok") is true);
+                True(ai.Ok);
             }
 
             var shell = Fresh();

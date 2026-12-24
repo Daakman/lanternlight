@@ -58,13 +58,12 @@ static class TacticalLoopTests
         Test("turn order catalog has locked economy and actions", () =>
         {
             var catalog = Catalog();
-            Eq(2, catalog.Root.GetProperty("action_economy").GetProperty("half_actions_per_turn").GetInt32());
-            Eq(10, catalog.Root.GetProperty("initiative").GetProperty("die_sides").GetInt32());
-            var actionIds = catalog.Root.GetProperty("actions").EnumerateObject().Select(p => p.Name).ToList();
+            Eq(2, catalog.Rules.ActionEconomy.HalfActionsPerTurn);
+            Eq(10, catalog.Rules.Initiative.DieSides);
+            var actionIds = catalog.Rules.Actions.Keys.ToList();
             True(actionIds.SequenceEqual(TacticalLoop.RequiredActions));
-            True(catalog.Root.GetProperty("ai").GetProperty("roles").EnumerateArray().Select(v => v.GetString())
-                .SequenceEqual(TacticalLoop.RequiredAiRoles));
-            Eq(1664525, catalog.Root.GetProperty("lcg").GetProperty("multiplier").GetInt32());
+            True(catalog.Rules.Ai.Roles.SequenceEqual(TacticalLoop.RequiredAiRoles));
+            Eq(1664525, catalog.Rules.Lcg.Multiplier);
         });
 
         Test("tactical loop text stays original", () =>
@@ -141,7 +140,7 @@ static class TacticalLoopTests
                 var expected = c.GetProperty("expected");
                 Eq(expected.GetProperty("half_before").GetInt32(), TacticalLoop.CurrentCombatant(state)!.HalfActionsLeft);
                 var aim = TacticalLoop.ExecuteAction(state, "aim_half", catalog);
-                Eq(expected.GetProperty("aim_bonus").GetInt32(), Convert.ToInt32(aim["aim_bonus"]));
+                Eq(expected.GetProperty("aim_bonus").GetInt32(), aim.AimBonus ?? 0);
                 Eq(expected.GetProperty("after_first_half").GetInt32(), TacticalLoop.CurrentCombatant(state)!.HalfActionsLeft);
                 ThrowsCode(() => TacticalLoop.ExecuteAction(state, "full_move", catalog, destX: 3, destY: 8),
                     expected.GetProperty("full_move_error").GetString()!);
@@ -165,20 +164,20 @@ static class TacticalLoopTests
                     state, c.GetProperty("action_id").GetString()!, catalog,
                     destX: c.GetProperty("dest_x").GetInt32(), destY: c.GetProperty("dest_y").GetInt32());
                 var expected = c.GetProperty("expected");
-                Eq(expected.GetProperty("moved").GetBoolean(), Convert.ToBoolean(result["moved"]));
-                Eq(expected.GetProperty("x").GetInt32(), Convert.ToInt32(result["x"]));
-                Eq(expected.GetProperty("y").GetInt32(), Convert.ToInt32(result["y"]));
-                var attacks = result["opportunity_attacks"] as List<Dictionary<string, object?>> ?? [];
+                Eq(expected.GetProperty("moved").GetBoolean(), result.Moved ?? false);
+                Eq(expected.GetProperty("x").GetInt32(), result.X ?? 0);
+                Eq(expected.GetProperty("y").GetInt32(), result.Y ?? 0);
+                var attacks = result.OpportunityAttacks ?? [];
                 Eq(expected.GetProperty("oa_count").GetInt32(), attacks.Count);
                 Eq(expected.GetProperty("enemy_reaction").GetBoolean(), state.Combatants["knife_a"].ReactionAvailable);
                 Eq(expected.GetProperty("player_wounds").GetInt32(), state.Combatants["acolyte_a"].Wounds);
                 if (expected.GetProperty("oa_count").GetInt32() > 0)
                 {
-                    Eq(expected.GetProperty("oa_attacker").GetString(), attacks[0]["attacker_id"]?.ToString());
-                    Eq(expected.GetProperty("oa_hit").GetBoolean(), Convert.ToBoolean(attacks[0]["hit"]));
-                    Eq(expected.GetProperty("oa_roll").GetInt32(), Convert.ToInt32(attacks[0]["roll"]));
-                    Eq(expected.GetProperty("oa_target").GetInt32(), Convert.ToInt32(attacks[0]["target"]));
-                    Eq(expected.GetProperty("oa_damage").GetInt32(), Convert.ToInt32(attacks[0]["damage_dealt"]));
+                    Eq(expected.GetProperty("oa_attacker").GetString(), attacks[0].AttackerId);
+                    Eq(expected.GetProperty("oa_hit").GetBoolean(), attacks[0].Hit);
+                    Eq(expected.GetProperty("oa_roll").GetInt32(), attacks[0].Roll);
+                    Eq(expected.GetProperty("oa_target").GetInt32(), attacks[0].Target);
+                    Eq(expected.GetProperty("oa_damage").GetInt32(), attacks[0].DamageDealt);
                 }
             }
         });
@@ -191,17 +190,17 @@ static class TacticalLoopTests
                 var state = Start(c, catalog);
                 var shot = TacticalLoop.ExecuteAction(state, "standard_attack", catalog, targetId: c.GetProperty("target_id").GetString());
                 var expected = c.GetProperty("expected");
-                Eq(expected.GetProperty("kind").GetString(), shot["kind"]?.ToString());
-                Eq(expected.GetProperty("hit").GetBoolean(), Convert.ToBoolean(shot["hit"]));
-                Eq(expected.GetProperty("roll").GetInt32(), Convert.ToInt32(shot["roll"]));
-                Eq(expected.GetProperty("target").GetInt32(), Convert.ToInt32(shot["target"]));
-                Eq(expected.GetProperty("damage_dealt").GetInt32(), Convert.ToInt32(shot["damage_dealt"]));
-                Eq(expected.GetProperty("range_band").GetString(), shot["range_band"]?.ToString());
-                Eq(expected.GetProperty("total_bs_modifier").GetInt32(), Convert.ToInt32(shot["total_bs_modifier"]));
-                Eq(expected.GetProperty("cover_ap").GetInt32(), Convert.ToInt32(shot["cover_ap"]));
-                Eq(expected.GetProperty("distance").GetInt32(), Convert.ToInt32(shot["distance"]));
-                Eq(expected.GetProperty("defender_wounds").GetInt32(), Convert.ToInt32(shot["defender_wounds"]));
-                Eq(expected.GetProperty("defender_alive").GetBoolean(), Convert.ToBoolean(shot["defender_alive"]));
+                Eq(expected.GetProperty("kind").GetString(), shot.Shot!.Kind);
+                Eq(expected.GetProperty("hit").GetBoolean(), shot.Shot.Hit);
+                Eq(expected.GetProperty("roll").GetInt32(), shot.Shot.Roll);
+                Eq(expected.GetProperty("target").GetInt32(), shot.Shot.Target);
+                Eq(expected.GetProperty("damage_dealt").GetInt32(), shot.Shot.DamageDealt);
+                Eq(expected.GetProperty("range_band").GetString(), shot.Shot.RangeBand);
+                Eq(expected.GetProperty("total_bs_modifier").GetInt32(), shot.Shot.TotalBsModifier);
+                Eq(expected.GetProperty("cover_ap").GetInt32(), shot.Shot.CoverAp);
+                Eq(expected.GetProperty("distance").GetInt32(), shot.Shot.Distance);
+                Eq(expected.GetProperty("defender_wounds").GetInt32(), shot.Shot.DefenderWounds);
+                Eq(expected.GetProperty("defender_alive").GetBoolean(), shot.Shot.DefenderAlive);
             }
         });
 
@@ -214,11 +213,10 @@ static class TacticalLoopTests
                 AdvanceToAi(state, catalog);
                 var result = TacticalLoop.RunAiTurn(state, catalog);
                 var expected = c.GetProperty("expected");
-                Eq(expected.GetProperty("unit_id").GetString(), result["unit_id"]?.ToString());
-                Eq(expected.GetProperty("intent").GetString(), result["intent"]?.ToString());
-                Eq(expected.GetProperty("role").GetString(), result["role"]?.ToString());
-                var actions = (List<Dictionary<string, object?>>)result["actions"]!;
-                True(actions.Select(a => a["action_id"]?.ToString()).SequenceEqual(
+                Eq(expected.GetProperty("unit_id").GetString(), result.UnitId);
+                Eq(expected.GetProperty("intent").GetString(), result.Intent);
+                Eq(expected.GetProperty("role").GetString(), result.Role);
+                True(result.Actions.Select(a => a.ActionId).SequenceEqual(
                     expected.GetProperty("action_ids").EnumerateArray().Select(v => v.GetString())));
                 var unitId = expected.GetProperty("unit_id").GetString()!;
                 Eq(expected.GetProperty("x").GetInt32(), state.Combatants[unitId].X);
@@ -243,7 +241,7 @@ static class TacticalLoopTests
                 AdvanceUntilAttacker(state, catalog, c.GetProperty("target_id").GetString()!);
                 var result = TacticalLoop.ExecuteAction(state, "standard_attack", catalog, targetId: c.GetProperty("target_id").GetString());
                 var expected = c.GetProperty("expected");
-                Eq(expected.GetProperty("hit").GetBoolean(), Convert.ToBoolean(result["hit"]));
+                Eq(expected.GetProperty("hit").GetBoolean(), result.Shot!.Hit);
                 Eq(expected.GetProperty("status").GetString(), state.Status);
                 if (expected.TryGetProperty("enemy_alive", out var enemyAlive))
                 {
@@ -324,7 +322,7 @@ static class TacticalLoopTests
             ThrowsCode(() => TacticalLoop.HitLocation(101), "invalid_roll");
         });
 
-        Dictionary<string, object?> Shoot(int seed, List<LoopCombatant> roster, TurnOrderCatalog catalog, JsonElement maps)
+        AttackResult Shoot(int seed, List<LoopCombatant> roster, TurnOrderCatalog catalog, JsonElement maps)
         {
             var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", roster, seed, catalog, maps);
             var rng = new TurnOrderRng(state.RngState, catalog);
@@ -354,12 +352,12 @@ static class TacticalLoopTests
             ];
         }
 
-        Dictionary<string, object?> FirstHitOn(string location, Func<List<LoopCombatant>> roster, TurnOrderCatalog catalog, JsonElement maps)
+        AttackResult FirstHitOn(string location, Func<List<LoopCombatant>> roster, TurnOrderCatalog catalog, JsonElement maps)
         {
             for (var seed = 0; seed < 400; seed++)
             {
                 var shot = Shoot(seed, roster(), catalog, maps);
-                if (shot["hit"] is true && Convert.ToString(shot["hit_location"]) == location)
+                if (shot.Hit && shot.HitLocation == location)
                     return shot;
             }
             throw new InvalidOperationException($"no {location} hit in seeds 0..399");
@@ -376,12 +374,12 @@ static class TacticalLoopTests
             };
             var body = FirstHitOn("body", () => SoakRoster(spread, 0, 0), catalog, maps);
             var head = FirstHitOn("head", () => SoakRoster(spread, 0, 0), catalog, maps);
-            Eq(8, Convert.ToInt32(body["location_ap"]));
-            Eq(0, Convert.ToInt32(head["location_ap"]));
-            True(Convert.ToInt32(body["soak"]) > Convert.ToInt32(head["soak"]));
-            var minimum = catalog.Root.GetProperty("combat").GetProperty("minimum_damage").GetInt32();
-            Eq(Math.Max(minimum, Convert.ToInt32(body["damage_roll"]) - Convert.ToInt32(body["soak"])), Convert.ToInt32(body["damage_dealt"]));
-            Eq(Math.Max(minimum, Convert.ToInt32(head["damage_roll"]) - Convert.ToInt32(head["soak"])), Convert.ToInt32(head["damage_dealt"]));
+            Eq(8, body.LocationAp);
+            Eq(0, head.LocationAp);
+            True(body.Soak > head.Soak);
+            var minimum = catalog.Rules.Combat.MinimumDamage;
+            Eq(Math.Max(minimum, body.DamageRoll - body.Soak), body.DamageDealt);
+            Eq(Math.Max(minimum, head.DamageRoll - head.Soak), head.DamageDealt);
         });
 
         Test("weapon penetration reduces location AP and clamps at 0", () =>
@@ -394,14 +392,14 @@ static class TacticalLoopTests
                 ["right_leg"] = 0, ["left_leg"] = 0,
             };
             var body = FirstHitOn("body", () => SoakRoster(spread, 0, 3), catalog, maps);
-            Eq(8, Convert.ToInt32(body["location_ap"]));
-            Eq(1 + Math.Max(0, 8 + Convert.ToInt32(body["cover_ap"]) - 3), Convert.ToInt32(body["soak"]));
+            Eq(8, body.LocationAp);
+            Eq(1 + Math.Max(0, 8 + body.CoverAp - 3), body.Soak);
             var head = FirstHitOn("head", () => SoakRoster(spread, 0, 20), catalog, maps);
-            Eq(0, Convert.ToInt32(head["location_ap"]));
-            Eq(1 + Math.Max(0, Convert.ToInt32(head["cover_ap"]) - 20), Convert.ToInt32(head["soak"]));
+            Eq(0, head.LocationAp);
+            Eq(1 + Math.Max(0, head.CoverAp - 20), head.Soak);
             var even = TacticalLoop.UniformLocationArmour(4);
             var punched = FirstHitOn("body", () => SoakRoster(even, 4, 9), catalog, maps);
-            Eq(1 + Math.Max(0, 4 + Convert.ToInt32(punched["cover_ap"]) - 9), Convert.ToInt32(punched["soak"]));
+            Eq(1 + Math.Max(0, 4 + punched.CoverAp - 9), punched.Soak);
         });
 
         Test("scalar armour fallback soaks every location", () =>
@@ -409,7 +407,7 @@ static class TacticalLoopTests
             var catalog = Catalog();
             var maps = TacticalGrid.LoadTacticalMaps();
             var hit = FirstHitOn("head", () => SoakRoster(null, 3, 0), catalog, maps);
-            Eq(3, Convert.ToInt32(hit["location_ap"]));
+            Eq(3, hit.LocationAp);
             var payload = JsonSerializer.SerializeToElement(new Dictionary<string, object?>
             {
                 ["id"] = "mark_a", ["faction"] = "opposition", ["agility"] = 20, ["ws"] = 20, ["bs"] = 20,
@@ -456,14 +454,14 @@ static class TacticalLoopTests
                     state, c.GetProperty("attacker_id").GetString()!, c.GetProperty("target_id").GetString()!,
                     rng, catalog, maps, melee: false, reaction: "");
                 var expected = c.GetProperty("expected");
-                Eq(expected.GetProperty("hit").GetBoolean(), Convert.ToBoolean(shot["hit"]), c.GetProperty("id").GetString() ?? "");
-                Eq(expected.GetProperty("roll").GetInt32(), Convert.ToInt32(shot["roll"]));
-                Eq(expected.GetProperty("hit_location").GetString(), Convert.ToString(shot["hit_location"]));
-                Eq(expected.GetProperty("location_ap").GetInt32(), Convert.ToInt32(shot["location_ap"]));
-                Eq(expected.GetProperty("damage_dealt").GetInt32(), Convert.ToInt32(shot["damage_dealt"]));
-                Eq(expected.GetProperty("soak").GetInt32(), Convert.ToInt32(shot["soak"]));
-                Eq(expected.GetProperty("defender_wounds").GetInt32(), Convert.ToInt32(shot["defender_wounds"]));
-                Eq(expected.GetProperty("cover_ap").GetInt32(), Convert.ToInt32(shot["cover_ap"]));
+                Eq(expected.GetProperty("hit").GetBoolean(), shot.Hit, c.GetProperty("id").GetString() ?? "");
+                Eq(expected.GetProperty("roll").GetInt32(), shot.Roll);
+                Eq(expected.GetProperty("hit_location").GetString(), shot.HitLocation);
+                Eq(expected.GetProperty("location_ap").GetInt32(), shot.LocationAp);
+                Eq(expected.GetProperty("damage_dealt").GetInt32(), shot.DamageDealt);
+                Eq(expected.GetProperty("soak").GetInt32(), shot.Soak);
+                Eq(expected.GetProperty("defender_wounds").GetInt32(), shot.DefenderWounds);
+                Eq(expected.GetProperty("cover_ap").GetInt32(), shot.CoverAp);
             }
         });
 
@@ -491,7 +489,7 @@ static class TacticalLoopTests
             },
         ];
 
-        Dictionary<string, object?> BurstShot(int seed, List<LoopCombatant> roster, TurnOrderCatalog catalog, JsonElement maps, string fireMode)
+        AttackResult BurstShot(int seed, List<LoopCombatant> roster, TurnOrderCatalog catalog, JsonElement maps, string fireMode)
         {
             var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", roster, seed, catalog, maps);
             var rng = new TurnOrderRng(state.RngState, catalog);
@@ -502,14 +500,14 @@ static class TacticalLoopTests
         {
             var catalog = Catalog();
             var maps = TacticalGrid.LoadTacticalMaps();
-            Dictionary<string, object?>? found = null;
+            AttackResult? found = null;
             TacticalEncounterState? foundState = null;
             for (var seed = 0; seed < 200; seed++)
             {
                 var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", BurstRoster(), seed, catalog, maps);
                 var rng = new TurnOrderRng(state.RngState, catalog);
                 var shot = TacticalLoop.ResolveAttack(state, "acolyte_a", "mark_a", rng, catalog, maps, melee: false, reaction: "", fireMode: "semi");
-                if (shot["hit"] is true && shot["jammed"] is false)
+                if (shot.Hit && !shot.Jammed)
                 {
                     found = shot;
                     foundState = state;
@@ -517,36 +515,36 @@ static class TacticalLoopTests
                 }
             }
             True(found is not null, "expected a successful semi burst");
-            Eq("semi", Convert.ToString(found!["fire_mode"]));
-            Eq(3, Convert.ToInt32(found["ammo_spent"]));
+            Eq("semi", found!.FireMode);
+            Eq(3, found.AmmoSpent);
             Eq(27, foundState!.Combatants["acolyte_a"].Ammo);
-            True(Convert.ToInt32(found["target"]) >= 109);
-            True(Convert.ToInt32(found["hits"]) is >= 1 and <= 3);
-            var locations = (List<string>)found["hit_locations"]!;
-            Eq(Convert.ToInt32(found["hits"]), locations.Count);
-            Eq(Convert.ToString(found["hit_location"]), locations[0]);
+            True(found.Target >= 109);
+            True(found.Hits is >= 1 and <= 3);
+            var locations = found.HitLocations;
+            Eq(found.Hits, locations.Count);
+            Eq(found.HitLocation, locations[0]);
         });
 
         Test("full-auto burst follows location progression and per-location armour", () =>
         {
             var catalog = Catalog();
             var maps = TacticalGrid.LoadTacticalMaps();
-            Dictionary<string, object?>? found = null;
+            AttackResult? found = null;
             for (var seed = 0; seed < 300; seed++)
             {
                 var shot = BurstShot(seed, BurstRoster(), catalog, maps, "full");
-                if (shot["hit"] is true && Convert.ToInt32(shot["hits"]) >= 2 && shot["jammed"] is false)
+                if (shot.Hit && shot.Hits >= 2 && !shot.Jammed)
                 {
                     found = shot;
                     break;
                 }
             }
             True(found is not null, "expected a multi-hit full burst");
-            Eq("full", Convert.ToString(found!["fire_mode"]));
-            Eq(10, Convert.ToInt32(found["ammo_spent"]));
-            var locations = (List<string>)found["hit_locations"]!;
-            True(locations.SequenceEqual(TacticalLoop.BurstHitLocations(Convert.ToString(found["hit_location"])!, Convert.ToInt32(found["hits"]))));
-            var details = (List<Dictionary<string, object?>>)found["hit_details"]!;
+            Eq("full", found!.FireMode);
+            Eq(10, found.AmmoSpent);
+            var locations = found.HitLocations;
+            True(locations.SequenceEqual(TacticalLoop.BurstHitLocations(found.HitLocation, found.Hits)));
+            var details = found.HitDetails;
             var armour = new Dictionary<string, int>(StringComparer.Ordinal)
             {
                 ["head"] = 0, ["right_arm"] = 1, ["left_arm"] = 1, ["body"] = 4,
@@ -554,10 +552,8 @@ static class TacticalLoopTests
             };
             foreach (var detail in details)
             {
-                var location = Convert.ToString(detail["location"])!;
-                Eq(armour[location], Convert.ToInt32(detail["location_ap"]));
-                Eq(Math.Max(catalog.Root.GetProperty("combat").GetProperty("minimum_damage").GetInt32(),
-                    Convert.ToInt32(detail["damage_roll"]) - Convert.ToInt32(detail["soak"])), Convert.ToInt32(detail["damage_dealt"]));
+                Eq(armour[detail.Location], detail.LocationAp);
+                Eq(Math.Max(catalog.Rules.Combat.MinimumDamage, detail.DamageRoll - detail.Soak), detail.DamageDealt);
             }
         });
 
@@ -577,14 +573,14 @@ static class TacticalLoopTests
         {
             var catalog = Catalog();
             var maps = TacticalGrid.LoadTacticalMaps();
-            Dictionary<string, object?>? found = null;
+            AttackResult? found = null;
             TacticalEncounterState? foundState = null;
             for (var seed = 0; seed < 200; seed++)
             {
                 var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", BurstRoster(ammo: 1), seed, catalog, maps);
                 var rng = new TurnOrderRng(state.RngState, catalog);
                 var shot = TacticalLoop.ResolveAttack(state, "acolyte_a", "mark_a", rng, catalog, maps, melee: false, reaction: "", fireMode: "semi");
-                if (shot["hit"] is true && shot["jammed"] is false)
+                if (shot.Hit && !shot.Jammed)
                 {
                     found = shot;
                     foundState = state;
@@ -592,8 +588,8 @@ static class TacticalLoopTests
                 }
             }
             True(found is not null);
-            Eq(1, Convert.ToInt32(found!["ammo_spent"]));
-            Eq(1, Convert.ToInt32(found["hits"]));
+            Eq(1, found!.AmmoSpent);
+            Eq(1, found.Hits);
             Eq(0, foundState!.Combatants["acolyte_a"].Ammo);
         });
 
@@ -602,13 +598,13 @@ static class TacticalLoopTests
             var catalog = Catalog();
             var maps = TacticalGrid.LoadTacticalMaps();
             TacticalEncounterState? jammedState = null;
-            Dictionary<string, object?>? jam = null;
+            AttackResult? jam = null;
             for (var seed = 0; seed < 800; seed++)
             {
                 var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", BurstRoster(), seed, catalog, maps);
                 var rng = new TurnOrderRng(state.RngState, catalog);
                 var shot = TacticalLoop.ResolveAttack(state, "acolyte_a", "mark_a", rng, catalog, maps, melee: false, reaction: "", fireMode: "single");
-                if (shot["jammed"] is true && Convert.ToInt32(shot["roll"]) > 0)
+                if (shot.Jammed && shot.Roll > 0)
                 {
                     jammedState = state;
                     jam = shot;
@@ -616,11 +612,11 @@ static class TacticalLoopTests
                 }
             }
             True(jammedState is not null, "expected a single-shot jam");
-            True(Convert.ToInt32(jam!["roll"]) >= 96);
+            True(jam!.Roll >= 96);
             True(jammedState!.Combatants["acolyte_a"].Jammed);
             ThrowsCode(() => TacticalLoop.ExecuteAction(jammedState, "standard_attack", catalog, maps, targetId: "mark_a"), "weapon_jammed");
             var cleared = TacticalLoop.ExecuteAction(jammedState, "clear_jam", catalog, maps);
-            True(cleared["jammed"] is false);
+            True(cleared.Jammed is false);
             True(!jammedState.Combatants["acolyte_a"].Jammed);
             var restored = TacticalLoop.DeserializeEncounter(TacticalLoop.SerializeEncounter(
                 TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", BurstRoster(jammed: true), 5, catalog, maps)), catalog);
@@ -668,15 +664,15 @@ static class TacticalLoopTests
             {
                 var entry = TacticalLoop.LookupCriticalInjury(damageType, location, severity);
                 True(entry is not null, $"{damageType} {location} {severity}");
-                Eq(damageType, Convert.ToString(entry!["damage_type"]));
-                Eq(location, Convert.ToString(entry["location"]));
-                Eq(severity, Convert.ToInt32(entry["severity"]));
+                Eq(damageType, entry!.DamageType);
+                Eq(location, entry.Location);
+                Eq(severity, entry.Severity);
             }
             var high = TacticalLoop.LookupCriticalInjury("rending", "head", 18);
             var ten = TacticalLoop.LookupCriticalInjury("rending", "head", 10);
-            Eq(10, Convert.ToInt32(high!["severity"]));
-            Eq(Convert.ToString(ten!["description"]), Convert.ToString(high["description"]));
-            True(high["instant_death"] is true);
+            Eq(10, high!.Severity);
+            Eq(ten!.Description, high.Description);
+            True(high.InstantDeath);
         });
 
         Test("overflow past zero wounds adds critical damage and records the injury", () =>
@@ -684,13 +680,13 @@ static class TacticalLoopTests
             var catalog = Catalog();
             var maps = TacticalGrid.LoadTacticalMaps();
             TacticalEncounterState? foundState = null;
-            Dictionary<string, object?>? found = null;
+            AttackResult? found = null;
             for (var seed = 0; seed < 400; seed++)
             {
                 var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", CriticalRoster(wounds: 2), seed, catalog, maps);
                 var rng = new TurnOrderRng(state.RngState, catalog);
                 var shot = TacticalLoop.ResolveAttack(state, "acolyte_a", "mark_a", rng, catalog, maps, melee: false, reaction: "");
-                if (shot["hit"] is true && shot["jammed"] is false)
+                if (shot.Hit && !shot.Jammed)
                 {
                     found = shot;
                     foundState = state;
@@ -698,13 +694,13 @@ static class TacticalLoopTests
                 }
             }
             True(found is not null, "expected a successful overflow hit");
-            Eq(0, Convert.ToInt32(found!["defender_wounds"]));
-            True(Convert.ToInt32(found["damage_dealt"]) > 2);
-            Eq(Convert.ToInt32(found["damage_dealt"]) - 2, Convert.ToInt32(found["critical_gained"]));
-            Eq(Convert.ToInt32(found["critical_gained"]), foundState!.Combatants["mark_a"].CriticalDamage);
-            var injuries = (List<Dictionary<string, object?>>)found["critical_injuries"]!;
+            Eq(0, found!.DefenderWounds);
+            True(found.DamageDealt > 2);
+            Eq(found.DamageDealt - 2, found.CriticalGained);
+            Eq(found.CriticalGained, foundState!.Combatants["mark_a"].CriticalDamage);
+            var injuries = found.CriticalInjuries;
             True(injuries.Count > 0);
-            Eq(Convert.ToString(found["hit_location"]), Convert.ToString(injuries[0]["location"]));
+            Eq(found.HitLocation, injuries[0].Location);
             True(!foundState.Combatants["mark_a"].Alive);
             True(!foundState.Combatants["mark_a"].Dead);
             True(foundState.Combatants["mark_a"].Conditions.Contains("downed"));
@@ -714,14 +710,14 @@ static class TacticalLoopTests
         {
             var catalog = Catalog();
             var maps = TacticalGrid.LoadTacticalMaps();
-            Dictionary<string, object?>? found = null;
+            AttackResult? found = null;
             TacticalEncounterState? foundState = null;
             for (var seed = 0; seed < 400; seed++)
             {
                 var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", CriticalRoster(wounds: 0, critical: 2), seed, catalog, maps);
                 var rng = new TurnOrderRng(state.RngState, catalog);
                 var shot = TacticalLoop.ResolveAttack(state, "acolyte_a", "mark_a", rng, catalog, maps, melee: false, reaction: "");
-                if (shot["hit"] is true && shot["jammed"] is false)
+                if (shot.Hit && !shot.Jammed)
                 {
                     found = shot;
                     foundState = state;
@@ -729,10 +725,10 @@ static class TacticalLoopTests
                 }
             }
             True(found is not null);
-            Eq(Convert.ToInt32(found!["damage_dealt"]), Convert.ToInt32(found["critical_gained"]));
-            Eq(2 + Convert.ToInt32(found["damage_dealt"]), foundState!.Combatants["mark_a"].CriticalDamage);
-            var injuries = (List<Dictionary<string, object?>>)found["critical_injuries"]!;
-            Eq(Math.Min(10, foundState.Combatants["mark_a"].CriticalDamage), Convert.ToInt32(injuries[0]["severity"]));
+            Eq(found!.DamageDealt, found.CriticalGained);
+            Eq(2 + found.DamageDealt, foundState!.Combatants["mark_a"].CriticalDamage);
+            var injuries = found.CriticalInjuries;
+            Eq(Math.Min(10, foundState.Combatants["mark_a"].CriticalDamage), injuries[0].Severity);
         });
 
         Test("critical effects apply stun, fatigue, blood loss, and fatal death", () =>
@@ -740,13 +736,13 @@ static class TacticalLoopTests
             var catalog = Catalog();
             var maps = TacticalGrid.LoadTacticalMaps();
             TacticalEncounterState? stunned = null;
-            Dictionary<string, object?>? stunnedShot = null;
+            AttackResult? stunnedShot = null;
             for (var seed = 0; seed < 500; seed++)
             {
                 var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", CriticalRoster("rending", wounds: 0, critical: 3), seed, catalog, maps);
                 var rng = new TurnOrderRng(state.RngState, catalog);
                 var shot = TacticalLoop.ResolveAttack(state, "acolyte_a", "mark_a", rng, catalog, maps, melee: false, reaction: "");
-                if (shot["hit"] is true && Convert.ToString(shot["hit_location"]) == "head")
+                if (shot.Hit && shot.HitLocation == "head")
                 {
                     stunned = state;
                     stunnedShot = shot;
@@ -754,27 +750,27 @@ static class TacticalLoopTests
                 }
             }
             True(stunned is not null, "expected a rending head critical");
-            var injuries = (List<Dictionary<string, object?>>)stunnedShot!["critical_injuries"]!;
-            var effects = injuries[0]["effects"] as Dictionary<string, object?> ?? [];
+            var injuries = stunnedShot!.CriticalInjuries;
+            var effects = injuries[0].Effects;
             var defender = stunned!.Combatants["mark_a"];
-            if (Convert.ToInt32(effects.GetValueOrDefault("stunned_rounds") ?? 0) > 0)
+            if (effects.StunnedRounds > 0)
                 True(defender.Conditions.Contains("stunned"));
-            if (effects.GetValueOrDefault("bleeding") is true)
+            if (effects.Bleeding)
                 True(defender.Conditions.Contains("bleeding"));
-            if (Convert.ToInt32(effects.GetValueOrDefault("fatigue") ?? 0) > 0)
+            if (effects.Fatigue > 0)
             {
-                True(defender.Fatigue >= Convert.ToInt32(effects["fatigue"]));
+                True(defender.Fatigue >= effects.Fatigue);
                 True(defender.Conditions.Contains("fatigued"));
             }
 
             TacticalEncounterState? killed = null;
-            Dictionary<string, object?>? killedShot = null;
+            AttackResult? killedShot = null;
             for (var seed = 0; seed < 500; seed++)
             {
                 var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", CriticalRoster("impact", wounds: 0, critical: 9), seed, catalog, maps);
                 var rng = new TurnOrderRng(state.RngState, catalog);
                 var shot = TacticalLoop.ResolveAttack(state, "acolyte_a", "mark_a", rng, catalog, maps, melee: false, reaction: "");
-                if (shot["hit"] is true && Convert.ToString(shot["hit_location"]) == "head")
+                if (shot.Hit && shot.HitLocation == "head")
                 {
                     killed = state;
                     killedShot = shot;
@@ -782,8 +778,8 @@ static class TacticalLoopTests
                 }
             }
             True(killed is not null, "expected a fatal head critical");
-            var fatal = ((List<Dictionary<string, object?>>)killedShot!["critical_injuries"]!)[0];
-            True(fatal["fatal"] is true);
+            var fatal = killedShot!.CriticalInjuries[0];
+            True(fatal.Fatal);
             True(killed!.Combatants["mark_a"].Dead);
             Eq(TacticalLoop.MaxCriticalDamage(), killed.Combatants["mark_a"].CriticalDamage);
         });
@@ -838,18 +834,18 @@ static class TacticalLoopTests
                     rng, catalog, maps, melee: false, reaction: "", fireMode: c.GetProperty("fire_mode").GetString() ?? "single");
                 var expected = c.GetProperty("expected");
                 var id = c.GetProperty("id").GetString() ?? "";
-                Eq(expected.GetProperty("hit").GetBoolean(), Convert.ToBoolean(shot["hit"]), id);
-                Eq(expected.GetProperty("roll").GetInt32(), Convert.ToInt32(shot["roll"]), id);
-                Eq(expected.GetProperty("hit_location").GetString(), Convert.ToString(shot["hit_location"]), id);
-                Eq(expected.GetProperty("damage_dealt").GetInt32(), Convert.ToInt32(shot["damage_dealt"]), id);
-                Eq(expected.GetProperty("defender_wounds").GetInt32(), Convert.ToInt32(shot["defender_wounds"]), id);
-                Eq(expected.GetProperty("critical_gained").GetInt32(), Convert.ToInt32(shot["critical_gained"]), id);
-                Eq(expected.GetProperty("critical_damage").GetInt32(), Convert.ToInt32(shot["critical_damage"]), id);
-                Eq(expected.GetProperty("defender_dead").GetBoolean(), Convert.ToBoolean(shot["defender_dead"]), id);
-                var injuries = (List<Dictionary<string, object?>>)shot["critical_injuries"]!;
-                True(injuries.Select(item => Convert.ToInt32(item["severity"]))
+                Eq(expected.GetProperty("hit").GetBoolean(), shot.Hit, id);
+                Eq(expected.GetProperty("roll").GetInt32(), shot.Roll, id);
+                Eq(expected.GetProperty("hit_location").GetString(), shot.HitLocation, id);
+                Eq(expected.GetProperty("damage_dealt").GetInt32(), shot.DamageDealt, id);
+                Eq(expected.GetProperty("defender_wounds").GetInt32(), shot.DefenderWounds, id);
+                Eq(expected.GetProperty("critical_gained").GetInt32(), shot.CriticalGained, id);
+                Eq(expected.GetProperty("critical_damage").GetInt32(), shot.CriticalDamage, id);
+                Eq(expected.GetProperty("defender_dead").GetBoolean(), shot.DefenderDead, id);
+                var injuries = shot.CriticalInjuries;
+                True(injuries.Select(item => item.Severity)
                     .SequenceEqual(expected.GetProperty("injury_severities").EnumerateArray().Select(v => v.GetInt32())), id);
-                True(injuries.Select(item => Convert.ToString(item["damage_type"]))
+                True(injuries.Select(item => item.DamageType)
                     .SequenceEqual(expected.GetProperty("injury_damage_types").EnumerateArray().Select(v => v.GetString())), id);
             }
         });
@@ -868,16 +864,16 @@ static class TacticalLoopTests
                     state, c.GetProperty("attacker_id").GetString()!, c.GetProperty("target_id").GetString()!,
                     rng, catalog, maps, melee: false, reaction: "", fireMode: c.GetProperty("fire_mode").GetString() ?? "single");
                 var expected = c.GetProperty("expected");
-                Eq(expected.GetProperty("hit").GetBoolean(), Convert.ToBoolean(shot["hit"]), c.GetProperty("id").GetString() ?? "");
-                Eq(expected.GetProperty("roll").GetInt32(), Convert.ToInt32(shot["roll"]));
-                Eq(expected.GetProperty("target").GetInt32(), Convert.ToInt32(shot["target"]));
-                Eq(expected.GetProperty("hits").GetInt32(), Convert.ToInt32(shot["hits"]));
-                Eq(expected.GetProperty("ammo_spent").GetInt32(), Convert.ToInt32(shot["ammo_spent"]));
-                Eq(expected.GetProperty("jammed").GetBoolean(), Convert.ToBoolean(shot["jammed"]));
-                Eq(expected.GetProperty("fire_mode").GetString(), Convert.ToString(shot["fire_mode"]));
-                Eq(expected.GetProperty("hit_location").GetString(), Convert.ToString(shot["hit_location"]));
-                Eq(expected.GetProperty("damage_dealt").GetInt32(), Convert.ToInt32(shot["damage_dealt"]));
-                Eq(expected.GetProperty("defender_wounds").GetInt32(), Convert.ToInt32(shot["defender_wounds"]));
+                Eq(expected.GetProperty("hit").GetBoolean(), shot.Hit, c.GetProperty("id").GetString() ?? "");
+                Eq(expected.GetProperty("roll").GetInt32(), shot.Roll);
+                Eq(expected.GetProperty("target").GetInt32(), shot.Target);
+                Eq(expected.GetProperty("hits").GetInt32(), shot.Hits);
+                Eq(expected.GetProperty("ammo_spent").GetInt32(), shot.AmmoSpent);
+                Eq(expected.GetProperty("jammed").GetBoolean(), shot.Jammed);
+                Eq(expected.GetProperty("fire_mode").GetString(), shot.FireMode);
+                Eq(expected.GetProperty("hit_location").GetString(), shot.HitLocation);
+                Eq(expected.GetProperty("damage_dealt").GetInt32(), shot.DamageDealt);
+                Eq(expected.GetProperty("defender_wounds").GetInt32(), shot.DefenderWounds);
             }
         });
 
