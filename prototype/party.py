@@ -3,22 +3,58 @@
 Python is the reference implementation. C# Party.cs must match these APIs
 and the fixtures in tests/party_save_parity_fixtures.json.
 
-Member state is stored as MemberSnapshot records so this module can read
-Character fields without changing character.py.
+Member state is stored as MemberSnapshot records.
 """
 from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
 
-from .character import fate_from_payload
-from .dice import resolve_test
+from .dice import characteristic_bonus, resolve_test
 
 FORMATION_SLOTS = ("front", "mid", "rear")
 MIN_PARTY_SIZE = 1
 MAX_PARTY_SIZE = 6
 DEFAULT_PARTY_SIZE = 4
 ASSIST_BONUS_PER = 10
+
+
+def fate_from_payload(payload: dict | None, default: int = 2) -> tuple[int, int]:
+    """Read Lantern-Sparks from a serialized member snapshot.
+
+    Older payloads that only have ``fate_points`` hydrate both current and
+    max from that legacy pool. New payloads use ``fate_current`` / ``fate_max``.
+    """
+    payload = dict(payload or {})
+    has_max = "fate_max" in payload and payload.get("fate_max") is not None
+    has_current = "fate_current" in payload and payload.get("fate_current") is not None
+    has_legacy = "fate_points" in payload and payload.get("fate_points") is not None
+    if has_max:
+        fate_max = int(payload.get("fate_max") or 0)
+    elif not has_current and has_legacy:
+        fate_max = int(payload.get("fate_points") or 0)
+    else:
+        fate_max = default
+    if has_current:
+        fate_current = int(payload.get("fate_current") or 0)
+    elif has_max:
+        fate_current = fate_max
+    elif has_legacy:
+        fate_current = int(payload.get("fate_points") or 0)
+    else:
+        fate_current = default
+    return max(0, fate_max), max(0, fate_current)
+
+
+@dataclass(frozen=True)
+class DamageOutcome:
+    """Result of one hit: damage past remaining wounds spills into the
+    separate critical-damage pool instead of killing outright."""
+    wounds_lost: int
+    critical_gained: int
+    critical_damage: int
+    incapacitated: bool
+    dead: bool
 ASSIST_CAP = 2
 ASSIST_BONUS_MAX = 20
 REST_KINDS = ("short", "long")
@@ -85,6 +121,26 @@ class MemberSnapshot:
     consumable_uses: dict = field(default_factory=dict)
     crowns: int = 0
     influence: int = 25
+    characteristic_advances: dict = field(default_factory=dict)
+    skill_advances: dict = field(default_factory=dict)
+    skill_tiers: dict = field(default_factory=dict)
+    talent_counts: dict = field(default_factory=dict)
+
+    def bonus(self, characteristic_id: str) -> int:
+        return characteristic_bonus(self.characteristics[characteristic_id])
+
+    def take_damage(self, amount: int) -> DamageOutcome:
+        """Apply post-armour damage. Damage up to remaining wounds reduces
+        wounds; any excess fills the critical-damage pool (capped)."""
+        if amount <= 0:
+            return DamageOutcome(0, 0, self.critical_damage, self.incapacitated, self.dead)
+        wounds_lost = min(amount, max(self.wounds, 0))
+        excess = amount - wounds_lost
+        self.wounds = max(0, self.wounds - wounds_lost)
+        gained = min(excess, max(self.max_critical_damage - self.critical_damage, 0))
+        self.critical_damage += gained
+        return DamageOutcome(wounds_lost, gained, self.critical_damage,
+                             self.incapacitated, self.dead)
 
     def to_dict(self) -> dict:
         payload = {
@@ -182,70 +238,15 @@ class MemberSnapshot:
             consumable_uses={str(k): int(v) for k, v in dict(payload.get("consumable_uses") or {}).items()},
             crowns=int(payload.get("crowns", 0) or 0),
             influence=int(payload.get("influence", 25) if payload.get("influence") is not None else 25),
+            characteristic_advances=_copy_map(payload.get("characteristic_advances")),
+            skill_advances=_copy_map(payload.get("skill_advances")),
+            skill_tiers=_copy_map(payload.get("skill_tiers")),
+            talent_counts=_copy_map(payload.get("talent_counts")),
         )
 
-    @classmethod
-    def from_character(cls, character) -> "MemberSnapshot":
-        """Read an existing Character without editing Character."""
-        disorders = []
-        for entry in getattr(character, "disorders", []) or []:
-            disorders.append(dict(entry) if isinstance(entry, dict) else entry)
-        return cls(
-            name=character.name,
-            homeworld_id=getattr(character, "homeworld_id", "") or "",
-            career_id=getattr(character, "career_id", "") or "",
-            characteristics=_copy_map(getattr(character, "characteristics", {})),
-            skills=_copy_map(getattr(character, "skills", {})),
-            talents=_copy_list(getattr(character, "talents", [])),
-            traits=_copy_list(getattr(character, "traits", [])),
-            gear=_copy_list(getattr(character, "gear", [])),
-            max_wounds=int(getattr(character, "max_wounds", 1) or 1),
-            wounds=int(getattr(character, "wounds", 1) or 0),
-            critical_damage=int(getattr(character, "critical_damage", 0) or 0),
-            max_critical_damage=int(getattr(character, "max_critical_damage", 10) or 10),
-            corruption=int(getattr(character, "corruption", 0) or 0),
-            insanity=int(getattr(character, "insanity", 0) or 0),
-            xp=int(getattr(character, "xp", 0) or 0),
-            armour_rating=int(getattr(character, "armour_rating", 0) or 0),
-            armour_by_location=_copy_map(getattr(character, "armour_by_location", {})),
-            psychic=bool(getattr(character, "psychic", False)),
-            xp_total=int(getattr(character, "xp_total", 0) or 0),
-            xp_spent=int(getattr(character, "xp_spent", 0) or 0),
-            career_rank=int(getattr(character, "career_rank", 1) or 1),
-            career_rank_title=str(getattr(character, "career_rank_title", "") or ""),
-            blights=_copy_list(getattr(character, "blights", [])),
-            disorders=disorders,
-            lost_to_hollow=bool(getattr(character, "lost_to_hollow", False)),
-            mind_shattered=bool(getattr(character, "mind_shattered", False)),
-            channel_rating=int(getattr(character, "channel_rating", 0) or 0),
-            known_powers=_copy_list(getattr(character, "known_powers", [])),
-            sustained_powers=_copy_list(getattr(character, "sustained_powers", [])),
-            fate_max=int(getattr(character, "fate_max", 2) or 0),
-            fate_current=int(getattr(character, "fate_current", 2) or 0),
-            fatigue=max(0, int(getattr(character, "fatigue", 0) or 0)),
-            conditions={str(k): int(v) for k, v in dict(getattr(character, "conditions", {}) or {}).items()},
-            inventory=_copy_list(getattr(character, "inventory", [])),
-            equipped_armour=_copy_list(getattr(character, "equipped_armour", [])),
-            equipped_gear=_copy_list(getattr(character, "equipped_gear", [])),
-            crowns=int(getattr(character, "crowns", 0) or 0),
-            influence=int(getattr(character, "influence", 25) if getattr(character, "influence", 25) is not None else 25),
-        )
-
-    def apply_to_character(self, character):
-        """Write snapshot fields back onto an existing Character instance."""
-        character.wounds = self.wounds
-        character.max_wounds = self.max_wounds
-        character.critical_damage = self.critical_damage
-        character.fatigue = self.fatigue
-        character.fate_max = self.fate_max
-        character.fate_current = self.fate_current
-        character.inventory = list(self.inventory)
-        character.influence = self.influence
-        character.armour_rating = int(self.armour_rating)
-        character.armour_by_location = dict(self.armour_by_location)
-        if hasattr(character, "conditions"):
-            character.conditions = dict(self.conditions)
-        return character
+    @property
+    def xp_available(self) -> int:
+        return max(0, self.xp_total - self.xp_spent)
 
     @property
     def dead(self) -> bool:

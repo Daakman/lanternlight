@@ -1,10 +1,9 @@
 """Lantern-Sparks, Conditions, Fatigue, armour, and gear: data, engines, and parity fixtures."""
 import json
 import pathlib
-import random
 import unittest
 
-from prototype.character import Character, character_from_dict, character_to_dict, generate_character
+from prototype.party import MemberSnapshot
 from prototype.conditions import (add_fatigue, apply_condition, get_condition_test_modifier,
                                   rest_fatigue, tick_conditions)
 from prototype.data_loader import load_all
@@ -33,7 +32,7 @@ def _character(overrides=None):
     overrides = overrides or {}
     chars = dict(spec["characteristics"])
     chars.update(overrides.get("characteristics", {}))
-    character = Character(
+    character = MemberSnapshot(
         name=spec["name"], homeworld_id=spec["homeworld_id"], career_id=spec["career_id"],
         characteristics=chars, skills={},
         max_wounds=overrides.get("max_wounds", spec["max_wounds"]),
@@ -64,7 +63,7 @@ class TestFateGearData(unittest.TestCase):
         self.assertEqual(len(self.data["gear"]["gear"]), 14)
 
     def test_generated_character_has_survival_defaults(self):
-        character = generate_character(self.data, random.Random(2), "Hero", "foundry_world", "case_scribe")
+        character = MemberSnapshot(name="Hero", homeworld_id="foundry_world", career_id="case_scribe", max_wounds=12, wounds=12)
         self.assertEqual(character.fate_max, 2)
         self.assertEqual(character.fate_current, 2)
         self.assertEqual(character.fatigue, 0)
@@ -73,13 +72,13 @@ class TestFateGearData(unittest.TestCase):
         self.assertEqual(character.equipped_armour, [])
 
     def test_save_roundtrip_and_legacy_load(self):
-        character = generate_character(self.data, random.Random(3), "Hero", "spire_city", "lanternate_watcher")
+        character = MemberSnapshot(name="Hero", homeworld_id="spire_city", career_id="lanternate_watcher", max_wounds=12, wounds=12)
         character.fate_current = 1
         character.fatigue = 2
         character.conditions = {"bleeding": 0}
         character.inventory = ["hooded_lantern"]
         character.crowns = 15
-        loaded = character_from_dict(self.data, character_to_dict(character))
+        loaded = MemberSnapshot.from_dict(character.to_dict())
         self.assertEqual(loaded.fate_current, 1)
         self.assertEqual(loaded.fatigue, 2)
         self.assertEqual(loaded.conditions, {"bleeding": 0})
@@ -95,10 +94,10 @@ class TestFateGearData(unittest.TestCase):
             "armour_rating": character.armour_rating, "psychic": character.psychic,
             "characteristic_advances": {}, "skill_advances": {},
         }
-        restored = character_from_dict(self.data, legacy)
+        restored = MemberSnapshot.from_dict(legacy)
         self.assertEqual(restored.fate_max, 3)
         self.assertEqual(restored.fate_current, 3)
-        self.assertNotIn("fate_points", character_to_dict(character))
+        self.assertNotIn("fate_points", character.to_dict())
         self.assertEqual(restored.fatigue, 0)
         self.assertEqual(restored.conditions, {})
         self.assertEqual(restored.inventory, [])

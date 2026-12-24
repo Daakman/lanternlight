@@ -13,14 +13,14 @@ static class FateGearParity
             return JsonDocument.Parse(File.ReadAllText(Path.Combine(TestPaths.FindTestsDir(), "fate_gear_parity_fixtures.json"))).RootElement.Clone();
         }
 
-        Character FixtureCharacter(JsonElement spec)
+        MemberSnapshot FixtureCharacter(JsonElement spec)
         {
             var fixtures = Fixtures();
             var baseSpec = fixtures.GetProperty("base_character");
             var chars = baseSpec.GetProperty("characteristics").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetInt32());
             if (spec.TryGetProperty("characteristics", out var charOver))
                 foreach (var p in charOver.EnumerateObject()) chars[p.Name] = p.Value.GetInt32();
-            var character = new Character
+            var character = new MemberSnapshot
             {
                 Name = baseSpec.GetProperty("name").GetString()!,
                 HomeworldId = baseSpec.GetProperty("homeworld_id").GetString()!,
@@ -64,7 +64,7 @@ static class FateGearParity
         });
         Test("generated character has survival defaults", () =>
         {
-            var character = Character.GenerateCharacter(data, new RandomRng(2), "Hero", "foundry_world", "case_scribe");
+            var character = new MemberSnapshot { Name = "Hero", HomeworldId = "foundry_world", CareerId = "case_scribe" };
             Eq(2, character.FateMax);
             Eq(2, character.FateCurrent);
             Eq(0, character.Fatigue);
@@ -73,11 +73,11 @@ static class FateGearParity
         });
         Test("legacy saves hydrate empty survival fields", () =>
         {
-            var generated = Character.GenerateCharacter(data, new RandomRng(3), "Hero", "spire_city", "lanternate_watcher");
-            var payload = generated.ToDictionary();
+            var generated = new MemberSnapshot { Name = "Hero", HomeworldId = "spire_city", CareerId = "lanternate_watcher" };
+            var payload = generated.ToDict();
             foreach (var key in new[] { "fate_max", "fate_current", "fatigue", "conditions", "inventory", "equipped_armour", "equipped_gear", "crowns", "consumable_uses" })
                 payload.Remove(key);
-            var restored = Character.FromDictionary(data, payload);
+            var restored = MemberSnapshot.FromDict(payload);
             Eq(2, restored.FateMax);
             Eq(2, restored.FateCurrent);
             Eq(0, restored.Fatigue);
@@ -86,16 +86,16 @@ static class FateGearParity
         });
         Test("legacy fate_points hydrates fate_current and fate_max", () =>
         {
-            var generated = Character.GenerateCharacter(data, new RandomRng(3), "Hero", "spire_city", "lanternate_watcher");
-            var payload = generated.ToDictionary();
+            var generated = new MemberSnapshot { Name = "Hero", HomeworldId = "spire_city", CareerId = "lanternate_watcher" };
+            var payload = generated.ToDict();
             payload.Remove("fate_max");
             payload.Remove("fate_current");
             payload["fate_points"] = 3;
             True(!payload.ContainsKey("fate_max") && !payload.ContainsKey("fate_current"));
-            var restored = Character.FromDictionary(data, payload);
+            var restored = MemberSnapshot.FromDict(payload);
             Eq(3, restored.FateMax);
             Eq(3, restored.FateCurrent);
-            True(!generated.ToDictionary().ContainsKey("fate_points"));
+            True(!generated.ToDict().ContainsKey("fate_points"));
         });
         Test("fate/gear fixtures: spend fate", () =>
         {

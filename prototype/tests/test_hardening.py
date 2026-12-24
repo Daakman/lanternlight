@@ -11,7 +11,7 @@ DATA = pathlib.Path(__file__).resolve().parents[2] / "data"
 
 
 class TestHardening(unittest.TestCase):
-    def test_shipped_cases_and_adventures_resolve(self):
+    def test_shipped_cases_resolve(self):
         validate_data_directory(DATA)
 
     def test_malformed_and_oversized_saves_are_rejected(self):
@@ -40,7 +40,7 @@ class TestHardening(unittest.TestCase):
         first = run_scenarios()
         second = run_scenarios()
         self.assertEqual(first, second)
-        self.assertIn("single_attack", first)
+        self.assertIn("fate_heal", first)
         self.assertIn("save_load", first)
 
     def test_atomic_save_keeps_previous_file_when_replace_fails(self):

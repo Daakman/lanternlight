@@ -32,21 +32,21 @@ public static class Conditions
 {
     private static readonly Regex DamageRe = new(@"^(\d+)d(\d+)([+-]\d+)?$", RegexOptions.Compiled);
 
-    public static Character EnsureConditionState(Character character)
+    public static MemberSnapshot EnsureConditionState(MemberSnapshot character)
     {
         character.Fatigue = Math.Max(0, character.Fatigue);
         character.Conditions ??= [];
         return character;
     }
 
-    public static int FatigueThreshold(Character character, GameData data)
+    public static int FatigueThreshold(MemberSnapshot character, GameData data)
     {
         EnsureConditionState(character);
         var minimum = JsonHelpers.IntOr(data["conditions"].GetProperty("fatigue"), "threshold_minimum", 1);
         return Math.Max(minimum, character.Bonus("tgh"));
     }
 
-    public static Dictionary<string, object> ApplyCondition(Character character, string conditionId, GameData data, int? rounds = null)
+    public static Dictionary<string, object> ApplyCondition(MemberSnapshot character, string conditionId, GameData data, int? rounds = null)
     {
         EnsureConditionState(character);
         var spec = GameData.ById(data["conditions"].GetProperty("conditions"), conditionId, "condition");
@@ -60,7 +60,7 @@ public static class Conditions
         };
     }
 
-    public static Dictionary<string, object> RemoveCondition(Character character, string conditionId)
+    public static Dictionary<string, object> RemoveCondition(MemberSnapshot character, string conditionId)
     {
         EnsureConditionState(character);
         var existed = character.Conditions.Remove(conditionId);
@@ -72,7 +72,7 @@ public static class Conditions
         };
     }
 
-    public static FatigueResult AddFatigue(Character character, int amount, GameData data)
+    public static FatigueResult AddFatigue(MemberSnapshot character, int amount, GameData data)
     {
         if (amount < 0) throw new ArgumentOutOfRangeException(nameof(amount), "fatigue gain must be >= 0");
         EnsureConditionState(character);
@@ -82,7 +82,7 @@ public static class Conditions
             new Dictionary<string, int>(character.Conditions), GetConditionTestModifier(character, data));
     }
 
-    public static FatigueResult RestFatigue(Character character, GameData data, int? amount = null)
+    public static FatigueResult RestFatigue(MemberSnapshot character, GameData data, int? amount = null)
     {
         EnsureConditionState(character);
         if (amount is null) character.Fatigue = 0;
@@ -96,7 +96,7 @@ public static class Conditions
             new Dictionary<string, int>(character.Conditions), GetConditionTestModifier(character, data));
     }
 
-    public static int GetConditionTestModifier(Character character, GameData data)
+    public static int GetConditionTestModifier(MemberSnapshot character, GameData data)
     {
         EnsureConditionState(character);
         var catalog = data["conditions"].GetProperty("conditions").EnumerateArray()
@@ -110,7 +110,7 @@ public static class Conditions
         return total;
     }
 
-    public static ConditionTickResult TickConditions(IRng rng, Character character, GameData data)
+    public static ConditionTickResult TickConditions(IRng rng, MemberSnapshot character, GameData data)
     {
         EnsureConditionState(character);
         var catalog = data["conditions"].GetProperty("conditions").EnumerateArray()
@@ -162,7 +162,7 @@ public static class Conditions
             new Dictionary<string, int>(character.Conditions), character.Dead);
     }
 
-    private static int SyncFatigueConditions(Character character, GameData data)
+    private static int SyncFatigueConditions(MemberSnapshot character, GameData data)
     {
         var cfg = data["conditions"].GetProperty("fatigue");
         var fatiguedId = cfg.TryGetProperty("fatigued_condition", out var f) ? f.GetString() ?? "fatigued" : "fatigued";

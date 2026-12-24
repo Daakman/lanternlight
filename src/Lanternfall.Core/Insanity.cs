@@ -2,6 +2,13 @@ using System.Text.Json;
 
 namespace Lanternfall.Core;
 
+/// <summary>One Mental Fracture disorder and its current severity.</summary>
+public sealed class DisorderState
+{
+    public required string Id { get; set; }
+    public string Severity { get; set; } = "minor";
+}
+
 /// <summary>Mental Fracture stage snapshot. Ported from prototype/insanity.py.</summary>
 public sealed record InsanityStage(
     string Id,
@@ -126,30 +133,36 @@ public static class Insanity
         return order[Math.Min(idx + 1, order.Count - 1)];
     }
 
-    private static DisorderState? FindDisorder(Character character, string disorderId) =>
-        character.Disorders.FirstOrDefault(d => d.Id == disorderId);
+    private static string DisorderId(Dictionary<string, object?> entry) =>
+        Convert.ToString(entry.GetValueOrDefault("id")) ?? "";
 
-    private static DisorderChange AssignOrEscalate(Character character, JsonElement payload, string disorderId, string severity, bool escalateExisting)
+    private static string DisorderSeverity(Dictionary<string, object?> entry) =>
+        Convert.ToString(entry.GetValueOrDefault("severity")) ?? "minor";
+
+    private static Dictionary<string, object?>? FindDisorder(MemberSnapshot character, string disorderId) =>
+        character.Disorders.FirstOrDefault(d => DisorderId(d) == disorderId);
+
+    private static DisorderChange AssignOrEscalate(MemberSnapshot character, JsonElement payload, string disorderId, string severity, bool escalateExisting)
     {
         var existing = FindDisorder(character, disorderId);
         if (existing is not null)
         {
-            var old = existing.Severity;
-            existing.Severity = EscalateSeverity(payload, old);
-            return new DisorderChange(disorderId, existing.Severity, true, old, disorderId, null);
+            var old = DisorderSeverity(existing);
+            existing["severity"] = EscalateSeverity(payload, old);
+            return new DisorderChange(disorderId, DisorderSeverity(existing), true, old, disorderId, null);
         }
         if (escalateExisting && character.Disorders.Count > 0)
         {
             var target = character.Disorders[0];
-            var old = target.Severity;
-            target.Severity = EscalateSeverity(payload, old);
-            return new DisorderChange(target.Id, target.Severity, true, old, disorderId, null);
+            var old = DisorderSeverity(target);
+            target["severity"] = EscalateSeverity(payload, old);
+            return new DisorderChange(DisorderId(target), DisorderSeverity(target), true, old, disorderId, null);
         }
-        character.Disorders.Add(new DisorderState { Id = disorderId, Severity = severity });
+        character.Disorders.Add(new Dictionary<string, object?> { ["id"] = disorderId, ["severity"] = severity });
         return new DisorderChange(disorderId, severity, false, null, disorderId, null);
     }
 
-    private static TraumaOutcome ResolveTrauma(IRng rng, Character character, JsonElement payload, int testModifier)
+    private static TraumaOutcome ResolveTrauma(IRng rng, MemberSnapshot character, JsonElement payload, int testModifier)
     {
         var roll = Dice.RollD100(rng);
         var entry = Corruption.LookupBand(payload.GetProperty("trauma"), roll);
@@ -180,7 +193,7 @@ public static class Insanity
     }
 
     private static (List<int> Crossed, List<InsanityThresholdEvent> Events, int Extra) ProcessThresholds(
-        IRng rng, Character character, GameData data, JsonElement payload, int old, int neu, int testModifier)
+        IRng rng, MemberSnapshot character, GameData data, JsonElement payload, int old, int neu, int testModifier)
     {
         var crossed = payload.GetProperty("thresholds").EnumerateArray()
             .Select(v => v.GetInt32()).Where(t => old < t && t <= neu).ToList();
@@ -210,7 +223,7 @@ public static class Insanity
     }
 
     /// <summary>Add Mental Fracture, resolve newly crossed thresholds, and flag a shattered mind.</summary>
-    public static InsanityResult GainInsanity(IRng rng, Character character, int points, GameData data, int testModifier = 0)
+    public static InsanityResult GainInsanity(IRng rng, MemberSnapshot character, int points, GameData data, int testModifier = 0)
     {
         if (points < 0)
             throw new ArgumentOutOfRangeException(nameof(points), "insanity gain must be >= 0");
@@ -240,7 +253,7 @@ public static class Insanity
             character.MindShattered = true;
         return new InsanityResult(
             old, character.Insanity, character.Insanity - old, points, allCrossed, events,
-            character.Disorders.Select(d => new DisorderState { Id = d.Id, Severity = d.Severity }).ToList(),
+            character.Disorders.Select(d => new DisorderState { Id = DisorderId(d), Severity = DisorderSeverity(d) }).ToList(),
             character.MindShattered, GetInsanityStage(character.Insanity, data));
     }
 
@@ -253,7 +266,7 @@ public static class Insanity
     }
 
     /// <summary>Willpower test versus Fear. Failure rolls Shock as d100 + 10 * DoF.</summary>
-    public static FearResult ResolveFearTest(IRng rng, Character character, int fearRating, GameData data, int modifier = 0)
+    public static FearResult ResolveFearTest(IRng rng, MemberSnapshot character, int fearRating, GameData data, int modifier = 0)
     {
         Corruption.EnsureAfflictionState(character);
         var payload = data["insanity"];

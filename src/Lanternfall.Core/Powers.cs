@@ -85,14 +85,14 @@ public static class Powers
     private static readonly Regex DamageExpr = new(@"^(\d+)d(\d+)([+-]\d+)?$", RegexOptions.Compiled);
     private static readonly HashSet<string> Modes = ["fettered", "unfettered", "overdriven"];
 
-    public static void EnsurePowersState(Character character)
+    public static void EnsurePowersState(MemberSnapshot character)
     {
         character.ChannelRating = Math.Max(0, character.ChannelRating);
         character.KnownPowers.RemoveAll(string.IsNullOrWhiteSpace);
         character.SustainedPowers.RemoveAll(string.IsNullOrWhiteSpace);
     }
 
-    public static int AvailableChannelRating(Character character, GameData data)
+    public static int AvailableChannelRating(MemberSnapshot character, GameData data)
     {
         EnsurePowersState(character);
         var penalty = JsonHelpers.IntOr(data["perils"], "sustained_penalty_per_power", 1);
@@ -100,7 +100,7 @@ public static class Powers
     }
 
     /// <summary>Effective rating for fettered / unfettered / overdriven, after the sustained penalty.</summary>
-    public static int EffectiveChannelRating(Character character, string mode, GameData data, int pushBonus = 0)
+    public static int EffectiveChannelRating(MemberSnapshot character, string mode, GameData data, int pushBonus = 0)
     {
         EnsurePowersState(character);
         var cfg = ModeCfg(data, mode);
@@ -127,7 +127,7 @@ public static class Powers
         throw new ArgumentException($"unknown casting mode: '{mode}'", nameof(mode));
     }
 
-    public static LearnPowerCheck CanLearnPower(Character character, string powerId, GameData data)
+    public static LearnPowerCheck CanLearnPower(MemberSnapshot character, string powerId, GameData data)
     {
         EnsurePowersState(character);
         Progression.EnsureProgressionState(character, data);
@@ -146,7 +146,7 @@ public static class Powers
         return new LearnPowerCheck(true, "", id, cost);
     }
 
-    public static LearnPowerCheck LearnPower(Character character, string powerId, GameData data)
+    public static LearnPowerCheck LearnPower(MemberSnapshot character, string powerId, GameData data)
     {
         var check = CanLearnPower(character, powerId, data);
         if (!check.Ok)
@@ -181,8 +181,8 @@ public static class Powers
         => RollTable(rng, data["perils"].GetProperty("perils_of_the_fall"), bonus, escalate: false);
 
     /// <summary>Focus a known power with a Willpower test and resolve Hollow backlash.</summary>
-    public static FocusPowerResult FocusPower(IRng rng, Character character, string powerId, GameData data,
-        string mode = "unfettered", int pushBonus = 0, int modifier = 0, Character? target = null)
+    public static FocusPowerResult FocusPower(IRng rng, MemberSnapshot character, string powerId, GameData data,
+        string mode = "unfettered", int pushBonus = 0, int modifier = 0, MemberSnapshot? target = null)
     {
         EnsurePowersState(character);
         Corruption.EnsureAfflictionState(character);
@@ -381,7 +381,7 @@ public static class Powers
         result.Roll, result.Target, result.Success, result.DegreesOfSuccess, result.DegreesOfFailure,
         result.CriticalSuccess, result.CriticalFailure, result.DramaticSuccess, result.DramaticFailure);
 
-    private static int ApplyHeal(Character target, int amount)
+    private static int ApplyHeal(MemberSnapshot target, int amount)
     {
         if (amount <= 0) return 0;
         var before = target.Wounds;
@@ -389,7 +389,7 @@ public static class Powers
         return target.Wounds - before;
     }
 
-    private static BacklashOutcome ApplyPerilEffects(IRng rng, Character character, GameData data, TableRoll peril)
+    private static BacklashOutcome ApplyPerilEffects(IRng rng, MemberSnapshot character, GameData data, TableRoll peril)
     {
         Corruption.EnsureAfflictionState(character);
         var effects = peril.Effects;

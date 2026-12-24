@@ -56,19 +56,14 @@ static class PartySaveTests
             True(party.SharedStash.Contains("field_kit"));
         });
 
-        Test("member snapshot reads character fields", () =>
+        Test("member snapshot round-trips serialized fields", () =>
         {
-            var data = GameData.LoadFromDirectory(TestPaths.FindDataDir());
-            var character = Character.GenerateCharacter(data, new RandomRng(2), "Hero", "foundry_world", "case_scribe");
-            character.Fatigue = 2;
-            character.FateCurrent = 1;
-            var snap = MemberSnapshot.FromCharacter(character);
+            var snap = new MemberSnapshot { Name = "Hero", Fatigue = 2, FateCurrent = 1, FateMax = 2, Wounds = 12, MaxWounds = 12 };
             Eq("Hero", snap.Name);
             Eq(2, snap.Fatigue);
             Eq(1, snap.FateCurrent);
             snap.Wounds = Math.Max(1, snap.Wounds - 1);
-            snap.ApplyToCharacter(character);
-            Eq(snap.Wounds, character.Wounds);
+            Eq(11, snap.Wounds);
             True(!snap.ToDict().ContainsKey("fate_points"));
             var legacy = MemberSnapshot.FromDict(new Dictionary<string, object?>
             {

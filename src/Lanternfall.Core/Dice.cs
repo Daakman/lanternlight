@@ -72,4 +72,18 @@ public static class Dice
     }
 
     public static TestResult RollTest(IRng rng, int target) => ResolveTest(RollD100(rng), target);
+
+    /// <summary>Roll a damage expression such as <c>1d10+2</c> or <c>2d5</c>.</summary>
+    public static int RollDamage(IRng rng, string expression)
+    {
+        var match = System.Text.RegularExpressions.Regex.Match(expression.Trim(), @"^(\d+)d(\d+)([+-]\d+)?$");
+        if (!match.Success)
+            throw new FormatException($"bad damage expression: '{expression}'");
+        var count = int.Parse(match.Groups[1].Value);
+        var sides = int.Parse(match.Groups[2].Value);
+        var modifier = match.Groups[3].Success ? int.Parse(match.Groups[3].Value) : 0;
+        var total = 0;
+        for (var i = 0; i < count; i++) total += RollDie(rng, sides);
+        return total + modifier;
+    }
 }

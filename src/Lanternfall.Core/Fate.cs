@@ -35,7 +35,25 @@ public sealed record FateBurnResult(
 /// Ported from prototype/fate.py.</summary>
 public static class Fate
 {
-    public static Character EnsureFateState(Character character, GameData? data = null)
+    /// <summary>Reads Lantern-Sparks from a serialized member. Older payloads
+    /// that only have <c>fate_points</c> hydrate both current and max from that
+    /// legacy pool. New payloads use <c>fate_current</c> / <c>fate_max</c>.</summary>
+    public static (int FateMax, int FateCurrent) ReadFate(IDictionary<string, object?> payload, int defaultMax = 2)
+    {
+        var hasMax = payload.TryGetValue("fate_max", out var maxVal) && maxVal is not null;
+        var hasCurrent = payload.TryGetValue("fate_current", out var curVal) && curVal is not null;
+        var hasLegacy = payload.TryGetValue("fate_points", out var legVal) && legVal is not null;
+        var fateMax = hasMax ? SaveLoad.Int(payload, "fate_max", 0) : 0;
+        var fateCurrent = hasCurrent ? SaveLoad.Int(payload, "fate_current", 0) : 0;
+        var fatePoints = hasLegacy ? SaveLoad.Int(payload, "fate_points", 0) : 0;
+        if (!hasMax)
+            fateMax = !hasCurrent && hasLegacy ? fatePoints : defaultMax;
+        if (!hasCurrent)
+            fateCurrent = hasMax ? fateMax : hasLegacy ? fatePoints : defaultMax;
+        return (Math.Max(0, fateMax), Math.Max(0, fateCurrent));
+    }
+
+    public static MemberSnapshot EnsureFateState(MemberSnapshot character, GameData? data = null)
     {
         var defaultMax = 2;
         if (data is not null)
@@ -46,7 +64,7 @@ public static class Fate
         return character;
     }
 
-    public static FateSpendResult SpendFate(IRng rng, Character character, string useId, GameData data)
+    public static FateSpendResult SpendFate(IRng rng, MemberSnapshot character, string useId, GameData data)
     {
         EnsureFateState(character, data);
         Conditions.EnsureConditionState(character);
@@ -115,7 +133,7 @@ public static class Fate
             healed, healRoll, character.Wounds, bonusDos, reroll, autoWin, cleared, character.Fatigue);
     }
 
-    public static FateBurnResult BurnFateToSurvive(Character character, GameData? data = null)
+    public static FateBurnResult BurnFateToSurvive(MemberSnapshot character, GameData? data = null)
     {
         EnsureFateState(character, data);
         Conditions.EnsureConditionState(character);
@@ -148,7 +166,7 @@ public static class Fate
             character.CriticalDamage, cleared, true, character.Dead);
     }
 
-    public static (int FateMax, int FateCurrent) RefreshFate(Character character, GameData? data = null)
+    public static (int FateMax, int FateCurrent) RefreshFate(MemberSnapshot character, GameData? data = null)
     {
         EnsureFateState(character, data);
         character.FateCurrent = character.FateMax;

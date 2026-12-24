@@ -1,10 +1,9 @@
 """Hollow-Taint and Mental Fracture: data, engines, save/load, and parity fixtures."""
 import json
 import pathlib
-import random
 import unittest
 
-from prototype.character import Character, character_from_dict, character_to_dict, generate_character
+from prototype.party import MemberSnapshot
 from prototype.corruption import (cleanse_blight, gain_corruption, get_corruption_stage,
                                   purify_corruption)
 from prototype.data_loader import load_all
@@ -32,7 +31,7 @@ def _character(overrides=None):
     overrides = overrides or {}
     chars = dict(spec["characteristics"])
     chars.update(overrides.get("characteristics", {}))
-    character = Character(
+    character = MemberSnapshot(
         name=spec["name"], homeworld_id=spec["homeworld_id"], career_id=spec["career_id"],
         characteristics=chars, skills=dict(spec["skills"]),
         talents=list(overrides.get("talents", spec["talents"])),
@@ -59,24 +58,24 @@ class TestCorruptionInsanityData(unittest.TestCase):
         self.assertEqual(len(self.data["insanity"]["disorders"]), 12)
 
     def test_legacy_meter_helpers_still_work(self):
-        character = generate_character(self.data, random.Random(1), "Hero", "spire_city", "lanternate_watcher")
+        character = MemberSnapshot(name="Hero", homeworld_id="spire_city", career_id="lanternate_watcher", max_wounds=12, wounds=12)
         self.assertEqual(legacy_gain_corruption(character, 12), [10])
         self.assertEqual(character.corruption, 12)
         self.assertEqual(character.blights, [])
 
     def test_generated_character_has_affliction_defaults(self):
-        character = generate_character(self.data, random.Random(2), "Hero", "foundry_world", "case_scribe")
+        character = MemberSnapshot(name="Hero", homeworld_id="foundry_world", career_id="case_scribe", max_wounds=12, wounds=12)
         self.assertEqual(character.blights, [])
         self.assertEqual(character.disorders, [])
         self.assertFalse(character.lost_to_hollow)
         self.assertFalse(character.mind_shattered)
 
     def test_save_roundtrip_and_legacy_load(self):
-        character = generate_character(self.data, random.Random(3), "Hero", "spire_city", "lanternate_watcher")
+        character = MemberSnapshot(name="Hero", homeworld_id="spire_city", career_id="lanternate_watcher", max_wounds=12, wounds=12)
         character.corruption = 33
         character.blights = ["hollow_chill"]
         character.disorders = [{"id": "night_terrors", "severity": "severe"}]
-        loaded = character_from_dict(self.data, character_to_dict(character))
+        loaded = MemberSnapshot.from_dict(character.to_dict())
         self.assertEqual(loaded.corruption, 33)
         self.assertEqual(loaded.blights, ["hollow_chill"])
         self.assertEqual(loaded.disorders, [{"id": "night_terrors", "severity": "severe"}])
@@ -90,7 +89,7 @@ class TestCorruptionInsanityData(unittest.TestCase):
             "armour_rating": character.armour_rating, "psychic": character.psychic,
             "characteristic_advances": {}, "skill_advances": {},
         }
-        restored = character_from_dict(self.data, legacy)
+        restored = MemberSnapshot.from_dict(legacy)
         self.assertEqual(restored.corruption, 4)
         self.assertEqual(restored.blights, [])
         self.assertFalse(restored.lost_to_hollow)

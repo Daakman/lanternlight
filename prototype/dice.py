@@ -70,3 +70,13 @@ def resolve_test(roll: int, target: int) -> TestResult:
 
 def roll_test(rng, target: int) -> TestResult:
     return resolve_test(roll_d100(rng), target)
+
+
+def roll_damage(rng, expression: str) -> int:
+    """Roll a damage expression such as ``1d10+2`` or ``2d5``."""
+    import re
+    match = re.match(r"^(\d+)d(\d+)([+-]\d+)?$", expression.strip())
+    if not match:
+        raise ValueError(f"bad damage expression: {expression!r}")
+    count, sides, mod = int(match.group(1)), int(match.group(2)), int(match.group(3) or 0)
+    return sum(roll_die(rng, sides) for _ in range(count)) + mod

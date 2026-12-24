@@ -80,13 +80,6 @@ def validate_data(data, data_dir="data"):
         seen_criticals.add(key)
     if len(seen_criticals) != 240:
         raise ValueError(f"criticals.json: expected 240 entries, found {len(seen_criticals)}")
-    weapon_ids = {w["id"] for w in data["weapons"]["weapons"]}
-    for e in _entries(data["enemies"], "enemies", "enemies.json"):
-        for cid in e.get("characteristics", {}):
-            if cid not in char_ids:
-                raise ValueError(f"enemies.json: {e['id']!r} has unknown characteristic {cid!r}")
-        if e.get("weapon") and e["weapon"] not in weapon_ids:
-            raise ValueError(f"enemies.json: {e['id']!r} uses unknown weapon {e['weapon']!r}")
     combat = data["combat"]
     if not isinstance(combat.get("starting_wounds"), dict) or not isinstance(combat.get("critical_damage"), dict):
         raise ValueError("combat.json: needs 'starting_wounds' and 'critical_damage' objects")
@@ -648,7 +641,6 @@ def load_all(data_dir="data"):
         "homeworlds": load_json(d / "homeworlds.json"),
         "careers": load_json(d / "careers.json"),
         "weapons": load_json(d / "weapons.json"),
-        "enemies": load_json(d / "enemies.json"),
         "combat": load_json(d / "combat.json"),
         "talents": load_json(d / "talents.json"),
         "progression": load_json(d / "progression.json"),

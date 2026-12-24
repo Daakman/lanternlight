@@ -6,8 +6,16 @@ public sealed class PartyException : InvalidOperationException
     public PartyException(string code, string message) : base(message) => Code = code;
 }
 
-/// <summary>Self-contained serialized character state. Adapters may read
-/// Character fields; Character.cs itself is unchanged.</summary>
+/// <summary>Result of one hit: damage past remaining wounds spills into the
+/// separate critical-damage pool instead of killing outright.</summary>
+public sealed record DamageOutcome(
+    int WoundsLost,
+    int CriticalGained,
+    int CriticalDamage,
+    bool Incapacitated,
+    bool Dead);
+
+/// <summary>Self-contained serialized character state for Emberreach v2.</summary>
 public sealed class MemberSnapshot
 {
     public string Name { get; set; } = "";
@@ -50,10 +58,31 @@ public sealed class MemberSnapshot
     public Dictionary<string, int> ConsumableUses { get; set; } = [];
     public int Crowns { get; set; }
     public int Influence { get; set; } = 25;
+    public Dictionary<string, int> CharacteristicAdvances { get; set; } = [];
+    public Dictionary<string, int> SkillAdvances { get; set; } = [];
+    public Dictionary<string, int> SkillTiers { get; set; } = [];
+    public Dictionary<string, int> TalentCounts { get; set; } = [];
 
+    public int XpAvailable => Math.Max(0, XpTotal - XpSpent);
     public bool Dead => CriticalDamage >= MaxCriticalDamage;
     public bool Incapacitated => Wounds <= 0 || Dead;
     public bool LightlyWounded => !Incapacitated && Wounds < MaxWounds && CriticalDamage < 5;
+
+    public int Bonus(string characteristicId) => Dice.CharacteristicBonus(Characteristics[characteristicId]);
+
+    /// <summary>Applies post-armour damage. Damage up to remaining wounds reduces
+    /// wounds; any excess fills the critical-damage pool (capped).</summary>
+    public DamageOutcome TakeDamage(int amount)
+    {
+        if (amount <= 0)
+            return new DamageOutcome(0, 0, CriticalDamage, Incapacitated, Dead);
+        var woundsLost = Math.Min(amount, Math.Max(Wounds, 0));
+        var excess = amount - woundsLost;
+        Wounds = Math.Max(0, Wounds - woundsLost);
+        var gained = Math.Min(excess, Math.Max(MaxCriticalDamage - CriticalDamage, 0));
+        CriticalDamage += gained;
+        return new DamageOutcome(woundsLost, gained, CriticalDamage, Incapacitated, Dead);
+    }
 
     public Dictionary<string, object?> ToDict()
     {
@@ -140,8 +169,8 @@ public sealed class MemberSnapshot
             ChannelRating = SaveLoad.Int(payload, "channel_rating", 0),
             KnownPowers = SaveLoad.StrList(payload, "known_powers"),
             SustainedPowers = SaveLoad.StrList(payload, "sustained_powers"),
-            FateMax = Character.ReadFate(payload).FateMax,
-            FateCurrent = Character.ReadFate(payload).FateCurrent,
+            FateMax = Fate.ReadFate(payload).FateMax,
+            FateCurrent = Fate.ReadFate(payload).FateCurrent,
             Fatigue = Math.Max(0, SaveLoad.Int(payload, "fatigue", 0)),
             Conditions = SaveLoad.IntMap(payload, "conditions"),
             Inventory = SaveLoad.StrList(payload, "inventory"),
@@ -152,73 +181,11 @@ public sealed class MemberSnapshot
             Crowns = SaveLoad.Int(payload, "crowns", 0),
             Influence = payload.ContainsKey("influence") ? SaveLoad.Int(payload, "influence", 25) : 25,
         };
+        snap.CharacteristicAdvances = SaveLoad.IntMap(payload, "characteristic_advances");
+        snap.SkillAdvances = SaveLoad.IntMap(payload, "skill_advances");
+        snap.SkillTiers = SaveLoad.IntMap(payload, "skill_tiers");
+        snap.TalentCounts = SaveLoad.IntMap(payload, "talent_counts");
         return snap;
-    }
-
-    public static MemberSnapshot FromCharacter(Character character)
-    {
-        return new MemberSnapshot
-        {
-            Name = character.Name,
-            HomeworldId = character.HomeworldId,
-            CareerId = character.CareerId,
-            Characteristics = new Dictionary<string, int>(character.Characteristics),
-            Skills = new Dictionary<string, int>(character.Skills),
-            Talents = [.. character.Talents],
-            Traits = [.. character.Traits],
-            Gear = [.. character.Gear],
-            MaxWounds = character.MaxWounds,
-            Wounds = character.Wounds,
-            CriticalDamage = character.CriticalDamage,
-            MaxCriticalDamage = character.MaxCriticalDamage,
-            Corruption = character.Corruption,
-            Insanity = character.Insanity,
-            Xp = character.Xp,
-            ArmourRating = character.ArmourRating,
-            ArmourByLocation = new Dictionary<string, int>(character.ArmourByLocation),
-            Psychic = character.Psychic,
-            XpTotal = character.XpTotal,
-            XpSpent = character.XpSpent,
-            CareerRank = character.CareerRank,
-            CareerRankTitle = character.CareerRankTitle,
-            Blights = [.. character.Blights],
-            Disorders = character.Disorders.Select(d => new Dictionary<string, object?>
-            {
-                ["id"] = d.Id,
-                ["severity"] = d.Severity,
-            }).ToList(),
-            LostToHollow = character.LostToHollow,
-            MindShattered = character.MindShattered,
-            ChannelRating = character.ChannelRating,
-            KnownPowers = [.. character.KnownPowers],
-            SustainedPowers = [.. character.SustainedPowers],
-            FateMax = character.FateMax,
-            FateCurrent = character.FateCurrent,
-            Fatigue = Math.Max(0, character.Fatigue),
-            Conditions = new Dictionary<string, int>(character.Conditions),
-            Inventory = [.. character.Inventory],
-            EquippedArmour = [.. character.EquippedArmour],
-            EquippedGear = [.. character.EquippedGear],
-            Crowns = character.Crowns,
-            Influence = character.Influence,
-        };
-    }
-
-    public void ApplyToCharacter(Character character)
-    {
-        character.Wounds = Wounds;
-        character.MaxWounds = MaxWounds;
-        character.CriticalDamage = CriticalDamage;
-        character.Fatigue = Fatigue;
-        character.FateMax = FateMax;
-        character.FateCurrent = FateCurrent;
-        character.Inventory = [.. Inventory];
-        character.Influence = Influence;
-        character.Conditions = new Dictionary<string, int>(Conditions);
-        character.ArmourRating = ArmourRating;
-        character.ArmourByLocation.Clear();
-        foreach (var pair in ArmourByLocation)
-            character.ArmourByLocation[pair.Key] = pair.Value;
     }
 }
 

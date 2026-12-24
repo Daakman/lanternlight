@@ -1,9 +1,8 @@
 import json
 import pathlib
-import random
 import unittest
 from prototype.data_loader import load_all
-from prototype.character import Character, generate_character
+from prototype.party import MemberSnapshot
 from prototype.progression import (advance_characteristic, advance_skill, award_xp,
                                     buy_characteristic_advance, buy_skill_advance, buy_talent,
                                     can_buy_characteristic_advance, can_buy_skill_advance,
@@ -20,7 +19,15 @@ class TestProgression(unittest.TestCase):
     def setUpClass(cls): cls.data = load_all()
 
     def _char(self):
-        return generate_character(self.data, random.Random(1), "Hero", "spire_city", "lanternate_watcher")
+        character = MemberSnapshot(
+            name="Hero", homeworld_id="spire_city", career_id="lanternate_watcher",
+            characteristics={"ws": 30, "bs": 30, "str": 30, "tgh": 30, "agil": 30,
+                             "int": 30, "per": 40, "wp": 35, "fel": 40},
+            skills={"awareness": 10, "interrogation": 10, "intimidation": 10},
+            talents=["Sharp Watch"], max_wounds=12, wounds=12,
+        )
+        ensure_progression_state(character, self.data)
+        return character
 
     def test_advance_costs_xp_and_adds_10(self):
         c = self._char(); award_xp(c, 100)
@@ -68,7 +75,7 @@ def _fixture_character(data, overrides=None):
             spec["skills"] = skills
         if "talents" in overrides:
             spec["talents"] = list(overrides["talents"])
-    character = Character(
+    character = MemberSnapshot(
         name=spec["name"], homeworld_id=spec["homeworld_id"], career_id=spec["career_id"],
         characteristics=dict(spec["characteristics"]), skills=dict(spec["skills"]),
         talents=list(spec["talents"]), max_wounds=spec["max_wounds"], wounds=spec["wounds"],
@@ -212,20 +219,13 @@ class TestProgressionParityFixtures(unittest.TestCase):
             self.assertEqual("lantern_gap" in talent_ids, expected["deadeye_listed"], case["id"])
 
     def test_legacy_save_hydrates_xp_total(self):
-        character = generate_character(self.data, random.Random(1), "Hero", "spire_city", "lanternate_watcher")
         payload = {
-            "name": character.name, "homeworld_id": character.homeworld_id, "career_id": character.career_id,
-            "characteristics": dict(character.characteristics), "skills": dict(character.skills),
-            "talents": list(character.talents), "traits": list(character.traits), "gear": list(character.gear),
-            "max_wounds": character.max_wounds, "wounds": character.wounds,
-            "critical_damage": character.critical_damage, "max_critical_damage": character.max_critical_damage,
-            "corruption": character.corruption, "insanity": character.insanity,
-            "fate_points": character.fate_current, "xp": 55,
-            "armour_rating": character.armour_rating, "psychic": character.psychic,
-            "characteristic_advances": {}, "skill_advances": {},
+            "name": "Hero", "homeworld_id": "spire_city", "career_id": "lanternate_watcher",
+            "characteristics": {"ws": 30}, "skills": {"awareness": 10},
+            "max_wounds": 12, "wounds": 12, "xp": 55,
         }
-        from prototype.character import character_from_dict
-        loaded = character_from_dict(self.data, payload)
+        loaded = MemberSnapshot.from_dict(payload)
+        ensure_progression_state(loaded, self.data)
         self.assertEqual(loaded.xp, 55)
         self.assertEqual(loaded.xp_total, 55)
         self.assertEqual(loaded.career_rank, 1)

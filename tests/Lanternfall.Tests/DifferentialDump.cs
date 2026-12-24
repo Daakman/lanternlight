@@ -1,40 +1,28 @@
-using System.Text.Json;
 using Lanternfall.Core;
 
 static class DifferentialDump
 {
-    static readonly Dictionary<string, int> DefaultChars = new()
-    {
-        ["ws"] = 40, ["bs"] = 40, ["str"] = 30, ["tgh"] = 30, ["agil"] = 40,
-        ["int"] = 30, ["per"] = 30, ["wp"] = 30, ["fel"] = 30,
-    };
-
     public static string Run()
     {
         var data = GameData.LoadFromDirectory(TestPaths.FindDataDir());
         var output = new Dictionary<string, object?>();
 
-        var attacker = Char("Attacker");
-        var defender = Char("Defender", armour: 1);
-        var rng = new SeqRng([0, 1, 4]);
-        var single = Combat.Attack(data, rng, attacker, defender, "combat_stick");
-        output["single_attack"] = AttackPayload(single, defender, rng.Used);
-        output["hit_location_01"] = Combat.HitLocation(data, 1);
-        output["hit_location_50"] = Combat.HitLocation(data, 50);
-
-        attacker = Char("Gunner");
-        defender = Char("Target", wounds: 20, armour: 0);
-        rng = new SeqRng([0, 1, 3, 5, 2, 4, 6]);
-        var burst = Combat.RangedAttack(data, rng, attacker, defender, "autorifle", fireMode: "semi");
-        var burstPayload = AttackPayload(burst, defender, rng.Used);
-        burstPayload["ammo_spent"] = burst.AmmoSpent;
-        output["burst_attack"] = burstPayload;
-
-        var actor = Char("Sparked");
-        actor.FateMax = 2;
-        actor.FateCurrent = 2;
-        actor.Wounds = 4;
-        rng = new SeqRng([3]);
+        var actor = new MemberSnapshot
+        {
+            Name = "Sparked",
+            HomeworldId = "n/a",
+            CareerId = "fixture",
+            Characteristics = new Dictionary<string, int>
+            {
+                ["ws"] = 40, ["bs"] = 40, ["str"] = 30, ["tgh"] = 30, ["agil"] = 40,
+                ["int"] = 30, ["per"] = 30, ["wp"] = 30, ["fel"] = 30,
+            },
+            MaxWounds = 12,
+            Wounds = 4,
+            FateMax = 2,
+            FateCurrent = 2,
+        };
+        var rng = new SeqRng([3]);
         var fate = Fate.SpendFate(rng, actor, "heal_d5_wounds", data);
         output["fate_heal"] = new Dictionary<string, object?>
         {
@@ -46,22 +34,20 @@ static class DifferentialDump
             ["rng_used"] = rng.Used,
         };
 
-        rng = new SeqRng([7]);
-        output["initiative"] = new Dictionary<string, object?>
-        {
-            ["score"] = Combat.Initiative(rng, Char("Lead")),
-            ["rng_used"] = rng.Used,
-        };
-
-        var wounded = Char("Fallen", wounds: 8);
-        wounded.Wounds = 0;
+        var wounded = new MemberSnapshot { Name = "Fallen", MaxWounds = 8, Wounds = 0 };
         output["incapacitation"] = new Dictionary<string, object?>
         {
             ["wounds"] = wounded.Wounds,
-            ["incapacitated"] = wounded.Wounds <= 0,
+            ["incapacitated"] = wounded.Incapacitated,
         };
 
-        var xpChar = Char("Scholar");
+        var xpChar = new MemberSnapshot
+        {
+            Name = "Scholar",
+            CareerId = "case_scribe",
+            MaxWounds = 12,
+            Wounds = 12,
+        };
         Progression.AwardXp(xpChar, 40, data);
         output["xp"] = new Dictionary<string, object?>
         {
@@ -119,36 +105,6 @@ static class DifferentialDump
 
         return SaveLoad.CanonicalJson(output);
     }
-
-    static Dictionary<string, object?> AttackPayload(AttackResult result, Character defender, int rngUsed) => new()
-    {
-        ["hit"] = result.Hit,
-        ["dodged"] = result.Dodged,
-        ["damage_roll"] = result.DamageRoll,
-        ["damage_dealt"] = result.DamageDealt,
-        ["wounds_lost"] = result.WoundsLost,
-        ["critical_gained"] = result.CriticalGained,
-        ["test_roll"] = result.TestRoll,
-        ["hits"] = result.Hits,
-        ["hit_location"] = result.HitLocation,
-        ["hit_locations"] = result.HitLocations.Cast<object?>().ToList(),
-        ["defender_wounds"] = defender.Wounds,
-        ["defender_critical"] = defender.CriticalDamage,
-        ["incapacitated"] = defender.Wounds <= 0 || defender.CriticalDamage >= defender.MaxCriticalDamage,
-        ["rng_used"] = rngUsed,
-    };
-
-    static Character Char(string name, int wounds = 12, int armour = 2) => new()
-    {
-        Name = name,
-        HomeworldId = "n/a",
-        CareerId = "fixture",
-        Characteristics = new Dictionary<string, int>(DefaultChars),
-        Skills = [],
-        MaxWounds = wounds,
-        Wounds = wounds,
-        ArmourRating = armour,
-    };
 
     sealed class SeqRng : IRng
     {

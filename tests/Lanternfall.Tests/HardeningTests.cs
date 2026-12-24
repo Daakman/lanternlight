@@ -274,7 +274,7 @@ static class HardeningTests
             True(omen.OmenDescription.Contains("("), omen.OmenDescription);
         });
 
-        Test("content validator accepts shipped cases and adventures", () =>
+        Test("content validator accepts shipped cases", () =>
         {
             ContentValidator.ValidateDataDirectory(TestPaths.FindDataDir());
         });
@@ -302,7 +302,7 @@ static class HardeningTests
         Test("differential dump is stable json", () =>
         {
             var dump = DifferentialDump.Run();
-            True(dump.Contains("single_attack"));
+            True(dump.Contains("fate_heal"));
             True(dump.Contains("save_load"));
         });
 

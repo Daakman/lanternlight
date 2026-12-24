@@ -4,8 +4,6 @@ import pathlib
 import tempfile
 import unittest
 
-from prototype.character import generate_character
-from prototype.data_loader import load_all
 from prototype.party import (
     CellParty, MemberSnapshot, PartyError, add_member, add_seals, apply_rest, new_party,
     remove_member, resolve_assisted_test, resolve_group_test, set_formation, set_leader,
@@ -75,18 +73,13 @@ class TestPartyRoster(unittest.TestCase):
         transfer_stash_item(party, "field_kit", "vess", "stash")
         self.assertIn("field_kit", party.shared_stash)
 
-    def test_snapshot_reads_character_without_editing_character_module(self):
-        data = load_all()
-        character = generate_character(data, __import__("random").Random(2), "Hero", "foundry_world", "case_scribe")
-        character.fatigue = 2
-        character.fate_current = 1
-        snap = MemberSnapshot.from_character(character)
+    def test_snapshot_round_trips_serialized_fields(self):
+        snap = MemberSnapshot(name="Hero", fatigue=2, fate_current=1, fate_max=2, wounds=12, max_wounds=12)
         self.assertEqual(snap.name, "Hero")
         self.assertEqual(snap.fatigue, 2)
         self.assertEqual(snap.fate_current, 1)
         snap.wounds = max(1, snap.wounds - 1)
-        snap.apply_to_character(character)
-        self.assertEqual(character.wounds, snap.wounds)
+        self.assertEqual(snap.wounds, 11)
 
     def test_max_size_bounds(self):
         with self.assertRaises(PartyError):

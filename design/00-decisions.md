@@ -2,6 +2,21 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-24 — Retire the v1 Silent Bell stack (Owner Decision D1)
+- **The v1 Silent Bell stack is removed from both engines:** `Adventure`,
+  `Combat`, `Encounter`, `Character`, the Python Silent Bell CLI, the
+  Tkinter GUI, `data/adventures/`, and `data/enemies.json`.
+- **v2 Emberreach callers now use `MemberSnapshot` / `CellParty`.** Shared
+  rules helpers for equipment, progression, powers, corruption, insanity,
+  fate, conditions, and investigation no longer construct a v1 `Character`.
+- **Shared rules data stays** for later combat-depth work: `criticals.json`,
+  `weapons.json`, `armour.json`, `bestiary.json`, cases, maps, and
+  `shell_content.json`. Hit locations, per-location armour, burst fire, and
+  critical injuries are not yet ported into `TacticalLoop`.
+- **Python remains in CI** (Owner Decision D2) until C# coverage is fully
+  trusted. Emberreach gameplay, RNG draw order, save schema v2, and
+  `tests/golden/emberreach_seed42_cases3.txt` stay unchanged.
+
 ## 2026-12-24 — Shell content tables live in data/shell_content.json
 - **Case maps, conflict-map fallbacks, NPC dialogue greetings, title/hub
   skirmish definitions, and the companion roster** move out of

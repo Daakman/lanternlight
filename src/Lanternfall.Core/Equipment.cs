@@ -36,7 +36,7 @@ public static class Equipment
 {
     public static readonly string[] HitLocations = ["head", "right_arm", "left_arm", "body", "right_leg", "left_leg"];
 
-    public static Character EnsureEquipmentState(Character character)
+    public static MemberSnapshot EnsureEquipmentState(MemberSnapshot character)
     {
         character.Inventory ??= [];
         character.EquippedArmour ??= [];
@@ -46,7 +46,7 @@ public static class Equipment
         return character;
     }
 
-    public static Dictionary<string, int> ComputeLocationArmour(Character character, GameData data)
+    public static Dictionary<string, int> ComputeLocationArmour(MemberSnapshot character, GameData data)
     {
         EnsureEquipmentState(character);
         var totals = Locations(data).ToDictionary(location => location, _ => 0);
@@ -61,7 +61,7 @@ public static class Equipment
         return totals;
     }
 
-    public static ArmourEquipResult EquipArmour(Character character, string armourId, GameData data)
+    public static ArmourEquipResult EquipArmour(MemberSnapshot character, string armourId, GameData data)
     {
         EnsureEquipmentState(character);
         var piece = GameData.ById(data["armour"].GetProperty("armour"), armourId, "armour");
@@ -89,7 +89,7 @@ public static class Equipment
             character.EquippedArmour.ToList(), locationArmour);
     }
 
-    public static ArmourEquipResult UnequipArmour(Character character, string armourId, GameData data)
+    public static ArmourEquipResult UnequipArmour(MemberSnapshot character, string armourId, GameData data)
     {
         EnsureEquipmentState(character);
         if (!character.EquippedArmour.Remove(armourId))
@@ -99,7 +99,7 @@ public static class Equipment
             character.EquippedArmour.ToList(), locationArmour);
     }
 
-    public static Dictionary<string, int> SyncCharacterArmour(Character character, GameData data)
+    public static Dictionary<string, int> SyncCharacterArmour(MemberSnapshot character, GameData data)
     {
         var totals = ComputeLocationArmour(character, data);
         character.ArmourByLocation.Clear();
@@ -109,7 +109,7 @@ public static class Equipment
         return totals;
     }
 
-    public static EncumbranceResult ComputeEncumbrance(Character character, GameData data)
+    public static EncumbranceResult ComputeEncumbrance(MemberSnapshot character, GameData data)
     {
         EnsureEquipmentState(character);
         var carried = new List<string>();
@@ -130,7 +130,7 @@ public static class Equipment
             carried);
     }
 
-    public static List<string> AddToInventory(Character character, string itemId, GameData data)
+    public static List<string> AddToInventory(MemberSnapshot character, string itemId, GameData data)
     {
         EnsureEquipmentState(character);
         var armourIds = data["armour"].GetProperty("armour").EnumerateArray().Select(p => p.GetProperty("id").GetString()!).ToHashSet();
@@ -149,7 +149,7 @@ public static class Equipment
         return character.Inventory.ToList();
     }
 
-    public static ConsumableUseResult UseConsumableGear(IRng rng, Character character, string gearId, GameData data)
+    public static ConsumableUseResult UseConsumableGear(IRng rng, MemberSnapshot character, string gearId, GameData data)
     {
         _ = rng;
         EnsureEquipmentState(character);
@@ -199,10 +199,10 @@ public static class Equipment
             new Dictionary<string, int>(character.Conditions));
     }
 
-    private static ArmourEquipResult FailEquip(string reason, string armourId, Character character, GameData data) =>
+    private static ArmourEquipResult FailEquip(string reason, string armourId, MemberSnapshot character, GameData data) =>
         new(false, reason, armourId, null, null, character.EquippedArmour.ToList(), ComputeLocationArmour(character, data));
 
-    private static ConsumableUseResult FailUse(string reason, string gearId, Character character) =>
+    private static ConsumableUseResult FailUse(string reason, string gearId, MemberSnapshot character) =>
         new(false, reason, gearId, character.ConsumableUses.GetValueOrDefault(gearId), 0, character.Wounds, [],
             character.Fatigue, new Dictionary<string, int>(character.Conditions));
 
@@ -224,7 +224,7 @@ public static class Equipment
         return 0;
     }
 
-    private static double CarryLimit(Character character, GameData data)
+    private static double CarryLimit(MemberSnapshot character, GameData data)
     {
         var table = data["gear"].GetProperty("encumbrance").GetProperty("carry_kg_by_bonus_sum");
         var bonusSum = character.Bonus("str") + character.Bonus("tgh");

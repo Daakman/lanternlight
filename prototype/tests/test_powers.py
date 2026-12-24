@@ -1,10 +1,9 @@
 """Lanternlight powers, Hollow Ripples, Perils of the Fall, and parity fixtures."""
 import json
 import pathlib
-import random
 import unittest
 
-from prototype.character import Character, character_from_dict, character_to_dict, generate_character
+from prototype.party import MemberSnapshot
 from prototype.data_loader import load_all
 from prototype.powers import (can_learn_power, effective_channel_rating, focus_power,
                               learn_power, roll_hollow_ripples, roll_perils_of_the_fall)
@@ -31,7 +30,7 @@ def _character(overrides=None):
     overrides = overrides or {}
     chars = dict(spec["characteristics"])
     chars.update(overrides.get("characteristics", {}))
-    character = Character(
+    character = MemberSnapshot(
         name=spec["name"], homeworld_id=spec["homeworld_id"], career_id=spec["career_id"],
         characteristics=chars, skills=dict(spec["skills"]),
         talents=list(overrides.get("talents", spec["talents"])),
@@ -67,24 +66,24 @@ class TestPowersData(unittest.TestCase):
         )
 
     def test_generated_character_has_channeling_defaults(self):
-        character = generate_character(self.data, random.Random(2), "Hero", "spire_city", "lanternate_watcher")
+        character = MemberSnapshot(name="Hero", homeworld_id="spire_city", career_id="lanternate_watcher", max_wounds=12, wounds=12)
         self.assertEqual(character.channel_rating, 0)
         self.assertEqual(character.known_powers, [])
         self.assertEqual(character.sustained_powers, [])
 
     def test_save_roundtrip_and_legacy_load(self):
-        character = generate_character(self.data, random.Random(3), "Hero", "spire_city", "wick_listener")
+        character = MemberSnapshot(name="Hero", homeworld_id="spire_city", career_id="wick_listener", max_wounds=12, wounds=12)
         character.channel_rating = 2
         character.known_powers = ["wick_spark"]
         character.sustained_powers = ["lantern_veil"]
-        loaded = character_from_dict(self.data, character_to_dict(character))
+        loaded = MemberSnapshot.from_dict(character.to_dict())
         self.assertEqual(loaded.channel_rating, 2)
         self.assertEqual(loaded.known_powers, ["wick_spark"])
         self.assertEqual(loaded.sustained_powers, ["lantern_veil"])
-        legacy = character_to_dict(character)
+        legacy = character.to_dict()
         for key in ("channel_rating", "known_powers", "sustained_powers"):
             legacy.pop(key)
-        restored = character_from_dict(self.data, legacy)
+        restored = MemberSnapshot.from_dict(legacy)
         self.assertEqual(restored.channel_rating, 0)
         self.assertEqual(restored.known_powers, [])
         self.assertEqual(restored.sustained_powers, [])

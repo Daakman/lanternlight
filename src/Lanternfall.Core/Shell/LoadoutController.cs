@@ -104,12 +104,8 @@ public sealed partial class GameShell
             try
             {
                 var snap = RequireMember(memberId).Snapshot;
-                var character = CharacterFromSnapshot(snap);
-                var result = Equipment.EquipArmour(character, armourId, _host._gameData);
+                var result = Equipment.EquipArmour(snap, armourId, _host._gameData);
                 if (!result.Ok) { _host.Fail(result.Reason ?? "cannot equip that armour"); return false; }
-                snap.EquippedArmour = [.. character.EquippedArmour];
-                snap.ArmourByLocation = new Dictionary<string, int>(character.ArmourByLocation);
-                snap.ArmourRating = character.ArmourRating;
                 if (!snap.Inventory.Contains(armourId)) snap.Inventory.Add(armourId);
                 _host.LastMessage = $"Equipped {ArmourById(armourId)?.GetProperty("name").GetString() ?? armourId}.";
                 _host.LastError = "";
@@ -124,12 +120,8 @@ public sealed partial class GameShell
             {
                 var member = RequireMember(memberId);
                 var snap = member.Snapshot;
-                var character = CharacterFromSnapshot(snap);
-                var result = Equipment.UseConsumableGear(new ShellRng(_host._rng), character, gearId, _host._gameData);
+                var result = Equipment.UseConsumableGear(new ShellRng(_host._rng), snap, gearId, _host._gameData);
                 if (!result.Ok) { _host.Fail(result.Reason ?? "cannot use that item"); return false; }
-                snap.Wounds = character.Wounds;
-                snap.ConsumableUses = new Dictionary<string, int>(character.ConsumableUses);
-                snap.Conditions = new Dictionary<string, int>(character.Conditions);
                 _host._battle.ApplyConsumableWounds(memberId, snap.Wounds);
                 _host.LastMessage = $"{member.Name} uses {GearById(gearId)?.GetProperty("name").GetString() ?? gearId} and recovers {result.Healed} wound(s).";
                 _host.LastError = "";
@@ -186,24 +178,6 @@ public sealed partial class GameShell
 
         PartyMember RequireMember(string memberId) =>
             _host.Party?.MemberById(memberId) ?? throw new ShellRuleException("unknown_member", "unknown member");
-
-        static Character CharacterFromSnapshot(MemberSnapshot snap) => new()
-        {
-            Name = snap.Name,
-            HomeworldId = snap.HomeworldId,
-            CareerId = snap.CareerId,
-            Characteristics = new Dictionary<string, int>(snap.Characteristics),
-            Skills = new Dictionary<string, int>(snap.Skills),
-            Wounds = snap.Wounds,
-            MaxWounds = snap.MaxWounds,
-            Inventory = [.. snap.Inventory],
-            EquippedArmour = [.. snap.EquippedArmour],
-            EquippedGear = [.. snap.EquippedGear],
-            ConsumableUses = new Dictionary<string, int>(snap.ConsumableUses),
-            Conditions = new Dictionary<string, int>(snap.Conditions),
-            ArmourRating = snap.ArmourRating,
-            ArmourByLocation = new Dictionary<string, int>(snap.ArmourByLocation),
-        };
 
         static string WeaponDetail(JsonElement weapon)
         {

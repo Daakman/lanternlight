@@ -936,20 +936,7 @@ public sealed partial class GameShell
         if (snap.ArmourByLocation.Count > 0)
             return new Dictionary<string, int>(snap.ArmourByLocation, StringComparer.Ordinal);
         if (snap.EquippedArmour.Count > 0)
-        {
-            var character = new Character
-            {
-                Name = snap.Name,
-                HomeworldId = snap.HomeworldId,
-                CareerId = snap.CareerId,
-                Characteristics = new Dictionary<string, int>(snap.Characteristics),
-                Skills = new Dictionary<string, int>(snap.Skills),
-                EquippedArmour = [.. snap.EquippedArmour],
-                Inventory = [.. snap.Inventory],
-                ArmourRating = snap.ArmourRating,
-            };
-            return Equipment.ComputeLocationArmour(character, _gameData);
-        }
+            return Equipment.ComputeLocationArmour(snap, _gameData);
         var rating = snap.ArmourRating;
         return Equipment.HitLocations.ToDictionary(location => location, _ => rating, StringComparer.Ordinal);
     }

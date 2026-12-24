@@ -125,7 +125,7 @@ public static class Investigation
     public static string Norm(string value) =>
         new string(value.ToLowerInvariant().Where(char.IsLetterOrDigit).ToArray());
 
-    public static void EnsureInvestigationState(Character character, GameData? data = null)
+    public static void EnsureInvestigationState(MemberSnapshot character, GameData? data = null)
     {
         var lo = 0;
         var hi = 100;
@@ -139,7 +139,7 @@ public static class Investigation
         character.Inventory ??= [];
     }
 
-    public static bool OwnedTalent(Character character, string talentId, string talentName)
+    public static bool OwnedTalent(MemberSnapshot character, string talentId, string talentName)
     {
         if (character.TalentCounts.GetValueOrDefault(talentId) > 0)
             return true;
@@ -216,7 +216,7 @@ public static class Investigation
         return result with { EventId = eventId, Heat = cell.Heat, Clock = cell.Clock };
     }
 
-    public static RequisitionResult RequisitionItem(IRng rng, Character character, string itemId, GameData data,
+    public static RequisitionResult RequisitionItem(IRng rng, MemberSnapshot character, string itemId, GameData data,
         CellState? cell = null, bool flashSeal = false, int modifier = 0,
         string? craftsmanship = null, string? quantity = null, string channel = "official")
     {
@@ -301,7 +301,7 @@ public static class Investigation
             cell.Heat, cell.Clock, cell.Subtlety);
     }
 
-    public static InvestigationResult InvestigateLead(IRng rng, Character character, CellState cell, string leadId,
+    public static InvestigationResult InvestigateLead(IRng rng, MemberSnapshot character, CellState cell, string leadId,
         string skillId, string difficulty, GameData data, object? clueOnSuccess = null, int modifier = 0)
     {
         EnsureInvestigationState(character, data);
@@ -400,7 +400,7 @@ public static class Investigation
         return JsonHelpers.StringOr(data["investigation"].GetProperty("requisition"), "default_availability", "common");
     }
 
-    private static (int Total, int Peer, int Street) TalentBonus(Character character, GameData data, string channel)
+    private static (int Total, int Peer, int Street) TalentBonus(MemberSnapshot character, GameData data, string channel)
     {
         var peer = 0;
         var street = 0;

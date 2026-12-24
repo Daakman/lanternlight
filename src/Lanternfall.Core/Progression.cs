@@ -43,7 +43,7 @@ public static class Progression
         return 0;
     }
 
-    private static void SyncXpBooks(Character character)
+    private static void SyncXpBooks(MemberSnapshot character)
     {
         var xp = character.Xp;
         var spent = character.XpSpent;
@@ -102,7 +102,7 @@ public static class Progression
         return lookup.TryGetValue(Norm(talentId), out var talent) ? talent : null;
     }
 
-    private static int OwnedTalentCount(Character character, JsonElement talent)
+    private static int OwnedTalentCount(MemberSnapshot character, JsonElement talent)
     {
         var id = talent.GetProperty("id").GetString()!;
         if (character.TalentCounts.TryGetValue(id, out var count) && count > 0)
@@ -113,10 +113,10 @@ public static class Progression
         return 0;
     }
 
-    private static bool HasSkill(Character character, string skillId) =>
+    private static bool HasSkill(MemberSnapshot character, string skillId) =>
         character.SkillTiers.GetValueOrDefault(skillId) >= 1 || character.Skills.ContainsKey(skillId);
 
-    public static void EnsureProgressionState(Character character, GameData? data = null)
+    public static void EnsureProgressionState(MemberSnapshot character, GameData? data = null)
     {
         SyncXpBooks(character);
         foreach (var (skillId, bonus) in character.Skills)
@@ -185,7 +185,7 @@ public static class Progression
         return new CareerRankInfo(rank, title, xpMin, xpMax, xpTotal);
     }
 
-    public static bool AdvanceCharacteristic(GameData data, Character character, string characteristicId)
+    public static bool AdvanceCharacteristic(GameData data, MemberSnapshot character, string characteristicId)
     {
         EnsureProgressionState(character, data);
         var count = character.CharacteristicAdvances.GetValueOrDefault(characteristicId);
@@ -199,7 +199,7 @@ public static class Progression
         return true;
     }
 
-    public static bool AdvanceSkill(GameData data, Character character, string skillId)
+    public static bool AdvanceSkill(GameData data, MemberSnapshot character, string skillId)
     {
         _ = GameData.ById(data["skills"].GetProperty("skills"), skillId, "skill");
         EnsureProgressionState(character, data);
@@ -215,7 +215,7 @@ public static class Progression
         return true;
     }
 
-    public static void AwardXp(Character character, int amount, GameData? data = null)
+    public static void AwardXp(MemberSnapshot character, int amount, GameData? data = null)
     {
         if (amount < 0)
             throw new ArgumentOutOfRangeException(nameof(amount), "xp award must be >= 0");
@@ -227,7 +227,7 @@ public static class Progression
         character.CareerRankTitle = rankInfo.Title;
     }
 
-    public static AdvanceCheck CanBuyCharacteristicAdvance(Character character, string charId, GameData data)
+    public static AdvanceCheck CanBuyCharacteristicAdvance(MemberSnapshot character, string charId, GameData data)
     {
         EnsureProgressionState(character, data);
         var known = data["characteristics"].GetProperty("characteristics").EnumerateArray()
@@ -251,7 +251,7 @@ public static class Progression
         return new AdvanceCheck(true, "", cost, aptitude, tier, cfg.GetProperty("bonus_per_advance").GetInt32());
     }
 
-    public static bool BuyCharacteristicAdvance(Character character, string charId, GameData data)
+    public static bool BuyCharacteristicAdvance(MemberSnapshot character, string charId, GameData data)
     {
         var check = CanBuyCharacteristicAdvance(character, charId, data);
         if (!check.Ok) return false;
@@ -263,7 +263,7 @@ public static class Progression
         return true;
     }
 
-    public static AdvanceCheck CanBuySkillAdvance(Character character, string skillId, GameData data, int? tier = null)
+    public static AdvanceCheck CanBuySkillAdvance(MemberSnapshot character, string skillId, GameData data, int? tier = null)
     {
         EnsureProgressionState(character, data);
         try { _ = GameData.ById(data["skills"].GetProperty("skills"), skillId, "skill"); }
@@ -289,7 +289,7 @@ public static class Progression
         return new AdvanceCheck(true, "", cost, NextTier: nextTier, TierName: tierName, Bonus: bonus);
     }
 
-    public static bool BuySkillAdvance(Character character, string skillId, GameData data, int? tier = null)
+    public static bool BuySkillAdvance(MemberSnapshot character, string skillId, GameData data, int? tier = null)
     {
         var check = CanBuySkillAdvance(character, skillId, data, tier);
         if (!check.Ok) return false;
@@ -305,7 +305,7 @@ public static class Progression
         return true;
     }
 
-    private static string? MissingTalentPrereq(Character character, JsonElement talent, GameData data)
+    private static string? MissingTalentPrereq(MemberSnapshot character, JsonElement talent, GameData data)
     {
         var prereq = talent.GetProperty("prerequisites");
         var minRank = JsonHelpers.IntOr(prereq, "min_rank", 0);
@@ -326,7 +326,7 @@ public static class Progression
         return null;
     }
 
-    public static AdvanceCheck CanBuyTalent(Character character, string talentId, GameData data)
+    public static AdvanceCheck CanBuyTalent(MemberSnapshot character, string talentId, GameData data)
     {
         EnsureProgressionState(character, data);
         var talent = FindTalent(data, talentId);
@@ -353,7 +353,7 @@ public static class Progression
         return new AdvanceCheck(true, "", cost, Talent: id, Repeatable: repeatable);
     }
 
-    private static void ApplyTalentEffects(Character character, JsonElement talent)
+    private static void ApplyTalentEffects(MemberSnapshot character, JsonElement talent)
     {
         var effects = talent.GetProperty("effects");
         var wounds = JsonHelpers.IntOr(effects, "max_wounds", 0);
@@ -370,7 +370,7 @@ public static class Progression
         }
     }
 
-    public static bool BuyTalent(Character character, string talentId, GameData data)
+    public static bool BuyTalent(MemberSnapshot character, string talentId, GameData data)
     {
         var check = CanBuyTalent(character, talentId, data);
         if (!check.Ok) return false;
@@ -386,7 +386,7 @@ public static class Progression
         return true;
     }
 
-    public static Dictionary<string, object> ListAvailableAdvances(Character character, GameData data)
+    public static Dictionary<string, object> ListAvailableAdvances(MemberSnapshot character, GameData data)
     {
         EnsureProgressionState(character, data);
         var scheme = Scheme(data, character.CareerId);
@@ -450,7 +450,7 @@ public static class Progression
         };
     }
 
-    public static bool SpendFate(Character character)
+    public static bool SpendFate(MemberSnapshot character)
     {
         if (character.FateCurrent <= 0)
             return false;
@@ -470,9 +470,9 @@ public static class Progression
     }
 
     /// <summary>Returns thresholds crossed (each triggers a consequence in Phase 2+).</summary>
-    public static List<int> GainCorruption(Character character, int amount)
+    public static List<int> GainCorruption(MemberSnapshot character, int amount)
         => ApplyMeter(() => character.Corruption, v => character.Corruption = v, amount);
 
-    public static List<int> GainInsanity(Character character, int amount)
+    public static List<int> GainInsanity(MemberSnapshot character, int amount)
         => ApplyMeter(() => character.Insanity, v => character.Insanity = v, amount);
 }

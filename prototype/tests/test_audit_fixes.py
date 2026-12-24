@@ -1,7 +1,6 @@
 """Regression tests for the PR audit high- and medium-severity rules fixes."""
 import json
 import pathlib
-import random
 import unittest
 
 from prototype.campaign import load_campaign, start_campaign
@@ -9,8 +8,6 @@ from prototype.case_engine import (
     CaseEngineError, apply_choice, get_available_choices, load_case,
     resolve_pending_encounter, start_case,
 )
-from prototype.character import Character
-from prototype.combat import make_enemy, ranged_attack
 from prototype.data_loader import load_all
 from prototype.equipment import equip_armour, unequip_armour
 from prototype.party import MemberSnapshot
@@ -39,7 +36,7 @@ class QueueRng:
 def _char(name, **overrides):
     chars = dict(_DEFAULT)
     chars.update(overrides)
-    return Character(
+    return MemberSnapshot(
         name=name, homeworld_id="n/a", career_id="fixture",
         characteristics=chars, skills={}, max_wounds=100, wounds=100,
     )
@@ -71,28 +68,14 @@ class TestAuditFixes(unittest.TestCase):
         ids = [choice["id"] for choice in get_available_choices(self.case, state)]
         self.assertIn("take_brand_after_fight", ids)
 
-    def test_h3_equipped_cuirass_applies_body_ap_in_hit_location_combat(self):
+    def test_h3_equipped_cuirass_applies_body_ap(self):
         defender = _char("D")
         result = equip_armour(defender, "riveted_plate_cuirass", self.data)
         self.assertTrue(result["ok"])
         self.assertEqual(defender.armour_by_location["body"], 6)
         self.assertEqual(defender.armour_rating, 6)
-        # Roll 13 -> reversed 31 -> body; damage die 5; tgh 30; pen 0; AP 6:
-        # (5+3)-2-6 = 0.
-        armoured = ranged_attack(
-            self.data, QueueRng([1, 3, 5]), _char("A"), defender,
-            "sunlance_rifle", fire_mode="single",
-        )
-        self.assertTrue(armoured.hit)
-        self.assertEqual(armoured.hit_location, "body")
-        self.assertEqual(armoured.damage_dealt, 0)
         unequip_armour(defender, "riveted_plate_cuirass", self.data)
         self.assertEqual(defender.armour_by_location.get("body", 0), 0)
-        bare = ranged_attack(
-            self.data, QueueRng([1, 3, 5]), _char("A"), defender,
-            "sunlance_rifle", fire_mode="single",
-        )
-        self.assertEqual(bare.damage_dealt, 6)
 
     def test_h4_tactical_loop_honours_01_and_100(self):
         self.assertTrue(_resolve_test(1, 0)["success"])
@@ -134,25 +117,15 @@ class TestAuditFixes(unittest.TestCase):
         self.assertEqual(state.current_case_id, "ash_ledger")
         self.assertEqual(state.phase, "case")
 
-    def test_m8_enemy_and_snapshot_armour_by_location_reach_combat(self):
-        enemy = make_enemy(self.data, random.Random(1), "E", "armed_enforcer")
-        self.assertEqual(enemy.armour_by_location["body"], 2)
-        self.assertEqual(enemy.armour_by_location["head"], 2)
-        snap = MemberSnapshot.from_character(enemy)
-        self.assertEqual(snap.armour_by_location["body"], 2)
-        restored = Character(
+    def test_m8_snapshot_armour_by_location_round_trips(self):
+        snap = MemberSnapshot(
             name="R", homeworld_id="n/a", career_id="fixture",
-            characteristics=dict(_DEFAULT), skills={},
+            characteristics=dict(_DEFAULT),
+            armour_by_location={"body": 2, "head": 2},
         )
-        snap.apply_to_character(restored)
+        restored = MemberSnapshot.from_dict(snap.to_dict())
+        self.assertEqual(restored.armour_by_location["body"], 2)
         self.assertEqual(restored.armour_by_location["head"], 2)
-        # Body hit vs AP 2: (5+3)-2-2 = 4.
-        shot = ranged_attack(
-            self.data, QueueRng([1, 3, 5]), _char("A"), restored,
-            "sunlance_rifle", fire_mode="single",
-        )
-        self.assertEqual(shot.hit_location, "body")
-        self.assertEqual(shot.damage_dealt, 4)
 
 
 if __name__ == "__main__":

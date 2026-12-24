@@ -1,4 +1,4 @@
-"""Cross-file reference checks for case and adventure JSON."""
+"""Cross-file reference checks for case JSON."""
 from __future__ import annotations
 
 import json
@@ -6,16 +6,6 @@ import pathlib
 
 from .bestiary import load_bestiary
 from .case_engine import validate_case, validate_case_against_bestiary
-
-ADVENTURE_SPECIAL_DESTINATIONS = {
-    "__party__",
-    "__notebook__",
-    "__save_quit__",
-    "__workers_fight__",
-    "__confrontation__",
-    "__debrief__",
-}
-
 
 def _ids(path: pathlib.Path, key: str) -> set[str]:
     payload = json.loads(path.read_text(encoding="utf-8"))
@@ -25,18 +15,11 @@ def _ids(path: pathlib.Path, key: str) -> set[str]:
 def validate_data_directory(data_dir) -> None:
     root = pathlib.Path(data_dir)
     skills = _ids(root / "skills.json", "skills")
-    weapons = _ids(root / "weapons.json", "weapons")
-    gear = _ids(root / "gear.json", "gear")
-    armour = _ids(root / "armour.json", "armour")
-    enemies = _ids(root / "enemies.json", "enemies")
     bestiary = load_bestiary(root / "bestiary.json")
     adversary_ids = {entry["id"] for entry in bestiary["adversaries"]}
-    items = weapons | gear | armour
     campaign_clues = _campaign_clue_ids(root)
     for path in sorted((root / "cases").glob("*.json")):
         validate_case_file(path, skills, adversary_ids, bestiary, campaign_clues)
-    for path in sorted((root / "adventures").glob("*.json")):
-        validate_adventure_file(path, skills, enemies, items)
 
 
 def _campaign_clue_ids(root: pathlib.Path) -> set[str]:
@@ -90,36 +73,3 @@ def validate_case_file(path, skills, adversary_ids, bestiary=None, known_clues=N
                         raise ValueError(
                             f"{path}: choice {choice.get('id')!r} references unknown enemy {adversary_id!r}"
                         )
-
-
-def validate_adventure_file(path, skills, enemies, items) -> None:
-    adv = json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
-    adventure_id = adv.get("id") or pathlib.Path(path).stem
-    scenes = adv["scenes"]
-    scene_ids = set(scenes)
-    clues = set(adv.get("clues") or {})
-    for enemy_id in (adv.get("confrontation") or {}).get("enemy_templates") or []:
-        if enemy_id not in enemies:
-            raise ValueError(f"{adventure_id} confrontation references unknown enemy {enemy_id!r}")
-    for scene_id, scene in scenes.items():
-        choices = scene.get("choices")
-        if not isinstance(choices, list):
-            raise ValueError(f"{adventure_id} scene {scene_id!r} has no choices list")
-        for choice in choices:
-            dest = choice.get("next")
-            if dest and dest not in scene_ids and dest not in ADVENTURE_SPECIAL_DESTINATIONS:
-                raise ValueError(f"{adventure_id} choice {choice.get('id')!r} points to unknown destination {dest!r}")
-            skill = choice.get("skill")
-            if skill and skill not in skills:
-                raise ValueError(f"{adventure_id} choice {choice.get('id')!r} references unknown skill {skill!r}")
-            for key in ("requires_clue", "gives_clue"):
-                clue_id = choice.get(key)
-                if clue_id and clue_id not in clues:
-                    raise ValueError(f"{adventure_id} choice {choice.get('id')!r} references unknown clue {clue_id!r}")
-            for key in ("requires_clue_any_of", "requires_clues", "gives_clues"):
-                for clue_id in choice.get(key) or []:
-                    if clue_id not in clues:
-                        raise ValueError(f"{adventure_id} choice {choice.get('id')!r} references unknown clue {clue_id!r}")
-            item_id = choice.get("requires_item")
-            if item_id and item_id not in items:
-                raise ValueError(f"{adventure_id} choice {choice.get('id')!r} references unknown item {item_id!r}")

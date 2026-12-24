@@ -2,34 +2,18 @@ using System.Text.Json;
 
 namespace Lanternfall.Core;
 
-/// <summary>Cross-file reference checks for case and adventure JSON.</summary>
+/// <summary>Cross-file reference checks for case JSON.</summary>
 public static class ContentValidator
 {
-    static readonly HashSet<string> AdventureSpecialDestinations =
-    [
-        "__party__", "__notebook__", "__save_quit__", "__workers_fight__",
-        "__confrontation__", "__debrief__",
-    ];
-
     public static void ValidateDataDirectory(string dataDir)
     {
         var skills = LoadIds(Path.Combine(dataDir, "skills.json"), "skills");
-        var weapons = LoadIds(Path.Combine(dataDir, "weapons.json"), "weapons");
-        var gear = LoadIds(Path.Combine(dataDir, "gear.json"), "gear");
-        var armour = LoadIds(Path.Combine(dataDir, "armour.json"), "armour");
-        var enemies = LoadIds(Path.Combine(dataDir, "enemies.json"), "enemies");
         var bestiary = Bestiary.LoadBestiary(Path.Combine(dataDir, "bestiary.json"));
-        var adversaryIds = bestiary.Adversaries.Select(entry => entry.Id).ToHashSet(StringComparer.Ordinal);
-        var items = weapons.Concat(gear).Concat(armour).ToHashSet(StringComparer.Ordinal);
 
         var casesDir = Path.Combine(dataDir, "cases");
         var campaignClues = CampaignClueIds(dataDir);
         foreach (var path in Directory.GetFiles(casesDir, "*.json").OrderBy(p => p, StringComparer.Ordinal))
             ValidateCaseFile(path, skills, bestiary, campaignClues);
-
-        var adventuresDir = Path.Combine(dataDir, "adventures");
-        foreach (var path in Directory.GetFiles(adventuresDir, "*.json").OrderBy(p => p, StringComparer.Ordinal))
-            ValidateAdventureFile(path, skills, enemies, items);
     }
 
     public static void ValidateCaseFile(string path, HashSet<string> skills, BestiaryCatalog bestiary, HashSet<string>? knownClues = null)
@@ -90,72 +74,6 @@ public static class ContentValidator
             {
                 if (!scene.Value.TryGetProperty("debrief", out var debrief) || debrief.ValueKind != JsonValueKind.Object)
                     throw new InvalidOperationException($"{Path.GetFileName(path)} ending '{scene.Name}' needs a debrief");
-            }
-        }
-    }
-
-    public static void ValidateAdventureFile(string path, HashSet<string> skills, HashSet<string> enemies, HashSet<string> items)
-    {
-        using var doc = JsonDocument.Parse(File.ReadAllText(path));
-        var adv = doc.RootElement;
-        var adventureId = adv.GetProperty("id").GetString() ?? Path.GetFileNameWithoutExtension(path);
-        var scenes = adv.GetProperty("scenes");
-        var sceneIds = scenes.EnumerateObject().Select(scene => scene.Name).ToHashSet(StringComparer.Ordinal);
-        var clues = adv.GetProperty("clues").EnumerateObject().Select(clue => clue.Name).ToHashSet(StringComparer.Ordinal);
-        if (adv.TryGetProperty("confrontation", out var confrontation) && confrontation.ValueKind == JsonValueKind.Object
-            && confrontation.TryGetProperty("enemy_templates", out var templates) && templates.ValueKind == JsonValueKind.Array)
-        {
-            foreach (var enemy in templates.EnumerateArray())
-            {
-                var enemyId = enemy.GetString() ?? "";
-                if (!enemies.Contains(enemyId))
-                    throw new InvalidOperationException($"{adventureId} confrontation references unknown enemy '{enemyId}'");
-            }
-        }
-        foreach (var scene in scenes.EnumerateObject())
-        {
-            if (!scene.Value.TryGetProperty("choices", out var choices) || choices.ValueKind != JsonValueKind.Array)
-                throw new InvalidOperationException($"{adventureId} scene '{scene.Name}' has no choices list");
-            foreach (var choice in choices.EnumerateArray())
-            {
-                var choiceId = choice.TryGetProperty("id", out var idEl) ? idEl.GetString() ?? "" : "";
-                if (choice.TryGetProperty("next", out var next) && next.ValueKind == JsonValueKind.String)
-                {
-                    var dest = next.GetString() ?? "";
-                    if (!sceneIds.Contains(dest) && !AdventureSpecialDestinations.Contains(dest))
-                        throw new InvalidOperationException($"{adventureId} choice '{choiceId}' points to unknown destination '{dest}'");
-                }
-                if (choice.TryGetProperty("skill", out var skill) && skill.ValueKind == JsonValueKind.String)
-                {
-                    var skillId = skill.GetString() ?? "";
-                    if (!skills.Contains(skillId))
-                        throw new InvalidOperationException($"{adventureId} choice '{choiceId}' references unknown skill '{skillId}'");
-                }
-                foreach (var key in new[] { "requires_clue", "gives_clue" })
-                {
-                    if (choice.TryGetProperty(key, out var clue) && clue.ValueKind == JsonValueKind.String)
-                    {
-                        var clueId = clue.GetString() ?? "";
-                        if (!clues.Contains(clueId))
-                            throw new InvalidOperationException($"{adventureId} choice '{choiceId}' references unknown clue '{clueId}'");
-                    }
-                }
-                foreach (var key in new[] { "requires_clue_any_of", "requires_clues", "gives_clues" })
-                {
-                    if (!choice.TryGetProperty(key, out var list) || list.ValueKind != JsonValueKind.Array) continue;
-                    foreach (var clue in list.EnumerateArray())
-                    {
-                        var clueId = clue.GetString() ?? "";
-                        if (!clues.Contains(clueId))
-                            throw new InvalidOperationException($"{adventureId} choice '{choiceId}' references unknown clue '{clueId}'");
-                    }
-                }
-                if (choice.TryGetProperty("requires_item", out var item) && item.ValueKind == JsonValueKind.String)
-                {
-                    var itemId = item.GetString() ?? "";
-                    if (!items.Contains(itemId))
-                        throw new InvalidOperationException($"{adventureId} choice '{choiceId}' references unknown item '{itemId}'");
-                }
             }
         }
     }

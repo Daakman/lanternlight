@@ -48,7 +48,7 @@ public static class Corruption
     public static string Norm(string value) =>
         new string(value.ToLowerInvariant().Where(char.IsLetterOrDigit).ToArray());
 
-    public static void EnsureAfflictionState(Character character)
+    public static void EnsureAfflictionState(MemberSnapshot character)
     {
         character.Corruption = Math.Clamp(character.Corruption, 0, 100);
         character.Insanity = Math.Clamp(character.Insanity, 0, 100);
@@ -57,8 +57,9 @@ public static class Corruption
         for (var i = 0; i < character.Disorders.Count; i++)
         {
             var entry = character.Disorders[i];
-            if (string.IsNullOrEmpty(entry.Severity))
-                entry.Severity = "minor";
+            var severity = Convert.ToString(entry.GetValueOrDefault("severity")) ?? "";
+            if (string.IsNullOrEmpty(severity))
+                entry["severity"] = "minor";
         }
     }
 
@@ -74,7 +75,7 @@ public static class Corruption
         return last;
     }
 
-    public static bool OwnedTalent(Character character, string talentId, string talentName)
+    public static bool OwnedTalent(MemberSnapshot character, string talentId, string talentName)
     {
         if (character.TalentCounts.GetValueOrDefault(talentId) > 0)
             return true;
@@ -82,7 +83,7 @@ public static class Corruption
         return names.Contains(Norm(talentId)) || names.Contains(Norm(talentName));
     }
 
-    public static int TalentEffectBonus(Character character, GameData data, string effectKey)
+    public static int TalentEffectBonus(MemberSnapshot character, GameData data, string effectKey)
     {
         var total = 0;
         foreach (var talent in data["talents"].GetProperty("talents").EnumerateArray())
@@ -120,7 +121,7 @@ public static class Corruption
         throw new InvalidOperationException($"no corruption stage for {corruption}");
     }
 
-    private static int WillpowerTarget(Character character, GameData data, int testModifier, bool faithBonus = true)
+    private static int WillpowerTarget(MemberSnapshot character, GameData data, int testModifier, bool faithBonus = true)
     {
         var target = character.Characteristics["wp"] + testModifier;
         if (faithBonus)
@@ -128,7 +129,7 @@ public static class Corruption
         return target;
     }
 
-    private static (int Roll, JsonElement Entry, bool Duplicate) RollUnownedBlight(IRng rng, Character character, JsonElement payload)
+    private static (int Roll, JsonElement Entry, bool Duplicate) RollUnownedBlight(IRng rng, MemberSnapshot character, JsonElement payload)
     {
         var owned = new HashSet<string>(character.Blights);
         var attempts = JsonHelpers.IntOr(payload, "max_blight_rerolls", 12);
@@ -148,7 +149,7 @@ public static class Corruption
     }
 
     /// <summary>Add Hollow-Taint, resolve newly crossed thresholds, and flag a lost soul.</summary>
-    public static CorruptionResult GainCorruption(IRng rng, Character character, int points, GameData data, int testModifier = 0)
+    public static CorruptionResult GainCorruption(IRng rng, MemberSnapshot character, int points, GameData data, int testModifier = 0)
     {
         if (points < 0)
             throw new ArgumentOutOfRangeException(nameof(points), "corruption gain must be >= 0");
@@ -191,7 +192,7 @@ public static class Corruption
             character.LostToHollow, GetCorruptionStage(neu, data));
     }
 
-    public static Dictionary<string, object?> PurifyCorruption(IRng rng, Character character, GameData data,
+    public static Dictionary<string, object?> PurifyCorruption(IRng rng, MemberSnapshot character, GameData data,
         string method = "lanternate_rite", int points = 1, int testModifier = 0)
     {
         EnsureAfflictionState(character);
@@ -253,7 +254,7 @@ public static class Corruption
         };
     }
 
-    public static Dictionary<string, object?> CleanseBlight(IRng rng, Character character, string blightId, GameData data, int testModifier = 0)
+    public static Dictionary<string, object?> CleanseBlight(IRng rng, MemberSnapshot character, string blightId, GameData data, int testModifier = 0)
     {
         EnsureAfflictionState(character);
         var cfg = data["corruption"].GetProperty("purification").GetProperty("cleanse_blight");

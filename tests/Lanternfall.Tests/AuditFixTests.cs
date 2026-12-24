@@ -49,7 +49,7 @@ static class AuditFixTests
             True(shell.ChooseCase(choiceId), $"{choiceId}: {shell.LastError}");
         }
 
-        Character Fixture(string name) => new()
+        MemberSnapshot Fixture(string name) => new()
         {
             Name = name,
             HomeworldId = "n/a",
@@ -165,7 +165,7 @@ static class AuditFixTests
             }
         });
 
-        Test("H3 riveted plate cuirass gives body AP 6 in hit-location combat", () =>
+        Test("H3 riveted plate cuirass gives body AP 6", () =>
         {
             var data = GameData.LoadFromDirectory(TestPaths.FindDataDir());
             var defender = Fixture("D");
@@ -173,14 +173,8 @@ static class AuditFixTests
             True(equipped.Ok);
             Eq(6, defender.ArmourByLocation["body"]);
             Eq(6, defender.ArmourRating);
-            var armoured = Combat.RangedAttack(data, new StubRng([1, 3, 5]), Fixture("A"), defender, "sunlance_rifle", fireMode: "single");
-            True(armoured.Hit);
-            Eq("body", armoured.HitLocation);
-            Eq(0, armoured.DamageDealt);
             True(Equipment.UnequipArmour(defender, "riveted_plate_cuirass", data).Ok);
             Eq(0, defender.ArmourByLocation.GetValueOrDefault("body"));
-            var bare = Combat.RangedAttack(data, new StubRng([1, 3, 5]), Fixture("A"), defender, "sunlance_rifle", fireMode: "single");
-            Eq(6, bare.DamageDealt);
         });
 
         Test("H4 tactical loop 01 always succeeds and 100 always fails", () =>
@@ -375,21 +369,8 @@ static class AuditFixTests
             True(src.Contains("Reload"));
         });
 
-        Test("M8 enemy and party snapshot armour_by_location reach combat", () =>
+        Test("M8 party snapshot armour_by_location reaches combat", () =>
         {
-            var data = GameData.LoadFromDirectory(TestPaths.FindDataDir());
-            var enemy = Combat.MakeEnemy(data, new StubRng([3]), "E", "armed_enforcer");
-            Eq(2, enemy.ArmourByLocation["body"]);
-            Eq(2, enemy.ArmourByLocation["head"]);
-            var snap = MemberSnapshot.FromCharacter(enemy);
-            Eq(2, snap.ArmourByLocation["body"]);
-            var restored = Fixture("R");
-            snap.ApplyToCharacter(restored);
-            Eq(2, restored.ArmourByLocation["head"]);
-            var shot = Combat.RangedAttack(data, new StubRng([1, 3, 5]), Fixture("A"), restored, "sunlance_rifle", fireMode: "single");
-            Eq("body", shot.HitLocation);
-            Eq(4, shot.DamageDealt);
-
             var shell = Fresh();
             FinishWizard(shell);
             shell.Party!.Members[0].Snapshot.ArmourByLocation["body"] = 6;
@@ -498,8 +479,7 @@ static class AuditFixTests
 
         Test("save loader rejects negative crowns and huge parties", () =>
         {
-            var data = GameData.LoadFromDirectory(TestPaths.FindDataDir());
-            var character = Character.GenerateCharacter(data, new RandomRng(2), "Hero", "foundry_world", "case_scribe");
+            var character = new MemberSnapshot { Name = "Hero", HomeworldId = "foundry_world", CareerId = "case_scribe", MaxWounds = 12, Wounds = 12 };
             var party = Party.NewParty();
             Party.AddMember(party, new PartyMember
             {
@@ -507,7 +487,7 @@ static class AuditFixTests
                 Name = character.Name,
                 Role = "acolyte",
                 FormationSlot = "front",
-                Snapshot = MemberSnapshot.FromCharacter(character),
+                Snapshot = character,
             });
             var partyDict = party.ToDict();
             var members = (List<object?>)partyDict["members"]!;

@@ -13,7 +13,7 @@ static class InvestigationParity
             return JsonDocument.Parse(File.ReadAllText(Path.Combine(TestPaths.FindTestsDir(), "investigation_parity_fixtures.json"))).RootElement.Clone();
         }
 
-        Character FixtureCharacter(JsonElement spec)
+        MemberSnapshot FixtureCharacter(JsonElement spec)
         {
             var fixtures = Fixtures();
             var baseSpec = fixtures.GetProperty("base_character");
@@ -24,7 +24,7 @@ static class InvestigationParity
             var talents = spec.TryGetProperty("talents", out var talentOver)
                 ? talentOver.EnumerateArray().Select(v => v.GetString()!).ToList()
                 : baseSpec.GetProperty("talents").EnumerateArray().Select(v => v.GetString()!).ToList();
-            return new Character
+            return new MemberSnapshot
             {
                 Name = baseSpec.GetProperty("name").GetString()!,
                 HomeworldId = baseSpec.GetProperty("homeworld_id").GetString()!,
@@ -44,18 +44,18 @@ static class InvestigationParity
             Eq(50, data["investigation"].GetProperty("subtlety").GetProperty("default").GetInt32());
             Eq(25, data["investigation"].GetProperty("influence").GetProperty("default").GetInt32());
             Eq(-60, data["investigation"].GetProperty("availability_modifiers").GetProperty("near_unique").GetInt32());
-            var generated = Character.GenerateCharacter(data, new RandomRng(2), "Hero", "foundry_world", "case_scribe");
+            var generated = new MemberSnapshot { Name = "Hero", HomeworldId = "foundry_world", CareerId = "case_scribe" };
             Eq(25, generated.Influence);
         });
 
         Test("legacy saves hydrate default influence", () =>
         {
-            var generated = Character.GenerateCharacter(data, new RandomRng(3), "Hero", "spire_city", "lanternate_watcher");
+            var generated = new MemberSnapshot { Name = "Hero", HomeworldId = "spire_city", CareerId = "lanternate_watcher" };
             generated.Influence = 41;
-            var payload = generated.ToDictionary();
-            Eq(41, Character.FromDictionary(data, payload).Influence);
+            var payload = generated.ToDict();
+            Eq(41, MemberSnapshot.FromDict(payload).Influence);
             payload.Remove("influence");
-            Eq(25, Character.FromDictionary(data, payload).Influence);
+            Eq(25, MemberSnapshot.FromDict(payload).Influence);
         });
 
         Test("subtlety band parity fixtures", () =>

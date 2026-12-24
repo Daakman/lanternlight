@@ -5,10 +5,9 @@ import json
 import pathlib
 import tempfile
 
-from prototype.character import Character
-from prototype.combat import attack, hit_location, initiative, ranged_attack
 from prototype.data_loader import load_all
 from prototype.fate import spend_fate
+from prototype.party import MemberSnapshot
 from prototype.progression import award_xp
 from prototype.save_load import deserialize_save, save_slot, serialize_save
 
@@ -34,58 +33,14 @@ class SeqRng:
         return value
 
 
-def _char(name, wounds=12, armour=2, **overrides):
-    chars = dict(DEFAULT_CHARS)
-    chars.update(overrides)
-    return Character(
-        name=name, homeworld_id="n/a", career_id="fixture",
-        characteristics=chars, skills={}, max_wounds=wounds, wounds=wounds,
-        armour_rating=armour,
-    )
-
-
-def _attack_payload(result, defender):
-    return {
-        "hit": result.hit,
-        "dodged": result.dodged,
-        "damage_roll": result.damage_roll,
-        "damage_dealt": result.damage_dealt,
-        "wounds_lost": result.wounds_lost,
-        "critical_gained": result.critical_gained,
-        "test_roll": result.test_roll,
-        "hits": result.hits,
-        "hit_location": result.hit_location,
-        "hit_locations": list(result.hit_locations),
-        "defender_wounds": defender.wounds,
-        "defender_critical": defender.critical_damage,
-        "incapacitated": defender.wounds <= 0 or defender.critical_damage >= defender.max_critical_damage,
-    }
-
-
 def run_scenarios() -> dict:
     out = {}
 
-    attacker = _char("Attacker")
-    defender = _char("Defender", armour=1)
-    rng = SeqRng([0, 1, 4])  # d100=1, damage die
-    result = attack(DATA, rng, attacker, defender, "combat_stick")
-    out["single_attack"] = _attack_payload(result, defender)
-    out["single_attack"]["rng_used"] = rng.index
-    out["hit_location_01"] = hit_location(DATA, 1)
-    out["hit_location_50"] = hit_location(DATA, 50)
-
-    attacker = _char("Gunner")
-    defender = _char("Target", wounds=20, armour=0)
-    rng = SeqRng([0, 1, 3, 5, 2, 4, 6])
-    burst = ranged_attack(DATA, rng, attacker, defender, "autorifle", fire_mode="semi")
-    out["burst_attack"] = _attack_payload(burst, defender)
-    out["burst_attack"]["ammo_spent"] = burst.ammo_spent
-    out["burst_attack"]["rng_used"] = rng.index
-
-    actor = _char("Sparked")
-    actor.fate_max = 2
-    actor.fate_current = 2
-    actor.wounds = 4
+    actor = MemberSnapshot(
+        name="Sparked", homeworld_id="n/a", career_id="fixture",
+        characteristics=dict(DEFAULT_CHARS), max_wounds=12, wounds=4,
+        fate_max=2, fate_current=2,
+    )
     rng = SeqRng([3])
     fate = spend_fate(rng, actor, "heal_d5_wounds", DATA)
     out["fate_heal"] = {
@@ -97,18 +52,13 @@ def run_scenarios() -> dict:
         "rng_used": rng.index,
     }
 
-    lead = _char("Lead")
-    rng = SeqRng([7])
-    out["initiative"] = {"score": initiative(rng, lead), "rng_used": rng.index}
-
-    wounded = _char("Fallen", wounds=8)
-    wounded.wounds = 0
+    wounded = MemberSnapshot(name="Fallen", max_wounds=8, wounds=0)
     out["incapacitation"] = {
         "wounds": wounded.wounds,
-        "incapacitated": wounded.wounds <= 0,
+        "incapacitated": wounded.incapacitated,
     }
 
-    xp_char = _char("Scholar")
+    xp_char = MemberSnapshot(name="Scholar", career_id="case_scribe", max_wounds=12, wounds=12)
     award_xp(xp_char, 40, DATA)
     out["xp"] = {"xp_total": xp_char.xp_total, "xp": xp_char.xp, "career_rank": xp_char.career_rank}
 

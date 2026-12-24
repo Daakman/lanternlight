@@ -4,9 +4,8 @@ PC turn-based tactical RPG (d100 roll-under, original grimdark investigation set
 All names, factions, and text must stay 100% original (see `design/03-ip-and-naming.md`).
 
 ## Architecture
-- `data/*.json` — Single source of truth for both engines. Adventures live in `data/adventures/`; cases in `data/cases/`; the Emberreach arc in `data/campaigns/`; GameShell maps, dialogue, skirmishes, and companions live in `data/shell_content.json`. Change rules/stats here first, never hard-code them.
-- `prototype/` — Python reference rules engine + CLI.
-- `gui/` — Tkinter front-end over the Python engine.
+- `data/*.json` — Single source of truth for both engines. Cases live in `data/cases/`; the Emberreach arc in `data/campaigns/`; GameShell maps, dialogue, skirmishes, and companions live in `data/shell_content.json`. Change rules/stats here first, never hard-code them.
+- `prototype/` — Python reference rules engine for remaining v2 Emberreach systems.
 - `src/Lanternfall.Core/` — BCL-only C# core (no Godot deps). Keep in lock-step with `prototype/`. Includes `Shell/GameShell.cs`, the headless campaign controller, `Shell/BattleController.cs`, the tactical battle subsystem it owns, `Shell/CharGenController.cs`, the character-creation subsystem it owns, `Shell/SaveLoadController.cs`, the save/load subsystem it owns, `Shell/LoadoutController.cs`, the loadout subsystem it owns, and `Shell/ShellRuleException.cs` for expected shell guard-clause rejections.
 - `src/Lanternfall.Playtester/` — Headless blind-playtester CLI over `GameShell` for `@QA Bot` UX/prose audits.
 - `tests/` — C# console test harness + shared parity fixtures, including the Emberreach playthrough suite. `tests/golden/` holds the committed GameShell auto-transcript used to pin shell behaviour.
@@ -14,7 +13,7 @@ All names, factions, and text must stay 100% original (see `design/03-ip-and-nam
 - `design/` — Design docs (`00-decisions.md` through `18-godot-ui-shell-spec.md`).
 
 ## Systems
-Dice and character state; chargen; progression and talents; corruption, insanity, powers, fate, conditions, and gear; investigation and requisition; party roster and save/load; bestiary and encounters; case engine; downtime Safe House; Emberreach campaign arc; hit locations and critical injuries; tactical grid (LoS, cover, movement); tactical turn-order loop and AI; Godot C# UI shell.
+Dice and member state; chargen; progression and talents; corruption, insanity, powers, fate, conditions, and gear; investigation and requisition; party roster and save/load; bestiary and encounters; case engine; downtime Safe House; Emberreach campaign arc; tactical grid (LoS, cover, movement); tactical turn-order loop and AI; Godot C# UI shell. The v1 Silent Bell stack is retired; hit locations, per-location armour, burst fire, and critical injuries remain in shared data for later `TacticalLoop` work.
 
 ## Working Rules
 1. Read `design/01-design-doc.md`, `design/02-mechanics-spec.md`, and `design/04-roadmap.md` before changing mechanics.
@@ -29,7 +28,7 @@ Run all checks at once:
 
 Or individually:
 - Python tests: `uv run --with pytest pytest prototype/tests -q`
-- Python lint: `uv run --with ruff ruff check prototype gui playtest`
+- Python lint: `uv run --with ruff ruff check .`
 - C# tests: `dotnet run --project tests/Lanternfall.Tests`
 - C# test names: `dotnet run --project tests/Lanternfall.Tests -- --list` (prints every test name, one per line, and exits 0 without running tests)
 - C# filtered tests: `dotnet run --project tests/Lanternfall.Tests -- --filter "d100"` (case-insensitive substring match on test names; `--filter=d100` is also accepted). Prints matched/passed/failed counts. Exits non-zero if any matched test fails, if `--filter` is given with no value, or if zero tests match.
@@ -55,4 +54,4 @@ Do not refresh the golden transcript during a refactor. A refactor that splits o
 Run the suites rather than relying on a hardcoded count; the numbers change as tests are added.
 
 ## Current Milestone
-Phases 0–3b are complete, including the tactical grid, turn-order loop, Emberreach campaign arc, and the Godot C# UI shell (`design/18-godot-ui-shell-spec.md`). Later depth work is listed under Phase 4 on `design/04-roadmap.md`.
+Phases 0–3b are complete, including the tactical grid, turn-order loop, Emberreach campaign arc, and the Godot C# UI shell (`design/18-godot-ui-shell-spec.md`). The v1 Silent Bell stack is retired from both builds. Later depth work is listed under Phase 4 on `design/04-roadmap.md`.
