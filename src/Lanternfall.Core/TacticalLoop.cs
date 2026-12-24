@@ -82,6 +82,13 @@ public sealed class LoopCombatant
     public bool Jammed { get; set; }
     public Dictionary<string, int> ArmourByLocation { get; set; } = new(StringComparer.Ordinal);
     public Dictionary<string, int> ConditionRounds { get; set; } = new(StringComparer.Ordinal);
+    public string WeaponDamageType { get; set; } = TacticalLoop.DefaultDamageType;
+    public int CriticalDamage { get; set; }
+    public int MaxCriticalDamage { get; set; } = 10;
+    public int Fatigue { get; set; }
+    public List<Dictionary<string, object?>> CriticalInjuries { get; set; } = [];
+    public List<string> DisabledLimbs { get; set; } = [];
+    public bool Dead { get; set; }
     public int X { get; set; }
     public int Y { get; set; }
     public string Facing { get; set; } = "n";
@@ -127,6 +134,13 @@ public sealed class LoopCombatant
         ["weapon_traits"] = WeaponTraits.ToList(),
         ["jammed"] = Jammed,
         ["condition_rounds"] = ConditionRounds.ToDictionary(kv => kv.Key, kv => (object?)kv.Value),
+        ["weapon_damage_type"] = string.IsNullOrEmpty(WeaponDamageType) ? TacticalLoop.DefaultDamageType : WeaponDamageType,
+        ["critical_damage"] = CriticalDamage,
+        ["max_critical_damage"] = MaxCriticalDamage <= 0 ? TacticalLoop.MaxCriticalDamage() : MaxCriticalDamage,
+        ["fatigue"] = Fatigue,
+        ["critical_injuries"] = CriticalInjuries.Select(item => item.ToDictionary(kv => kv.Key, kv => kv.Value)).ToList(),
+        ["disabled_limbs"] = DisabledLimbs.ToList(),
+        ["dead"] = Dead,
         ["x"] = X,
         ["y"] = Y,
         ["facing"] = Facing,
@@ -169,6 +183,11 @@ public sealed class LoopCombatant
             ReactionAvailable = TacticalLoop.AsBoolOr(payload, "reaction_available", true),
             AimBonus = TacticalLoop.AsIntOr(payload, "aim_bonus", 0),
             DefensiveStance = TacticalLoop.AsBoolOr(payload, "defensive_stance", false),
+            WeaponDamageType = TacticalLoop.NormalizeDamageType(payload.TryGetProperty("weapon_damage_type", out var dtype) ? dtype.GetString() : null),
+            CriticalDamage = Math.Max(0, TacticalLoop.AsIntOr(payload, "critical_damage", 0)),
+            MaxCriticalDamage = Math.Max(1, TacticalLoop.AsIntOr(payload, "max_critical_damage", TacticalLoop.MaxCriticalDamage())),
+            Fatigue = Math.Max(0, TacticalLoop.AsIntOr(payload, "fatigue", 0)),
+            Dead = TacticalLoop.AsBoolOr(payload, "dead", false),
             Alive = alive && wounds > 0,
             AiRole = payload.TryGetProperty("ai_role", out var role) ? role.GetString() ?? "" : "",
             Wp = TacticalLoop.AsIntOr(payload, "wp", 30),
@@ -191,6 +210,9 @@ public sealed class LoopCombatant
             Y = TacticalLoop.AsIntOr(payload, "y", 0),
             Facing = payload.TryGetProperty("facing", out var facing) ? facing.GetString() ?? "n" : "n",
         };
+        combatant.Dead = combatant.Dead || combatant.CriticalDamage >= combatant.MaxCriticalDamage;
+        combatant.CriticalDamage = Math.Min(combatant.CriticalDamage, combatant.MaxCriticalDamage);
+        combatant.Alive = combatant.Alive && !combatant.Dead;
         combatant.Ammo = payload.TryGetProperty("ammo", out var ammoEl) && ammoEl.ValueKind == JsonValueKind.Number
             ? ammoEl.GetInt32()
             : combatant.WeaponSpent ? 0 : combatant.WeaponClip;
@@ -203,6 +225,16 @@ public sealed class LoopCombatant
         if (payload.TryGetProperty("condition_rounds", out var rounds) && rounds.ValueKind == JsonValueKind.Object)
             foreach (var prop in rounds.EnumerateObject())
                 combatant.ConditionRounds[prop.Name] = prop.Value.GetInt32();
+        if (payload.TryGetProperty("disabled_limbs", out var limbs) && limbs.ValueKind == JsonValueKind.Array)
+            combatant.DisabledLimbs = limbs.EnumerateArray().Select(v => v.GetString() ?? "").Where(v => v.Length > 0).ToList();
+        if (payload.TryGetProperty("critical_injuries", out var injuries) && injuries.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var entry in injuries.EnumerateArray())
+            {
+                if (entry.ValueKind != JsonValueKind.Object) continue;
+                combatant.CriticalInjuries.Add(JsonSerializer.Deserialize<Dictionary<string, object?>>(entry.GetRawText()) ?? []);
+            }
+        }
         return combatant;
     }
 }
@@ -307,6 +339,8 @@ public static class TacticalLoop
     public static readonly string[] Statuses = ["active", "victory", "defeat", "retreated"];
     public static readonly string[] RequiredConditions = ["burning", "bleeding", "stunned", "pinned"];
     public static readonly string[] HitLocations = ["head", "right_arm", "left_arm", "body", "right_leg", "left_leg"];
+    public static readonly string[] DamageTypes = ["impact", "rending", "energy", "explosive"];
+    public const string DefaultDamageType = "impact";
     private static readonly (int Min, int Max, string Location)[] DefaultHitLocations =
     [
         (1, 6, "head"), (7, 18, "right_arm"), (19, 30, "left_arm"),
@@ -330,6 +364,8 @@ public static class TacticalLoop
     private static readonly Regex DamageRe = new(@"^(\d+)d(\d+)([+-]\d+)?$", RegexOptions.Compiled);
     private static TurnOrderCatalog? _cached;
     private static JsonElement? _combatRoot;
+    private static JsonElement? _criticalsRoot;
+    private static JsonElement? _conditionsRoot;
 
     public static void Require(bool condition, string code, string message)
     {
@@ -391,6 +427,95 @@ public static class TacticalLoop
         using var doc = JsonDocument.Parse(File.ReadAllText(path));
         _combatRoot = doc.RootElement.Clone();
         return _combatRoot.Value;
+    }
+
+    static JsonElement CriticalsCatalog()
+    {
+        if (_criticalsRoot is { } cached) return cached;
+        var path = Path.Combine(DefaultDataDir(), "criticals.json");
+        using var doc = JsonDocument.Parse(File.ReadAllText(path));
+        _criticalsRoot = doc.RootElement.Clone();
+        return _criticalsRoot.Value;
+    }
+
+    static JsonElement ConditionsCatalog()
+    {
+        if (_conditionsRoot is { } cached) return cached;
+        var path = Path.Combine(DefaultDataDir(), "conditions.json");
+        using var doc = JsonDocument.Parse(File.ReadAllText(path));
+        _conditionsRoot = doc.RootElement.Clone();
+        return _conditionsRoot.Value;
+    }
+
+    public static string NormalizeDamageType(string? damageType)
+    {
+        var value = string.IsNullOrWhiteSpace(damageType) ? DefaultDamageType : damageType.Trim().ToLowerInvariant();
+        return DamageTypes.Contains(value) ? value : DefaultDamageType;
+    }
+
+    public static int MaxCriticalDamage()
+    {
+        try
+        {
+            var combat = CombatRules();
+            if (combat.TryGetProperty("critical_damage", out var section) && section.ValueKind == JsonValueKind.Object
+                && section.TryGetProperty("max", out var max) && max.TryGetInt32(out var n) && n >= 1)
+                return n;
+        }
+        catch (IOException)
+        {
+        }
+        return 10;
+    }
+
+    public static int ClampCriticalSeverity(int severity) => Math.Clamp(severity, 1, MaxCriticalDamage());
+
+    public static Dictionary<string, object?>? LookupCriticalInjury(string damageType, string location, int severity)
+    {
+        damageType = NormalizeDamageType(damageType);
+        location = string.IsNullOrWhiteSpace(location) ? "body" : location;
+        severity = ClampCriticalSeverity(severity);
+        JsonElement catalog;
+        try { catalog = CriticalsCatalog(); }
+        catch (IOException) { return null; }
+        if (catalog.ValueKind != JsonValueKind.Object
+            || !catalog.TryGetProperty("critical_injuries", out var list)
+            || list.ValueKind != JsonValueKind.Array)
+            return null;
+        foreach (var entry in list.EnumerateArray())
+        {
+            if (entry.TryGetProperty("damage_type", out var dt) && dt.GetString() == damageType
+                && entry.TryGetProperty("location", out var loc) && loc.GetString() == location
+                && JsonHelpers.IntOr(entry, "severity", -1) == severity)
+            {
+                var effects = new Dictionary<string, object?>();
+                if (entry.TryGetProperty("effects", out var effectObj) && effectObj.ValueKind == JsonValueKind.Object)
+                {
+                    foreach (var prop in effectObj.EnumerateObject())
+                    {
+                        effects[prop.Name] = prop.Value.ValueKind switch
+                        {
+                            JsonValueKind.True => true,
+                            JsonValueKind.False => false,
+                            JsonValueKind.Number => prop.Value.GetInt32(),
+                            _ => prop.Value.GetString() ?? "",
+                        };
+                    }
+                }
+                var fatal = JsonHelpers.BoolOr(entry, "instant_death", false);
+                return new Dictionary<string, object?>
+                {
+                    ["severity"] = severity,
+                    ["location"] = location,
+                    ["damage_type"] = damageType,
+                    ["description"] = entry.TryGetProperty("description", out var desc) ? desc.GetString() ?? "" : "",
+                    ["effects"] = effects,
+                    ["instant_death"] = fatal,
+                    ["fatal"] = fatal,
+                };
+            }
+        }
+        return null;
     }
 
     /// <summary>Reverse the two digits of a d100 attack roll. 01 → 10, 27 → 72,
@@ -680,8 +805,9 @@ public static class TacticalLoop
             combatant.X = unit.X;
             combatant.Y = unit.Y;
             combatant.Facing = unit.Facing;
-            combatant.Alive = combatant.Alive && unit.Alive && combatant.Wounds > 0;
-            unit.Alive = combatant.Alive;
+            combatant.Dead = combatant.CriticalDamage >= combatant.MaxCriticalDamage;
+            combatant.Alive = combatant.Alive && !combatant.Dead && combatant.Wounds > 0;
+            unit.Alive = !combatant.Dead;
         }
     }
 
@@ -746,21 +872,37 @@ public static class TacticalLoop
         return true;
     }
 
-    private static int ApplyWounds(TacticalEncounterState state, LoopCombatant combatant, int amount, TurnOrderCatalog catalog)
+    private static void RefreshLife(TacticalEncounterState state, LoopCombatant combatant)
     {
-        var dealt = Math.Max(0, amount);
-        combatant.Wounds = Math.Max(0, combatant.Wounds - dealt);
-        if (combatant.Wounds <= 0)
+        combatant.Dead = combatant.CriticalDamage >= combatant.MaxCriticalDamage;
+        if (combatant.Wounds <= 0 && !combatant.Conditions.Contains("downed"))
         {
-            combatant.Alive = false;
-            if (!combatant.Conditions.Contains("downed")) combatant.Conditions.Add("downed");
-            if (state.Board.Units.TryGetValue(combatant.Id, out var unit)) unit.Alive = false;
+            combatant.Conditions.Add("downed");
+            combatant.Conditions.Sort(StringComparer.Ordinal);
         }
-        RefreshStatus(state, catalog);
-        return dealt;
+        combatant.Alive = !combatant.Dead && combatant.Wounds > 0;
+        if (state.Board.Units.TryGetValue(combatant.Id, out var unit))
+            unit.Alive = !combatant.Dead;
     }
 
-    private static void AddCondition(LoopCombatant combatant, string conditionId, TurnOrderCatalog catalog)
+    private sealed record DamageApplyOutcome(int Dealt, int WoundsLost, int CriticalGained, int CriticalDamage, bool Incapacitated, bool Dead);
+
+    private static DamageApplyOutcome ApplyWounds(TacticalEncounterState state, LoopCombatant combatant, int amount, TurnOrderCatalog catalog)
+    {
+        var dealt = Math.Max(0, amount);
+        if (combatant.Dead || dealt <= 0)
+            return new DamageApplyOutcome(combatant.Dead ? 0 : dealt, 0, 0, combatant.CriticalDamage, combatant.Wounds <= 0 || combatant.Dead, combatant.Dead);
+        var woundsLost = Math.Min(dealt, Math.Max(combatant.Wounds, 0));
+        var excess = dealt - woundsLost;
+        combatant.Wounds = Math.Max(0, combatant.Wounds - woundsLost);
+        var gained = Math.Min(excess, Math.Max(combatant.MaxCriticalDamage - combatant.CriticalDamage, 0));
+        combatant.CriticalDamage += gained;
+        RefreshLife(state, combatant);
+        RefreshStatus(state, catalog);
+        return new DamageApplyOutcome(dealt, woundsLost, gained, combatant.CriticalDamage, combatant.Wounds <= 0 || combatant.Dead, combatant.Dead);
+    }
+
+    private static void AddCondition(LoopCombatant combatant, string conditionId, TurnOrderCatalog catalog, int? rounds = null)
     {
         if (!combatant.Conditions.Contains(conditionId))
         {
@@ -770,9 +912,95 @@ public static class TacticalLoop
         var rules = ConditionRules(catalog, conditionId);
         if (rules.ValueKind == JsonValueKind.Object && rules.GetProperty("tick").GetString() == "decrement")
         {
-            var rounds = rules.TryGetProperty("default_rounds", out var def) ? def.GetInt32() : 1;
-            combatant.ConditionRounds[conditionId] = rounds;
+            var wanted = rounds ?? (rules.TryGetProperty("default_rounds", out var def) ? def.GetInt32() : 1);
+            var current = combatant.ConditionRounds.GetValueOrDefault(conditionId);
+            combatant.ConditionRounds[conditionId] = Math.Max(current, wanted);
         }
+    }
+
+    private static int FatigueThreshold(LoopCombatant combatant)
+    {
+        var minimum = 1;
+        try
+        {
+            var catalog = ConditionsCatalog();
+            if (catalog.TryGetProperty("fatigue", out var fatigue) && fatigue.ValueKind == JsonValueKind.Object)
+                minimum = JsonHelpers.IntOr(fatigue, "threshold_minimum", 1);
+        }
+        catch (IOException)
+        {
+        }
+        var bonus = combatant.Tgh >= 1 ? CharacteristicBonus(combatant.Tgh) : 0;
+        return Math.Max(minimum, bonus);
+    }
+
+    private static void SyncFatigue(LoopCombatant combatant, TurnOrderCatalog catalog)
+    {
+        var fatiguedId = "fatigued";
+        var unconsciousId = "unconscious";
+        try
+        {
+            var data = ConditionsCatalog();
+            if (data.TryGetProperty("fatigue", out var fatigue) && fatigue.ValueKind == JsonValueKind.Object)
+            {
+                fatiguedId = fatigue.TryGetProperty("fatigued_condition", out var f) ? f.GetString() ?? fatiguedId : fatiguedId;
+                unconsciousId = fatigue.TryGetProperty("unconscious_condition", out var u) ? u.GetString() ?? unconsciousId : unconsciousId;
+            }
+        }
+        catch (IOException)
+        {
+        }
+        if (combatant.Fatigue > 0) AddCondition(combatant, fatiguedId, catalog);
+        else combatant.Conditions.Remove(fatiguedId);
+        var threshold = FatigueThreshold(combatant);
+        if (combatant.Fatigue > threshold) AddCondition(combatant, unconsciousId, catalog);
+        else if (combatant.Fatigue <= threshold) combatant.Conditions.Remove(unconsciousId);
+    }
+
+    private static Dictionary<string, object?>? ApplyCriticalInjury(
+        TacticalEncounterState state, LoopCombatant combatant, Dictionary<string, object?>? injury, TurnOrderCatalog catalog)
+    {
+        if (injury is null) return null;
+        var recorded = injury.ToDictionary(kv => kv.Key, kv => kv.Value);
+        combatant.CriticalInjuries.Add(recorded);
+        var effects = recorded.GetValueOrDefault("effects") as Dictionary<string, object?> ?? [];
+        var stunned = Convert.ToInt32(effects.GetValueOrDefault("stunned_rounds") ?? 0);
+        if (stunned > 0) AddCondition(combatant, "stunned", catalog, stunned);
+        if (effects.GetValueOrDefault("bleeding") is true) AddCondition(combatant, "bleeding", catalog);
+        var fatigue = Convert.ToInt32(effects.GetValueOrDefault("fatigue") ?? 0);
+        if (fatigue > 0)
+        {
+            combatant.Fatigue += fatigue;
+            SyncFatigue(combatant, catalog);
+        }
+        if (effects.GetValueOrDefault("limb_disabled") is true)
+        {
+            var location = Convert.ToString(recorded.GetValueOrDefault("location")) ?? "";
+            if (!string.IsNullOrEmpty(location) && !combatant.DisabledLimbs.Contains(location))
+            {
+                combatant.DisabledLimbs.Add(location);
+                combatant.DisabledLimbs.Sort(StringComparer.Ordinal);
+            }
+            if (location.EndsWith("_leg", StringComparison.Ordinal))
+                AddCondition(combatant, "prone", catalog);
+        }
+        if (recorded.GetValueOrDefault("instant_death") is true || recorded.GetValueOrDefault("fatal") is true)
+        {
+            combatant.Wounds = 0;
+            combatant.CriticalDamage = combatant.MaxCriticalDamage;
+            RefreshLife(state, combatant);
+            RefreshStatus(state, catalog);
+        }
+        return recorded;
+    }
+
+    private static Dictionary<string, object?>? ResolveCriticalHit(
+        TacticalEncounterState state, LoopCombatant attacker, LoopCombatant defender,
+        string location, DamageApplyOutcome outcome, TurnOrderCatalog catalog, string? damageType = null)
+    {
+        if (outcome.CriticalGained <= 0) return null;
+        var injury = LookupCriticalInjury(damageType ?? attacker.WeaponDamageType, location, outcome.CriticalDamage);
+        return ApplyCriticalInjury(state, defender, injury, catalog);
     }
 
     private static int InitiativeScore(LoopCombatant combatant, int roll, TurnOrderCatalog catalog)
@@ -824,7 +1052,10 @@ public static class TacticalLoop
         {
             var combatant = source;
             Require(seen.Add(combatant.Id), "duplicate_id", $"duplicate combatant {combatant.Id}");
-            combatant.Alive = combatant.Wounds > 0;
+            if (combatant.MaxCriticalDamage <= 0) combatant.MaxCriticalDamage = MaxCriticalDamage();
+            combatant.WeaponDamageType = NormalizeDamageType(combatant.WeaponDamageType);
+            combatant.Dead = combatant.CriticalDamage >= combatant.MaxCriticalDamage;
+            combatant.Alive = combatant.Wounds > 0 && !combatant.Dead;
             if (combatant.Wounds <= 0 && !combatant.Conditions.Contains("downed"))
                 combatant.Conditions.Add("downed");
             ReadyWeapon(combatant);
@@ -837,7 +1068,7 @@ public static class TacticalLoop
                 Y = combatant.Y,
                 MovementPoints = HalfMovePoints(combatant, data),
                 Facing = combatant.Facing,
-                Alive = combatant.Alive,
+                Alive = !combatant.Dead,
             }, grid);
         }
         var rng = new TurnOrderRng(MixSeed(seed, mapId, data), data);
@@ -884,7 +1115,9 @@ public static class TacticalLoop
             damage = RollExpression(rng, expression);
             if (catalog.Root.GetProperty("hazards").GetProperty("soak_with_toughness").GetBoolean())
                 damage = Math.Max(0, damage - CharacteristicBonus(combatant.Tgh));
-            ApplyWounds(state, combatant, damage, catalog);
+            var outcome = ApplyWounds(state, combatant, damage, catalog);
+            var hazardType = profile.GetValueOrDefault("damage_type") ?? DefaultDamageType;
+            ResolveCriticalHit(state, combatant, combatant, "body", outcome, catalog, hazardType);
         }
         if (catalog.Root.GetProperty("hazards").GetProperty("apply_condition").GetBoolean()
             && profile.TryGetValue("condition", out var conditionId) && !string.IsNullOrEmpty(conditionId))
@@ -915,7 +1148,8 @@ public static class TacticalLoop
             if (tick == "damage")
             {
                 var amount = rules.TryGetProperty("damage", out var dmg) ? dmg.GetInt32() : 0;
-                ApplyWounds(state, combatant, amount, catalog);
+                var outcome = ApplyWounds(state, combatant, amount, catalog);
+                ResolveCriticalHit(state, combatant, combatant, "body", outcome, catalog, conditionId == "bleeding" ? "rending" : DefaultDamageType);
                 Log(state, new Dictionary<string, object?> { ["type"] = "condition_tick", ["unit_id"] = combatant.Id, ["condition"] = conditionId, ["damage"] = amount, ["wounds"] = combatant.Wounds });
             }
             else if (tick == "damage_die")
@@ -923,7 +1157,8 @@ public static class TacticalLoop
                 var sides = rules.TryGetProperty("damage_sides", out var sidesEl) ? sidesEl.GetInt32() : 10;
                 var bonus = rules.TryGetProperty("damage_bonus", out var bonusEl) ? bonusEl.GetInt32() : 0;
                 var amount = rng.Die(sides) + bonus;
-                ApplyWounds(state, combatant, amount, catalog);
+                var outcome = ApplyWounds(state, combatant, amount, catalog);
+                ResolveCriticalHit(state, combatant, combatant, "body", outcome, catalog, conditionId == "burning" ? "energy" : DefaultDamageType);
                 Log(state, new Dictionary<string, object?> { ["type"] = "condition_tick", ["unit_id"] = combatant.Id, ["condition"] = conditionId, ["damage"] = amount, ["wounds"] = combatant.Wounds });
             }
             else if (tick == "decrement")
@@ -1046,6 +1281,20 @@ public static class TacticalLoop
             if (rules.ValueKind == JsonValueKind.Object && rules.TryGetProperty("attack_modifier", out var mod))
                 total += mod.GetInt32();
         }
+        if (combatant.Fatigue > 0)
+        {
+            var modifier = -10;
+            try
+            {
+                var data = ConditionsCatalog();
+                if (data.TryGetProperty("fatigue", out var fatigue) && fatigue.ValueKind == JsonValueKind.Object)
+                    modifier = JsonHelpers.IntOr(fatigue, "test_modifier", -10);
+            }
+            catch (IOException)
+            {
+            }
+            total += modifier;
+        }
         return total;
     }
 
@@ -1104,7 +1353,7 @@ public static class TacticalLoop
     {
         var attacker = state.Combatants[attackerId];
         var defender = state.Combatants[defenderId];
-        Require(attacker.Alive && defender.Alive, "unit_dead", "attacker and defender must be alive");
+        Require(attacker.Alive && !defender.Dead, "unit_dead", "attacker and defender must be alive");
         var attackerUnit = state.Board.GetUnit(attackerId);
         var defenderUnit = state.Board.GetUnit(defenderId);
         var distance = TacticalGrid.ChebyshevDistance(attackerUnit.X, attackerUnit.Y, defenderUnit.X, defenderUnit.Y);
@@ -1271,22 +1520,28 @@ public static class TacticalLoop
         var hitLocations = new List<string>();
         var hitDetails = new List<Dictionary<string, object?>>();
         var resolvedHits = 0;
+        var injuries = new List<Dictionary<string, object?>>();
+        var criticalGained = 0;
         if (hit)
         {
             hitLocation = HitLocation(roll);
             var count = Math.Max(1, hits);
-            hitLocations = attackKind == "ranged" ? BurstHitLocations(hitLocation, count) : Enumerable.Repeat(hitLocation, count).ToList();
-            foreach (var location in hitLocations)
+            var planned = attackKind == "ranged" ? BurstHitLocations(hitLocation, count) : Enumerable.Repeat(hitLocation, count).ToList();
+            foreach (var location in planned)
             {
                 locationAp = ArmourFor(defender, location);
                 var oneRoll = rng.Die(attacker.WeaponDamageSides) + attacker.WeaponBonus;
                 var oneSoak = CharacteristicBonus(defender.Tgh) + Math.Max(0, locationAp + coverAp - attacker.WeaponPen);
                 var oneDamage = Math.Max(catalog.Root.GetProperty("combat").GetProperty("minimum_damage").GetInt32(), oneRoll - oneSoak);
-                ApplyWounds(state, defender, oneDamage, catalog);
+                var outcome = ApplyWounds(state, defender, oneDamage, catalog);
+                var injury = ResolveCriticalHit(state, attacker, defender, location, outcome, catalog);
                 damageRoll += oneRoll;
                 soak += oneSoak;
                 damageDealt += oneDamage;
                 resolvedHits++;
+                criticalGained += outcome.CriticalGained;
+                hitLocations.Add(location);
+                if (injury is not null) injuries.Add(injury);
                 hitDetails.Add(new Dictionary<string, object?>
                 {
                     ["location"] = location,
@@ -1294,7 +1549,11 @@ public static class TacticalLoop
                     ["damage_roll"] = oneRoll,
                     ["soak"] = oneSoak,
                     ["damage_dealt"] = oneDamage,
+                    ["critical_gained"] = outcome.CriticalGained,
+                    ["critical_damage"] = defender.CriticalDamage,
+                    ["critical_injury"] = injury,
                 });
+                if (defender.Wounds <= 0 || defender.Dead) break;
             }
             locationAp = Convert.ToInt32(hitDetails[0]["location_ap"]);
             if (hitDetails.Count == 1)
@@ -1314,6 +1573,11 @@ public static class TacticalLoop
             ["damage_dealt"] = damageDealt,
             ["defender_wounds"] = defender.Wounds,
             ["defender_alive"] = defender.Alive,
+            ["defender_dead"] = defender.Dead,
+            ["defender_critical_damage"] = defender.CriticalDamage,
+            ["critical_gained"] = criticalGained,
+            ["critical_damage"] = defender.CriticalDamage,
+            ["critical_injuries"] = injuries,
             ["cover_ap"] = coverAp,
             ["soak"] = soak,
             ["armour"] = hit ? locationAp : ArmourFor(defender, "body"),
@@ -1362,6 +1626,10 @@ public static class TacticalLoop
             ["hit_details"] = hitDetails,
             ["ammo_spent"] = ammoSpent,
             ["jammed"] = jammed || attacker.Jammed,
+            ["critical_gained"] = criticalGained,
+            ["critical_damage"] = defender.CriticalDamage,
+            ["critical_injuries"] = injuries,
+            ["defender_dead"] = defender.Dead,
             ["dodged"] = reactionResult is not null && reactionResult.GetValueOrDefault("success") is true && Convert.ToString(reactionResult.GetValueOrDefault("reaction")) == "dodge",
             ["parried"] = reactionResult is not null && reactionResult.GetValueOrDefault("success") is true && Convert.ToString(reactionResult.GetValueOrDefault("reaction")) == "parry",
         });
@@ -1632,7 +1900,7 @@ public static class TacticalLoop
         else if (actionId == "use_power")
         {
             Require(!string.IsNullOrEmpty(targetId), "missing_target", "use_power needs target_id");
-            Require(state.Combatants.TryGetValue(targetId!, out var target) && target.Alive, "unknown_unit", $"unknown target {targetId}");
+            Require(state.Combatants.TryGetValue(targetId!, out var target) && !target.Dead, "unknown_unit", $"unknown target {targetId}");
             var powerTarget = combatant.Wp;
             var roll = rng.D100();
             var success = ResolveTest(roll, powerTarget);
@@ -1640,7 +1908,8 @@ public static class TacticalLoop
             if (success)
             {
                 damage = rng.Die(action.GetProperty("damage_sides").GetInt32()) + action.GetProperty("damage_bonus").GetInt32();
-                ApplyWounds(state, target!, damage, data);
+                var outcome = ApplyWounds(state, target!, damage, data);
+                ResolveCriticalHit(state, combatant, target!, "body", outcome, data, "energy");
             }
             result["hit"] = success;
             result["roll"] = roll;

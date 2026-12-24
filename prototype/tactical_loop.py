@@ -50,6 +50,8 @@ REQUIRED_AI_ROLES = ("skirmisher", "bruiser", "marksman", "acolyte_caster")
 REQUIRED_STATUSES = ("active", "victory", "defeat", "retreated")
 REQUIRED_CONDITIONS = ("burning", "bleeding", "stunned", "pinned")
 HIT_LOCATIONS = ("head", "right_arm", "left_arm", "body", "right_leg", "left_leg")
+DAMAGE_TYPES = ("impact", "rending", "energy", "explosive")
+DEFAULT_DAMAGE_TYPE = "impact"
 _DEFAULT_HIT_LOCATIONS = (
     {"min": 1, "max": 6, "location": "head"},
     {"min": 7, "max": 18, "location": "right_arm"},
@@ -59,6 +61,8 @@ _DEFAULT_HIT_LOCATIONS = (
     {"min": 83, "max": 100, "location": "left_leg"},
 )
 _COMBAT_RULES = None
+_CRITICALS = None
+_CONDITIONS_RULES = None
 
 
 class TacticalLoopError(ValueError):
@@ -242,6 +246,70 @@ def _combat_rules() -> dict:
         with open(path, encoding="utf-8") as handle:
             _COMBAT_RULES = json.load(handle)
     return _COMBAT_RULES
+
+
+def _criticals_catalog() -> dict:
+    global _CRITICALS
+    if _CRITICALS is None:
+        path = default_data_dir() / "criticals.json"
+        with open(path, encoding="utf-8") as handle:
+            _CRITICALS = json.load(handle)
+    return _CRITICALS
+
+
+def _conditions_rules() -> dict:
+    global _CONDITIONS_RULES
+    if _CONDITIONS_RULES is None:
+        path = default_data_dir() / "conditions.json"
+        with open(path, encoding="utf-8") as handle:
+            _CONDITIONS_RULES = json.load(handle)
+    return _CONDITIONS_RULES
+
+
+def max_critical_damage() -> int:
+    try:
+        section = _combat_rules().get("critical_damage")
+        if isinstance(section, dict) and isinstance(section.get("max"), int) and not isinstance(section.get("max"), bool):
+            return max(1, int(section["max"]))
+    except OSError:
+        pass
+    return 10
+
+
+def clamp_critical_severity(severity: int) -> int:
+    return min(max_critical_damage(), max(1, int(severity)))
+
+
+def lookup_critical_injury(damage_type: str, location: str, severity: int):
+    """Table entry for (damage_type, location, severity clamped to 1..max)."""
+    damage_type = str(damage_type or DEFAULT_DAMAGE_TYPE)
+    if damage_type not in DAMAGE_TYPES:
+        damage_type = DEFAULT_DAMAGE_TYPE
+    location = str(location or "body")
+    severity = clamp_critical_severity(severity)
+    try:
+        entries = _criticals_catalog().get("critical_injuries")
+    except OSError:
+        return None
+    if not isinstance(entries, list):
+        return None
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        if (entry.get("damage_type") == damage_type and entry.get("location") == location
+                and entry.get("severity") == severity):
+            effects = dict(entry.get("effects") or {})
+            fatal = bool(entry.get("instant_death", False))
+            return {
+                "severity": severity,
+                "location": location,
+                "damage_type": damage_type,
+                "description": str(entry.get("description") or ""),
+                "effects": effects,
+                "instant_death": fatal,
+                "fatal": fatal,
+            }
+    return None
 
 
 def reverse_d100_digits(roll: int) -> int:
@@ -453,6 +521,13 @@ class Combatant:
     jammed: bool = False
     armour_by_location: dict = field(default_factory=dict)
     condition_rounds: dict = field(default_factory=dict)
+    weapon_damage_type: str = DEFAULT_DAMAGE_TYPE
+    critical_damage: int = 0
+    max_critical_damage: int = 10
+    fatigue: int = 0
+    critical_injuries: list = field(default_factory=list)
+    disabled_limbs: list = field(default_factory=list)
+    dead: bool = False
     x: int = 0
     y: int = 0
     facing: str = "n"
@@ -496,6 +571,13 @@ class Combatant:
             "weapon_traits": list(self.weapon_traits),
             "jammed": bool(self.jammed),
             "condition_rounds": dict(self.condition_rounds),
+            "weapon_damage_type": self.weapon_damage_type or DEFAULT_DAMAGE_TYPE,
+            "critical_damage": int(self.critical_damage),
+            "max_critical_damage": int(self.max_critical_damage or max_critical_damage()),
+            "fatigue": int(self.fatigue),
+            "critical_injuries": [dict(item) for item in self.critical_injuries],
+            "disabled_limbs": list(self.disabled_limbs),
+            "dead": bool(self.dead),
             "x": self.x,
             "y": self.y,
             "facing": self.facing,
@@ -522,6 +604,23 @@ class Combatant:
         wounds = _as_int(payload.get("wounds"), "invalid_combatant", "wounds must be an integer")
         alive = payload.get("alive", wounds > 0)
         _require(isinstance(alive, bool), "invalid_combatant", "alive must be a boolean")
+        damage_type = str(payload.get("weapon_damage_type") or DEFAULT_DAMAGE_TYPE)
+        if damage_type not in DAMAGE_TYPES:
+            damage_type = DEFAULT_DAMAGE_TYPE
+        crit_max = payload.get("max_critical_damage", max_critical_damage())
+        crit_max = _as_int(crit_max, "invalid_combatant", "max_critical_damage must be an integer")
+        _require(crit_max >= 1, "invalid_combatant", "max_critical_damage must be >= 1")
+        critical = payload.get("critical_damage", 0)
+        critical = _as_int(critical, "invalid_combatant", "critical_damage must be an integer")
+        _require(critical >= 0, "invalid_combatant", "critical_damage must be >= 0")
+        fatigue = payload.get("fatigue", 0)
+        fatigue = _as_int(fatigue, "invalid_combatant", "fatigue must be an integer")
+        _require(fatigue >= 0, "invalid_combatant", "fatigue must be >= 0")
+        injuries = payload.get("critical_injuries") or []
+        _require(isinstance(injuries, list), "invalid_combatant", "critical_injuries must be a list")
+        limbs = payload.get("disabled_limbs") or []
+        _require(isinstance(limbs, list), "invalid_combatant", "disabled_limbs must be a list")
+        dead = critical >= crit_max or bool(payload.get("dead", False))
         return cls(
             id=unit_id,
             faction=faction,
@@ -545,7 +644,7 @@ class Combatant:
             defensive_stance=_as_bool(payload.get("defensive_stance", False), "invalid_combatant",
                                       "defensive_stance must be a boolean"),
             conditions=[str(item) for item in conditions],
-            alive=alive and wounds > 0,
+            alive=alive and wounds > 0 and not dead,
             ai_role=str(payload.get("ai_role") or ""),
             wp=_as_int(payload.get("wp", 30), "invalid_combatant", "wp must be an integer"),
             talents=[str(item) for item in talents],
@@ -576,10 +675,18 @@ class Combatant:
             jammed=_as_bool(payload.get("jammed", False), "invalid_combatant", "jammed must be a boolean"),
             armour_by_location={str(key): int(value) for key, value in dict(payload.get("armour_by_location") or {}).items()},
             condition_rounds={str(key): int(value) for key, value in rounds.items()},
+            weapon_damage_type=damage_type,
+            critical_damage=min(critical, crit_max),
+            max_critical_damage=crit_max,
+            fatigue=fatigue,
+            critical_injuries=[dict(item) for item in injuries if isinstance(item, dict)],
+            disabled_limbs=[str(item) for item in limbs],
+            dead=dead,
             x=_as_int(payload.get("x", 0), "invalid_combatant", "x must be an integer"),
             y=_as_int(payload.get("y", 0), "invalid_combatant", "y must be an integer"),
             facing=str(payload.get("facing") or "n"),
         )
+
 
 
 @dataclass
@@ -678,8 +785,9 @@ def _sync_positions(state: TacticalEncounterState) -> None:
         combatant.x = unit.x
         combatant.y = unit.y
         combatant.facing = unit.facing
-        combatant.alive = combatant.alive and unit.alive and combatant.wounds > 0
-        unit.alive = combatant.alive
+        combatant.dead = combatant.critical_damage >= combatant.max_critical_damage
+        combatant.alive = combatant.alive and (not combatant.dead) and combatant.wounds > 0
+        unit.alive = not combatant.dead
 
 
 def current_combatant(state: TacticalEncounterState) -> Combatant | None:
@@ -741,27 +849,123 @@ def _can_move(combatant: Combatant, catalog: dict) -> bool:
     return True
 
 
-def _apply_wounds(state: TacticalEncounterState, combatant: Combatant, amount: int, catalog: dict) -> int:
-    dealt = max(0, amount)
-    combatant.wounds = max(0, combatant.wounds - dealt)
-    if combatant.wounds <= 0:
-        combatant.alive = False
-        if "downed" not in combatant.conditions:
-            combatant.conditions.append("downed")
-        unit = state.board.units.get(combatant.id)
-        if unit is not None:
-            unit.alive = False
+def _refresh_life(state: TacticalEncounterState, combatant: Combatant) -> None:
+    combatant.dead = combatant.critical_damage >= combatant.max_critical_damage
+    if combatant.wounds <= 0 and "downed" not in combatant.conditions:
+        combatant.conditions.append("downed")
+        combatant.conditions.sort()
+    combatant.alive = (not combatant.dead) and combatant.wounds > 0
+    unit = state.board.units.get(combatant.id)
+    if unit is not None:
+        unit.alive = not combatant.dead
+
+
+def _apply_wounds(state: TacticalEncounterState, combatant: Combatant, amount: int, catalog: dict) -> dict:
+    dealt = max(0, int(amount))
+    if combatant.dead or dealt <= 0:
+        return {
+            "dealt": 0 if combatant.dead else dealt,
+            "wounds_lost": 0,
+            "critical_gained": 0,
+            "critical_damage": combatant.critical_damage,
+            "incapacitated": combatant.wounds <= 0 or combatant.dead,
+            "dead": combatant.dead,
+        }
+    wounds_lost = min(dealt, max(combatant.wounds, 0))
+    excess = dealt - wounds_lost
+    combatant.wounds = max(0, combatant.wounds - wounds_lost)
+    gained = min(excess, max(combatant.max_critical_damage - combatant.critical_damage, 0))
+    combatant.critical_damage += gained
+    _refresh_life(state, combatant)
     refresh_status(state, catalog)
-    return dealt
+    return {
+        "dealt": dealt,
+        "wounds_lost": wounds_lost,
+        "critical_gained": gained,
+        "critical_damage": combatant.critical_damage,
+        "incapacitated": combatant.wounds <= 0 or combatant.dead,
+        "dead": combatant.dead,
+    }
 
 
-def _add_condition(combatant: Combatant, condition_id: str, catalog: dict) -> None:
+def _add_condition(combatant: Combatant, condition_id: str, catalog: dict, rounds: int | None = None) -> None:
     if condition_id not in combatant.conditions:
         combatant.conditions.append(condition_id)
         combatant.conditions.sort()
     rules = catalog["conditions"].get(condition_id) or {}
     if rules.get("tick") == "decrement":
-        combatant.condition_rounds[condition_id] = int(rules.get("default_rounds") or 1)
+        wanted = int(rounds if rounds is not None else (rules.get("default_rounds") or 1))
+        current = int(combatant.condition_rounds.get(condition_id) or 0)
+        combatant.condition_rounds[condition_id] = max(current, wanted)
+
+
+def _fatigue_threshold(combatant: Combatant) -> int:
+    try:
+        minimum = int((_conditions_rules().get("fatigue") or {}).get("threshold_minimum") or 1)
+    except OSError:
+        minimum = 1
+    return max(minimum, characteristic_bonus(combatant.tgh) if combatant.tgh >= 1 else 0)
+
+
+def _sync_fatigue(combatant: Combatant, catalog: dict) -> None:
+    try:
+        cfg = _conditions_rules().get("fatigue") or {}
+    except OSError:
+        cfg = {}
+    fatigued_id = str(cfg.get("fatigued_condition") or "fatigued")
+    unconscious_id = str(cfg.get("unconscious_condition") or "unconscious")
+    if combatant.fatigue > 0:
+        _add_condition(combatant, fatigued_id, catalog)
+    elif fatigued_id in combatant.conditions:
+        combatant.conditions = [item for item in combatant.conditions if item != fatigued_id]
+    threshold = _fatigue_threshold(combatant)
+    if combatant.fatigue > threshold:
+        _add_condition(combatant, unconscious_id, catalog)
+    elif unconscious_id in combatant.conditions and combatant.fatigue <= threshold:
+        combatant.conditions = [item for item in combatant.conditions if item != unconscious_id]
+
+
+def _apply_critical_injury(state: TacticalEncounterState, combatant: Combatant, injury: dict | None,
+                           catalog: dict) -> dict | None:
+    if not injury:
+        return None
+    recorded = dict(injury)
+    combatant.critical_injuries.append(recorded)
+    effects = recorded.get("effects") or {}
+    stunned = int(effects.get("stunned_rounds") or 0)
+    if stunned > 0:
+        _add_condition(combatant, "stunned", catalog, rounds=stunned)
+    if effects.get("bleeding"):
+        _add_condition(combatant, "bleeding", catalog)
+    fatigue = int(effects.get("fatigue") or 0)
+    if fatigue > 0:
+        combatant.fatigue += fatigue
+        _sync_fatigue(combatant, catalog)
+    if effects.get("limb_disabled"):
+        location = str(recorded.get("location") or "")
+        if location and location not in combatant.disabled_limbs:
+            combatant.disabled_limbs.append(location)
+            combatant.disabled_limbs.sort()
+        if location.endswith("_leg"):
+            _add_condition(combatant, "prone", catalog)
+    if recorded.get("instant_death") or recorded.get("fatal"):
+        combatant.wounds = 0
+        combatant.critical_damage = combatant.max_critical_damage
+        _refresh_life(state, combatant)
+        refresh_status(state, catalog)
+    return recorded
+
+
+def _resolve_critical_hit(state: TacticalEncounterState, attacker: Combatant, defender: Combatant,
+                          location: str, outcome: dict, catalog: dict, damage_type: str | None = None):
+    if int(outcome.get("critical_gained") or 0) <= 0:
+        return None
+    injury = lookup_critical_injury(
+        damage_type or attacker.weapon_damage_type or DEFAULT_DAMAGE_TYPE,
+        location,
+        int(outcome.get("critical_damage") or defender.critical_damage),
+    )
+    return _apply_critical_injury(state, defender, injury, catalog)
 
 
 def _initiative_score(combatant: Combatant, roll: int, catalog: dict) -> int:
@@ -812,7 +1016,10 @@ def start_tactical_encounter(map_id: str, combatants, seed: int, catalog: dict |
         combatant = entry if isinstance(entry, Combatant) else Combatant.from_dict(entry)
         _require(combatant.id not in seen, "duplicate_id", f"duplicate combatant {combatant.id!r}")
         seen.add(combatant.id)
-        combatant.alive = combatant.wounds > 0
+        if combatant.max_critical_damage <= 0:
+            combatant.max_critical_damage = max_critical_damage()
+        combatant.dead = combatant.critical_damage >= combatant.max_critical_damage
+        combatant.alive = combatant.wounds > 0 and not combatant.dead
         if combatant.wounds <= 0 and "downed" not in combatant.conditions:
             combatant.conditions.append("downed")
         _ready_weapon(combatant)
@@ -824,7 +1031,7 @@ def start_tactical_encounter(map_id: str, combatants, seed: int, catalog: dict |
             y=combatant.y,
             movement_points=_half_move_points(combatant, data),
             facing=combatant.facing,
-            alive=combatant.alive,
+            alive=not combatant.dead,
         ), grid)
     rng = LcgRng(_mix_seed(seed, map_id, data), data)
     roll_initiative(parsed, rng, data)
@@ -865,7 +1072,11 @@ def _tick_hazards(state: TacticalEncounterState, combatant: Combatant, rng: LcgR
         damage = _roll_expression(rng, expression)
         if catalog["hazards"]["soak_with_toughness"]:
             damage = max(0, damage - characteristic_bonus(combatant.tgh))
-        _apply_wounds(state, combatant, damage, catalog)
+        outcome = _apply_wounds(state, combatant, damage, catalog)
+        _resolve_critical_hit(
+            state, combatant, combatant, "body", outcome, catalog,
+            damage_type=str(profile.get("damage_type") or DEFAULT_DAMAGE_TYPE),
+        )
     condition_id = profile.get("condition")
     if catalog["hazards"]["apply_condition"] and condition_id:
         _add_condition(combatant, condition_id, catalog)
@@ -889,13 +1100,17 @@ def _tick_conditions(state: TacticalEncounterState, combatant: Combatant, rng: L
         tick = rules.get("tick")
         if tick == "damage":
             amount = int(rules.get("damage") or 0)
-            _apply_wounds(state, combatant, amount, catalog)
+            outcome = _apply_wounds(state, combatant, amount, catalog)
+            tick_type = "rending" if condition_id == "bleeding" else DEFAULT_DAMAGE_TYPE
+            _resolve_critical_hit(state, combatant, combatant, "body", outcome, catalog, damage_type=tick_type)
             _log(state, {"type": "condition_tick", "unit_id": combatant.id, "condition": condition_id,
                          "damage": amount, "wounds": combatant.wounds})
         elif tick == "damage_die":
             sides = int(rules.get("damage_sides") or 10)
             amount = rng.die(sides) + int(rules.get("damage_bonus") or 0)
-            _apply_wounds(state, combatant, amount, catalog)
+            outcome = _apply_wounds(state, combatant, amount, catalog)
+            tick_type = "energy" if condition_id == "burning" else DEFAULT_DAMAGE_TYPE
+            _resolve_critical_hit(state, combatant, combatant, "body", outcome, catalog, damage_type=tick_type)
             _log(state, {"type": "condition_tick", "unit_id": combatant.id, "condition": condition_id,
                          "damage": amount, "wounds": combatant.wounds})
         elif tick == "decrement":
@@ -1025,6 +1240,11 @@ def _attack_modifier_from_conditions(combatant: Combatant, catalog: dict) -> int
     for condition_id in combatant.conditions:
         rules = catalog["conditions"].get(condition_id) or {}
         total += int(rules.get("attack_modifier") or 0)
+    if combatant.fatigue > 0:
+        try:
+            total += int((_conditions_rules().get("fatigue") or {}).get("test_modifier") or -10)
+        except OSError:
+            total -= 10
     return total
 
 
@@ -1078,7 +1298,7 @@ def resolve_attack(state: TacticalEncounterState, attacker_id: str, defender_id:
                    fire_mode: str = "single") -> dict:
     attacker = state.combatants[attacker_id]
     defender = state.combatants[defender_id]
-    _require(attacker.alive and defender.alive, "unit_dead", "attacker and defender must be alive")
+    _require(attacker.alive and not defender.dead, "unit_dead", "attacker and defender must be alive")
     distance = chebyshev_distance(
         state.board.get_unit(attacker_id).x, state.board.get_unit(attacker_id).y,
         state.board.get_unit(defender_id).x, state.board.get_unit(defender_id).y,
@@ -1239,27 +1459,41 @@ def _finish_attack(state: TacticalEncounterState, attacker: Combatant, defender:
     hit_locations: list[str] = []
     hit_details: list[dict] = []
     resolved_hits = 0
+    injuries: list[dict] = []
+    critical_gained = 0
     if hit:
         struck = hit_location(roll)
         count = max(1, int(hits or 1))
-        hit_locations = burst_hit_locations(struck, count) if attack_kind == "ranged" else [struck] * count
-        for location in hit_locations:
+        planned_locations = burst_hit_locations(struck, count) if attack_kind == "ranged" else [struck] * count
+        injuries: list[dict] = []
+        critical_gained = 0
+        for location in planned_locations:
             location_ap = _armour_for(defender, location)
             one_roll = rng.die(attacker.weapon_damage_sides) + attacker.weapon_bonus
             one_soak = characteristic_bonus(defender.tgh) + max(0, location_ap + cover_ap - attacker.weapon_pen)
             one_damage = max(catalog["combat"]["minimum_damage"], one_roll - one_soak)
-            _apply_wounds(state, defender, one_damage, catalog)
+            outcome = _apply_wounds(state, defender, one_damage, catalog)
+            injury = _resolve_critical_hit(state, attacker, defender, location, outcome, catalog)
             damage_roll += one_roll
             soak += one_soak
             damage_dealt += one_damage
             resolved_hits += 1
+            critical_gained += int(outcome.get("critical_gained") or 0)
+            hit_locations.append(location)
+            if injury is not None:
+                injuries.append(injury)
             hit_details.append({
                 "location": location,
                 "location_ap": location_ap,
                 "damage_roll": one_roll,
                 "soak": one_soak,
                 "damage_dealt": one_damage,
+                "critical_gained": int(outcome.get("critical_gained") or 0),
+                "critical_damage": defender.critical_damage,
+                "critical_injury": injury,
             })
+            if defender.wounds <= 0 or defender.dead:
+                break
         location_ap = hit_details[0]["location_ap"]
         soak = hit_details[0]["soak"] if len(hit_details) == 1 else soak
     result = {
@@ -1275,6 +1509,11 @@ def _finish_attack(state: TacticalEncounterState, attacker: Combatant, defender:
         "damage_dealt": damage_dealt,
         "defender_wounds": defender.wounds,
         "defender_alive": defender.alive,
+        "defender_dead": defender.dead,
+        "defender_critical_damage": defender.critical_damage,
+        "critical_gained": critical_gained,
+        "critical_damage": defender.critical_damage,
+        "critical_injuries": injuries,
         "cover_ap": cover_ap,
         "soak": soak,
         "armour": location_ap if hit else _armour_for(defender, "body"),
@@ -1302,6 +1541,7 @@ def _finish_attack(state: TacticalEncounterState, attacker: Combatant, defender:
             "damage_dealt", "defender_wounds", "range_band", "cover_ap", "soak",
             "armour", "hit_location", "location_ap", "toughness_bonus",
             "fire_mode", "hits", "hit_locations", "hit_details", "ammo_spent", "jammed",
+            "critical_gained", "critical_damage", "critical_injuries", "defender_dead",
         )
     }, "aim_bonus": aim_used, "ammo": attacker.ammo, "weapon_clip": attacker.weapon_clip,
         "dodged": bool(reaction_result and reaction_result.get("success") and reaction_result.get("reaction") == "dodge"),
@@ -1498,14 +1738,15 @@ def execute_action(state: TacticalEncounterState, action_id: str, catalog: dict 
     elif action_id == "use_power":
         _require(isinstance(target_id, str) and target_id, "missing_target", "use_power needs target_id")
         target = state.combatants.get(target_id)
-        _require(target is not None and target.alive, "unknown_unit", f"unknown target {target_id!r}")
+        _require(target is not None and not target.dead, "unknown_unit", f"unknown target {target_id!r}")
         power_target = combatant.wp
         roll = rng.d100()
         test = _resolve_test(roll, power_target)
         damage = 0
         if test["success"]:
             damage = rng.die(int(action["damage_sides"])) + int(action["damage_bonus"])
-            _apply_wounds(state, target, damage, data)
+            outcome = _apply_wounds(state, target, damage, data)
+            _resolve_critical_hit(state, combatant, target, "body", outcome, data, damage_type="energy")
         result.update({
             "hit": test["success"],
             "roll": roll,

@@ -638,6 +638,222 @@ static class TacticalLoopTests
             Eq(89, TacticalLoop.JamThresholdFor(unreliable, "semi"));
         });
 
+        List<LoopCombatant> CriticalRoster(string damageType = "impact", int wounds = 4, int critical = 0, int bonus = 8)
+        {
+            return
+            [
+                new LoopCombatant
+                {
+                    Id = "acolyte_a", Faction = "lanternate", Agility = 40, Ws = 40, Bs = 99, Tgh = 35,
+                    Wounds = 20, WoundsMax = 20, Armour = 0, WeaponDamageSides = 10, WeaponBonus = bonus,
+                    WeaponPen = 0, WeaponRange = 24, WeaponClip = 30, Ammo = 30, ReloadActions = 1,
+                    WeaponRofSingle = 1, WeaponRofSemi = 3, WeaponRofFull = 10, WeaponDamageType = damageType,
+                    X = 3, Y = 5, Facing = "n",
+                },
+                new LoopCombatant
+                {
+                    Id = "mark_a", Faction = "opposition", Agility = 20, Ws = 20, Bs = 20, Tgh = 11,
+                    Wounds = wounds, WoundsMax = 12, Armour = 0, WeaponDamageSides = 10, WeaponBonus = 0,
+                    WeaponPen = 0, WeaponRange = 1, CriticalDamage = critical, Alive = wounds > 0,
+                    X = 3, Y = 2, Facing = "s",
+                },
+            ];
+        }
+
+        Test("critical table covers every damage type, location, and severity", () =>
+        {
+            foreach (var damageType in TacticalLoop.DamageTypes)
+            foreach (var location in TacticalLoop.HitLocations)
+            for (var severity = 1; severity <= 10; severity++)
+            {
+                var entry = TacticalLoop.LookupCriticalInjury(damageType, location, severity);
+                True(entry is not null, $"{damageType} {location} {severity}");
+                Eq(damageType, Convert.ToString(entry!["damage_type"]));
+                Eq(location, Convert.ToString(entry["location"]));
+                Eq(severity, Convert.ToInt32(entry["severity"]));
+            }
+            var high = TacticalLoop.LookupCriticalInjury("rending", "head", 18);
+            var ten = TacticalLoop.LookupCriticalInjury("rending", "head", 10);
+            Eq(10, Convert.ToInt32(high!["severity"]));
+            Eq(Convert.ToString(ten!["description"]), Convert.ToString(high["description"]));
+            True(high["instant_death"] is true);
+        });
+
+        Test("overflow past zero wounds adds critical damage and records the injury", () =>
+        {
+            var catalog = Catalog();
+            var maps = TacticalGrid.LoadTacticalMaps();
+            TacticalEncounterState? foundState = null;
+            Dictionary<string, object?>? found = null;
+            for (var seed = 0; seed < 400; seed++)
+            {
+                var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", CriticalRoster(wounds: 2), seed, catalog, maps);
+                var rng = new TurnOrderRng(state.RngState, catalog);
+                var shot = TacticalLoop.ResolveAttack(state, "acolyte_a", "mark_a", rng, catalog, maps, melee: false, reaction: "");
+                if (shot["hit"] is true && shot["jammed"] is false)
+                {
+                    found = shot;
+                    foundState = state;
+                    break;
+                }
+            }
+            True(found is not null, "expected a successful overflow hit");
+            Eq(0, Convert.ToInt32(found!["defender_wounds"]));
+            True(Convert.ToInt32(found["damage_dealt"]) > 2);
+            Eq(Convert.ToInt32(found["damage_dealt"]) - 2, Convert.ToInt32(found["critical_gained"]));
+            Eq(Convert.ToInt32(found["critical_gained"]), foundState!.Combatants["mark_a"].CriticalDamage);
+            var injuries = (List<Dictionary<string, object?>>)found["critical_injuries"]!;
+            True(injuries.Count > 0);
+            Eq(Convert.ToString(found["hit_location"]), Convert.ToString(injuries[0]["location"]));
+            True(!foundState.Combatants["mark_a"].Alive);
+            True(!foundState.Combatants["mark_a"].Dead);
+            True(foundState.Combatants["mark_a"].Conditions.Contains("downed"));
+        });
+
+        Test("a later hit on a downed combatant raises cumulative critical severity", () =>
+        {
+            var catalog = Catalog();
+            var maps = TacticalGrid.LoadTacticalMaps();
+            Dictionary<string, object?>? found = null;
+            TacticalEncounterState? foundState = null;
+            for (var seed = 0; seed < 400; seed++)
+            {
+                var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", CriticalRoster(wounds: 0, critical: 2), seed, catalog, maps);
+                var rng = new TurnOrderRng(state.RngState, catalog);
+                var shot = TacticalLoop.ResolveAttack(state, "acolyte_a", "mark_a", rng, catalog, maps, melee: false, reaction: "");
+                if (shot["hit"] is true && shot["jammed"] is false)
+                {
+                    found = shot;
+                    foundState = state;
+                    break;
+                }
+            }
+            True(found is not null);
+            Eq(Convert.ToInt32(found!["damage_dealt"]), Convert.ToInt32(found["critical_gained"]));
+            Eq(2 + Convert.ToInt32(found["damage_dealt"]), foundState!.Combatants["mark_a"].CriticalDamage);
+            var injuries = (List<Dictionary<string, object?>>)found["critical_injuries"]!;
+            Eq(Math.Min(10, foundState.Combatants["mark_a"].CriticalDamage), Convert.ToInt32(injuries[0]["severity"]));
+        });
+
+        Test("critical effects apply stun, fatigue, blood loss, and fatal death", () =>
+        {
+            var catalog = Catalog();
+            var maps = TacticalGrid.LoadTacticalMaps();
+            TacticalEncounterState? stunned = null;
+            Dictionary<string, object?>? stunnedShot = null;
+            for (var seed = 0; seed < 500; seed++)
+            {
+                var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", CriticalRoster("rending", wounds: 0, critical: 3), seed, catalog, maps);
+                var rng = new TurnOrderRng(state.RngState, catalog);
+                var shot = TacticalLoop.ResolveAttack(state, "acolyte_a", "mark_a", rng, catalog, maps, melee: false, reaction: "");
+                if (shot["hit"] is true && Convert.ToString(shot["hit_location"]) == "head")
+                {
+                    stunned = state;
+                    stunnedShot = shot;
+                    break;
+                }
+            }
+            True(stunned is not null, "expected a rending head critical");
+            var injuries = (List<Dictionary<string, object?>>)stunnedShot!["critical_injuries"]!;
+            var effects = injuries[0]["effects"] as Dictionary<string, object?> ?? [];
+            var defender = stunned!.Combatants["mark_a"];
+            if (Convert.ToInt32(effects.GetValueOrDefault("stunned_rounds") ?? 0) > 0)
+                True(defender.Conditions.Contains("stunned"));
+            if (effects.GetValueOrDefault("bleeding") is true)
+                True(defender.Conditions.Contains("bleeding"));
+            if (Convert.ToInt32(effects.GetValueOrDefault("fatigue") ?? 0) > 0)
+            {
+                True(defender.Fatigue >= Convert.ToInt32(effects["fatigue"]));
+                True(defender.Conditions.Contains("fatigued"));
+            }
+
+            TacticalEncounterState? killed = null;
+            Dictionary<string, object?>? killedShot = null;
+            for (var seed = 0; seed < 500; seed++)
+            {
+                var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", CriticalRoster("impact", wounds: 0, critical: 9), seed, catalog, maps);
+                var rng = new TurnOrderRng(state.RngState, catalog);
+                var shot = TacticalLoop.ResolveAttack(state, "acolyte_a", "mark_a", rng, catalog, maps, melee: false, reaction: "");
+                if (shot["hit"] is true && Convert.ToString(shot["hit_location"]) == "head")
+                {
+                    killed = state;
+                    killedShot = shot;
+                    break;
+                }
+            }
+            True(killed is not null, "expected a fatal head critical");
+            var fatal = ((List<Dictionary<string, object?>>)killedShot!["critical_injuries"]!)[0];
+            True(fatal["fatal"] is true);
+            True(killed!.Combatants["mark_a"].Dead);
+            Eq(TacticalLoop.MaxCriticalDamage(), killed.Combatants["mark_a"].CriticalDamage);
+        });
+
+        Test("critical combatant state round-trips and legacy payloads keep defaults", () =>
+        {
+            var catalog = Catalog();
+            var maps = TacticalGrid.LoadTacticalMaps();
+            var roster = CriticalRoster("rending", wounds: 0, critical: 4);
+            roster[1].WeaponDamageType = "rending";
+            roster[1].Fatigue = 2;
+            roster[1].DisabledLimbs = ["right_leg"];
+            roster[1].CriticalInjuries =
+            [
+                new Dictionary<string, object?>
+                {
+                    ["severity"] = 4, ["location"] = "body", ["damage_type"] = "impact",
+                    ["description"] = "recorded", ["fatal"] = false,
+                },
+            ];
+            var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", roster, 4, catalog, maps);
+            var blob = TacticalLoop.SerializeEncounter(state);
+            var restored = TacticalLoop.DeserializeEncounter(blob, catalog, maps);
+            Eq(blob, TacticalLoop.SerializeEncounter(restored));
+            Eq(4, restored.Combatants["mark_a"].CriticalDamage);
+            Eq(2, restored.Combatants["mark_a"].Fatigue);
+            Eq("rending", restored.Combatants["mark_a"].WeaponDamageType);
+            True(restored.Combatants["mark_a"].DisabledLimbs.SequenceEqual(["right_leg"]));
+            using var legacy = JsonDocument.Parse("""
+                {"id":"legacy","faction":"opposition","agility":20,"ws":20,"bs":20,"tgh":20,"wounds":8,"wounds_max":8,"armour":0,"weapon_damage_sides":10,"weapon_bonus":0,"weapon_pen":0,"weapon_range":1}
+                """);
+            var loaded = LoopCombatant.FromJson(legacy.RootElement);
+            Eq("impact", loaded.WeaponDamageType);
+            Eq(0, loaded.CriticalDamage);
+            Eq(0, loaded.Fatigue);
+            Eq(0, loaded.CriticalInjuries.Count);
+            True(!loaded.Dead);
+        });
+
+        Test("parity: critical injury fixtures", () =>
+        {
+            var catalog = Catalog();
+            var maps = TacticalGrid.LoadTacticalMaps();
+            if (!Fixtures().TryGetProperty("critical_injuries", out var section)) return;
+            foreach (var c in section.GetProperty("attacks").EnumerateArray())
+            {
+                var state = TacticalLoop.StartTacticalEncounter(
+                    c.GetProperty("map_id").GetString()!, Roster(c), c.GetProperty("seed").GetInt32(), catalog, maps);
+                var rng = new TurnOrderRng(state.RngState, catalog);
+                var shot = TacticalLoop.ResolveAttack(
+                    state, c.GetProperty("attacker_id").GetString()!, c.GetProperty("target_id").GetString()!,
+                    rng, catalog, maps, melee: false, reaction: "", fireMode: c.GetProperty("fire_mode").GetString() ?? "single");
+                var expected = c.GetProperty("expected");
+                var id = c.GetProperty("id").GetString() ?? "";
+                Eq(expected.GetProperty("hit").GetBoolean(), Convert.ToBoolean(shot["hit"]), id);
+                Eq(expected.GetProperty("roll").GetInt32(), Convert.ToInt32(shot["roll"]), id);
+                Eq(expected.GetProperty("hit_location").GetString(), Convert.ToString(shot["hit_location"]), id);
+                Eq(expected.GetProperty("damage_dealt").GetInt32(), Convert.ToInt32(shot["damage_dealt"]), id);
+                Eq(expected.GetProperty("defender_wounds").GetInt32(), Convert.ToInt32(shot["defender_wounds"]), id);
+                Eq(expected.GetProperty("critical_gained").GetInt32(), Convert.ToInt32(shot["critical_gained"]), id);
+                Eq(expected.GetProperty("critical_damage").GetInt32(), Convert.ToInt32(shot["critical_damage"]), id);
+                Eq(expected.GetProperty("defender_dead").GetBoolean(), Convert.ToBoolean(shot["defender_dead"]), id);
+                var injuries = (List<Dictionary<string, object?>>)shot["critical_injuries"]!;
+                True(injuries.Select(item => Convert.ToInt32(item["severity"]))
+                    .SequenceEqual(expected.GetProperty("injury_severities").EnumerateArray().Select(v => v.GetInt32())), id);
+                True(injuries.Select(item => Convert.ToString(item["damage_type"]))
+                    .SequenceEqual(expected.GetProperty("injury_damage_types").EnumerateArray().Select(v => v.GetString())), id);
+            }
+        });
+
         Test("parity: burst and jam fixtures", () =>
         {
             var catalog = Catalog();

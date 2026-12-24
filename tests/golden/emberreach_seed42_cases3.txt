@@ -1482,12 +1482,12 @@ Pier Nine Warehouse  ·  Round 3 · Turn Order: YOU -> E1 down -> ★ A2 -> E2 d
 #   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   #
 #   ·   ·   c   c   ·   ·   ·   ·   ·   ·   ·   ·   c   c   ·   ·   #
 #   ·   ·   c   c   ·   ·   ·   #   #   ·   ·   ·   c   c   ·   ·   #
-#   ·   ·   ·   ·   ·   ·   ·   #   #   ·   ·   ·   ·   ·   ·   ·   #
+#   ·   ·   ·   ·   E2  ·   ·   #   #   ·   ·   ·   ·   ·   ·   ·   #
 #   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   #
 #   ,   ,   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ,   ,   #
 #   ,   ,   ·   ·   c   c   ·   ·   ·   ·   c   c   ·   ·   ,   ,   #
 #   ·   ·   ·   ·   c   c   ·   ·   ·   ·   c   c   ·   ·   ·   ·   #
-#   ·   ·   ·   ·   ·   ·   ·   ·   !   !   ·   ·   ·   ·   ·   ·   #
+#   ·   ◎E1 ·   ·   ·   ·   ·   ·   !   !   ·   ·   ·   ·   ·   ·   #
 #   ·   ·   YOU ·   ★A2 ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   #
 #   #   #   #   #   #   #   #   #   #   #   #   #   #   #   #   #   #
 Terrain: # Wall  ·  H High Cover  ·  c Low Cover  ·  , Difficult  ·  ! Hazard  ·  · Open
@@ -1504,7 +1504,7 @@ Combat Log
 Round 3: A2 (Acolyte Bren) takes a turn.
 A2 (Acolyte Bren) uses Attack.
 E1 (Gutter-Knife Pack) tries to dodge — FAIL.
-A2 (Acolyte Bren) fires at E1 (Gutter-Knife Pack) with Enforcer rifle — HIT (short range) to the Head! Rolled 10 damage before soak; soak 2 (Toughness, armour 0 on Head, cover 0); 8 wounds after soak. 0/8 Wounds left.
+A2 (Acolyte Bren) fires at E1 (Gutter-Knife Pack) with Enforcer rifle — HIT (short range) to the Head! Rolled 10 damage before soak; soak 2 (Toughness, armour 0 on Head, cover 0); 8 wounds after soak. Critical: A bone-shaking impact cracks a hairline fracture through the jaw. 0/8 Wounds left.
 A2 (Acolyte Bren) uses Attack.
 A2 (Acolyte Bren) fires at E1 (Gutter-Knife Pack) with Enforcer rifle — MISS (short range).
 
@@ -1527,12 +1527,12 @@ Pier Nine Warehouse  ·  Round 3 · Turn Order: YOU -> E1 down -> ★ A2 -> E2 d
 #   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   #
 #   ·   ·   c   c   ·   ·   ·   ·   ·   ·   ·   ·   c   c   ·   ·   #
 #   ·   ·   c   c   ·   ·   ·   #   #   ·   ·   ·   c   c   ·   ·   #
-#   ·   ·   ·   ·   ·   ·   ·   #   #   ·   ·   ·   ·   ·   ·   ·   #
+#   ·   ·   ·   ·   E2  ·   ·   #   #   ·   ·   ·   ·   ·   ·   ·   #
 #   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   #
 #   ,   ,   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ,   ,   #
 #   ,   ,   ·   ·   c   c   ·   ·   ·   ·   c   c   ·   ·   ,   ,   #
 #   ·   ·   ·   ·   c   c   ·   ·   ·   ·   c   c   ·   ·   ·   ·   #
-#   ·   ·   ·   ·   ·   ·   ·   ·   !   !   ·   ·   ·   ·   ·   ·   #
+#   ·   ◎E1 ·   ·   ·   ·   ·   ·   !   !   ·   ·   ·   ·   ·   ·   #
 #   ·   ·   YOU ·   ★A2 ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   #
 #   #   #   #   #   #   #   #   #   #   #   #   #   #   #   #   #   #
 Terrain: # Wall  ·  H High Cover  ·  c Low Cover  ·  , Difficult  ·  ! Hazard  ·  · Open
@@ -1549,7 +1549,7 @@ Combat Log
 Round 3: A2 (Acolyte Bren) takes a turn.
 A2 (Acolyte Bren) uses Attack.
 E1 (Gutter-Knife Pack) tries to dodge — FAIL.
-A2 (Acolyte Bren) fires at E1 (Gutter-Knife Pack) with Enforcer rifle — HIT (short range) to the Head! Rolled 10 damage before soak; soak 2 (Toughness, armour 0 on Head, cover 0); 8 wounds after soak. 0/8 Wounds left.
+A2 (Acolyte Bren) fires at E1 (Gutter-Knife Pack) with Enforcer rifle — HIT (short range) to the Head! Rolled 10 damage before soak; soak 2 (Toughness, armour 0 on Head, cover 0); 8 wounds after soak. Critical: A bone-shaking impact cracks a hairline fracture through the jaw. 0/8 Wounds left.
 A2 (Acolyte Bren) uses Attack.
 A2 (Acolyte Bren) fires at E1 (Gutter-Knife Pack) with Enforcer rifle — MISS (short range).
 
@@ -1847,7 +1847,7 @@ Shrine Under the Pier  ·  Round 11 · Turn Order: ★ YOU -> E1 down -> E2 down
 #   #   #   #   #   #   #   #   #   #   #   #   #   #   #   #
 #   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   #
 #   ·   #   #   ·   ·   ·   ·   ·   ·   ·   ·   #   #   ·   #
-#   ·   #   #   ·   ·   c   c   c   c   ·   ·   #   #   ·   #
+#   ·   #   #   ·   E2  ◎E1 c   c   c   ·   ·   #   #   ·   #
 #   ·   ·   ·   ·   ·   c   c   c   c   ·   ·   ·   ·   ·   #
 #   ,   ,   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ,   ,   #
 #   ,   ,   ·   ·   ·   ·   !   !   ·   ·   ·   ·   ,   ,   #
@@ -1870,7 +1870,7 @@ Combat Log
 Round 11: YOU (Acolyte Vale) takes a turn.
 YOU (Acolyte Vale) uses Attack.
 E1 (Ash-Preacher) tries to dodge — FAIL.
-YOU (Acolyte Vale) fires at E1 (Ash-Preacher) with Enforcer rifle — HIT (cover) to the Right Leg! Rolled 9 damage before soak; soak 5 (Toughness, armour 1 on Right Leg, cover 2); 4 wounds after soak. 0/12 Wounds left.
+YOU (Acolyte Vale) fires at E1 (Ash-Preacher) with Enforcer rifle — HIT (cover) to the Right Leg! Rolled 9 damage before soak; soak 5 (Toughness, armour 1 on Right Leg, cover 2); 4 wounds after soak. Critical: A heavy strike bruises the right thigh and stiffens the knee. 0/12 Wounds left.
 YOU (Acolyte Vale) uses Attack.
 YOU (Acolyte Vale) fires at E1 (Ash-Preacher) with Enforcer rifle — MISS (cover).
 
@@ -1892,7 +1892,7 @@ Shrine Under the Pier  ·  Round 11 · Turn Order: ★ YOU -> E1 down -> E2 down
 #   #   #   #   #   #   #   #   #   #   #   #   #   #   #   #
 #   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   #
 #   ·   #   #   ·   ·   ·   ·   ·   ·   ·   ·   #   #   ·   #
-#   ·   #   #   ·   ·   c   c   c   c   ·   ·   #   #   ·   #
+#   ·   #   #   ·   E2  ◎E1 c   c   c   ·   ·   #   #   ·   #
 #   ·   ·   ·   ·   ·   c   c   c   c   ·   ·   ·   ·   ·   #
 #   ,   ,   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ,   ,   #
 #   ,   ,   ·   ·   ·   ·   !   !   ·   ·   ·   ·   ,   ,   #
@@ -1915,7 +1915,7 @@ Combat Log
 Round 11: YOU (Acolyte Vale) takes a turn.
 YOU (Acolyte Vale) uses Attack.
 E1 (Ash-Preacher) tries to dodge — FAIL.
-YOU (Acolyte Vale) fires at E1 (Ash-Preacher) with Enforcer rifle — HIT (cover) to the Right Leg! Rolled 9 damage before soak; soak 5 (Toughness, armour 1 on Right Leg, cover 2); 4 wounds after soak. 0/12 Wounds left.
+YOU (Acolyte Vale) fires at E1 (Ash-Preacher) with Enforcer rifle — HIT (cover) to the Right Leg! Rolled 9 damage before soak; soak 5 (Toughness, armour 1 on Right Leg, cover 2); 4 wounds after soak. Critical: A heavy strike bruises the right thigh and stiffens the knee. 0/12 Wounds left.
 YOU (Acolyte Vale) uses Attack.
 YOU (Acolyte Vale) fires at E1 (Ash-Preacher) with Enforcer rifle — MISS (cover).
 

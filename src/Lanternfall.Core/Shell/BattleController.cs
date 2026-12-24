@@ -706,11 +706,14 @@ public sealed partial class GameShell
                 Wp = chars.GetValueOrDefault("wp", 35),
                 Wounds = Math.Max(0, snap.Wounds),
                 WoundsMax = Math.Max(1, snap.MaxWounds),
+                Fatigue = Math.Max(0, snap.Fatigue),
+                MaxCriticalDamage = TacticalLoop.MaxCriticalDamage(),
                 Armour = byLocation.GetValueOrDefault("body", snap.ArmourRating),
                 ArmourByLocation = byLocation,
                 WeaponDamageSides = sides,
                 WeaponBonus = bonus,
                 WeaponPen = weapon is { } armedPen ? armedPen.GetProperty("penetration").GetInt32() : 0,
+                WeaponDamageType = CombatDamageType(weapon),
                 WeaponRange = RangeForBand(rangeBand),
                 WeaponClip = weapon is { } clipWeapon ? CombatClip(clipWeapon) : 0,
                 Ammo = StartingAmmo(member, weapon),
@@ -760,6 +763,7 @@ public sealed partial class GameShell
                 WeaponDamageSides = sides,
                 WeaponBonus = bonus,
                 WeaponPen = weapon?.Penetration ?? 0,
+                WeaponDamageType = TacticalLoop.NormalizeDamageType(weapon?.DamageType),
                 WeaponRange = range,
                 WeaponClip = range > 1 ? 8 : 0,
                 Ammo = range > 1 ? 8 : 0,
@@ -1042,7 +1046,8 @@ public sealed partial class GameShell
                     var hits = LogInt(entry, "hits");
                     var burstBit = hits > 1 ? $" {hits} hits" : "";
                     var extra = BurstDetailText(entry);
-                    return $"{Tag(attacker)} {kind} {Tag(defender)} with {weapon} — HIT{why}{locationBit}{burstBit}!{mitigation}{extra} {wounds}/{maxWounds} Wounds left.";
+                    var critical = CriticalInjuryText(entry);
+                    return $"{Tag(attacker)} {kind} {Tag(defender)} with {weapon} — HIT{why}{locationBit}{burstBit}!{mitigation}{extra}{critical} {wounds}/{maxWounds} Wounds left.";
                 }
                 case "reaction":
                 {
@@ -1327,6 +1332,13 @@ public sealed partial class GameShell
             return mode == "single" ? 1 : 0;
         }
 
+        internal static string CombatDamageType(JsonElement? weapon)
+        {
+            if (weapon is { } armed && armed.TryGetProperty("damage_type", out var value) && value.ValueKind == JsonValueKind.String)
+                return TacticalLoop.NormalizeDamageType(value.GetString());
+            return TacticalLoop.DefaultDamageType;
+        }
+
         internal static List<string> CombatTraits(JsonElement weapon)
         {
             if (!weapon.TryGetProperty("traits", out var traits) || traits.ValueKind != JsonValueKind.Array)
@@ -1348,6 +1360,25 @@ public sealed partial class GameShell
                 }
             }
             return bits.Count > 1 ? " Hits: " + string.Join("; ", bits) + "." : "";
+        }
+
+        internal static string CriticalInjuryText(Dictionary<string, object?> entry)
+        {
+            if (entry.GetValueOrDefault("critical_injuries") is not System.Collections.IEnumerable injuries)
+                return "";
+            var bits = new List<string>();
+            foreach (var item in injuries)
+            {
+                if (item is Dictionary<string, object?> row)
+                {
+                    var description = Convert.ToString(row.GetValueOrDefault("description")) ?? "";
+                    if (!string.IsNullOrWhiteSpace(description))
+                        bits.Add(description);
+                    if (row.GetValueOrDefault("fatal") is true || row.GetValueOrDefault("instant_death") is true)
+                        bits.Add("The injury is fatal.");
+                }
+            }
+            return bits.Count == 0 ? "" : " Critical: " + string.Join(" ", bits);
         }
 
         internal static int CombatReloadActions(JsonElement weapon) => weapon.TryGetProperty("reload_actions", out var reload) && reload.ValueKind == JsonValueKind.Number

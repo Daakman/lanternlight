@@ -2,6 +2,38 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-24 — Port critical injuries into TacticalLoop (Task 9d)
+- **Wounds-buffer critical damage** matches `Combat.cs` immediately before
+  PR #49 and `data/combat.json` `critical_damage`. Damage up to remaining
+  wounds reduces wounds. Excess spills into `critical_damage`, capped at
+  `critical_damage.max` (10). Filling that pool kills. A combatant at 0
+  wounds is downed/incapacitated and skips turns, but is not dead until
+  the pool fills or an `instant_death` injury lands.
+- **Lookup** happens whenever a hit adds critical damage. Severity is the
+  defender's cumulative critical total clamped to the table bounds 1..10.
+  The entry is keyed by `(damage_type, hit_location, severity)` in
+  `data/criticals.json`. Missing `damage_type` defaults to `impact`.
+  Player weapons copy `damage_type` from `data/weapons.json`; foes copy
+  it from `data/bestiary.json`.
+- **Mechanical effects apply** on the tactical loop, unlike the old
+  report-only v1 tables. `stunned_rounds` applies Stunned for that many
+  rounds (keeping the longer remaining stun). `bleeding` applies Blood
+  Loss. `fatigue` adds Fatigue using `data/conditions.json` thresholds
+  (Fatigued while Fatigue > 0; Unconscious when Fatigue exceeds the
+  Toughness Bonus threshold, minimum 1). A disabled leg applies Prone.
+  Disabled limbs are recorded. `instant_death` sets wounds to 0 and fills
+  the critical pool.
+- **Downed units stay on the board** until dead so a later hit can add
+  critical damage. Victory, AI targeting, and turn order still treat 0
+  wounds as out of the fight. Burst hits stop once a hit downs or kills
+  the defender. Attack results and the combat log include the injury
+  entry, critical totals, and applied effects.
+- **Serialization** writes `weapon_damage_type`, `critical_damage`,
+  `max_critical_damage`, `fatigue`, `critical_injuries`, and
+  `disabled_limbs`. Payloads that omit those fields load with defaults
+  (`impact`, 0, 10, 0, empty, empty). Breaking seeded combat outcomes and
+  regenerating fixtures or the golden transcript is approved pre-release.
+
 ## 2026-12-24 — Port burst fire and weapon jams into TacticalLoop (Task 9c)
 - **Firing modes stay data-driven** from `data/combat.json` `firing_modes`
   and `data/weapons.json` RoF/clip, matching `Combat.cs` immediately

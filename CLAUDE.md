@@ -13,7 +13,7 @@ All names, factions, and text must stay 100% original (see `design/03-ip-and-nam
 - `design/` — Design docs (`00-decisions.md` through `18-godot-ui-shell-spec.md`).
 
 ## Systems
-Dice and member state; chargen; progression and talents; corruption, insanity, powers, fate, conditions, and gear; investigation and requisition; party roster and save/load; bestiary and encounters; case engine; downtime Safe House; Emberreach campaign arc; hit locations and per-location armour; tactical grid (LoS, cover, movement); tactical turn-order loop and AI; Godot C# UI shell. The v1 Silent Bell stack is retired; burst fire and critical injuries remain in shared data for later `TacticalLoop` work.
+Dice and member state; chargen; progression and talents; corruption, insanity, powers, fate, conditions, and gear; investigation and requisition; party roster and save/load; bestiary and encounters; case engine; downtime Safe House; Emberreach campaign arc; hit locations and per-location armour; tactical grid (LoS, cover, movement); tactical turn-order loop and AI; Godot C# UI shell. The v1 Silent Bell stack is retired. Burst fire, weapon jams, and critical injuries are ported into `TacticalLoop`.
 
 ## Working Rules
 1. Read `design/01-design-doc.md`, `design/02-mechanics-spec.md`, and `design/04-roadmap.md` before changing mechanics.

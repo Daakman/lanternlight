@@ -1549,5 +1549,432 @@
         }
       }
     ]
+  },
+  "critical_injuries": {
+    "attacks": [
+      {
+        "id": "overflow_impact",
+        "map_id": "pier_nine_warehouse",
+        "seed": 0,
+        "attacker_id": "acolyte_a",
+        "target_id": "mark_a",
+        "fire_mode": "single",
+        "combatants": [
+          {
+            "id": "acolyte_a",
+            "faction": "lanternate",
+            "agility": 40,
+            "ws": 40,
+            "bs": 99,
+            "tgh": 35,
+            "wounds": 20,
+            "wounds_max": 20,
+            "armour": 0,
+            "weapon_damage_sides": 10,
+            "weapon_bonus": 8,
+            "weapon_pen": 0,
+            "weapon_range": 24,
+            "weapon_clip": 30,
+            "ammo": 30,
+            "reload_actions": 1,
+            "weapon_rof_single": 1,
+            "weapon_rof_semi": 3,
+            "weapon_rof_full": 10,
+            "weapon_damage_type": "impact",
+            "x": 3,
+            "y": 5,
+            "facing": "n"
+          },
+          {
+            "id": "mark_a",
+            "faction": "opposition",
+            "agility": 20,
+            "ws": 20,
+            "bs": 20,
+            "tgh": 11,
+            "wounds": 2,
+            "wounds_max": 12,
+            "armour": 0,
+            "weapon_damage_sides": 10,
+            "weapon_bonus": 0,
+            "weapon_pen": 0,
+            "weapon_range": 1,
+            "critical_damage": 0,
+            "x": 3,
+            "y": 2,
+            "facing": "s"
+          }
+        ],
+        "expected": {
+          "hit": true,
+          "roll": 93,
+          "hit_location": "body",
+          "damage_dealt": 7,
+          "defender_wounds": 0,
+          "critical_gained": 5,
+          "critical_damage": 5,
+          "defender_dead": false,
+          "injury_severities": [
+            5
+          ],
+          "injury_damage_types": [
+            "impact"
+          ]
+        }
+      },
+      {
+        "id": "downed_rending",
+        "map_id": "pier_nine_warehouse",
+        "seed": 0,
+        "attacker_id": "acolyte_a",
+        "target_id": "mark_a",
+        "fire_mode": "single",
+        "combatants": [
+          {
+            "id": "acolyte_a",
+            "faction": "lanternate",
+            "agility": 40,
+            "ws": 40,
+            "bs": 99,
+            "tgh": 35,
+            "wounds": 20,
+            "wounds_max": 20,
+            "armour": 0,
+            "weapon_damage_sides": 10,
+            "weapon_bonus": 8,
+            "weapon_pen": 0,
+            "weapon_range": 24,
+            "weapon_clip": 30,
+            "ammo": 30,
+            "reload_actions": 1,
+            "weapon_rof_single": 1,
+            "weapon_rof_semi": 3,
+            "weapon_rof_full": 10,
+            "weapon_damage_type": "rending",
+            "x": 3,
+            "y": 5,
+            "facing": "n"
+          },
+          {
+            "id": "mark_a",
+            "faction": "opposition",
+            "agility": 20,
+            "ws": 20,
+            "bs": 20,
+            "tgh": 11,
+            "wounds": 0,
+            "wounds_max": 12,
+            "armour": 0,
+            "weapon_damage_sides": 10,
+            "weapon_bonus": 0,
+            "weapon_pen": 0,
+            "weapon_range": 1,
+            "critical_damage": 2,
+            "x": 3,
+            "y": 2,
+            "facing": "s",
+            "alive": false
+          }
+        ],
+        "expected": {
+          "hit": true,
+          "roll": 93,
+          "hit_location": "body",
+          "damage_dealt": 7,
+          "defender_wounds": 0,
+          "critical_gained": 7,
+          "critical_damage": 9,
+          "defender_dead": false,
+          "injury_severities": [
+            9
+          ],
+          "injury_damage_types": [
+            "rending"
+          ]
+        }
+      },
+      {
+        "id": "energy_body_or_any",
+        "map_id": "pier_nine_warehouse",
+        "seed": 0,
+        "attacker_id": "acolyte_a",
+        "target_id": "mark_a",
+        "fire_mode": "single",
+        "combatants": [
+          {
+            "id": "acolyte_a",
+            "faction": "lanternate",
+            "agility": 40,
+            "ws": 40,
+            "bs": 99,
+            "tgh": 35,
+            "wounds": 20,
+            "wounds_max": 20,
+            "armour": 0,
+            "weapon_damage_sides": 10,
+            "weapon_bonus": 8,
+            "weapon_pen": 0,
+            "weapon_range": 24,
+            "weapon_clip": 30,
+            "ammo": 30,
+            "reload_actions": 1,
+            "weapon_rof_single": 1,
+            "weapon_rof_semi": 3,
+            "weapon_rof_full": 10,
+            "weapon_damage_type": "energy",
+            "x": 3,
+            "y": 5,
+            "facing": "n"
+          },
+          {
+            "id": "mark_a",
+            "faction": "opposition",
+            "agility": 20,
+            "ws": 20,
+            "bs": 20,
+            "tgh": 11,
+            "wounds": 1,
+            "wounds_max": 12,
+            "armour": 0,
+            "weapon_damage_sides": 10,
+            "weapon_bonus": 0,
+            "weapon_pen": 0,
+            "weapon_range": 1,
+            "critical_damage": 0,
+            "x": 3,
+            "y": 2,
+            "facing": "s"
+          }
+        ],
+        "expected": {
+          "hit": true,
+          "roll": 93,
+          "hit_location": "body",
+          "damage_dealt": 7,
+          "defender_wounds": 0,
+          "critical_gained": 6,
+          "critical_damage": 6,
+          "defender_dead": false,
+          "injury_severities": [
+            6
+          ],
+          "injury_damage_types": [
+            "energy"
+          ]
+        }
+      },
+      {
+        "id": "explosive_clamp",
+        "map_id": "pier_nine_warehouse",
+        "seed": 0,
+        "attacker_id": "acolyte_a",
+        "target_id": "mark_a",
+        "fire_mode": "single",
+        "combatants": [
+          {
+            "id": "acolyte_a",
+            "faction": "lanternate",
+            "agility": 40,
+            "ws": 40,
+            "bs": 99,
+            "tgh": 35,
+            "wounds": 20,
+            "wounds_max": 20,
+            "armour": 0,
+            "weapon_damage_sides": 10,
+            "weapon_bonus": 12,
+            "weapon_pen": 0,
+            "weapon_range": 24,
+            "weapon_clip": 30,
+            "ammo": 30,
+            "reload_actions": 1,
+            "weapon_rof_single": 1,
+            "weapon_rof_semi": 3,
+            "weapon_rof_full": 10,
+            "weapon_damage_type": "explosive",
+            "x": 3,
+            "y": 5,
+            "facing": "n"
+          },
+          {
+            "id": "mark_a",
+            "faction": "opposition",
+            "agility": 20,
+            "ws": 20,
+            "bs": 20,
+            "tgh": 11,
+            "wounds": 0,
+            "wounds_max": 12,
+            "armour": 0,
+            "weapon_damage_sides": 10,
+            "weapon_bonus": 0,
+            "weapon_pen": 0,
+            "weapon_range": 1,
+            "critical_damage": 8,
+            "x": 3,
+            "y": 2,
+            "facing": "s",
+            "alive": false
+          }
+        ],
+        "expected": {
+          "hit": true,
+          "roll": 93,
+          "hit_location": "body",
+          "damage_dealt": 11,
+          "defender_wounds": 0,
+          "critical_gained": 2,
+          "critical_damage": 10,
+          "defender_dead": true,
+          "injury_severities": [
+            10
+          ],
+          "injury_damage_types": [
+            "explosive"
+          ]
+        }
+      },
+      {
+        "id": "head_fatal",
+        "map_id": "pier_nine_warehouse",
+        "seed": 8,
+        "attacker_id": "acolyte_a",
+        "target_id": "mark_a",
+        "fire_mode": "single",
+        "combatants": [
+          {
+            "id": "acolyte_a",
+            "faction": "lanternate",
+            "agility": 40,
+            "ws": 40,
+            "bs": 99,
+            "tgh": 35,
+            "wounds": 20,
+            "wounds_max": 20,
+            "armour": 0,
+            "weapon_damage_sides": 10,
+            "weapon_bonus": 8,
+            "weapon_pen": 0,
+            "weapon_range": 24,
+            "weapon_clip": 30,
+            "ammo": 30,
+            "reload_actions": 1,
+            "weapon_rof_single": 1,
+            "weapon_rof_semi": 3,
+            "weapon_rof_full": 10,
+            "weapon_damage_type": "impact",
+            "x": 3,
+            "y": 5,
+            "facing": "n"
+          },
+          {
+            "id": "mark_a",
+            "faction": "opposition",
+            "agility": 20,
+            "ws": 20,
+            "bs": 20,
+            "tgh": 11,
+            "wounds": 0,
+            "wounds_max": 12,
+            "armour": 0,
+            "weapon_damage_sides": 10,
+            "weapon_bonus": 0,
+            "weapon_pen": 0,
+            "weapon_range": 1,
+            "critical_damage": 9,
+            "x": 3,
+            "y": 2,
+            "facing": "s",
+            "alive": false
+          }
+        ],
+        "expected": {
+          "hit": true,
+          "roll": 50,
+          "hit_location": "head",
+          "damage_dealt": 14,
+          "defender_wounds": 0,
+          "critical_gained": 1,
+          "critical_damage": 10,
+          "defender_dead": true,
+          "injury_severities": [
+            10
+          ],
+          "injury_damage_types": [
+            "impact"
+          ]
+        }
+      },
+      {
+        "id": "burst_overflow",
+        "map_id": "pier_nine_warehouse",
+        "seed": 0,
+        "attacker_id": "acolyte_a",
+        "target_id": "mark_a",
+        "fire_mode": "full",
+        "combatants": [
+          {
+            "id": "acolyte_a",
+            "faction": "lanternate",
+            "agility": 40,
+            "ws": 40,
+            "bs": 99,
+            "tgh": 35,
+            "wounds": 20,
+            "wounds_max": 20,
+            "armour": 0,
+            "weapon_damage_sides": 10,
+            "weapon_bonus": 8,
+            "weapon_pen": 0,
+            "weapon_range": 24,
+            "weapon_clip": 30,
+            "ammo": 30,
+            "reload_actions": 1,
+            "weapon_rof_single": 1,
+            "weapon_rof_semi": 3,
+            "weapon_rof_full": 10,
+            "weapon_damage_type": "impact",
+            "x": 3,
+            "y": 5,
+            "facing": "n"
+          },
+          {
+            "id": "mark_a",
+            "faction": "opposition",
+            "agility": 20,
+            "ws": 20,
+            "bs": 20,
+            "tgh": 11,
+            "wounds": 3,
+            "wounds_max": 12,
+            "armour": 0,
+            "weapon_damage_sides": 10,
+            "weapon_bonus": 0,
+            "weapon_pen": 0,
+            "weapon_range": 1,
+            "critical_damage": 0,
+            "x": 3,
+            "y": 2,
+            "facing": "s"
+          }
+        ],
+        "expected": {
+          "hit": true,
+          "roll": 93,
+          "hit_location": "body",
+          "damage_dealt": 7,
+          "defender_wounds": 0,
+          "critical_gained": 4,
+          "critical_damage": 4,
+          "defender_dead": false,
+          "injury_severities": [
+            4
+          ],
+          "injury_damage_types": [
+            "impact"
+          ]
+        }
+      }
+    ]
   }
 }

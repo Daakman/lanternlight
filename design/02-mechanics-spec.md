@@ -81,8 +81,9 @@ Order: **homeworld → career → characteristics → skills → talents/traits/
   wounds spills into a separate pool capped at 10. Filling it = death.
   Phase 1.1 uses simple conditions only: `wounded` / `severely wounded`
   (crit >= 5) / `down` (0 wounds) / `dead` (crit = 10). The
-  critical-injury tables in `data/criticals.json` (§10b) are reported on
-  each hit. An entry with `instant_death` kills the target immediately.
+  critical-injury tables in `data/criticals.json` (§10b) apply on each
+  hit that adds critical damage. An entry with `instant_death` kills the
+  target immediately.
 - **Damage resolution**: damage inflicted = weapon damage roll + attacker
   characteristic bonus (STR for melee, as applicable) **minus** defender's
   Toughness bonus. Then armour: if weapon penetration >= armour rating,
@@ -91,6 +92,8 @@ Order: **homeworld → career → characteristics → skills → talents/traits/
   the hit's location (see §10b), falling back to the scalar rating.
 - At 0 wounds: character is **down** (incapacitated) but not necessarily
   dead — further damage fills the critical-damage pool (see above).
+  Downed combatants skip turns. A later hit on a downed combatant adds
+  its full post-soak damage to the critical pool.
 
 ## 6. Combat (summary — full rules in Phase 1)
 
@@ -201,17 +204,20 @@ after the non-Seer loop is proven. WP is the scaling characteristic.
 - **Critical injuries**: when a hit adds critical damage, the engines
   look up an entry in `data/criticals.json` by the weapon's damage type
   (`impact`, `rending`, `energy` or `explosive` — set per weapon in
-  `data/weapons.json`), the hit location, and the defender's cumulative
+  `data/weapons.json` and `data/bestiary.json`; missing values default
+  to `impact`), the hit location, and the defender's cumulative
   critical total clamped to 1–10. The entry is reported on the attack
   result (`critical_injuries`) with its severity, location, damage type,
   description and effect flags (`stunned_rounds`, `bleeding`,
-  `limb_disabled`, `fatigue`). An entry whose `instant_death` flag is
-  set is reported as `fatal` and kills the target immediately: wounds
-  drop to 0 and the critical-damage pool is filled. The tables cover
-  all four damage types, six locations and severities 1–10 (240
-  entries). Other effect flags are reported only for now and are not
-  yet applied to combatants. Death still also occurs when the
-  critical-damage pool fills (§5).
+  `limb_disabled`, `fatigue`). The tactical loop then applies those
+  flags: Stunned for `stunned_rounds`, Blood Loss (`bleeding`), Fatigue
+  from `data/conditions.json`, and Prone when a leg is disabled. An
+  entry whose `instant_death` flag is set is reported as `fatal` and
+  kills the target immediately: wounds drop to 0 and the
+  critical-damage pool is filled. The tables cover all four damage
+  types, six locations and severities 1–10 (240 entries). Death still
+  also occurs when the critical-damage pool fills (§5). A burst stops
+  resolving further hits once a hit downs or kills the defender.
 
 ## 10. Data-first rule
 

@@ -216,6 +216,31 @@
       "can_act": false,
       "can_move": false,
       "skip_turn": true
+    },
+    "prone": {
+      "id": "prone",
+      "tick": "none",
+      "persistent": true,
+      "can_act": true,
+      "can_move": false,
+      "skip_turn": false,
+      "attack_modifier": -10
+    },
+    "fatigued": {
+      "id": "fatigued",
+      "tick": "none",
+      "persistent": true,
+      "can_act": true,
+      "can_move": true,
+      "skip_turn": false
+    },
+    "unconscious": {
+      "id": "unconscious",
+      "tick": "none",
+      "persistent": true,
+      "can_act": false,
+      "can_move": false,
+      "skip_turn": true
     }
   },
   "hazards": {

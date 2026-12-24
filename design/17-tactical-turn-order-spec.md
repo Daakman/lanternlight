@@ -10,7 +10,9 @@ reference. C# (`src/Lanternfall.Core/TacticalLoop.cs`) must match
 The loader is self-contained. It does not go through `data_loader.py` or
 `GameData.cs`. Positioning questions go through `TacticalBoard`. Bestiary
 intent uses `choose_tactical_intent` when a combatant names a template.
-Hit-location bands are read from `data/combat.json`.
+Hit-location bands are read from `data/combat.json`. Critical-injury
+tables are read from `data/criticals.json`. Fatigue thresholds are read
+from `data/conditions.json`.
 
 ## 1. Initiative
 
@@ -79,14 +81,20 @@ Threatening enemies resolve opportunity attacks in `unit_id` order.
 Each combatant snapshot stores `id`, `faction`, `agility`, `ws`, `bs`,
 `tgh`, `wounds`, `wounds_max`, `armour`, `armour_by_location`,
 `weapon_damage_sides`, `weapon_bonus`, `weapon_pen`, `weapon_range`,
-`weapon_rof_single`, `weapon_rof_semi`, `weapon_rof_full`,
-`weapon_traits`, `jammed`, `half_actions_left`, `reaction_available`,
-`aim_bonus`, `defensive_stance`, `conditions`, `alive`, and `ai_role`.
+`weapon_damage_type`, `weapon_rof_single`, `weapon_rof_semi`,
+`weapon_rof_full`, `weapon_traits`, `jammed`, `critical_damage`,
+`max_critical_damage`, `fatigue`, `critical_injuries`, `disabled_limbs`,
+`half_actions_left`, `reaction_available`, `aim_bonus`,
+`defensive_stance`, `conditions`, `alive`, `dead`, and `ai_role`.
 Position lives on the board unit with the same id.
 
 `jammed` is a boolean, default `false`. A ranged combatant with no RoF
 fields defaults to Single Shot only (`weapon_rof_single` 1, semi/full 0).
-Melee RoF defaults to 0.
+Melee RoF defaults to 0. `weapon_damage_type` defaults to `impact`.
+`critical_damage` and `fatigue` default to 0. `max_critical_damage`
+defaults to `data/combat.json` `critical_damage.max` (10).
+`critical_injuries` and `disabled_limbs` default to empty lists.
+`dead` is true when `critical_damage` is at least `max_critical_damage`.
 
 `armour_by_location` holds AP for `head`, `right_arm`, `left_arm`,
 `body`, `right_leg`, and `left_leg`. Acolyte combatants copy
@@ -138,6 +146,23 @@ The attack result and combat log include `hit_location` and
 `location_ap`. Player-facing lines name the location (`Head`, `Body`,
 `Right Arm`).
 
+Damage up to remaining wounds reduces wounds. Excess spills into
+`critical_damage`, capped at `data/combat.json` `critical_damage.max`.
+A combatant at 0 wounds is downed and skips turns. A combatant whose
+critical pool is full is dead. Downed combatants stay on the board so a
+later hit can add critical damage. Victory and AI targeting still
+require wounds above 0.
+
+When a hit adds critical damage, look up `data/criticals.json` by the
+attacker's `weapon_damage_type`, the struck location, and the
+defender's cumulative critical total clamped to 1..10. Apply the
+entry's effects: Stunned for `stunned_rounds`, Blood Loss when
+`bleeding` is true, Fatigue from `data/conditions.json`, and Prone
+when a leg is disabled. Record disabled limbs. An `instant_death`
+entry sets wounds to 0 and fills the critical pool. The attack result,
+each `hit_details` row, and the combat log include `critical_gained`,
+`critical_damage`, and `critical_injuries`.
+
 Ranged fire reads `data/combat.json` `firing_modes`. Single Shot adds
 +0 BS and spends 1 round. Semi-Auto Burst adds +10 BS, spends the semi
 RoF (or remaining rounds), and scores 1 hit plus 1 extra hit per 2
@@ -156,10 +181,12 @@ dodge. Melee ignores jam.
 On a burst that is not dodged, the first hit uses the reversed-digit
 location and later hits follow `burst_location_progression`. Each hit
 rolls damage and soaks with that location's AP. The defender reacts
-once against the whole burst. The attack result lists `hits`,
+once against the whole burst. Remaining burst hits stop once a hit
+downs or kills the defender. The attack result lists `hits`,
 `hit_locations`, `ammo_spent`, `fire_mode`, `jammed`, and per-hit
 `hit_details` (`location`, `location_ap`, `damage_roll`, `soak`,
-`damage_dealt`).
+`damage_dealt`, `critical_gained`, `critical_damage`,
+`critical_injury`).
 
 ## 5. Turn-start ticks
 
@@ -171,6 +198,10 @@ condition. Then each condition ticks:
 - `bleeding`: 1 wound
 - `stunned`: decrement remaining rounds; skip the turn while it remains
 - `pinned`: cannot move
+- `prone`: cannot move
+- `fatigued`: attacks suffer the Fatigue test modifier from
+  `data/conditions.json` while Fatigue is above 0
+- `unconscious`: skip the turn
 - `downed` or 0 wounds: skip the turn
 
 ## 6. AI roles
@@ -191,12 +222,14 @@ before trying to fire again.
 
 The encounter round-trips through JSON, including the board payload from
 `TacticalBoard` and each combatant's `armour_by_location` when that map
-is present. `jammed`, RoF fields, and `weapon_traits` round-trip as
+is present. `jammed`, RoF fields, `weapon_traits`,
+`weapon_damage_type`, `critical_damage`, `max_critical_damage`,
+`fatigue`, `critical_injuries`, and `disabled_limbs` round-trip as
 well. Load rebuilds occupancy and re-validates combatant ids
 against board units. A combatant payload that only has scalar `armour`
-still loads. A payload that omits `jammed` loads as `false`.
+still loads. A payload that omits `jammed` loads as `false`. A payload
+that omits the critical fields loads the defaults listed in §3.
 
 ## 8. Out of scope
 
-Critical injury tables and the Godot initiative UI stay outside this
-engine.
+The Godot initiative UI stays outside this engine.
