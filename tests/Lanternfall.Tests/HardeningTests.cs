@@ -9,7 +9,7 @@ static class HardeningTests
 
         string SaveDir() => Path.Combine(Path.GetTempPath(), "lanternfall-hard-" + Guid.NewGuid().ToString("N"));
         GameShell Fresh(string? dataDir = null, string? saveDir = null, int seed = 42) =>
-            new(dataDir ?? FindDataDir(), seed, saveDir ?? SaveDir());
+            new(dataDir ?? TestPaths.FindDataDir(), seed, saveDir ?? SaveDir());
 
         void FinishWizard(GameShell shell, string name = "Acolyte Vale")
         {
@@ -38,7 +38,7 @@ static class HardeningTests
 
         Test("chargen finishes from a working directory outside the repo", () =>
         {
-            var source = FindDataDir();
+            var source = TestPaths.FindDataDir();
             var dataCopy = Path.Combine(Path.GetTempPath(), "lanternfall-data-" + Guid.NewGuid().ToString("N"));
             CopyDirectory(source, dataCopy);
             var previous = Directory.GetCurrentDirectory();
@@ -62,8 +62,8 @@ static class HardeningTests
 
         Test("dead current unit advances on player and AI turns", () =>
         {
-            var catalog = TacticalLoop.LoadTurnOrder(Path.Combine(FindDataDir(), "turn_order.json"));
-            var maps = TacticalGrid.LoadTacticalMaps(Path.Combine(FindDataDir(), "tactical_maps.json"));
+            var catalog = TacticalLoop.LoadTurnOrder(Path.Combine(TestPaths.FindDataDir(), "turn_order.json"));
+            var maps = TacticalGrid.LoadTacticalMaps(Path.Combine(TestPaths.FindDataDir(), "tactical_maps.json"));
             var combatants = new List<LoopCombatant>
             {
                 new() { Id = "acolyte_1", Faction = "lanternate", Agility = 45, Ws = 40, Bs = 40, Tgh = 35, Wp = 35, Wounds = 10, WoundsMax = 10, X = 3, Y = 10 },
@@ -82,7 +82,7 @@ static class HardeningTests
                 next.Wounds = 0;
                 next.Alive = false;
                 state.Board.GetUnit(next.Id).Alive = false;
-                var ai = TacticalLoop.RunAiTurn(state, catalog, maps, Bestiary.LoadBestiary(Path.Combine(FindDataDir(), "bestiary.json")));
+                var ai = TacticalLoop.RunAiTurn(state, catalog, maps, Bestiary.LoadBestiary(Path.Combine(TestPaths.FindDataDir(), "bestiary.json")));
                 True(ai.GetValueOrDefault("ok") is true);
             }
 
@@ -276,7 +276,7 @@ static class HardeningTests
 
         Test("content validator accepts shipped cases and adventures", () =>
         {
-            ContentValidator.ValidateDataDirectory(FindDataDir());
+            ContentValidator.ValidateDataDirectory(TestPaths.FindDataDir());
         });
 
         Test("malformed and oversized saves are rejected", () =>
@@ -334,17 +334,5 @@ static class HardeningTests
         try { body(); }
         catch (SaveLoadException ex) when (ex.Code == code) { return; }
         throw new InvalidOperationException($"expected SaveLoadException {code}");
-    }
-
-    static string FindDataDir()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null)
-        {
-            if (File.Exists(Path.Combine(dir.FullName, "data", "characteristics.json")))
-                return Path.Combine(dir.FullName, "data");
-            dir = dir.Parent;
-        }
-        throw new FileNotFoundException("could not locate data/characteristics.json from " + AppContext.BaseDirectory);
     }
 }

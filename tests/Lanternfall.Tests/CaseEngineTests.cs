@@ -11,8 +11,7 @@ static class CaseEngineTests
 
         JsonElement Fixtures()
         {
-            var root = Path.GetDirectoryName(FindDataDir())!;
-            return JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "tests", "case_engine_parity_fixtures.json"))).RootElement.Clone();
+            return JsonDocument.Parse(File.ReadAllText(Path.Combine(TestPaths.FindTestsDir(), "case_engine_parity_fixtures.json"))).RootElement.Clone();
         }
 
         JsonElement CaseDef() => CaseEngine.LoadCase();
@@ -75,7 +74,7 @@ static class CaseEngineTests
 
         Test("case text stays original", () =>
         {
-            var root = Path.GetDirectoryName(FindDataDir())!;
+            var root = TestPaths.FindRepoRoot();
             var blob = File.ReadAllText(Path.Combine(root, "data", "cases", "ash_ledger.json"))
                        + File.ReadAllText(Path.Combine(root, "design", "12-narrative-case-engine-spec.md"));
             var forbidden = new Regex(
@@ -368,17 +367,5 @@ static class CaseEngineTests
         try { body(); }
         catch (CaseEngineException ex) when (ex.Code == code) { return; }
         throw new InvalidOperationException($"expected CaseEngineException {code}");
-    }
-
-    static string FindDataDir()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null)
-        {
-            if (File.Exists(Path.Combine(dir.FullName, "data", "characteristics.json")))
-                return Path.Combine(dir.FullName, "data");
-            dir = dir.Parent;
-        }
-        throw new FileNotFoundException("could not locate data/characteristics.json from " + AppContext.BaseDirectory);
     }
 }

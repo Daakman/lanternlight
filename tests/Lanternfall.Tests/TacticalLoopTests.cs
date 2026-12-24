@@ -12,8 +12,7 @@ static class TacticalLoopTests
         TurnOrderCatalog Catalog() => TacticalLoop.LoadTurnOrder();
         JsonElement Fixtures()
         {
-            var root = Path.GetDirectoryName(FindDataDir())!;
-            return JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "tests", "tactical_loop_parity_fixtures.json"))).RootElement.Clone();
+            return JsonDocument.Parse(File.ReadAllText(Path.Combine(TestPaths.FindTestsDir(), "tactical_loop_parity_fixtures.json"))).RootElement.Clone();
         }
 
         List<LoopCombatant> Roster(JsonElement caseEl) =>
@@ -70,7 +69,7 @@ static class TacticalLoopTests
 
         Test("tactical loop text stays original", () =>
         {
-            var root = Path.GetDirectoryName(FindDataDir())!;
+            var root = TestPaths.FindRepoRoot();
             var blob = File.ReadAllText(Path.Combine(root, "data", "turn_order.json"))
                        + File.ReadAllText(Path.Combine(root, "design", "17-tactical-turn-order-spec.md"));
             var forbidden = new Regex(
@@ -81,7 +80,7 @@ static class TacticalLoopTests
 
         Test("validation rejects bad schema and missing lcg", () =>
         {
-            var raw = File.ReadAllText(Path.Combine(FindDataDir(), "turn_order.json"));
+            var raw = File.ReadAllText(Path.Combine(TestPaths.FindDataDir(), "turn_order.json"));
             using var badSchema = JsonDocument.Parse(raw.Replace("\"schema_version\": 1", "\"schema_version\": 2"));
             ThrowsCode(() => TacticalLoop.ValidateTurnOrder(badSchema.RootElement.Clone()), "invalid_schema");
             using var doc = JsonDocument.Parse(raw);
@@ -313,17 +312,5 @@ static class TacticalLoopTests
         try { body(); }
         catch (TacticalLoopException ex) when (ex.Code == code) { return; }
         throw new InvalidOperationException($"expected TacticalLoopException {code}");
-    }
-
-    static string FindDataDir()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null)
-        {
-            if (File.Exists(Path.Combine(dir.FullName, "data", "characteristics.json")))
-                return Path.Combine(dir.FullName, "data");
-            dir = dir.Parent;
-        }
-        throw new FileNotFoundException("could not locate data/characteristics.json from " + AppContext.BaseDirectory);
     }
 }

@@ -10,7 +10,7 @@ static class GameShellTests
 
         string SaveDir() => Path.Combine(Path.GetTempPath(), "lanternfall-shell-" + Guid.NewGuid().ToString("N"));
 
-        GameShell Fresh(string? saveDir = null) => new(FindDataDir(), seed: 42, saveDirectory: saveDir ?? SaveDir());
+        GameShell Fresh(string? saveDir = null) => new(TestPaths.FindDataDir(), seed: 42, saveDirectory: saveDir ?? SaveDir());
 
         void FinishWizard(GameShell shell, string name = "Acolyte Vale")
         {
@@ -417,7 +417,7 @@ static class GameShellTests
             var wins = 0;
             for (var seed = 1; seed <= 12; seed++)
             {
-                var shell = new GameShell(FindDataDir(), seed, SaveDir());
+                var shell = new GameShell(TestPaths.FindDataDir(), seed, SaveDir());
                 FinishWizard(shell);
                 foreach (var choiceId in new[] { "depart_for_pier_nine", "demand_escort", "go_warehouse_loud", "force_warehouse" })
                 {
@@ -547,8 +547,8 @@ static class GameShellTests
             var shots = 0;
             for (var seed = 1; seed <= 40; seed++)
             {
-                var catalog = TacticalLoop.LoadTurnOrder(Path.Combine(FindDataDir(), "turn_order.json"));
-                var maps = TacticalGrid.LoadTacticalMaps(Path.Combine(FindDataDir(), "tactical_maps.json"));
+                var catalog = TacticalLoop.LoadTurnOrder(Path.Combine(TestPaths.FindDataDir(), "turn_order.json"));
+                var maps = TacticalGrid.LoadTacticalMaps(Path.Combine(TestPaths.FindDataDir(), "tactical_maps.json"));
                 var roster = new List<LoopCombatant>
                 {
                     new() { Id = "acolyte_1", Faction = "lanternate", Agility = 35, Ws = 35, Bs = 35, Tgh = 35, Wounds = 12, WoundsMax = 12, Armour = 2, WeaponDamageSides = 10, WeaponBonus = 1, WeaponPen = 1, WeaponRange = 12, WeaponClip = 10, Ammo = 10, ReloadActions = 1, X = 3, Y = 10, Facing = "n" },
@@ -627,7 +627,7 @@ static class GameShellTests
 
         Test("starting kits stay distinct and none strictly wins", () =>
         {
-            var catalog = CharGen.LoadChargenData(Path.Combine(FindDataDir(), "chargen.json"));
+            var catalog = CharGen.LoadChargenData(Path.Combine(TestPaths.FindDataDir(), "chargen.json"));
             var loadouts = catalog.Root.GetProperty("starting_loadouts").EnumerateArray().ToList();
             Eq(5, loadouts.Count);
             True(loadouts.All(item => (item.GetProperty("description").GetString() ?? "").Length > 40));
@@ -755,7 +755,7 @@ static class GameShellTests
 
         Test("player-facing shell text uses retinue", () =>
         {
-            var root = Path.GetDirectoryName(FindDataDir())!;
+            var root = TestPaths.FindRepoRoot();
             var blob = File.ReadAllText(Path.Combine(root, "src", "Lanternfall.Core", "Shell", "GameShell.cs"))
                        + File.ReadAllText(Path.Combine(root, "godot", "Scripts", "Shell.cs"));
             True(!Regex.IsMatch(blob, @"\bcell\b"));
@@ -767,7 +767,7 @@ static class GameShellTests
 
         Test("shell text stays original", () =>
         {
-            var root = Path.GetDirectoryName(FindDataDir())!;
+            var root = TestPaths.FindRepoRoot();
             var blob = File.ReadAllText(Path.Combine(root, "design", "18-godot-ui-shell-spec.md"))
                        + File.ReadAllText(Path.Combine(root, "src", "Lanternfall.Core", "Shell", "GameShell.cs"))
                        + File.ReadAllText(Path.Combine(root, "godot", "Scripts", "Shell.cs"));
@@ -789,17 +789,5 @@ static class GameShellTests
     static void True(bool condition, string what = "")
     {
         if (!condition) throw new InvalidOperationException(what is { Length: > 0 } w ? w : "expected true");
-    }
-
-    static string FindDataDir()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null)
-        {
-            if (File.Exists(Path.Combine(dir.FullName, "data", "characteristics.json")))
-                return Path.Combine(dir.FullName, "data");
-            dir = dir.Parent;
-        }
-        throw new FileNotFoundException("could not locate data/characteristics.json from " + AppContext.BaseDirectory);
     }
 }

@@ -10,8 +10,7 @@ static class PartySaveTests
 
         JsonElement Fixtures()
         {
-            var root = Path.GetDirectoryName(FindDataDir())!;
-            return JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "tests", "party_save_parity_fixtures.json"))).RootElement.Clone();
+            return JsonDocument.Parse(File.ReadAllText(Path.Combine(TestPaths.FindTestsDir(), "party_save_parity_fixtures.json"))).RootElement.Clone();
         }
 
         Dictionary<string, object?> Obj(JsonElement element) =>
@@ -59,7 +58,7 @@ static class PartySaveTests
 
         Test("member snapshot reads character fields", () =>
         {
-            var data = GameData.LoadFromDirectory(FindDataDir());
+            var data = GameData.LoadFromDirectory(TestPaths.FindDataDir());
             var character = Character.GenerateCharacter(data, new RandomRng(2), "Hero", "foundry_world", "case_scribe");
             character.Fatigue = 2;
             character.FateCurrent = 1;
@@ -318,17 +317,5 @@ static class PartySaveTests
         try { body(); }
         catch (SaveLoadException ex) when (ex.Code == code) { return; }
         throw new InvalidOperationException($"expected SaveLoadException {code}");
-    }
-
-    static string FindDataDir()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null)
-        {
-            if (File.Exists(Path.Combine(dir.FullName, "data", "characteristics.json")))
-                return Path.Combine(dir.FullName, "data");
-            dir = dir.Parent;
-        }
-        throw new FileNotFoundException("could not locate data/characteristics.json from " + AppContext.BaseDirectory);
     }
 }

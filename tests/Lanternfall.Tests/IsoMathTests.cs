@@ -84,7 +84,7 @@ static class IsoMathTests
 
         Test("iso board view-model marks cover, reach, and attackable foes", () =>
         {
-            var shell = new GameShell(FindDataDir(), seed: 42, saveDirectory: Path.Combine(Path.GetTempPath(), "lanternfall-iso-" + Guid.NewGuid().ToString("N")));
+            var shell = new GameShell(TestPaths.FindDataDir(), seed: 42, saveDirectory: Path.Combine(Path.GetTempPath(), "lanternfall-iso-" + Guid.NewGuid().ToString("N")));
             shell.QuickSkirmish();
             True(shell.Screen == ShellScreen.Battle, "skirmish did not open");
             var battle = shell.Battle();
@@ -116,7 +116,7 @@ static class IsoMathTests
 
         Test("shell click-to-move spends half or full movement", () =>
         {
-            var shell = new GameShell(FindDataDir(), seed: 7, saveDirectory: Path.Combine(Path.GetTempPath(), "lanternfall-iso-move-" + Guid.NewGuid().ToString("N")));
+            var shell = new GameShell(TestPaths.FindDataDir(), seed: 7, saveDirectory: Path.Combine(Path.GetTempPath(), "lanternfall-iso-move-" + Guid.NewGuid().ToString("N")));
             shell.QuickSkirmish();
             var guard = 0;
             while (shell.Screen == ShellScreen.Battle && shell.Encounter is { Status: "active" } && guard++ < 16)
@@ -147,17 +147,5 @@ static class IsoMathTests
         });
 
         return tests;
-    }
-
-    static string FindDataDir()
-    {
-        var dir = new DirectoryInfo(Directory.GetCurrentDirectory());
-        while (dir is not null)
-        {
-            var candidate = Path.Combine(dir.FullName, "data");
-            if (File.Exists(Path.Combine(candidate, "chargen.json"))) return candidate;
-            dir = dir.Parent;
-        }
-        throw new InvalidOperationException("could not locate data/chargen.json");
     }
 }

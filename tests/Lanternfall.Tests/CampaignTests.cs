@@ -11,11 +11,10 @@ static class CampaignTests
 
         JsonElement Fixtures()
         {
-            var root = Path.GetDirectoryName(FindDataDir())!;
-            return JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "tests", "campaign_parity_fixtures.json"))).RootElement.Clone();
+            return JsonDocument.Parse(File.ReadAllText(Path.Combine(TestPaths.FindTestsDir(), "campaign_parity_fixtures.json"))).RootElement.Clone();
         }
 
-        string RepoRoot() => Path.GetDirectoryName(FindDataDir())!;
+        string RepoRoot() => TestPaths.FindRepoRoot();
 
         List<string> Strings(JsonElement element) =>
             element.EnumerateArray().Select(v => v.GetString()!).ToList();
@@ -131,7 +130,7 @@ static class CampaignTests
             foreach (var pair in Fixtures().GetProperty("load_cases").EnumerateObject())
             {
                 var expected = pair.Value;
-                var caseDef = CaseEngine.LoadCase(Path.Combine(FindDataDir(), "cases", pair.Name + ".json"));
+                var caseDef = CaseEngine.LoadCase(Path.Combine(TestPaths.FindDataDir(), "cases", pair.Name + ".json"));
                 CaseEngine.ValidateCaseAgainstBestiary(caseDef, Bestiary.LoadBestiary());
                 Eq(expected.GetProperty("id").GetString(), caseDef.GetProperty("id").GetString());
                 Eq(expected.GetProperty("title").GetString(), caseDef.GetProperty("title").GetString());
@@ -150,7 +149,7 @@ static class CampaignTests
         {
             foreach (var caseId in new[] { "cinder_choir", "lantern_vault" })
             {
-                var caseDef = CaseEngine.LoadCase(Path.Combine(FindDataDir(), "cases", caseId + ".json"));
+                var caseDef = CaseEngine.LoadCase(Path.Combine(TestPaths.FindDataDir(), "cases", caseId + ".json"));
                 var keys = new HashSet<string>();
                 var encounters = 0;
                 var checks = 0;
@@ -192,9 +191,9 @@ static class CampaignTests
 
         Test("campaign and case text stays original", () =>
         {
-            var blob = File.ReadAllText(Path.Combine(FindDataDir(), "cases", "cinder_choir.json"))
-                       + File.ReadAllText(Path.Combine(FindDataDir(), "cases", "lantern_vault.json"))
-                       + File.ReadAllText(Path.Combine(FindDataDir(), "campaigns", "emberreach_arc.json"))
+            var blob = File.ReadAllText(Path.Combine(TestPaths.FindDataDir(), "cases", "cinder_choir.json"))
+                       + File.ReadAllText(Path.Combine(TestPaths.FindDataDir(), "cases", "lantern_vault.json"))
+                       + File.ReadAllText(Path.Combine(TestPaths.FindDataDir(), "campaigns", "emberreach_arc.json"))
                        + File.ReadAllText(Path.Combine(RepoRoot(), "design", "15-campaign-arc-spec.md"))
                        + File.ReadAllText(Path.Combine(RepoRoot(), "src", "Lanternfall.Core", "Campaign.cs"));
             var forbidden = new Regex(
@@ -219,10 +218,10 @@ static class CampaignTests
 
         Test("campaign validation rejects bad chapter order and missing case", () =>
         {
-            var payload = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(FindDataDir(), "campaigns", "emberreach_arc.json")))!.AsObject();
+            var payload = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(TestPaths.FindDataDir(), "campaigns", "emberreach_arc.json")))!.AsObject();
             payload["chapters"]![0]!["type"] = "downtime";
             ThrowsCode(() => Campaign.ValidateCampaign(JsonDocument.Parse(payload.ToJsonString()).RootElement.Clone()), "invalid_chapter_order");
-            payload = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(FindDataDir(), "campaigns", "emberreach_arc.json")))!.AsObject();
+            payload = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(TestPaths.FindDataDir(), "campaigns", "emberreach_arc.json")))!.AsObject();
             payload["chapters"]![2]!["case_path"] = "cases/missing_case.json";
             ThrowsCode(() => Campaign.ValidateCampaign(JsonDocument.Parse(payload.ToJsonString()).RootElement.Clone()), "missing_case_file");
         });
@@ -261,7 +260,7 @@ static class CampaignTests
             True(state.CaseState!.CluesFound.SequenceEqual(Strings(opened.GetProperty("case_clues"))));
             True(state.CaseState.Flags.SequenceEqual(Strings(opened.GetProperty("case_flags"))));
             Eq(opened.GetProperty("case_subtlety").GetInt32(), state.CaseState.Subtlety);
-            var choir = CaseEngine.LoadCase(Path.Combine(FindDataDir(), "cases", "cinder_choir.json"));
+            var choir = CaseEngine.LoadCase(Path.Combine(TestPaths.FindDataDir(), "cases", "cinder_choir.json"));
             True(CaseEngine.GetAvailableChoices(choir, state.CaseState).Any(choice => choice.GetProperty("id").GetString() == "use_pier_nine_mark"));
         });
 
@@ -373,17 +372,5 @@ static class CampaignTests
         try { body(); }
         catch (CampaignException ex) when (ex.Code == code) { return; }
         throw new InvalidOperationException($"expected CampaignException {code}");
-    }
-
-    static string FindDataDir()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null)
-        {
-            if (File.Exists(Path.Combine(dir.FullName, "data", "characteristics.json")))
-                return Path.Combine(dir.FullName, "data");
-            dir = dir.Parent;
-        }
-        throw new FileNotFoundException("could not locate data/characteristics.json from " + AppContext.BaseDirectory);
     }
 }

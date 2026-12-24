@@ -10,7 +10,7 @@ static class AuditFixTests
         void Test(string name, Action body) => tests.Add((name, body));
 
         string SaveDir() => Path.Combine(Path.GetTempPath(), "lanternfall-audit-" + Guid.NewGuid().ToString("N"));
-        GameShell Fresh(string? saveDir = null) => new(FindDataDir(), seed: 42, saveDirectory: saveDir ?? SaveDir());
+        GameShell Fresh(string? saveDir = null) => new(TestPaths.FindDataDir(), seed: 42, saveDirectory: saveDir ?? SaveDir());
 
         void FinishWizard(GameShell shell, string name = "Acolyte Vale")
         {
@@ -66,13 +66,12 @@ static class AuditFixTests
 
         JsonElement LoopFixtures()
         {
-            var root = Path.GetDirectoryName(FindDataDir())!;
-            return JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "tests", "tactical_loop_parity_fixtures.json"))).RootElement.Clone();
+            return JsonDocument.Parse(File.ReadAllText(Path.Combine(TestPaths.FindTestsDir(), "tactical_loop_parity_fixtures.json"))).RootElement.Clone();
         }
 
         Test("H1 pending encounter blocks case progression until victory", () =>
         {
-            var caseDef = CaseEngine.LoadCase(Path.Combine(FindDataDir(), "cases", "ash_ledger.json"));
+            var caseDef = CaseEngine.LoadCase(Path.Combine(TestPaths.FindDataDir(), "cases", "ash_ledger.json"));
             var state = CaseEngine.StartCase(caseDef, seals: 0);
             CaseEngine.ApplyChoice(caseDef, state, "depart_for_pier_nine");
             CaseEngine.ApplyChoice(caseDef, state, "demand_escort");
@@ -173,7 +172,7 @@ static class AuditFixTests
 
         Test("H3 riveted plate cuirass gives body AP 6 in hit-location combat", () =>
         {
-            var data = GameData.LoadFromDirectory(FindDataDir());
+            var data = GameData.LoadFromDirectory(TestPaths.FindDataDir());
             var defender = Fixture("D");
             var equipped = Equipment.EquipArmour(defender, "riveted_plate_cuirass", data);
             True(equipped.Ok);
@@ -257,8 +256,8 @@ static class AuditFixTests
 
         Test("M2 spent ranged weapon cannot fire until Reload", () =>
         {
-            var catalog = TacticalLoop.LoadTurnOrder(Path.Combine(FindDataDir(), "turn_order.json"));
-            var maps = TacticalGrid.LoadTacticalMaps(Path.Combine(FindDataDir(), "tactical_maps.json"));
+            var catalog = TacticalLoop.LoadTurnOrder(Path.Combine(TestPaths.FindDataDir(), "turn_order.json"));
+            var maps = TacticalGrid.LoadTacticalMaps(Path.Combine(TestPaths.FindDataDir(), "tactical_maps.json"));
             var ranged = LoopFixtures().GetProperty("ranged")[0];
             var roster = ranged.GetProperty("combatants").EnumerateArray().Select(LoopCombatant.FromJson).ToList();
             var state = TacticalLoop.StartTacticalEncounter(ranged.GetProperty("map_id").GetString()!, roster, ranged.GetProperty("seed").GetInt32(), catalog, maps);
@@ -361,7 +360,7 @@ static class AuditFixTests
 
         Test("M6 StartCampaign uses the caller data directory", () =>
         {
-            var dataDir = FindDataDir();
+            var dataDir = TestPaths.FindDataDir();
             var campaign = Campaign.LoadCampaign(Path.Combine(dataDir, "campaigns", "emberreach_arc.json"), dataDir);
             var state = Campaign.StartCampaign(campaign, seed: 7, dataDir: dataDir);
             Eq("ash_ledger", state.CurrentCaseId);
@@ -370,7 +369,7 @@ static class AuditFixTests
 
         Test("M7 Godot shell wires load, cultivate contacts, attack target, and reload", () =>
         {
-            var root = Path.GetDirectoryName(FindDataDir())!;
+            var root = TestPaths.FindRepoRoot();
             var src = File.ReadAllText(Path.Combine(root, "godot", "Scripts", "Shell.cs"));
             True(src.Contains("view.CanLoad)"));
             True(!src.Contains("view.CanLoad || true"));
@@ -384,7 +383,7 @@ static class AuditFixTests
 
         Test("M8 enemy and party snapshot armour_by_location reach combat", () =>
         {
-            var data = GameData.LoadFromDirectory(FindDataDir());
+            var data = GameData.LoadFromDirectory(TestPaths.FindDataDir());
             var enemy = Combat.MakeEnemy(data, new StubRng([3]), "E", "armed_enforcer");
             Eq(2, enemy.ArmourByLocation["body"]);
             Eq(2, enemy.ArmourByLocation["head"]);
@@ -482,7 +481,7 @@ static class AuditFixTests
         {
             var custom = Path.Combine(Path.GetTempPath(), "lanternfall-bestiary-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(custom);
-            foreach (var file in Directory.GetFiles(FindDataDir()))
+            foreach (var file in Directory.GetFiles(TestPaths.FindDataDir()))
                 File.Copy(file, Path.Combine(custom, Path.GetFileName(file)));
             var catalog = TacticalLoop.LoadTurnOrder(Path.Combine(custom, "turn_order.json"));
             var maps = TacticalGrid.LoadTacticalMaps(Path.Combine(custom, "tactical_maps.json"));
@@ -505,7 +504,7 @@ static class AuditFixTests
 
         Test("save loader rejects negative crowns and huge parties", () =>
         {
-            var data = GameData.LoadFromDirectory(FindDataDir());
+            var data = GameData.LoadFromDirectory(TestPaths.FindDataDir());
             var character = Character.GenerateCharacter(data, new RandomRng(2), "Hero", "foundry_world", "case_scribe");
             var party = Party.NewParty();
             Party.AddMember(party, new PartyMember
@@ -720,17 +719,5 @@ static class AuditFixTests
         try { body(); }
         catch (SaveLoadException ex) when (ex.Code == code) { return; }
         throw new InvalidOperationException($"expected SaveLoadException {code}");
-    }
-
-    static string FindDataDir()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null)
-        {
-            if (File.Exists(Path.Combine(dir.FullName, "data", "characteristics.json")))
-                return Path.Combine(dir.FullName, "data");
-            dir = dir.Parent;
-        }
-        throw new FileNotFoundException("could not locate data/characteristics.json from " + AppContext.BaseDirectory);
     }
 }

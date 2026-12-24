@@ -31,6 +31,8 @@ Or individually:
 - Python tests: `uv run --with pytest pytest prototype/tests -q`
 - Python lint: `uv run --with ruff ruff check prototype gui playtest`
 - C# tests: `dotnet run --project tests/Lanternfall.Tests`
+- C# test names: `dotnet run --project tests/Lanternfall.Tests -- --list` (prints every test name, one per line, and exits 0 without running tests)
+- C# filtered tests: `dotnet run --project tests/Lanternfall.Tests -- --filter "d100"` (case-insensitive substring match on test names; `--filter=d100` is also accepted). Prints matched/passed/failed counts. Exits non-zero if any matched test fails, if `--filter` is given with no value, or if zero tests match.
 - Godot headless playthrough: `godot\"Run Playthrough Test.bat"` (Emberreach `Shell.tscn` + `Game2D.tscn`)
 - Blind playtester (interactive): `dotnet run --project src/Lanternfall.Playtester`
 - Blind playtester (auto transcript): `dotnet run --project src/Lanternfall.Playtester -- --auto-transcript --seed 42`

@@ -11,7 +11,7 @@ static class DifferentialDump
 
     public static string Run()
     {
-        var data = GameData.LoadFromDirectory(FindDataDir());
+        var data = GameData.LoadFromDirectory(TestPaths.FindDataDir());
         var output = new Dictionary<string, object?>();
 
         var attacker = Char("Attacker");
@@ -149,18 +149,6 @@ static class DifferentialDump
         Wounds = wounds,
         ArmourRating = armour,
     };
-
-    static string FindDataDir()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null)
-        {
-            if (File.Exists(Path.Combine(dir.FullName, "data", "characteristics.json")))
-                return Path.Combine(dir.FullName, "data");
-            dir = dir.Parent;
-        }
-        throw new FileNotFoundException("could not locate data/characteristics.json from " + AppContext.BaseDirectory);
-    }
 
     sealed class SeqRng : IRng
     {

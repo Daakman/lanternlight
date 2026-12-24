@@ -12,7 +12,7 @@ static class DefectFixTests
 
         string SaveDir() => Path.Combine(Path.GetTempPath(), "lanternfall-defect-" + Guid.NewGuid().ToString("N"));
         GameShell Fresh(string? dataDir = null, string? saveDir = null) =>
-            new(dataDir ?? FindDataDir(), seed: 42, saveDirectory: saveDir ?? SaveDir());
+            new(dataDir ?? TestPaths.FindDataDir(), seed: 42, saveDirectory: saveDir ?? SaveDir());
 
         void FinishWizard(GameShell shell, string name = "Acolyte Vale")
         {
@@ -112,7 +112,7 @@ static class DefectFixTests
 
         Test("point-buy budget comes from chargen.json", () =>
         {
-            var shipped = JsonDocument.Parse(File.ReadAllText(Path.Combine(FindDataDir(), "chargen.json"))).RootElement;
+            var shipped = JsonDocument.Parse(File.ReadAllText(Path.Combine(TestPaths.FindDataDir(), "chargen.json"))).RootElement;
             var shippedBudget = shipped.GetProperty("rules").GetProperty("point_buy_free_points").GetInt32();
 
             var shell = Fresh();
@@ -125,7 +125,7 @@ static class DefectFixTests
             Eq(shippedBudget, shell.CharGenScreen().PointBuyRemaining, "remaining points equal chargen.json");
 
             var tmp = Path.Combine(Path.GetTempPath(), "lanternfall-chargen-" + Guid.NewGuid().ToString("N"));
-            CopyDirectory(FindDataDir(), tmp);
+            CopyDirectory(TestPaths.FindDataDir(), tmp);
             try
             {
                 var chargenPath = Path.Combine(tmp, "chargen.json");
@@ -149,7 +149,7 @@ static class DefectFixTests
 
         Test("unknown adversary id errors instead of falling back", () =>
         {
-            var dataDir = FindDataDir();
+            var dataDir = TestPaths.FindDataDir();
             var skills = JsonDocument.Parse(File.ReadAllText(Path.Combine(dataDir, "skills.json")))
                 .RootElement.GetProperty("skills").EnumerateArray()
                 .Select(entry => entry.GetProperty("id").GetString()!)
@@ -201,7 +201,7 @@ static class DefectFixTests
         Test("shell weapons come from the single GameData catalog", () =>
         {
             var tmp = Path.Combine(Path.GetTempPath(), "lanternfall-weapons-" + Guid.NewGuid().ToString("N"));
-            CopyDirectory(FindDataDir(), tmp);
+            CopyDirectory(TestPaths.FindDataDir(), tmp);
             try
             {
                 var weaponsPath = Path.Combine(tmp, "weapons.json");
@@ -269,17 +269,5 @@ static class DefectFixTests
     static void True(bool condition, string what = "")
     {
         if (!condition) throw new InvalidOperationException(what is { Length: > 0 } w ? w : "expected true");
-    }
-
-    static string FindDataDir()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null)
-        {
-            if (File.Exists(Path.Combine(dir.FullName, "data", "characteristics.json")))
-                return Path.Combine(dir.FullName, "data");
-            dir = dir.Parent;
-        }
-        throw new FileNotFoundException("could not locate data/characteristics.json from " + AppContext.BaseDirectory);
     }
 }

@@ -11,8 +11,7 @@ static class DowntimeTests
 
         JsonElement Fixtures()
         {
-            var root = Path.GetDirectoryName(FindDataDir())!;
-            return JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "tests", "downtime_parity_fixtures.json"))).RootElement.Clone();
+            return JsonDocument.Parse(File.ReadAllText(Path.Combine(TestPaths.FindTestsDir(), "downtime_parity_fixtures.json"))).RootElement.Clone();
         }
 
         Dictionary<string, object?> Obj(JsonElement element) =>
@@ -75,7 +74,7 @@ static class DowntimeTests
 
         Test("downtime text stays original", () =>
         {
-            var root = Path.GetDirectoryName(FindDataDir())!;
+            var root = TestPaths.FindRepoRoot();
             var blob = File.ReadAllText(Path.Combine(root, "data", "downtime.json"))
                        + File.ReadAllText(Path.Combine(root, "design", "14-downtime-and-safehouse-spec.md"));
             var forbidden = new Regex(
@@ -86,7 +85,7 @@ static class DowntimeTests
 
         Test("validation rejects missing lcg and duplicate factions", () =>
         {
-            var path = Path.Combine(FindDataDir(), "downtime.json");
+            var path = Path.Combine(TestPaths.FindDataDir(), "downtime.json");
             using var doc = JsonDocument.Parse(File.ReadAllText(path));
             var missing = RebuildWithout(doc.RootElement, "lcg");
             ThrowsCode(() => Downtime.ValidateDowntime(missing), "invalid_lcg");
@@ -340,17 +339,5 @@ static class DowntimeTests
         try { body(); }
         catch (DowntimeException ex) when (ex.Code == code) { return; }
         throw new InvalidOperationException($"expected DowntimeException {code}");
-    }
-
-    static string FindDataDir()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null)
-        {
-            if (File.Exists(Path.Combine(dir.FullName, "data", "characteristics.json")))
-                return Path.Combine(dir.FullName, "data");
-            dir = dir.Parent;
-        }
-        throw new FileNotFoundException("could not locate data/characteristics.json from " + AppContext.BaseDirectory);
     }
 }

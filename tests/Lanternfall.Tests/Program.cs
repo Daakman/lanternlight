@@ -4,11 +4,50 @@ using Lanternfall.Core;
 // Console test harness porting prototype/tests/test_dice.py and
 // test_character.py. No external test framework: run with `dotnet run`
 // and the process exits non-zero if any check fails.
+//
+//   --list                 print every test name, one per line, and exit 0
+//   --filter <substring>   run tests whose names contain the substring
+//   --filter=<substring>   same as --filter <substring>
+//
+// Filter matching is a case-insensitive substring of the test name.
+// `--filter` with no value, an empty value, or zero matches exits 1 so a
+// typo cannot silently pass. No arguments still runs the full suite.
 
 if (args.Contains("--differential-dump"))
 {
     Console.WriteLine(DifferentialDump.Run());
     return 0;
+}
+
+var listOnly = false;
+string? filter = null;
+for (var i = 0; i < args.Length; i++)
+{
+    var arg = args[i];
+    if (arg == "--list")
+    {
+        listOnly = true;
+        continue;
+    }
+    if (arg == "--filter")
+    {
+        if (i + 1 >= args.Length || args[i + 1].StartsWith('-'))
+        {
+            Console.Error.WriteLine("error: --filter requires a substring value");
+            return 1;
+        }
+        filter = args[++i];
+        continue;
+    }
+    if (arg.StartsWith("--filter=", StringComparison.Ordinal))
+    {
+        filter = arg["--filter=".Length..];
+        if (filter.Length == 0)
+        {
+            Console.Error.WriteLine("error: --filter requires a substring value");
+            return 1;
+        }
+    }
 }
 
 var tests = new List<(string Name, Action Body)>();
@@ -75,7 +114,7 @@ Test("invalid die and bonus", () =>
 });
 
 // -- character (ported from test_character.py) ------------------------------
-var data = GameData.LoadFromDirectory(FindDataDir());
+var data = GameData.LoadFromDirectory(TestPaths.FindDataDir());
 Test("generation applies homeworld and career", () =>
 {
     var c = Character.GenerateCharacter(data, new RandomRng(1), "Test", "blight_world", "pyre_warden");
@@ -222,7 +261,6 @@ Test("make enemy uses template and data-driven wounds", () =>
     Eq("armed_enforcer", enemy.CareerId); Eq(2, enemy.ArmourRating); Eq(0, enemy.FatePoints);
     True(enemy.MaxWounds >= 1 && enemy.Wounds == enemy.MaxWounds);
 });
-
 
 // -- weapon / tactical combat upgrade (mirrors prototype/tests/test_tactical.py) --
 Test("degrees of success and failure", () =>
@@ -588,7 +626,7 @@ Test("negative xp and meter gains rejected", () =>
 });
 
 // -- adventure (ported from test_time_wardrobe_knowledge / test_party) ----
-AdventureData Adv() => AdventureData.LoadFromDirectory(FindDataDir(), "first_case");
+AdventureData Adv() => AdventureData.LoadFromDirectory(TestPaths.FindDataDir(), "first_case");
 AdventureEngine MakeEngine(IRng? rng = null, bool party = false)
 {
     var adv = Adv();
@@ -745,7 +783,7 @@ Test("party save/load round trip", () =>
     try
     {
         e.Save(path);
-        var loaded = AdventureEngine.Load(data, path, FindDataDir(), new RandomRng(2));
+        var loaded = AdventureEngine.Load(data, path, TestPaths.FindDataDir(), new RandomRng(2));
         Eq(3, loaded.Party.Count); Eq(2, loaded.ActiveIndex);
         Eq("bell_token", loaded.State.Clues.Single());
         Eq(e.Character.Name, loaded.Character.Name);
@@ -976,8 +1014,7 @@ Test("process_choice advances the current scene (UI regression)", () =>
 // -- parity fixtures (shared with prototype/tests/test_parity.py) ---------
 Test("parity fixtures agree with the Python engine", () =>
 {
-    var root = Path.GetDirectoryName(FindDataDir())!;
-    using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "tests", "parity_fixtures.json")));
+    using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(TestPaths.FindTestsDir(), "parity_fixtures.json")));
     foreach (var c in doc.RootElement.GetProperty("characteristic_bonus").EnumerateArray())
         Eq(c.GetProperty("expected").GetInt32(), Dice.CharacteristicBonus(c.GetProperty("value").GetInt32()), "bonus");
     foreach (var c in doc.RootElement.GetProperty("roll_d100").EnumerateArray())
@@ -1002,11 +1039,10 @@ Test("parity fixtures agree with the Python engine", () =>
                         c.GetProperty("sides").GetInt32()), "die");
 });
 
-
 // -- new mechanics parity (shared fixtures, mirrored in test_parity.py) ----
 Test("parity: degrees of success/failure", () =>
 {
-    using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(FindDataDir())!, "tests", "parity_fixtures.json")));
+    using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(TestPaths.FindTestsDir(), "parity_fixtures.json")));
     foreach (var c in doc.RootElement.GetProperty("resolve_test").EnumerateArray())
     {
         var r = Dice.ResolveTest(c.GetProperty("roll").GetInt32(), c.GetProperty("target").GetInt32());
@@ -1016,7 +1052,7 @@ Test("parity: degrees of success/failure", () =>
 });
 Test("parity: ranged attack firing modes, ammo and jams", () =>
 {
-    using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(FindDataDir())!, "tests", "parity_fixtures.json")));
+    using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(TestPaths.FindTestsDir(), "parity_fixtures.json")));
     foreach (var c in doc.RootElement.GetProperty("ranged_attack").EnumerateArray())
     {
         var weaponId = c.GetProperty("weapon_id").GetString()!;
@@ -1048,7 +1084,7 @@ Test("parity: ranged attack firing modes, ammo and jams", () =>
 });
 Test("parity: ranged attack unsupported modes throw", () =>
 {
-    using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(FindDataDir())!, "tests", "parity_fixtures.json")));
+    using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(TestPaths.FindTestsDir(), "parity_fixtures.json")));
     foreach (var c in doc.RootElement.GetProperty("ranged_attack_errors").EnumerateArray())
         Throws<InvalidOperationException>(() => Combat.RangedAttack(data, new StubRng(Array.Empty<int>()),
             FixtureCharacter("A", null), FixtureCharacter("D", null),
@@ -1056,7 +1092,7 @@ Test("parity: ranged attack unsupported modes throw", () =>
 });
 Test("parity: melee attack, all-out and aim", () =>
 {
-    using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(FindDataDir())!, "tests", "parity_fixtures.json")));
+    using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(TestPaths.FindTestsDir(), "parity_fixtures.json")));
     foreach (var c in doc.RootElement.GetProperty("melee_attack").EnumerateArray())
     {
         var weaponId = c.GetProperty("weapon_id").GetString()!;
@@ -1081,7 +1117,7 @@ Test("parity: melee attack, all-out and aim", () =>
 });
 Test("parity: lanterns wrath", () =>
 {
-    using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(FindDataDir())!, "tests", "parity_fixtures.json")));
+    using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(TestPaths.FindTestsDir(), "parity_fixtures.json")));
     foreach (var c in doc.RootElement.GetProperty("lanterns_wrath").EnumerateArray())
     {
         var res = Combat.Attack(data, new StubRng(c.GetProperty("values").EnumerateArray().Select(v => v.GetInt32())),
@@ -1101,7 +1137,7 @@ Test("parity: lanterns wrath", () =>
 });
 Test("parity: suppressive fire", () =>
 {
-    using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(FindDataDir())!, "tests", "parity_fixtures.json")));
+    using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(TestPaths.FindTestsDir(), "parity_fixtures.json")));
     foreach (var c in doc.RootElement.GetProperty("suppressive_fire").EnumerateArray())
     {
         var weaponId = c.GetProperty("weapon_id").GetString()!;
@@ -1132,14 +1168,14 @@ Test("parity: suppressive fire", () =>
 });
 Test("parity: suppressive fire errors", () =>
 {
-    using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(FindDataDir())!, "tests", "parity_fixtures.json")));
+    using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(TestPaths.FindTestsDir(), "parity_fixtures.json")));
     foreach (var c in doc.RootElement.GetProperty("suppressive_fire_errors").EnumerateArray())
         Throws<InvalidOperationException>(() => Combat.SuppressiveFire(data, new StubRng(Array.Empty<int>()),
             FixtureCharacter("A", null), c.GetProperty("weapon_id").GetString()!, targets: new[] { FixtureCharacter("D", null) }));
 });
 Test("parity: reload and clear jam", () =>
 {
-    using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(FindDataDir())!, "tests", "parity_fixtures.json")));
+    using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(TestPaths.FindTestsDir(), "parity_fixtures.json")));
     foreach (var c in doc.RootElement.GetProperty("reload_and_clear_jam").EnumerateArray())
     {
         var weaponId = c.GetProperty("weapon_id").GetString()!;
@@ -1156,13 +1192,13 @@ Test("parity: reload and clear jam", () =>
 
 Test("parity: hit locations reverse d100 digits", () =>
 {
-    using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(FindDataDir())!, "tests", "parity_fixtures.json")));
+    using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(TestPaths.FindTestsDir(), "parity_fixtures.json")));
     foreach (var c in doc.RootElement.GetProperty("hit_locations").EnumerateArray())
         Eq(c.GetProperty("expected").GetString()!, Combat.HitLocation(data, c.GetProperty("roll").GetInt32()), $"roll {c.GetProperty("roll")}");
 });
 Test("parity: burst location progression", () =>
 {
-    using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(FindDataDir())!, "tests", "parity_fixtures.json")));
+    using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(TestPaths.FindTestsDir(), "parity_fixtures.json")));
     foreach (var c in doc.RootElement.GetProperty("burst_location_progression").EnumerateArray())
     {
         var expected = c.GetProperty("expected").EnumerateArray().Select(v => v.GetString()!).ToList();
@@ -1176,7 +1212,7 @@ Test("empty burst progression list uses the default progression", () =>
     Directory.CreateDirectory(tmp);
     try
     {
-        foreach (var file in Directory.GetFiles(FindDataDir(), "*.json"))
+        foreach (var file in Directory.GetFiles(TestPaths.FindDataDir(), "*.json"))
             File.Copy(file, Path.Combine(tmp, Path.GetFileName(file)));
         var combatPath = Path.Combine(tmp, "combat.json");
         var combat = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(combatPath))!.AsObject();
@@ -1193,7 +1229,7 @@ Test("empty burst progression list uses the default progression", () =>
 });
 Test("parity: critical injury lookups", () =>
 {
-    using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(FindDataDir())!, "tests", "parity_fixtures.json")));
+    using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(TestPaths.FindTestsDir(), "parity_fixtures.json")));
     foreach (var c in doc.RootElement.GetProperty("critical_injury_lookups").EnumerateArray())
     {
         var injury = Combat.LookupCriticalInjury(data, c.GetProperty("damage_type").GetString()!,
@@ -1219,7 +1255,7 @@ Test("parity: critical injury lookups", () =>
 });
 Test("parity: hit-location attacks, per-location armour and critical injuries", () =>
 {
-    using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(FindDataDir())!, "tests", "parity_fixtures.json")));
+    using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(TestPaths.FindTestsDir(), "parity_fixtures.json")));
     foreach (var c in doc.RootElement.GetProperty("hit_location_attacks").EnumerateArray())
     {
         var attacker = FixtureCharacter("Attacker", Prop(c, "attacker"));
@@ -1366,8 +1402,7 @@ Test("each party member keeps their own base armour", () =>
 // -- progression parity fixtures (shared with prototype/tests/test_progression.py)
 JsonElement ProgressionFixtures()
 {
-    var root = Path.GetDirectoryName(FindDataDir())!;
-    return JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "tests", "progression_parity_fixtures.json"))).RootElement.Clone();
+    return JsonDocument.Parse(File.ReadAllText(Path.Combine(TestPaths.FindTestsDir(), "progression_parity_fixtures.json"))).RootElement.Clone();
 }
 
 Character FixtureAdvanceCharacter(JsonElement? overrides = null)
@@ -1559,8 +1594,7 @@ Test("progression data files load", () =>
 // -- corruption / insanity parity (shared with prototype/tests/test_corruption_insanity.py)
 JsonElement AfflictionFixtures()
 {
-    var root = Path.GetDirectoryName(FindDataDir())!;
-    return JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "tests", "corruption_insanity_parity_fixtures.json"))).RootElement.Clone();
+    return JsonDocument.Parse(File.ReadAllText(Path.Combine(TestPaths.FindTestsDir(), "corruption_insanity_parity_fixtures.json"))).RootElement.Clone();
 }
 
 Character FixtureAfflictionCharacter(JsonElement spec)
@@ -1731,8 +1765,7 @@ Test("legacy saves hydrate empty affliction fields", () =>
 // -- powers / perils parity (shared with prototype/tests/test_powers.py)
 JsonElement PowersFixtures()
 {
-    var root = Path.GetDirectoryName(FindDataDir())!;
-    return JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "tests", "powers_parity_fixtures.json"))).RootElement.Clone();
+    return JsonDocument.Parse(File.ReadAllText(Path.Combine(TestPaths.FindTestsDir(), "powers_parity_fixtures.json"))).RootElement.Clone();
 }
 
 Character FixturePowersCharacter(JsonElement spec)
@@ -1918,27 +1951,36 @@ tests.AddRange(AuditFixTests.RunAll());
 tests.AddRange(HardeningTests.RunAll());
 tests.AddRange(DefectFixTests.RunAll());
 
+if (listOnly)
+{
+    foreach (var (name, _) in tests)
+        Console.WriteLine(name);
+    return 0;
+}
+
+var selected = filter is null
+    ? tests
+    : tests.Where(t => t.Name.Contains(filter, StringComparison.OrdinalIgnoreCase)).ToList();
+
+if (filter is not null && selected.Count == 0)
+{
+    Console.WriteLine($"FILTER \"{filter}\": 0 matched, 0 passed, 0 failed");
+    Console.Error.WriteLine($"error: no tests matched filter '{filter}'");
+    return 1;
+}
+
 var failures = 0;
-foreach (var (name, body) in tests)
+foreach (var (name, body) in selected)
 {
     try { body(); Console.WriteLine($"PASS {name}"); }
     catch (Exception ex) { failures++; Console.WriteLine($"FAIL {name}: {ex.Message}"); }
 }
-Console.WriteLine(failures == 0 ? $"ALL {tests.Count} TESTS PASSED" : $"{failures}/{tests.Count} FAILED");
+
+if (filter is null)
+    Console.WriteLine(failures == 0 ? $"ALL {selected.Count} TESTS PASSED" : $"{failures}/{selected.Count} FAILED");
+else
+    Console.WriteLine($"FILTER \"{filter}\": {selected.Count} matched, {selected.Count - failures} passed, {failures} failed");
 return failures == 0 ? 0 : 1;
-
-static string FindDataDir()
-{
-    var dir = new DirectoryInfo(AppContext.BaseDirectory);
-    while (dir is not null)
-    {
-        if (File.Exists(Path.Combine(dir.FullName, "data", "characteristics.json")))
-            return Path.Combine(dir.FullName, "data");
-        dir = dir.Parent;
-    }
-    throw new FileNotFoundException("could not locate data/characteristics.json from " + AppContext.BaseDirectory);
-}
-
 
 static JsonElement? Prop(JsonElement obj, string name)
     => obj.TryGetProperty(name, out var v) ? v : null;

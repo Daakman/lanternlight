@@ -11,8 +11,7 @@ static class BestiaryTests
 
         JsonElement Fixtures()
         {
-            var root = Path.GetDirectoryName(FindDataDir())!;
-            return JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "tests", "bestiary_parity_fixtures.json"))).RootElement.Clone();
+            return JsonDocument.Parse(File.ReadAllText(Path.Combine(TestPaths.FindTestsDir(), "bestiary_parity_fixtures.json"))).RootElement.Clone();
         }
 
         Test("bestiary loads twenty adversaries, five per faction", () =>
@@ -35,7 +34,7 @@ static class BestiaryTests
 
         Test("bestiary text stays original", () =>
         {
-            var root = Path.GetDirectoryName(FindDataDir())!;
+            var root = TestPaths.FindRepoRoot();
             var blob = File.ReadAllText(Path.Combine(root, "data", "bestiary.json"))
                        + File.ReadAllText(Path.Combine(root, "design", "11-bestiary-and-encounters-spec.md"));
             var forbidden = new Regex(
@@ -59,7 +58,7 @@ static class BestiaryTests
 
         Test("validation rejects duplicate ids and unknown factions", () =>
         {
-            var path = Path.Combine(FindDataDir(), "bestiary.json");
+            var path = Path.Combine(TestPaths.FindDataDir(), "bestiary.json");
             using var doc = JsonDocument.Parse(File.ReadAllText(path));
             var adversaries = JsonSerializer.Deserialize<List<Dictionary<string, JsonElement>>>(
                 doc.RootElement.GetProperty("adversaries").GetRawText())!;
@@ -240,17 +239,5 @@ static class BestiaryTests
         try { body(); }
         catch (BestiaryException ex) when (ex.Code == code) { return; }
         throw new InvalidOperationException($"expected BestiaryException {code}");
-    }
-
-    static string FindDataDir()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null)
-        {
-            if (File.Exists(Path.Combine(dir.FullName, "data", "characteristics.json")))
-                return Path.Combine(dir.FullName, "data");
-            dir = dir.Parent;
-        }
-        throw new FileNotFoundException("could not locate data/characteristics.json from " + AppContext.BaseDirectory);
     }
 }

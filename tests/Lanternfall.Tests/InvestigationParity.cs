@@ -10,8 +10,7 @@ static class InvestigationParity
 
         JsonElement Fixtures()
         {
-            var root = Path.GetDirectoryName(FindDataDir())!;
-            return JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "tests", "investigation_parity_fixtures.json"))).RootElement.Clone();
+            return JsonDocument.Parse(File.ReadAllText(Path.Combine(TestPaths.FindTestsDir(), "investigation_parity_fixtures.json"))).RootElement.Clone();
         }
 
         Character FixtureCharacter(JsonElement spec)
@@ -212,17 +211,6 @@ static class InvestigationParity
             ? v.GetBoolean() : fallback;
     static string? NullString(JsonElement obj, string name)
         => obj.TryGetProperty(name, out var v) && v.ValueKind != JsonValueKind.Null ? v.GetString() : null;
-    static string FindDataDir()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null)
-        {
-            if (File.Exists(Path.Combine(dir.FullName, "data", "characteristics.json")))
-                return Path.Combine(dir.FullName, "data");
-            dir = dir.Parent;
-        }
-        throw new FileNotFoundException("could not locate data/characteristics.json from " + AppContext.BaseDirectory);
-    }
 
     sealed class RandomRng : IRng
     {

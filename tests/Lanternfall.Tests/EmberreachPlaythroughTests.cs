@@ -692,7 +692,7 @@ static class EmberreachPlaythroughTests
     }
 
     static GameShell Fresh(int seed = 42) =>
-        new(FindDataDir(), seed, Path.Combine(Path.GetTempPath(), "lanternfall-playthrough-" + Guid.NewGuid().ToString("N")));
+        new(TestPaths.FindDataDir(), seed, Path.Combine(Path.GetTempPath(), "lanternfall-playthrough-" + Guid.NewGuid().ToString("N")));
 
     static void AssertNoOdds(CaseView view)
     {
@@ -729,17 +729,5 @@ static class EmberreachPlaythroughTests
     static void True(bool condition, string what = "")
     {
         if (!condition) throw new InvalidOperationException(what is { Length: > 0 } w ? w : "expected true");
-    }
-
-    static string FindDataDir()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null)
-        {
-            if (File.Exists(Path.Combine(dir.FullName, "data", "characteristics.json")))
-                return Path.Combine(dir.FullName, "data");
-            dir = dir.Parent;
-        }
-        throw new FileNotFoundException("could not locate data/characteristics.json from " + AppContext.BaseDirectory);
     }
 }
