@@ -620,7 +620,6 @@ public static class CharGen
             Wounds = wounds,
             Corruption = omen.TryGetProperty("corruption", out var corr) ? corr.GetInt32() : 0,
             Insanity = omen.TryGetProperty("insanity", out var ins) ? ins.GetInt32() : 0,
-            FatePoints = sparks,
             Xp = career.GetProperty("starting_xp").GetInt32(),
             Psychic = career.GetProperty("psychic").GetBoolean(),
             XpTotal = career.GetProperty("starting_xp").GetInt32(),

@@ -15,7 +15,7 @@ insanity, or making a worse enemy than the one you purged.
 2. **Faithful dice, readable results.** Every check is a d100 roll-under
    against a visible target number. Players always know *why* they failed.
 3. **Consequences persist.** Corruption, insanity, wounds, lost gear, and
-   reputation carry between missions. Death is permanent; fate points are rare.
+   reputation carry between missions. Death is permanent; Lantern-Sparks are rare.
 4. **Party of strangers.** Acolytes start as acquaintances at best. Trust,
    rivalry, and suspicion are mechanics, not just flavour.
 5. **Original setting, familiar shape.** Same genre grammar, new names,

@@ -32,17 +32,17 @@ class TestPhase21(unittest.TestCase):
         engine.state["scene"] = "docks"
         engine.process_choice("assert_authority")
         self.assertFalse(engine.process_choice("search_crates")["success"])
-        self.assertEqual(engine.character.fate_points, 3)
+        self.assertEqual(engine.character.fate_current, 2)
         result = engine.reroll_failed()
         self.assertTrue(result["success"])
-        self.assertEqual(engine.character.fate_points, 2)
+        self.assertEqual(engine.character.fate_current, 1)
         self.assertIn("bell_token", engine.state["clues"])
 
     def test_no_fate_means_no_reroll(self):
         engine = make_engine(SequenceRng([9, 10]))
         engine.state["scene"] = "docks"
         engine.process_choice("assert_authority")
-        engine.character.fate_points = 0
+        engine.character.fate_current = 0
         engine.process_choice("search_crates")
         self.assertIsNone(engine.reroll_failed())
 

@@ -36,7 +36,6 @@ public sealed class Character
     public int MaxCriticalDamage { get; set; } = 10;
     public int Corruption { get; set; }
     public int Insanity { get; set; }
-    public int FatePoints { get; set; } = 3;
     public int Xp { get; set; }
     public int ArmourRating { get; set; }
     // Optional per-location armour (location -> rating); a location absent
@@ -114,7 +113,7 @@ public sealed class Character
         var stats = string.Join(" ", Characteristics.Select(kv => $"{kv.Key.ToUpperInvariant()} {kv.Value}"));
         return $"{Name} \u2014 {CareerId} ({HomeworldId}) | {stats} | " +
                $"Wounds {Math.Max(Wounds, 0)}/{MaxWounds} | Crit {CriticalDamage}/{MaxCriticalDamage} ({Condition}) | " +
-               $"Fate {FatePoints} | Corruption {Corruption} | Insanity {Insanity}";
+               $"Fate {FateCurrent}/{FateMax} | Corruption {Corruption} | Insanity {Insanity}";
     }
 
     /// <summary>Phase 1.1 wounds-buffer: base + toughness bonus + dice + modifier.
@@ -195,7 +194,8 @@ public sealed class Character
             Gear = JsonHelpers.StringList(career, "starting_gear"),
             MaxWounds = maxWounds, Wounds = maxWounds,
             MaxCriticalDamage = data["combat"].GetProperty("critical_damage").GetProperty("max").GetInt32(),
-            FatePoints = JsonHelpers.IntOr(data["careers"], "starting_fate_points", 3),
+            FateMax = JsonHelpers.IntOr(data["fate"], "starting_fate_max", 2),
+            FateCurrent = JsonHelpers.IntOr(data["fate"], "starting_fate_max", 2),
             ArmourRating = armour, Psychic = JsonHelpers.BoolOr(career, "psychic", false),
             CharacteristicIdByName = charsData.GetProperty("characteristics").EnumerateArray()
                 .ToDictionary(c => c.GetProperty("abbr").GetString()!, c => c.GetProperty("id").GetString()!),
@@ -220,7 +220,7 @@ public sealed class Character
         ["max_wounds"] = MaxWounds, ["wounds"] = Wounds,
         ["critical_damage"] = CriticalDamage, ["max_critical_damage"] = MaxCriticalDamage,
         ["corruption"] = Corruption, ["insanity"] = Insanity,
-        ["fate_points"] = FatePoints, ["xp"] = Xp,
+        ["xp"] = Xp,
         ["armour_rating"] = ArmourRating,
         ["armour_by_location"] = new Dictionary<string, int>(ArmourByLocation), ["psychic"] = Psychic,
         ["characteristic_advances"] = new Dictionary<string, int>(CharacteristicAdvances),
@@ -268,7 +268,6 @@ public sealed class Character
             MaxCriticalDamage = payload.GetProperty("max_critical_damage").GetInt32(),
             Corruption = payload.GetProperty("corruption").GetInt32(),
             Insanity = payload.GetProperty("insanity").GetInt32(),
-            FatePoints = payload.GetProperty("fate_points").GetInt32(),
             Xp = payload.GetProperty("xp").GetInt32(),
             ArmourRating = payload.GetProperty("armour_rating").GetInt32(),
             ArmourByLocation = payload.TryGetProperty("armour_by_location", out var byLocation)
@@ -291,8 +290,8 @@ public sealed class Character
             ChannelRating = JsonHelpers.IntOr(payload, "channel_rating", 0),
             KnownPowers = payload.TryGetProperty("known_powers", out var knownPowers) ? StringList(knownPowers) : [],
             SustainedPowers = payload.TryGetProperty("sustained_powers", out var sustainedPowers) ? StringList(sustainedPowers) : [],
-            FateMax = JsonHelpers.IntOr(payload, "fate_max", 2),
-            FateCurrent = JsonHelpers.IntOr(payload, "fate_current", 2),
+            FateMax = ReadFate(payload).FateMax,
+            FateCurrent = ReadFate(payload).FateCurrent,
             Fatigue = JsonHelpers.IntOr(payload, "fatigue", 0),
             Conditions = payload.TryGetProperty("conditions", out var conditions) ? IntMap(conditions) : [],
             Inventory = payload.TryGetProperty("inventory", out var inventory) ? StringList(inventory) : [],
@@ -352,7 +351,7 @@ public sealed class Character
             MaxWounds = (int)payload["max_wounds"], Wounds = (int)payload["wounds"],
             CriticalDamage = (int)payload["critical_damage"], MaxCriticalDamage = (int)payload["max_critical_damage"],
             Corruption = (int)payload["corruption"], Insanity = (int)payload["insanity"],
-            FatePoints = (int)payload["fate_points"], Xp = (int)payload["xp"],
+            Xp = (int)payload["xp"],
             ArmourRating = (int)payload["armour_rating"],
             ArmourByLocation = payload.TryGetValue("armour_by_location", out var byLocationValue)
                 ? IntMap((IEnumerable<KeyValuePair<string, int>>)byLocationValue) : [],
@@ -371,8 +370,8 @@ public sealed class Character
             ChannelRating = IntOr("channel_rating", 0),
             KnownPowers = payload.TryGetValue("known_powers", out var knownPowers) ? StrList(knownPowers) : [],
             SustainedPowers = payload.TryGetValue("sustained_powers", out var sustainedPowers) ? StrList(sustainedPowers) : [],
-            FateMax = IntOr("fate_max", 2),
-            FateCurrent = IntOr("fate_current", 2),
+            FateMax = ReadFate(payload).FateMax,
+            FateCurrent = ReadFate(payload).FateCurrent,
             Fatigue = IntOr("fatigue", 0),
             Conditions = MapOr("conditions"),
             Inventory = payload.TryGetValue("inventory", out var inventory) ? StrList(inventory) : [],
@@ -390,6 +389,44 @@ public sealed class Character
         Equipment.EnsureEquipmentState(character);
         Investigation.EnsureInvestigationState(character, data);
         return character;
+    }
+
+    /// <summary>Reads Lantern-Sparks from a serialized character. Older payloads
+    /// that only have <c>fate_points</c> hydrate both current and max from that
+    /// legacy pool. New payloads use <c>fate_current</c> / <c>fate_max</c>.</summary>
+    public static (int FateMax, int FateCurrent) ReadFate(JsonElement payload, int defaultMax = 2)
+    {
+        var hasMax = payload.TryGetProperty("fate_max", out var maxEl) && maxEl.ValueKind == JsonValueKind.Number;
+        var hasCurrent = payload.TryGetProperty("fate_current", out var curEl) && curEl.ValueKind == JsonValueKind.Number;
+        var hasLegacy = payload.TryGetProperty("fate_points", out var legEl) && legEl.ValueKind == JsonValueKind.Number;
+        return ResolveFate(hasMax, hasMax ? maxEl.GetInt32() : 0, hasCurrent, hasCurrent ? curEl.GetInt32() : 0,
+            hasLegacy, hasLegacy ? legEl.GetInt32() : 0, defaultMax);
+    }
+
+    public static (int FateMax, int FateCurrent) ReadFate(IDictionary<string, object?> payload, int defaultMax = 2)
+    {
+        var hasMax = payload.TryGetValue("fate_max", out var maxVal) && maxVal is not null;
+        var hasCurrent = payload.TryGetValue("fate_current", out var curVal) && curVal is not null;
+        var hasLegacy = payload.TryGetValue("fate_points", out var legVal) && legVal is not null;
+        return ResolveFate(hasMax, hasMax ? SaveLoad.Int(payload, "fate_max", 0) : 0,
+            hasCurrent, hasCurrent ? SaveLoad.Int(payload, "fate_current", 0) : 0,
+            hasLegacy, hasLegacy ? SaveLoad.Int(payload, "fate_points", 0) : 0, defaultMax);
+    }
+
+    public static (int FateMax, int FateCurrent) ReadFate(Dictionary<string, object> payload, int defaultMax = 2)
+    {
+        IDictionary<string, object?> mapped = payload.ToDictionary(p => p.Key, p => (object?)p.Value);
+        return ReadFate(mapped, defaultMax);
+    }
+
+    static (int FateMax, int FateCurrent) ResolveFate(bool hasMax, int fateMax, bool hasCurrent, int fateCurrent,
+        bool hasLegacy, int fatePoints, int defaultMax)
+    {
+        if (!hasMax)
+            fateMax = !hasCurrent && hasLegacy ? fatePoints : defaultMax;
+        if (!hasCurrent)
+            fateCurrent = hasMax ? fateMax : hasLegacy ? fatePoints : defaultMax;
+        return (Math.Max(0, fateMax), Math.Max(0, fateCurrent));
     }
 
     private static List<DisorderState> DictDisorders(object value)

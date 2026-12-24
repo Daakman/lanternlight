@@ -110,9 +110,10 @@ Order: **homeworld → career → characteristics → skills → talents/traits/
   Thresholds (10/20/30… as a starting point) trigger mutation or mental
   disorders [HOUSE RULE values]. At 100 the character is beyond help
   (removed from the retinue) — the Magister's problem, not a reload prompt.
-- **Fate points**: start with 3. Spend to reroll a failed test, or to
-  grant a narrative advantage. Regain rarely (major story beats only).
-  Losing all fate points is a meaningful, permanent-ish condition.
+- **Lantern-Sparks**: generated characters start with `starting_fate_max`
+  from `data/fate.json` (2). Spend `fate_current` to reroll a failed test
+  or apply another Fate use. Regain between missions up to `fate_max`.
+  Losing all Sparks is a meaningful condition.
 
 ## 8. Psychic powers
 

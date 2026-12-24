@@ -73,7 +73,7 @@ class TestGUI(unittest.TestCase):
         try:
             app._on_choice("accept_assignment")
             app._on_choice("to_docks")
-            app.engine.character.fate_points = 1
+            app.engine.character.fate_current = 1
             with mock.patch.object(gui_module.messagebox, "askyesno", return_value=True), \
                  mock.patch.object(app.engine, "reroll_failed", return_value=None):
                 app._on_choice("demand_answers")  # must not raise

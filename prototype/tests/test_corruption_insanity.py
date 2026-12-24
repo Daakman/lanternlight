@@ -86,7 +86,7 @@ class TestCorruptionInsanityData(unittest.TestCase):
             "talents": list(character.talents), "traits": list(character.traits), "gear": list(character.gear),
             "max_wounds": character.max_wounds, "wounds": character.wounds,
             "critical_damage": character.critical_damage, "max_critical_damage": character.max_critical_damage,
-            "corruption": 4, "insanity": 2, "fate_points": character.fate_points, "xp": character.xp,
+            "corruption": 4, "insanity": 2, "fate_points": character.fate_current, "xp": character.xp,
             "armour_rating": character.armour_rating, "psychic": character.psychic,
             "characteristic_advances": {}, "skill_advances": {},
         }

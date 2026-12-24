@@ -597,7 +597,7 @@ public static partial class Combat
             Gear = JsonHelpers.StringList(template, "gear"),
             MaxWounds = maxWounds, Wounds = maxWounds,
             MaxCriticalDamage = data["combat"].GetProperty("critical_damage").GetProperty("max").GetInt32(),
-            FatePoints = 0, ArmourRating = rating, ArmourByLocation = byLocation,
+            FateMax = 0, FateCurrent = 0, ArmourRating = rating, ArmourByLocation = byLocation,
         };
     }
 

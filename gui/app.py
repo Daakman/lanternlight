@@ -80,7 +80,7 @@ class AdventureGUI(tk.Tk):
         stats = " ".join(f"{k.upper()} {v}" for k, v in c.characteristics.items())
         return (f"{c.name}  |  {stats}  |  Wounds {max(c.wounds, 0)}/{c.max_wounds}  "
                 f"Crit {c.critical_damage}/{c.max_critical_damage} ({c.condition})  "
-                f"Fate {c.fate_points}  XP {c.xp}  Corruption {c.corruption}  Insanity {c.insanity}  "
+                f"Fate {c.fate_current}  XP {c.xp}  Corruption {c.corruption}  Insanity {c.insanity}  "
                 f"|  Clues: {len(self.engine.state['clues'])}/{len(self.engine.adv['clues'])}  |  {self.engine.clock_text()}")
     # -- rendering -----------------------------------------------------
     def refresh(self):
@@ -175,8 +175,8 @@ class AdventureGUI(tk.Tk):
                     self._log("This approach has run its course and is no longer available.")
                 if result.get("alternative_hint"):
                     self._log(result["alternative_hint"])
-                if engine.character.fate_points > 0:
-                    if messagebox.askyesno("Fate Point", f"Spend 1 fate point to reroll? (have {engine.character.fate_points})"):
+                if engine.character.fate_current > 0:
+                    if messagebox.askyesno("Fate Point", f"Spend 1 fate point to reroll? (have {engine.character.fate_current})"):
                         rerolled = engine.reroll_failed()
                         if rerolled and rerolled.get("success"):
                             self._log(f"Fate reroll succeeded (roll {rerolled['roll']} vs {rerolled['target']}).")

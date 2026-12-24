@@ -24,7 +24,6 @@ public sealed class MemberSnapshot
     public int MaxCriticalDamage { get; set; } = 10;
     public int Corruption { get; set; }
     public int Insanity { get; set; }
-    public int FatePoints { get; set; } = 3;
     public int Xp { get; set; }
     public int ArmourRating { get; set; }
     public Dictionary<string, int> ArmourByLocation { get; set; } = [];
@@ -74,7 +73,6 @@ public sealed class MemberSnapshot
         ["max_critical_damage"] = MaxCriticalDamage,
         ["corruption"] = Corruption,
         ["insanity"] = Insanity,
-        ["fate_points"] = FatePoints,
         ["xp"] = Xp,
         ["armour_rating"] = ArmourRating,
         ["psychic"] = Psychic,
@@ -127,7 +125,6 @@ public sealed class MemberSnapshot
             MaxCriticalDamage = SaveLoad.Int(payload, "max_critical_damage", 10),
             Corruption = SaveLoad.Int(payload, "corruption", 0),
             Insanity = SaveLoad.Int(payload, "insanity", 0),
-            FatePoints = SaveLoad.Int(payload, "fate_points", 3),
             Xp = SaveLoad.Int(payload, "xp", 0),
             ArmourRating = SaveLoad.Int(payload, "armour_rating", 0),
             ArmourByLocation = SaveLoad.IntMap(payload, "armour_by_location"),
@@ -143,8 +140,8 @@ public sealed class MemberSnapshot
             ChannelRating = SaveLoad.Int(payload, "channel_rating", 0),
             KnownPowers = SaveLoad.StrList(payload, "known_powers"),
             SustainedPowers = SaveLoad.StrList(payload, "sustained_powers"),
-            FateMax = SaveLoad.Int(payload, "fate_max", 2),
-            FateCurrent = payload.ContainsKey("fate_current") ? SaveLoad.Int(payload, "fate_current", 0) : SaveLoad.Int(payload, "fate_max", 2),
+            FateMax = Character.ReadFate(payload).FateMax,
+            FateCurrent = Character.ReadFate(payload).FateCurrent,
             Fatigue = Math.Max(0, SaveLoad.Int(payload, "fatigue", 0)),
             Conditions = SaveLoad.IntMap(payload, "conditions"),
             Inventory = SaveLoad.StrList(payload, "inventory"),
@@ -176,7 +173,6 @@ public sealed class MemberSnapshot
             MaxCriticalDamage = character.MaxCriticalDamage,
             Corruption = character.Corruption,
             Insanity = character.Insanity,
-            FatePoints = character.FatePoints,
             Xp = character.Xp,
             ArmourRating = character.ArmourRating,
             ArmourByLocation = new Dictionary<string, int>(character.ArmourByLocation),

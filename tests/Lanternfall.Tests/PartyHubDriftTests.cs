@@ -60,7 +60,7 @@ static class PartyHubDriftTests
         True(compared.Count >= 40, "expected the snapshot surface to stay wide, got " + compared.Count);
         foreach (var required in new[]
                  {
-                     "Wounds", "MaxWounds", "FatePoints", "FateCurrent", "FateMax", "EquippedWeapon",
+                     "Wounds", "MaxWounds", "FateCurrent", "FateMax", "EquippedWeapon",
                      "EquippedArmour", "EquippedGear", "ArmourRating", "ArmourByLocation", "Characteristics",
                      "Skills", "Conditions", "Corruption", "Insanity", "Xp", "XpTotal", "Name",
                      "Inventory", "Gear", "CriticalDamage", "Fatigue", "Disorders", "Blights",

@@ -585,7 +585,6 @@ def build_character(data, name, homeworld_id, background_id, career_id, stat_mod
         wounds=wounds,
         corruption=int(omen.get("corruption") or 0),
         insanity=int(omen.get("insanity") or 0),
-        fate_points=sparks,
         xp=int(career["starting_xp"]),
         psychic=bool(career.get("psychic")),
         xp_total=int(career["starting_xp"]),

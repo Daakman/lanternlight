@@ -47,7 +47,7 @@ minimum 1.
 
 Starting Lantern-Sparks = `sparks_base + 1` when
 `sparks_roll >= sparks_threshold`, otherwise `sparks_base`. The same
-value fills `fate_max`, `fate_current`, and `fate_points`.
+value fills `fate_max` and `fate_current`.
 
 ## 3. Backgrounds
 
@@ -160,7 +160,7 @@ The five starting kits are balanced so none is strictly better:
 - identity: `name`, `homeworld_id`, `career_id`
 - `characteristics`, `skills`, `talents`, `traits`, `gear`
 - `max_wounds` / `wounds`, `corruption`, `insanity`
-- Lantern-Sparks on `fate_max`, `fate_current`, and `fate_points`
+- Lantern-Sparks on `fate_max` and `fate_current`
 - `xp` / `xp_total` 400, `career_rank` 1, `career_rank_title`
 - `psychic`, `channel_rating`, `influence` 25
 - `inventory` and `equipped_gear` match `gear`

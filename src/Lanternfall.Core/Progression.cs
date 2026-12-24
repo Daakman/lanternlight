@@ -452,9 +452,9 @@ public static class Progression
 
     public static bool SpendFate(Character character)
     {
-        if (character.FatePoints <= 0)
+        if (character.FateCurrent <= 0)
             return false;
-        character.FatePoints--;
+        character.FateCurrent--;
         return true;
     }
 

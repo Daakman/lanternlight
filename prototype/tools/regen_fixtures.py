@@ -46,7 +46,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 TESTS = ROOT / "tests"
 MEMBER_KEYS = (
     "name", "homeworld_id", "career_id", "characteristics", "skills", "talents", "traits", "gear",
-    "max_wounds", "wounds", "corruption", "insanity", "fate_points", "xp", "psychic", "xp_total",
+    "max_wounds", "wounds", "corruption", "insanity", "xp", "psychic", "xp_total",
     "xp_spent", "career_rank", "career_rank_title", "channel_rating", "fate_max", "fate_current",
     "inventory", "equipped_gear", "influence",
 )

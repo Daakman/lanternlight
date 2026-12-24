@@ -11,6 +11,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 
+from .character import fate_from_payload
 from .dice import resolve_test
 
 FORMATION_SLOTS = ("front", "mid", "rear")
@@ -58,7 +59,6 @@ class MemberSnapshot:
     max_critical_damage: int = 10
     corruption: int = 0
     insanity: int = 0
-    fate_points: int = 3
     xp: int = 0
     armour_rating: int = 0
     armour_by_location: dict = field(default_factory=dict)
@@ -102,7 +102,6 @@ class MemberSnapshot:
             "max_critical_damage": int(self.max_critical_damage),
             "corruption": int(self.corruption),
             "insanity": int(self.insanity),
-            "fate_points": int(self.fate_points),
             "xp": int(self.xp),
             "armour_rating": int(self.armour_rating),
             "psychic": bool(self.psychic),
@@ -141,6 +140,7 @@ class MemberSnapshot:
         disorders = []
         for entry in payload.get("disorders") or []:
             disorders.append(dict(entry) if isinstance(entry, dict) else entry)
+        fate_max, fate_current = fate_from_payload(payload)
         return cls(
             name=str(payload.get("name") or ""),
             homeworld_id=str(payload.get("homeworld_id") or ""),
@@ -156,7 +156,6 @@ class MemberSnapshot:
             max_critical_damage=int(payload.get("max_critical_damage", 10) or 10),
             corruption=int(payload.get("corruption", 0) or 0),
             insanity=int(payload.get("insanity", 0) or 0),
-            fate_points=int(payload.get("fate_points", 3) or 0),
             xp=int(payload.get("xp", 0) or 0),
             armour_rating=int(payload.get("armour_rating", 0) or 0),
             armour_by_location={str(k): int(v) for k, v in dict(payload.get("armour_by_location") or {}).items()},
@@ -172,8 +171,8 @@ class MemberSnapshot:
             channel_rating=int(payload.get("channel_rating", 0) or 0),
             known_powers=_copy_list(payload.get("known_powers")),
             sustained_powers=_copy_list(payload.get("sustained_powers")),
-            fate_max=int(payload.get("fate_max", 2) or 0),
-            fate_current=int(payload.get("fate_current", payload.get("fate_max", 2)) or 0),
+            fate_max=fate_max,
+            fate_current=fate_current,
             fatigue=max(0, int(payload.get("fatigue", 0) or 0)),
             conditions={str(k): int(v) for k, v in dict(payload.get("conditions") or {}).items()},
             inventory=_copy_list(payload.get("inventory")),
@@ -206,7 +205,6 @@ class MemberSnapshot:
             max_critical_damage=int(getattr(character, "max_critical_damage", 10) or 10),
             corruption=int(getattr(character, "corruption", 0) or 0),
             insanity=int(getattr(character, "insanity", 0) or 0),
-            fate_points=int(getattr(character, "fate_points", 3) or 0),
             xp=int(getattr(character, "xp", 0) or 0),
             armour_rating=int(getattr(character, "armour_rating", 0) or 0),
             armour_by_location=_copy_map(getattr(character, "armour_by_location", {})),

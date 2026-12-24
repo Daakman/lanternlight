@@ -73,7 +73,7 @@ class TestInvestigationData(unittest.TestCase):
             "max_wounds": character.max_wounds, "wounds": character.wounds,
             "critical_damage": character.critical_damage, "max_critical_damage": character.max_critical_damage,
             "corruption": character.corruption, "insanity": character.insanity,
-            "fate_points": character.fate_points, "xp": character.xp,
+            "fate_points": character.fate_current, "xp": character.xp,
             "armour_rating": character.armour_rating, "psychic": character.psychic,
             "characteristic_advances": {}, "skill_advances": {},
         }

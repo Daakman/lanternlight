@@ -652,5 +652,5 @@ def make_enemy(data, rng, name, template_id: str) -> Character:
         characteristics=chars, skills={}, gear=list(template.get("gear", [])),
         max_wounds=max_wounds, wounds=max_wounds,
         max_critical_damage=data["combat"]["critical_damage"]["max"],
-        fate_points=0, armour_rating=rating, armour_by_location=by_location,
+        fate_max=0, fate_current=0, armour_rating=rating, armour_by_location=by_location,
     )

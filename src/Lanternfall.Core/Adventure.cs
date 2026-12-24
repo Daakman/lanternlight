@@ -232,7 +232,11 @@ public sealed class AdventureEngine
                 case "xp": Progression.AwardXp(Character, amount, Data); break;
                 case "corruption": Progression.GainCorruption(Character, amount); break;
                 case "insanity": Progression.GainInsanity(Character, amount); break;
-                case "fate": Character.FatePoints = Math.Max(0, Character.FatePoints + amount); break;
+                case "fate":
+                    Character.FateCurrent = Math.Max(0, Character.FateCurrent + amount);
+                    if (Character.FateCurrent > Character.FateMax)
+                        Character.FateMax = Character.FateCurrent;
+                    break;
             }
         }
     }
@@ -447,11 +451,11 @@ public sealed class AdventureEngine
     public ChoiceResult? RerollFailed(string? choiceId = null)
     {
         choiceId ??= LastFailedChoice;
-        if (choiceId is null || Character.FatePoints <= 0) return null;
+        if (choiceId is null || Character.FateCurrent <= 0) return null;
         var found = FindChoice(choiceId) ?? FindChoiceAnywhere(choiceId);
         if (found is null || !found.Value.TryGetProperty("skill", out _)) return null;
         var choice = found.Value;
-        Character.FatePoints--;
+        Character.FateCurrent--;
         // A fate reroll does not consume time: refund the failed attempt's
         // cost, but only if nothing time-consuming has happened since.
         if (_lastFailedHoursBefore is { } before && _lastFailedHoursAfter is { } after)

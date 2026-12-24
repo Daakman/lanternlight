@@ -429,9 +429,9 @@ def list_available_advances(character, data):
 
 
 def spend_fate(character) -> bool:
-    if character.fate_points <= 0:
+    if character.fate_current <= 0:
         return False
-    character.fate_points -= 1
+    character.fate_current -= 1
     return True
 
 

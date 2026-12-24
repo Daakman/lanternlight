@@ -6,11 +6,10 @@ Armour Loadouts**. All numbers live in `data/fate.json`,
 `data/conditions.json`, `data/armour.json`, and `data/gear.json`.
 Engines never hard-code those values.
 
-This spec sits beside the Phase 1 `fate_points` pool used by adventure
-rerolls. That legacy field stays in place so existing CLI, GUI, and
-tests keep working. New work should use `fate_max` / `fate_current`
-and the APIs below. Hit-location combat can later read
-`compute_location_armour` without this spec changing combat files.
+Adventure rerolls, CLI, GUI, and campaign spends all use
+`fate_max` / `fate_current` and the APIs below. Hit-location combat can
+later read `compute_location_armour` without this spec changing combat
+files.
 
 ## 1. Character fields
 
@@ -26,8 +25,10 @@ and the APIs below. Hit-location combat can later read
 | `crowns` | Coin on hand. Default `0`. |
 | `consumable_uses` | Remaining uses keyed by consumable gear id. |
 
-Saves write the new fields. Loading an older save that lacks them
-hydrates the defaults above. Legacy `fate_points` is unchanged.
+Saves write `fate_max` and `fate_current`. Loading an older save that
+lacks them hydrates the defaults above. A payload that only has the
+legacy `fate_points` key fills both `fate_current` and `fate_max` from
+that value.
 
 ## 2. Lantern-Sparks (Fate)
 

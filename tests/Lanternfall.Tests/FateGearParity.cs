@@ -70,7 +70,6 @@ static class FateGearParity
             Eq(0, character.Fatigue);
             Eq(0, character.Conditions.Count);
             Eq(0, character.Inventory.Count);
-            Eq(3, character.FatePoints);
         });
         Test("legacy saves hydrate empty survival fields", () =>
         {
@@ -84,6 +83,19 @@ static class FateGearParity
             Eq(0, restored.Fatigue);
             Eq(0, restored.Conditions.Count);
             Eq(0, restored.Inventory.Count);
+        });
+        Test("legacy fate_points hydrates fate_current and fate_max", () =>
+        {
+            var generated = Character.GenerateCharacter(data, new RandomRng(3), "Hero", "spire_city", "lanternate_watcher");
+            var payload = generated.ToDictionary();
+            payload.Remove("fate_max");
+            payload.Remove("fate_current");
+            payload["fate_points"] = 3;
+            True(!payload.ContainsKey("fate_max") && !payload.ContainsKey("fate_current"));
+            var restored = Character.FromDictionary(data, payload);
+            Eq(3, restored.FateMax);
+            Eq(3, restored.FateCurrent);
+            True(!generated.ToDictionary().ContainsKey("fate_points"));
         });
         Test("fate/gear fixtures: spend fate", () =>
         {

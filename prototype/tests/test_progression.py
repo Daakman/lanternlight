@@ -42,8 +42,8 @@ class TestProgression(unittest.TestCase):
         self.assertEqual(c.skills["awareness"], 20)
 
     def test_fate_points(self):
-        c = self._char(); self.assertTrue(spend_fate(c)); self.assertEqual(c.fate_points, 2)
-        c.fate_points = 0; self.assertFalse(spend_fate(c))
+        c = self._char(); self.assertTrue(spend_fate(c)); self.assertEqual(c.fate_current, 1)
+        c.fate_current = 0; self.assertFalse(spend_fate(c))
 
     def test_corruption_thresholds_and_cap(self):
         c = self._char()
@@ -220,7 +220,7 @@ class TestProgressionParityFixtures(unittest.TestCase):
             "max_wounds": character.max_wounds, "wounds": character.wounds,
             "critical_damage": character.critical_damage, "max_critical_damage": character.max_critical_damage,
             "corruption": character.corruption, "insanity": character.insanity,
-            "fate_points": character.fate_points, "xp": 55,
+            "fate_points": character.fate_current, "xp": 55,
             "armour_rating": character.armour_rating, "psychic": character.psychic,
             "characteristic_advances": {}, "skill_advances": {},
         }

@@ -69,6 +69,14 @@ static class PartySaveTests
             snap.Wounds = Math.Max(1, snap.Wounds - 1);
             snap.ApplyToCharacter(character);
             Eq(snap.Wounds, character.Wounds);
+            True(!snap.ToDict().ContainsKey("fate_points"));
+            var legacy = MemberSnapshot.FromDict(new Dictionary<string, object?>
+            {
+                ["name"] = "Hero",
+                ["fate_points"] = 3,
+            });
+            Eq(3, legacy.FateMax);
+            Eq(3, legacy.FateCurrent);
         });
 
         Test("party max size bounds", () =>

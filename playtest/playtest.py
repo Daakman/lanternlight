@@ -61,7 +61,7 @@ def play(data, seed, strategy_name):
             if result.get("test"):
                 test_stats[choice_id][0] += 1
                 test_stats[choice_id][1] += bool(result["success"])
-                if not result["success"] and engine.character.fate_points > 0:
+                if not result["success"] and engine.character.fate_current > 0:
                     rerolled = engine.reroll_failed()
                     if rerolled and rerolled.get("success"):
                         test_stats[choice_id][1] += 1  # fate reroll counts as a save

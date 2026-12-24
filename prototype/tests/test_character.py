@@ -15,7 +15,8 @@ class TestCharacter(unittest.TestCase):
         self.assertGreaterEqual(c.characteristics["tgh"], 30 + 20)
         self.assertIn("resistance", c.skills)
         self.assertIn("stormgun", c.gear)
-        self.assertEqual(c.fate_points, 3)
+        self.assertEqual(c.fate_max, 2)
+        self.assertEqual(c.fate_current, 2)
         self.assertGreaterEqual(c.max_wounds, 1)
 
     def test_explicit_allocations(self):

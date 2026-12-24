@@ -1900,7 +1900,6 @@ public sealed class GameShell
         if (Party?.LeaderId is string leader && Party.MemberById(leader) is { } member)
         {
             member.Snapshot.FateCurrent = Math.Max(0, member.Snapshot.FateCurrent - 1);
-            member.Snapshot.FatePoints = Math.Max(0, member.Snapshot.FatePoints - 1);
         }
     }
 

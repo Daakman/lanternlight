@@ -121,7 +121,7 @@ Test("generation applies homeworld and career", () =>
     True(c.Characteristics["tgh"] >= 30 + 20);
     True(c.Skills.ContainsKey("resistance"));
     True(c.Gear.Contains("stormgun"));
-    Eq(3, c.FatePoints); True(c.MaxWounds >= 1);
+    Eq(2, c.FateMax); Eq(2, c.FateCurrent); True(c.MaxWounds >= 1);
 });
 Test("explicit allocations", () =>
 {
@@ -258,7 +258,7 @@ Test("incapacitation", () =>
 Test("make enemy uses template and data-driven wounds", () =>
 {
     var enemy = Combat.MakeEnemy(data, new RandomRng(1), "E", "armed_enforcer");
-    Eq("armed_enforcer", enemy.CareerId); Eq(2, enemy.ArmourRating); Eq(0, enemy.FatePoints);
+    Eq("armed_enforcer", enemy.CareerId); Eq(2, enemy.ArmourRating); Eq(0, enemy.FateCurrent); Eq(0, enemy.FateMax);
     True(enemy.MaxWounds >= 1 && enemy.Wounds == enemy.MaxWounds);
 });
 
@@ -608,8 +608,8 @@ Test("advance beyond threshold table fails", () =>
 });
 Test("fate points", () =>
 {
-    var c = Hero(); True(Progression.SpendFate(c)); Eq(2, c.FatePoints);
-    c.FatePoints = 0; True(!Progression.SpendFate(c));
+    var c = Hero(); True(Progression.SpendFate(c)); Eq(1, c.FateCurrent);
+    c.FateCurrent = 0; True(!Progression.SpendFate(c));
 });
 Test("corruption thresholds and cap", () =>
 {
@@ -851,7 +851,7 @@ Dictionary<string, List<string>> Strategies() => new()
         if (!available.Contains(choiceId)) continue;
         var result = engine.ProcessChoice(choiceId);
         if (!result.Ok) continue;
-        if (result.Test is not null && result.Success == false && engine.Character.FatePoints > 0)
+        if (result.Test is not null && result.Success == false && engine.Character.FateCurrent > 0)
         {
             var rerolled = engine.RerollFailed();
             if (rerolled is not null && rerolled.Success == true) result = rerolled;
@@ -924,7 +924,7 @@ Test("playthrough: chapel_first can find the rite mark", () =>
             continue;
         var result = engine.ProcessChoice(choiceId);
         if (!result.Ok) continue;
-        if (result.Test is not null && result.Success == false && engine.Character.FatePoints > 0)
+        if (result.Test is not null && result.Success == false && engine.Character.FateCurrent > 0)
         {
             var rerolled = engine.RerollFailed();
             if (rerolled is not null && rerolled.Success == true) result = rerolled;

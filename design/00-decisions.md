@@ -2,6 +2,19 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-24 — Collapse FatePoints into FateCurrent / FateMax
+- **Lantern-Sparks have one representation:** `FateCurrent` / `FateMax`
+  (`fate_current` / `fate_max`) on characters and member snapshots in both
+  engines. The duplicate `FatePoints` / `fate_points` field is removed.
+- **Adventure rerolls, progression spends, and chargen** read and write
+  `fate_current` / `fate_max`. Generated characters start from
+  `starting_fate_max` in `data/fate.json`.
+- **Serialization** writes `fate_current` and `fate_max` only. Older
+  payloads that only have `fate_points` hydrate both current and max from
+  that legacy pool.
+- **Parity fixtures** drop `fate_points`. The Task 5 drift detector still
+  requires zero party/hub drift.
+
 ## 2026-12-24 — CellParty owns campaign member state
 - **`CellParty` is the single owner** of roster member state in both
   engines. `CampaignHubState` keeps a live party reference; `ListMembers` /
@@ -14,9 +27,7 @@ Record every locked decision here, newest first. Format: date — decision — w
 - **Serialized hub payloads still include `members`, `notes`, and `stash`**
   so existing saves and parity fixtures keep the same shape. Runtime state
   is no longer a second copy.
-- **`FatePoints` stays separate from `FateCurrent` / `FateMax`** until a
-  later collapse. The Task 5 drift detector now requires zero party/hub
-  drift.
+- **The Task 5 drift detector requires zero party/hub drift.**
 
 ## 2026-12-23 — High-bit LCG range mapping and shared RNG module
 - **Range mapping** uses the high bits of the 32-bit LCG:
@@ -361,8 +372,8 @@ Record every locked decision here, newest first. Format: date — decision — w
 
 ## 2026-12-23 — Lantern-Sparks, Conditions, Fatigue, and Gear
 - **Lantern-Sparks** use additive `fate_max` / `fate_current` (default 2).
-  Spend options and Burn live in `data/fate.json`. Legacy `fate_points`
-  stays for adventure rerolls until a later integration.
+  Spend options and Burn live in `data/fate.json`. Adventure rerolls
+  spend the same `fate_current` pool.
 - **Burn** permanently reduces `fate_max` by 1, stabilizes the character
   at 1 wound, and clears bleeding and stun.
 - **Conditions** (`stunned`, `bleeding`, `blinded`, `prone`, `deafened`,

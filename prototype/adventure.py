@@ -213,7 +213,9 @@ class AdventureEngine:
             elif key == "insanity":
                 gain_insanity(self.character, amount)
             elif key == "fate":
-                self.character.fate_points = max(0, self.character.fate_points + amount)
+                self.character.fate_current = max(0, self.character.fate_current + amount)
+                if self.character.fate_current > self.character.fate_max:
+                    self.character.fate_max = self.character.fate_current
 
     # -- core -----------------------------------------------------------
     def _grant(self, choice, result):
@@ -396,13 +398,13 @@ class AdventureEngine:
         """Spend 1 fate point to reroll the last failed test (Phase 2.1).
         Returns the new result, or None if no reroll is possible."""
         choice_id = choice_id or getattr(self, "last_failed_choice", None)
-        if not choice_id or self.character.fate_points <= 0:
+        if not choice_id or self.character.fate_current <= 0:
             return None
         scene = self.adv["scenes"][self.state["scene"]]
         choice = next((c for c in scene["choices"] if c["id"] == choice_id), None)
         if not choice or not choice.get("skill"):
             return None
-        self.character.fate_points -= 1
+        self.character.fate_current -= 1
         # A fate reroll does not consume time: refund the failed attempt's
         # cost, but only if nothing time-consuming has happened since.
         hours = getattr(self, "_last_failed_hours", None)
@@ -654,15 +656,15 @@ def run_interactive(engine: AdventureEngine, scripted=None):
                 print("  This approach has run its course and is no longer available.")
             if result.get("alternative_hint"):
                 print(f"  Alternative: {result['alternative_hint']}")
-            if engine.character.fate_points > 0 and not scripted:
-                if input(f"  Spend 1 fate point to reroll? (have {engine.character.fate_points}) [y/N]: ").strip().lower() == "y":
+            if engine.character.fate_current > 0 and not scripted:
+                if input(f"  Spend 1 fate point to reroll? (have {engine.character.fate_current}) [y/N]: ").strip().lower() == "y":
                     rerolled = engine.reroll_failed()
                     if rerolled and rerolled.get("success"):
                         print(f"  Fate reroll succeeded (roll {rerolled['roll']} vs {rerolled['target']}).")
                         result = rerolled
                     else:
                         print(f"  Fate reroll failed (roll {rerolled['roll']})." if rerolled else "  No reroll possible.")
-            elif engine.character.fate_points <= 0:
+            elif engine.character.fate_current <= 0:
                 print("  (No fate points left for a reroll.)")
         if result.get("success"):
             if not result.get("rerolled") and result.get("test"):

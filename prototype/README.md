@@ -30,7 +30,7 @@ Run the tests:
 | `character.py` | Character generation and skill tests |
 | `chargen.py` | Character creation wizard |
 | `combat.py` | Initiative, hit tests, dodge, damage/armour, hit locations |
-| `progression.py` | XP advances, fate points, corruption/insanity meters |
+| `progression.py` | XP advances, Lantern-Spark spends, corruption/insanity meters |
 | `corruption.py` / `insanity.py` / `powers.py` | Hollow-Taint, Mental Fracture, Seer powers |
 | `fate.py` / `conditions.py` / `equipment.py` | Fate, conditions, armour, and gear |
 | `investigation.py` | Investigation, Subtlety, and requisition |

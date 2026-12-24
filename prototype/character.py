@@ -42,7 +42,6 @@ class Character:
     max_critical_damage: int = 10
     corruption: int = 0
     insanity: int = 0
-    fate_points: int = 3
     xp: int = 0
     armour_rating: int = 0
     # Optional per-location armour (location -> rating); a location absent
@@ -131,7 +130,7 @@ class Character:
         stats = " ".join(f"{k.upper()} {v}" for k, v in self.characteristics.items())
         return (f"{self.name} — {self.career_id} ({self.homeworld_id}) | {stats} | "
                 f"Wounds {max(self.wounds, 0)}/{self.max_wounds} | Crit {self.critical_damage}/{self.max_critical_damage} ({self.condition}) | "
-                f"Fate {self.fate_points} | Corruption {self.corruption} | Insanity {self.insanity}")
+                f"Fate {self.fate_current}/{self.fate_max} | Corruption {self.corruption} | Insanity {self.insanity}")
 
 
 def character_to_dict(character: Character) -> dict:
@@ -146,7 +145,7 @@ def character_to_dict(character: Character) -> dict:
         "critical_damage": character.critical_damage,
         "max_critical_damage": character.max_critical_damage,
         "corruption": character.corruption, "insanity": character.insanity,
-        "fate_points": character.fate_points, "xp": character.xp,
+        "xp": character.xp,
         "armour_rating": character.armour_rating,
         "armour_by_location": dict(character.armour_by_location), "psychic": character.psychic,
         "characteristic_advances": dict(character.characteristic_advances),
@@ -175,7 +174,39 @@ def character_to_dict(character: Character) -> dict:
     }
 
 
+def fate_from_payload(payload: dict | None, default: int = 2) -> tuple[int, int]:
+    """Read Lantern-Sparks from a serialized character or snapshot.
+
+    Older payloads that only have ``fate_points`` hydrate both current and
+    max from that legacy pool. New payloads use ``fate_current`` / ``fate_max``.
+    """
+    payload = dict(payload or {})
+    has_max = "fate_max" in payload and payload.get("fate_max") is not None
+    has_current = "fate_current" in payload and payload.get("fate_current") is not None
+    has_legacy = "fate_points" in payload and payload.get("fate_points") is not None
+    if has_max:
+        fate_max = int(payload.get("fate_max") or 0)
+    elif not has_current and has_legacy:
+        fate_max = int(payload.get("fate_points") or 0)
+    else:
+        fate_max = default
+    if has_current:
+        fate_current = int(payload.get("fate_current") or 0)
+    elif has_max:
+        fate_current = fate_max
+    elif has_legacy:
+        fate_current = int(payload.get("fate_points") or 0)
+    else:
+        fate_current = default
+    return max(0, fate_max), max(0, fate_current)
+
+
 def character_from_dict(data, payload: dict) -> Character:
+    payload = dict(payload)
+    fate_max, fate_current = fate_from_payload(payload)
+    payload.pop("fate_points", None)
+    payload["fate_max"] = fate_max
+    payload["fate_current"] = fate_current
     character = Character(
         **{k: payload[k] for k in payload if k != "characteristic_id_by_name"},
         characteristic_id_by_name={c["abbr"]: c["id"] for c in data["characteristics"]["characteristics"]},
@@ -256,7 +287,8 @@ def generate_character(data, rng, name, homeworld_id, career_id, allocations=Non
         gear=list(career.get("starting_gear", [])),
         max_wounds=max_wounds, wounds=max_wounds,
         max_critical_damage=data["combat"]["critical_damage"]["max"],
-        fate_points=data["careers"].get("starting_fate_points", 3),
+        fate_max=int(data["fate"].get("starting_fate_max", 2) or 0),
+        fate_current=int(data["fate"].get("starting_fate_max", 2) or 0),
         armour_rating=armour, psychic=bool(career.get("psychic", False)),
         characteristic_id_by_name={c["abbr"]: c["id"] for c in data["characteristics"]["characteristics"]},
     )

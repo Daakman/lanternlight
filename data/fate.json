@@ -1,5 +1,5 @@
 {
-  "$comment": "Lantern-Sparks (Fate). Spend options cost fate_current; Burn permanently reduces fate_max. Legacy adventure rerolls still use fate_points until a later integration.",
+  "$comment": "Lantern-Sparks (Fate). Spend options cost fate_current; Burn permanently reduces fate_max. Adventure rerolls spend the same fate_current pool.",
   "starting_fate_max": 2,
   "spend_cost": 1,
   "uses": [

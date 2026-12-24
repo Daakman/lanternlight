@@ -71,7 +71,6 @@ class TestFateGearData(unittest.TestCase):
         self.assertEqual(character.conditions, {})
         self.assertEqual(character.inventory, [])
         self.assertEqual(character.equipped_armour, [])
-        self.assertEqual(character.fate_points, 3)
 
     def test_save_roundtrip_and_legacy_load(self):
         character = generate_character(self.data, random.Random(3), "Hero", "spire_city", "lanternate_watcher")
@@ -92,13 +91,14 @@ class TestFateGearData(unittest.TestCase):
             "talents": list(character.talents), "traits": list(character.traits), "gear": list(character.gear),
             "max_wounds": character.max_wounds, "wounds": character.wounds,
             "critical_damage": character.critical_damage, "max_critical_damage": character.max_critical_damage,
-            "corruption": 4, "insanity": 2, "fate_points": character.fate_points, "xp": character.xp,
+            "corruption": 4, "insanity": 2, "fate_points": 3, "xp": character.xp,
             "armour_rating": character.armour_rating, "psychic": character.psychic,
             "characteristic_advances": {}, "skill_advances": {},
         }
         restored = character_from_dict(self.data, legacy)
-        self.assertEqual(restored.fate_max, 2)
-        self.assertEqual(restored.fate_current, 2)
+        self.assertEqual(restored.fate_max, 3)
+        self.assertEqual(restored.fate_current, 3)
+        self.assertNotIn("fate_points", character_to_dict(character))
         self.assertEqual(restored.fatigue, 0)
         self.assertEqual(restored.conditions, {})
         self.assertEqual(restored.inventory, [])
