@@ -293,6 +293,180 @@ static class TacticalLoopTests
             }
         });
 
+        Test("hit location digit reversal covers listed edge rolls and all six bands", () =>
+        {
+            Eq(10, TacticalLoop.ReverseD100Digits(1));
+            Eq(1, TacticalLoop.ReverseD100Digits(10));
+            Eq(72, TacticalLoop.ReverseD100Digits(27));
+            Eq(100, TacticalLoop.ReverseD100Digits(100));
+            var listed = new Dictionary<int, string>
+            {
+                [1] = "right_arm", [10] = "head", [11] = "right_arm", [20] = "head",
+                [21] = "right_arm", [30] = "head", [31] = "right_arm", [70] = "right_arm",
+                [71] = "right_arm", [85] = "body", [86] = "right_leg", [100] = "left_leg",
+            };
+            foreach (var pair in listed)
+                Eq(pair.Value, TacticalLoop.HitLocation(pair.Key), $"roll {pair.Key}");
+            var edges = new Dictionary<int, string>
+            {
+                [10] = "head", [60] = "head", [70] = "right_arm", [81] = "right_arm",
+                [91] = "left_arm", [3] = "left_arm", [13] = "body", [46] = "body",
+                [56] = "right_leg", [28] = "right_leg", [38] = "left_leg", [100] = "left_leg",
+            };
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var pair in edges)
+            {
+                Eq(pair.Value, TacticalLoop.HitLocation(pair.Key), $"edge roll {pair.Key}");
+                seen.Add(pair.Value);
+            }
+            True(seen.SetEquals(TacticalLoop.HitLocations), "band edges must cover all six locations");
+            ThrowsCode(() => TacticalLoop.HitLocation(0), "invalid_roll");
+            ThrowsCode(() => TacticalLoop.HitLocation(101), "invalid_roll");
+        });
+
+        Dictionary<string, object?> Shoot(int seed, List<LoopCombatant> roster, TurnOrderCatalog catalog, JsonElement maps)
+        {
+            var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", roster, seed, catalog, maps);
+            var rng = new TurnOrderRng(state.RngState, catalog);
+            return TacticalLoop.ResolveAttack(state, "acolyte_a", "mark_a", rng, catalog, maps, melee: false, reaction: "");
+        }
+
+        List<LoopCombatant> SoakRoster(Dictionary<string, int>? byLocation, int armour, int pen)
+        {
+            var defender = new LoopCombatant
+            {
+                Id = "mark_a", Faction = "opposition", Agility = 20, Ws = 20, Bs = 20, Tgh = 11,
+                Wounds = 40, WoundsMax = 40, Armour = armour, WeaponDamageSides = 10, WeaponBonus = 0,
+                WeaponPen = 0, WeaponRange = 1, X = 3, Y = 2, Facing = "s",
+            };
+            if (byLocation is not null)
+                defender.ArmourByLocation = new Dictionary<string, int>(byLocation, StringComparer.Ordinal);
+            return
+            [
+                new LoopCombatant
+                {
+                    Id = "acolyte_a", Faction = "lanternate", Agility = 40, Ws = 40, Bs = 99, Tgh = 35,
+                    Wounds = 20, WoundsMax = 20, Armour = 0, WeaponDamageSides = 10, WeaponBonus = 4,
+                    WeaponPen = pen, WeaponRange = 24, WeaponClip = 10, Ammo = 10, ReloadActions = 1,
+                    X = 3, Y = 5, Facing = "n",
+                },
+                defender,
+            ];
+        }
+
+        Dictionary<string, object?> FirstHitOn(string location, Func<List<LoopCombatant>> roster, TurnOrderCatalog catalog, JsonElement maps)
+        {
+            for (var seed = 0; seed < 400; seed++)
+            {
+                var shot = Shoot(seed, roster(), catalog, maps);
+                if (shot["hit"] is true && Convert.ToString(shot["hit_location"]) == location)
+                    return shot;
+            }
+            throw new InvalidOperationException($"no {location} hit in seeds 0..399");
+        }
+
+        Test("per-location armour soak differs for armoured body and unarmoured head", () =>
+        {
+            var catalog = Catalog();
+            var maps = TacticalGrid.LoadTacticalMaps();
+            var spread = new Dictionary<string, int>(StringComparer.Ordinal)
+            {
+                ["head"] = 0, ["right_arm"] = 1, ["left_arm"] = 1, ["body"] = 8,
+                ["right_leg"] = 0, ["left_leg"] = 0,
+            };
+            var body = FirstHitOn("body", () => SoakRoster(spread, 0, 0), catalog, maps);
+            var head = FirstHitOn("head", () => SoakRoster(spread, 0, 0), catalog, maps);
+            Eq(8, Convert.ToInt32(body["location_ap"]));
+            Eq(0, Convert.ToInt32(head["location_ap"]));
+            True(Convert.ToInt32(body["soak"]) > Convert.ToInt32(head["soak"]));
+            var minimum = catalog.Root.GetProperty("combat").GetProperty("minimum_damage").GetInt32();
+            Eq(Math.Max(minimum, Convert.ToInt32(body["damage_roll"]) - Convert.ToInt32(body["soak"])), Convert.ToInt32(body["damage_dealt"]));
+            Eq(Math.Max(minimum, Convert.ToInt32(head["damage_roll"]) - Convert.ToInt32(head["soak"])), Convert.ToInt32(head["damage_dealt"]));
+        });
+
+        Test("weapon penetration reduces location AP and clamps at 0", () =>
+        {
+            var catalog = Catalog();
+            var maps = TacticalGrid.LoadTacticalMaps();
+            var spread = new Dictionary<string, int>(StringComparer.Ordinal)
+            {
+                ["head"] = 0, ["right_arm"] = 1, ["left_arm"] = 1, ["body"] = 8,
+                ["right_leg"] = 0, ["left_leg"] = 0,
+            };
+            var body = FirstHitOn("body", () => SoakRoster(spread, 0, 3), catalog, maps);
+            Eq(8, Convert.ToInt32(body["location_ap"]));
+            Eq(1 + Math.Max(0, 8 + Convert.ToInt32(body["cover_ap"]) - 3), Convert.ToInt32(body["soak"]));
+            var head = FirstHitOn("head", () => SoakRoster(spread, 0, 20), catalog, maps);
+            Eq(0, Convert.ToInt32(head["location_ap"]));
+            Eq(1 + Math.Max(0, Convert.ToInt32(head["cover_ap"]) - 20), Convert.ToInt32(head["soak"]));
+            var even = TacticalLoop.UniformLocationArmour(4);
+            var punched = FirstHitOn("body", () => SoakRoster(even, 4, 9), catalog, maps);
+            Eq(1 + Math.Max(0, 4 + Convert.ToInt32(punched["cover_ap"]) - 9), Convert.ToInt32(punched["soak"]));
+        });
+
+        Test("scalar armour fallback soaks every location", () =>
+        {
+            var catalog = Catalog();
+            var maps = TacticalGrid.LoadTacticalMaps();
+            var hit = FirstHitOn("head", () => SoakRoster(null, 3, 0), catalog, maps);
+            Eq(3, Convert.ToInt32(hit["location_ap"]));
+            var payload = JsonSerializer.SerializeToElement(new Dictionary<string, object?>
+            {
+                ["id"] = "mark_a", ["faction"] = "opposition", ["agility"] = 20, ["ws"] = 20, ["bs"] = 20,
+                ["tgh"] = 11, ["wounds"] = 8, ["wounds_max"] = 8, ["armour"] = 3,
+                ["weapon_damage_sides"] = 10, ["weapon_bonus"] = 0, ["weapon_pen"] = 0, ["weapon_range"] = 1,
+            });
+            var loaded = LoopCombatant.FromJson(payload);
+            Eq(0, loaded.ArmourByLocation.Count);
+            Eq(3, TacticalLoop.ArmourFor(loaded, "head"));
+            Eq(3, TacticalLoop.ArmourFor(loaded, "body"));
+        });
+
+        Test("per-location armour serializes and round-trips", () =>
+        {
+            var catalog = Catalog();
+            var spread = TacticalLoop.UniformLocationArmour(0);
+            spread["body"] = 5;
+            spread["head"] = 2;
+            var roster = SoakRoster(spread, 0, 0);
+            var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", roster, 4, catalog);
+            var blob = TacticalLoop.SerializeEncounter(state);
+            var restored = TacticalLoop.DeserializeEncounter(blob, catalog);
+            Eq(blob, TacticalLoop.SerializeEncounter(restored));
+            Eq(5, restored.Combatants["mark_a"].ArmourByLocation["body"]);
+            Eq(2, restored.Combatants["mark_a"].ArmourByLocation["head"]);
+            var again = LoopCombatant.FromJson(JsonSerializer.SerializeToElement(restored.Combatants["mark_a"].ToDictionary()));
+            Eq(5, again.ArmourByLocation["body"]);
+            Eq(2, again.ArmourByLocation["head"]);
+        });
+
+        Test("parity: hit location mapping and attack fixtures", () =>
+        {
+            var catalog = Catalog();
+            var maps = TacticalGrid.LoadTacticalMaps();
+            var section = Fixtures().GetProperty("hit_location");
+            foreach (var c in section.GetProperty("mapping").EnumerateArray())
+                Eq(c.GetProperty("location").GetString(), TacticalLoop.HitLocation(c.GetProperty("roll").GetInt32()), c.GetProperty("id").GetString() ?? "");
+            foreach (var c in section.GetProperty("attacks").EnumerateArray())
+            {
+                var state = TacticalLoop.StartTacticalEncounter(
+                    c.GetProperty("map_id").GetString()!, Roster(c), c.GetProperty("seed").GetInt32(), catalog, maps);
+                var rng = new TurnOrderRng(state.RngState, catalog);
+                var shot = TacticalLoop.ResolveAttack(
+                    state, c.GetProperty("attacker_id").GetString()!, c.GetProperty("target_id").GetString()!,
+                    rng, catalog, maps, melee: false, reaction: "");
+                var expected = c.GetProperty("expected");
+                Eq(expected.GetProperty("hit").GetBoolean(), Convert.ToBoolean(shot["hit"]), c.GetProperty("id").GetString() ?? "");
+                Eq(expected.GetProperty("roll").GetInt32(), Convert.ToInt32(shot["roll"]));
+                Eq(expected.GetProperty("hit_location").GetString(), Convert.ToString(shot["hit_location"]));
+                Eq(expected.GetProperty("location_ap").GetInt32(), Convert.ToInt32(shot["location_ap"]));
+                Eq(expected.GetProperty("damage_dealt").GetInt32(), Convert.ToInt32(shot["damage_dealt"]));
+                Eq(expected.GetProperty("soak").GetInt32(), Convert.ToInt32(shot["soak"]));
+                Eq(expected.GetProperty("defender_wounds").GetInt32(), Convert.ToInt32(shot["defender_wounds"]));
+                Eq(expected.GetProperty("cover_ap").GetInt32(), Convert.ToInt32(shot["cover_ap"]));
+            }
+        });
+
         return tests;
     }
 

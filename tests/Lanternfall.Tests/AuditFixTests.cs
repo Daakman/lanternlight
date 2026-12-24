@@ -373,8 +373,10 @@ static class AuditFixTests
         {
             var shell = Fresh();
             FinishWizard(shell);
-            shell.Party!.Members[0].Snapshot.ArmourByLocation["body"] = 6;
-            shell.Party.Members[0].Snapshot.ArmourByLocation["head"] = 4;
+            var snap = shell.Party!.Members[0].Snapshot;
+            snap.EquippedArmour.Clear();
+            snap.ArmourByLocation["body"] = 6;
+            snap.ArmourByLocation["head"] = 4;
             shell.StartHubSkirmish();
             var player = shell.Encounter!.Combatants.Values.First(c => TacticalLoop.IsPlayerFaction(c.Faction));
             Eq(6, player.ArmourByLocation.GetValueOrDefault("body"));

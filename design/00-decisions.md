@@ -2,6 +2,31 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-24 — Port hit locations and per-location armour into TacticalLoop (Task 9b)
+- **Hit locations resolve from the attack d100 by reversing its two digits**
+  (roll 01 reads as 10, roll 100 counts as 00 → 100) and looking the result
+  up in `data/combat.json` `hit_locations`. Those bands are the original
+  Lanternfall table already in data and in `Combat.cs` immediately before
+  PR #49: 1–6 head, 7–18 right arm, 19–30 left arm, 31–64 body, 65–82
+  right leg, 83–100 left leg. Location lookup consumes no extra dice.
+  Misses, dodges, and parries report no location.
+- **Each `LoopCombatant` stores per-location AP** for `head`, `right_arm`,
+  `left_arm`, `body`, `right_leg`, and `left_leg`. Acolytes take
+  `Equipment.ComputeLocationArmour`. Foes take `armour_by_location` from
+  `data/bestiary.json`, or a uniform fill of a scalar `armour` integer
+  when that map is absent. Serialization writes `armour_by_location` when
+  the map is present; payloads that only have scalar `armour` still load
+  and soak every location with that scalar.
+- **Soak uses the struck location:** `effective_ap = max(0, location_ap +
+  cover_ap − weapon_pen)`, then `damage = max(minimum_damage, raw_damage −
+  effective_ap − Toughness Bonus)`. Cover AP still applies to ranged hits
+  only. Burst fire, jams, and critical injuries stay out of this change
+  (Tasks 9c and 9d).
+- **Attack results and the combat log include `hit_location` and
+  `location_ap`.** Player-facing lines name the location (`Head`, `Body`,
+  `Right Arm`). Breaking seeded combat outcomes and regenerating the
+  golden transcript is approved pre-release.
+
 ## 2026-12-24 — Retire the v1 Silent Bell stack (Owner Decision D1)
 - **The v1 Silent Bell stack is removed from both engines:** `Adventure`,
   `Combat`, `Encounter`, `Character`, the Python Silent Bell CLI, the
@@ -11,8 +36,9 @@ Record every locked decision here, newest first. Format: date — decision — w
   fate, conditions, and investigation no longer construct a v1 `Character`.
 - **Shared rules data stays** for later combat-depth work: `criticals.json`,
   `weapons.json`, `armour.json`, `bestiary.json`, cases, maps, and
-  `shell_content.json`. Hit locations, per-location armour, burst fire, and
-  critical injuries are not yet ported into `TacticalLoop`.
+  `shell_content.json`. Burst fire and critical injuries are not yet
+  ported into `TacticalLoop`. Hit locations and per-location armour
+  land in Task 9b.
 - **Python remains in CI** (Owner Decision D2) until C# coverage is fully
   trusted. Emberreach gameplay, RNG draw order, save schema v2, and
   `tests/golden/emberreach_seed42_cases3.txt` stay unchanged.

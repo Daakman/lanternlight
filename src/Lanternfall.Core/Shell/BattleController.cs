@@ -665,6 +665,8 @@ public sealed partial class GameShell
             ParseDamage(weapon is { } armed ? armed.GetProperty("damage").GetString() ?? "1d5" : "1d5", out var sides, out var bonus);
             var rangeBand = weapon is { } ranged ? ranged.GetProperty("range_band").GetString() ?? "melee" : "melee";
             var byLocation = _host.LocationArmourOf(snap);
+            foreach (var location in TacticalLoop.HitLocations)
+                byLocation.TryAdd(location, snap.ArmourRating);
             return new LoopCombatant
             {
                 Id = spawn.GetProperty("id").GetString() ?? $"acolyte_{index + 1}",
@@ -699,7 +701,16 @@ public sealed partial class GameShell
             var weapon = template.Weapons.FirstOrDefault();
             ParseDamage(weapon?.Damage ?? "1d10", out var sides, out var bonus);
             var range = RangeForBand(weapon?.RangeBand ?? "melee");
-            var byLocation = new Dictionary<string, int>(template.ArmourByLocation, StringComparer.Ordinal);
+            var byLocation = new Dictionary<string, int>(StringComparer.Ordinal);
+            if (template.ArmourByLocation.Count > 0)
+            {
+                foreach (var location in TacticalLoop.HitLocations)
+                    byLocation[location] = template.ArmourByLocation.GetValueOrDefault(location);
+            }
+            else
+            {
+                byLocation = TacticalLoop.UniformLocationArmour(0);
+            }
             var armour = byLocation.GetValueOrDefault("body");
             return new LoopCombatant
             {
@@ -972,15 +983,21 @@ public sealed partial class GameShell
                     var kind = Convert.ToString(entry.GetValueOrDefault("kind")) == "melee" ? "strikes" : "fires at";
                     var weapon = WeaponNameFor(encounter, attacker);
                     var cover = LogInt(entry, "cover_ap");
-                    var armour = LogInt(entry, "armour");
+                    var armour = entry.ContainsKey("location_ap") ? LogInt(entry, "location_ap") : LogInt(entry, "armour");
                     var soak = LogInt(entry, "soak");
                     var why = AttackWhy(entry, hit);
                     if (!hit)
                         return $"{Tag(attacker)} {kind} {Tag(defender)} with {weapon} — MISS{why}.";
                     var raw = LogInt(entry, "damage_roll");
                     if (raw <= 0) raw = damage + soak;
-                    var mitigation = $" Rolled {raw} damage before soak; soak {soak} (Toughness, armour {armour}, cover {cover}); {damage} wounds after soak.";
-                    return $"{Tag(attacker)} {kind} {Tag(defender)} with {weapon} — HIT{why}!{mitigation} {wounds}/{maxWounds} Wounds left.";
+                    var locationId = Convert.ToString(entry.GetValueOrDefault("hit_location")) ?? "";
+                    var locationName = string.IsNullOrEmpty(locationId) ? "" : Pretty(locationId);
+                    var locationBit = string.IsNullOrEmpty(locationName) ? "" : $" to the {locationName}";
+                    var armourBit = string.IsNullOrEmpty(locationName)
+                        ? $"armour {armour}"
+                        : $"armour {armour} on {locationName}";
+                    var mitigation = $" Rolled {raw} damage before soak; soak {soak} (Toughness, {armourBit}, cover {cover}); {damage} wounds after soak.";
+                    return $"{Tag(attacker)} {kind} {Tag(defender)} with {weapon} — HIT{why}{locationBit}!{mitigation} {wounds}/{maxWounds} Wounds left.";
                 }
                 case "reaction":
                 {

@@ -178,8 +178,8 @@ after the non-Seer loop is proven. WP is the scaling characteristic.
 - **Hit location** [HOUSE RULE]: on a successful attack, reverse the two
   digits of the attack roll (roll 1 reads as "01" → 10, roll 27 → 72,
   roll 100 counts as "00" → 100) and look the reversed value up in the
-  `hit_locations` bands in `data/combat.json`: 1–10 head, 11–20 right
-  arm, 21–30 left arm, 31–70 body, 71–85 right leg, 86–100 left leg.
+  `hit_locations` bands in `data/combat.json`: 1–6 head, 7–18 right
+  arm, 19–30 left arm, 31–64 body, 65–82 right leg, 83–100 left leg.
   Determining the location consumes no dice. Misses, jams and dodges
   report no location.
 - **Per-location armour**: each hit uses the defender's armour rating for

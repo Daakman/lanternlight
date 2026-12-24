@@ -933,12 +933,13 @@ public sealed partial class GameShell
 
     Dictionary<string, int> LocationArmourOf(MemberSnapshot snap)
     {
-        if (snap.ArmourByLocation.Count > 0)
-            return new Dictionary<string, int>(snap.ArmourByLocation, StringComparer.Ordinal);
+        Equipment.EnsureEquipmentState(snap);
         if (snap.EquippedArmour.Count > 0)
             return Equipment.ComputeLocationArmour(snap, _gameData);
+        if (snap.ArmourByLocation.Count > 0)
+            return new Dictionary<string, int>(snap.ArmourByLocation, StringComparer.Ordinal);
         var rating = snap.ArmourRating;
-        return Equipment.HitLocations.ToDictionary(location => location, _ => rating, StringComparer.Ordinal);
+        return TacticalLoop.UniformLocationArmour(rating);
     }
 
     string HubCopy(string key, string fallback)

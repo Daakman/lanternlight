@@ -48,6 +48,16 @@ REQUIRED_REACTIONS = ("dodge", "parry", "opportunity_attack")
 REQUIRED_AI_ROLES = ("skirmisher", "bruiser", "marksman", "acolyte_caster")
 REQUIRED_STATUSES = ("active", "victory", "defeat", "retreated")
 REQUIRED_CONDITIONS = ("burning", "bleeding", "stunned", "pinned")
+HIT_LOCATIONS = ("head", "right_arm", "left_arm", "body", "right_leg", "left_leg")
+_DEFAULT_HIT_LOCATIONS = (
+    {"min": 1, "max": 6, "location": "head"},
+    {"min": 7, "max": 18, "location": "right_arm"},
+    {"min": 19, "max": 30, "location": "left_arm"},
+    {"min": 31, "max": 64, "location": "body"},
+    {"min": 65, "max": 82, "location": "right_leg"},
+    {"min": 83, "max": 100, "location": "left_leg"},
+)
+_COMBAT_RULES = None
 
 
 class TacticalLoopError(ValueError):
@@ -222,6 +232,46 @@ def load_turn_order(path: str | pathlib.Path | None = None) -> dict:
 
 def _catalog(catalog: dict | None) -> dict:
     return catalog if catalog is not None else load_turn_order()
+
+
+def _combat_rules() -> dict:
+    global _COMBAT_RULES
+    if _COMBAT_RULES is None:
+        path = default_data_dir() / "combat.json"
+        with open(path, encoding="utf-8") as handle:
+            _COMBAT_RULES = json.load(handle)
+    return _COMBAT_RULES
+
+
+def reverse_d100_digits(roll: int) -> int:
+    """Reverse the two digits of a d100 attack roll. 01 → 10, 100 → 00 → 100."""
+    _require(isinstance(roll, int) and not isinstance(roll, bool) and 1 <= roll <= 100,
+             "invalid_roll", "roll must be 1..100")
+    two_digits = "00" if roll == 100 else f"{roll:02d}"
+    reversed_digits = two_digits[::-1]
+    return 100 if reversed_digits == "00" else int(reversed_digits)
+
+
+def hit_location(roll: int) -> str:
+    """Hit location for a d100 attack roll, from data/combat.json bands."""
+    value = reverse_d100_digits(roll)
+    bands = _DEFAULT_HIT_LOCATIONS
+    try:
+        section = _combat_rules().get("hit_locations")
+        if isinstance(section, list) and section:
+            bands = section
+    except OSError:
+        bands = _DEFAULT_HIT_LOCATIONS
+    for band in bands:
+        lo = int(band.get("min", 1))
+        hi = int(band.get("max", 100))
+        if lo <= value <= hi:
+            return str(band.get("location") or "body")
+    return "body"
+
+
+def uniform_location_armour(rating: int) -> dict:
+    return {location: int(rating) for location in HIT_LOCATIONS}
 
 
 def fnv1a_32(text: str, catalog: dict | None = None) -> int:
@@ -839,11 +889,15 @@ def _spend_actions(combatant: Combatant, action: dict) -> None:
     combatant.half_actions_left -= cost
 
 
-def _armour_for(combatant: Combatant, location: str) -> int:
+def armour_for(combatant: Combatant, location: str) -> int:
     by_location = combatant.armour_by_location or {}
     if location in by_location:
         return int(by_location[location])
     return int(combatant.armour)
+
+
+def _armour_for(combatant: Combatant, location: str) -> int:
+    return armour_for(combatant, location)
 
 
 def _attack_modifier_from_conditions(combatant: Combatant, catalog: dict) -> int:
@@ -1020,9 +1074,13 @@ def _finish_attack(state: TacticalEncounterState, attacker: Combatant, defender:
     damage_roll = 0
     damage_dealt = 0
     soak = 0
+    struck = ""
+    location_ap = 0
     if hit:
+        struck = hit_location(roll)
+        location_ap = _armour_for(defender, struck)
         damage_roll = rng.die(attacker.weapon_damage_sides) + attacker.weapon_bonus
-        soak = characteristic_bonus(defender.tgh) + max(0, _armour_for(defender, "body") + cover_ap - attacker.weapon_pen)
+        soak = characteristic_bonus(defender.tgh) + max(0, location_ap + cover_ap - attacker.weapon_pen)
         damage_dealt = max(catalog["combat"]["minimum_damage"], damage_roll - soak)
         _apply_wounds(state, defender, damage_dealt, catalog)
     result = {
@@ -1040,7 +1098,9 @@ def _finish_attack(state: TacticalEncounterState, attacker: Combatant, defender:
         "defender_alive": defender.alive,
         "cover_ap": cover_ap,
         "soak": soak,
-        "armour": _armour_for(defender, "body"),
+        "armour": location_ap if hit else _armour_for(defender, "body"),
+        "hit_location": struck,
+        "location_ap": location_ap,
         "toughness_bonus": characteristic_bonus(defender.tgh),
         "range_band": range_band,
         "total_bs_modifier": total_bs_modifier,
@@ -1052,7 +1112,7 @@ def _finish_attack(state: TacticalEncounterState, attacker: Combatant, defender:
         key: result[key] for key in (
             "attacker_id", "defender_id", "kind", "hit", "roll", "target",
             "damage_dealt", "defender_wounds", "range_band", "cover_ap", "soak",
-            "armour", "toughness_bonus",
+            "armour", "hit_location", "location_ap", "toughness_bonus",
         )
     }, "aim_bonus": aim_used, "ammo": attacker.ammo, "weapon_clip": attacker.weapon_clip,
         "dodged": bool(reaction_result and reaction_result.get("success") and reaction_result.get("reaction") == "dodge"),

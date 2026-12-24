@@ -103,6 +103,49 @@ static class DifferentialDump
             try { Directory.Delete(tmp, true); } catch { /* temp */ }
         }
 
+        var catalog = TacticalLoop.LoadTurnOrder();
+        var maps = TacticalGrid.LoadTacticalMaps();
+        var spread = new Dictionary<string, int>(StringComparer.Ordinal)
+        {
+            ["head"] = 0, ["right_arm"] = 1, ["left_arm"] = 1, ["body"] = 8,
+            ["right_leg"] = 0, ["left_leg"] = 0,
+        };
+        var roster = new List<LoopCombatant>
+        {
+            new()
+            {
+                Id = "acolyte_a", Faction = "lanternate", Agility = 40, Ws = 40, Bs = 99, Tgh = 35,
+                Wounds = 20, WoundsMax = 20, Armour = 0, WeaponDamageSides = 10, WeaponBonus = 4,
+                WeaponPen = 3, WeaponRange = 24, WeaponClip = 10, Ammo = 10, ReloadActions = 1,
+                X = 3, Y = 5, Facing = "n",
+            },
+            new()
+            {
+                Id = "mark_a", Faction = "opposition", Agility = 20, Ws = 20, Bs = 20, Tgh = 11,
+                Wounds = 40, WoundsMax = 40, Armour = 0, ArmourByLocation = spread,
+                WeaponDamageSides = 10, WeaponBonus = 0, WeaponPen = 0, WeaponRange = 1,
+                X = 3, Y = 2, Facing = "s",
+            },
+        };
+        var encounter = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", roster, 0, catalog, maps);
+        var loopRng = new TurnOrderRng(encounter.RngState, catalog);
+        var shot = TacticalLoop.ResolveAttack(encounter, "acolyte_a", "mark_a", loopRng, catalog, maps, melee: false, reaction: "");
+        var mapping = new Dictionary<string, object?>();
+        foreach (var roll in new[] { 1, 10, 11, 20, 21, 30, 31, 70, 71, 85, 86, 100 })
+            mapping[roll.ToString()] = TacticalLoop.HitLocation(roll);
+        output["tactical_hit_location"] = new Dictionary<string, object?>
+        {
+            ["mapping"] = mapping,
+            ["hit"] = shot.GetValueOrDefault("hit") is true,
+            ["roll"] = Convert.ToInt32(shot["roll"]),
+            ["hit_location"] = Convert.ToString(shot["hit_location"]),
+            ["location_ap"] = Convert.ToInt32(shot["location_ap"]),
+            ["soak"] = Convert.ToInt32(shot["soak"]),
+            ["damage_dealt"] = Convert.ToInt32(shot["damage_dealt"]),
+            ["defender_wounds"] = Convert.ToInt32(shot["defender_wounds"]),
+            ["cover_ap"] = Convert.ToInt32(shot["cover_ap"]),
+        };
+
         return SaveLoad.CanonicalJson(output);
     }
 

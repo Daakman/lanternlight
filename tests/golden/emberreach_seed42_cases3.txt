@@ -1485,7 +1485,7 @@ Units: ★ Active Turn  ·  Green = You/Allies  ·  Red = Hostiles  ·  ◎ Targ
 
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)  ·  Ammo: 4/10
 Unit Roster
-YOU  Acolyte Vale  8/9  in Open  Ammo: 5/10
+YOU  Acolyte Vale  6/9  in Open  Ammo: 5/10
 E1  Gutter-Knife Pack  0/8  in Open  Melee  DOWN
 A2  Acolyte Bren  11/11  in Open  Ammo: 4/10
 E2  Gutter-Knife Pack  0/8  in Open  Melee  DOWN
@@ -1494,7 +1494,7 @@ Combat Log
 Round 3: A2 (Acolyte Bren) takes a turn.
 A2 (Acolyte Bren) uses Attack.
 E1 (Gutter-Knife Pack) tries to dodge — FAIL.
-A2 (Acolyte Bren) fires at E1 (Gutter-Knife Pack) with Enforcer rifle — HIT (short range)! Rolled 10 damage before soak; soak 2 (Toughness, armour 1, cover 0); 8 wounds after soak. 0/8 Wounds left.
+A2 (Acolyte Bren) fires at E1 (Gutter-Knife Pack) with Enforcer rifle — HIT (short range) to the Head! Rolled 10 damage before soak; soak 2 (Toughness, armour 0 on Head, cover 0); 8 wounds after soak. 0/8 Wounds left.
 A2 (Acolyte Bren) uses Attack.
 A2 (Acolyte Bren) fires at E1 (Gutter-Knife Pack) with Enforcer rifle — MISS (short range).
 
@@ -1530,7 +1530,7 @@ Units: ★ Active Turn  ·  Green = You/Allies  ·  Red = Hostiles  ·  ◎ Targ
 
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)  ·  Ammo: 4/10
 Unit Roster
-YOU  Acolyte Vale  8/9  in Open  Ammo: 5/10
+YOU  Acolyte Vale  6/9  in Open  Ammo: 5/10
 E1  Gutter-Knife Pack  0/8  in Open  Melee  DOWN
 A2  Acolyte Bren  11/11  in Open  Ammo: 4/10
 E2  Gutter-Knife Pack  0/8  in Open  Melee  DOWN
@@ -1539,7 +1539,7 @@ Combat Log
 Round 3: A2 (Acolyte Bren) takes a turn.
 A2 (Acolyte Bren) uses Attack.
 E1 (Gutter-Knife Pack) tries to dodge — FAIL.
-A2 (Acolyte Bren) fires at E1 (Gutter-Knife Pack) with Enforcer rifle — HIT (short range)! Rolled 10 damage before soak; soak 2 (Toughness, armour 1, cover 0); 8 wounds after soak. 0/8 Wounds left.
+A2 (Acolyte Bren) fires at E1 (Gutter-Knife Pack) with Enforcer rifle — HIT (short range) to the Head! Rolled 10 damage before soak; soak 2 (Toughness, armour 0 on Head, cover 0); 8 wounds after soak. 0/8 Wounds left.
 A2 (Acolyte Bren) uses Attack.
 A2 (Acolyte Bren) fires at E1 (Gutter-Knife Pack) with Enforcer rifle — MISS (short range).
 
@@ -1732,7 +1732,7 @@ Actions left: 2 Half (or 1 Full) | Reaction: Ready
 Half actions spend one pip; a Full action spends two. Single / semi / full are firing modes: one shot, a short burst, or a long burst. Reaction: Ready means you can Dodge or Parry. Stance braces. Disengage leaves melee. Aim improves the next shot.
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)  ·  Ammo: 5/10
 Unit Roster
-YOU  Acolyte Vale  8/9  in Open  Ammo: 5/10
+YOU  Acolyte Vale  6/9  in Open  Ammo: 5/10
 E1  Ash-Preacher  12/12  in Open  Melee
 E2  Unlight Initiate  8/8  in Open  Melee
 A2  Acolyte Bren  11/11  in Open  Ammo: 4/10
@@ -1785,7 +1785,7 @@ Actions left: 1 Half (no Full Action left) | Reaction: Ready
 Half actions spend one pip; a Full action spends two. Single / semi / full are firing modes: one shot, a short burst, or a long burst. Reaction: Ready means you can Dodge or Parry. Stance braces. Disengage leaves melee. Aim improves the next shot.
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)  ·  Ammo: 4/10
 Unit Roster
-YOU  Acolyte Vale  8/9  in Open  Ammo: 4/10
+YOU  Acolyte Vale  6/9  in Open  Ammo: 4/10
 E1  Ash-Preacher  12/12  in Open  Melee
 E2  Unlight Initiate  8/8  in Open  Melee
 A2  Acolyte Bren  11/11  in Open  Ammo: 4/10
@@ -1821,11 +1821,11 @@ Tactical Grid
 VICTORY — All hostiles neutralized!
 You break the circle and take whoever is singing. Chalk smears, ash jumps, and the tide carries the first shout out from under the pier. Subtlety fell by 10 after that choice, and is now 20. Steel is drawn, and the talking is over.
 Objective: All hostiles neutralized
-Shrine Under the Pier  ·  Round 21 · Turn Order: ★ YOU -> E1 down -> E2 down -> A2
+Shrine Under the Pier  ·  Round 10 · Turn Order: YOU -> E1 down -> E2 down -> ★ A2
 
 
 #   #   #   #   #   #   #   #   #   #   #   #   #   #   #   #
-#   ★YOUA2  ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   #
+#   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   #
 #   ·   #   #   ·   ·   ·   ·   ·   ·   ·   ·   #   #   ·   #
 #   ·   #   #   ·   ·   c   c   c   c   ·   ·   #   #   ·   #
 #   ·   ·   ·   ·   ·   c   c   c   c   ·   ·   ·   ·   ·   #
@@ -1834,23 +1834,25 @@ Shrine Under the Pier  ·  Round 21 · Turn Order: ★ YOU -> E1 down -> E2 down
 #   ·   ·   ·   ·   ·   ·   !   !   ·   ·   ·   ·   ·   ·   #
 #   ·   ·   c   c   ·   ·   ·   ·   ·   ·   c   c   ·   ·   #
 #   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   #
-#   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   #
+#   ·   ·   YOU ·   ★A2 ·   ·   ·   ·   ·   ·   ·   ·   ·   #
 #   #   #   #   #   #   #   #   #   #   #   #   #   #   #   #
 Terrain: # Wall  ·  H High Cover  ·  c Low Cover  ·  , Difficult  ·  ! Hazard  ·  · Open
 Units: ★ Active Turn  ·  Green = You/Allies  ·  Red = Hostiles  ·  ◎ Target
 
-Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)  ·  Ammo: 7/10
+Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)  ·  Ammo: 8/10
 Unit Roster
-YOU  Acolyte Vale  8/9  in Open  Ammo: 7/10
+YOU  Acolyte Vale  6/9  in Open  Ammo: 8/10
 E1  Ash-Preacher  0/12  in Open  Melee  DOWN
 E2  Unlight Initiate  0/8  in Open  Melee  DOWN
-A2  Acolyte Bren  11/11  in Open  Ammo: 10/10
+A2  Acolyte Bren  11/11  in Open  Ammo: 8/10
 
 Combat Log
-Round 21: YOU (Acolyte Vale) takes a turn.
-YOU (Acolyte Vale) uses Attack.
+Round 10: A2 (Acolyte Bren) takes a turn.
+A2 (Acolyte Bren) uses Attack.
 E1 (Ash-Preacher) tries to dodge — FAIL.
-YOU (Acolyte Vale) fires at E1 (Ash-Preacher) with Enforcer rifle — HIT (short range)! Rolled 11 damage before soak; soak 4 (Toughness, armour 2, cover 0); 7 wounds after soak. 0/12 Wounds left.
+A2 (Acolyte Bren) fires at E1 (Ash-Preacher) with Enforcer rifle — HIT to the Right Leg! Rolled 9 damage before soak; soak 3 (Toughness, armour 1 on Right Leg, cover 0); 6 wounds after soak. 0/12 Wounds left.
+A2 (Acolyte Bren) uses Attack.
+A2 (Acolyte Bren) fires at E1 (Ash-Preacher) with Enforcer rifle — MISS — the shot went wide.
 
 Actions
 1. Return to Case
@@ -1864,11 +1866,11 @@ Tactical Grid
 VICTORY — All hostiles neutralized!
 You break the circle and take whoever is singing. Chalk smears, ash jumps, and the tide carries the first shout out from under the pier. Subtlety fell by 10 after that choice, and is now 20. Steel is drawn, and the talking is over.
 Objective: All hostiles neutralized
-Shrine Under the Pier  ·  Round 21 · Turn Order: ★ YOU -> E1 down -> E2 down -> A2
+Shrine Under the Pier  ·  Round 10 · Turn Order: YOU -> E1 down -> E2 down -> ★ A2
 
 
 #   #   #   #   #   #   #   #   #   #   #   #   #   #   #   #
-#   ★YOUA2  ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   #
+#   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   #
 #   ·   #   #   ·   ·   ·   ·   ·   ·   ·   ·   #   #   ·   #
 #   ·   #   #   ·   ·   c   c   c   c   ·   ·   #   #   ·   #
 #   ·   ·   ·   ·   ·   c   c   c   c   ·   ·   ·   ·   ·   #
@@ -1877,23 +1879,25 @@ Shrine Under the Pier  ·  Round 21 · Turn Order: ★ YOU -> E1 down -> E2 down
 #   ·   ·   ·   ·   ·   ·   !   !   ·   ·   ·   ·   ·   ·   #
 #   ·   ·   c   c   ·   ·   ·   ·   ·   ·   c   c   ·   ·   #
 #   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   #
-#   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   #
+#   ·   ·   YOU ·   ★A2 ·   ·   ·   ·   ·   ·   ·   ·   ·   #
 #   #   #   #   #   #   #   #   #   #   #   #   #   #   #   #
 Terrain: # Wall  ·  H High Cover  ·  c Low Cover  ·  , Difficult  ·  ! Hazard  ·  · Open
 Units: ★ Active Turn  ·  Green = You/Allies  ·  Red = Hostiles  ·  ◎ Target
 
-Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)  ·  Ammo: 7/10
+Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)  ·  Ammo: 8/10
 Unit Roster
-YOU  Acolyte Vale  8/9  in Open  Ammo: 7/10
+YOU  Acolyte Vale  6/9  in Open  Ammo: 8/10
 E1  Ash-Preacher  0/12  in Open  Melee  DOWN
 E2  Unlight Initiate  0/8  in Open  Melee  DOWN
-A2  Acolyte Bren  11/11  in Open  Ammo: 10/10
+A2  Acolyte Bren  11/11  in Open  Ammo: 8/10
 
 Combat Log
-Round 21: YOU (Acolyte Vale) takes a turn.
-YOU (Acolyte Vale) uses Attack.
+Round 10: A2 (Acolyte Bren) takes a turn.
+A2 (Acolyte Bren) uses Attack.
 E1 (Ash-Preacher) tries to dodge — FAIL.
-YOU (Acolyte Vale) fires at E1 (Ash-Preacher) with Enforcer rifle — HIT (short range)! Rolled 11 damage before soak; soak 4 (Toughness, armour 2, cover 0); 7 wounds after soak. 0/12 Wounds left.
+A2 (Acolyte Bren) fires at E1 (Ash-Preacher) with Enforcer rifle — HIT to the Right Leg! Rolled 9 damage before soak; soak 3 (Toughness, armour 1 on Right Leg, cover 0); 6 wounds after soak. 0/12 Wounds left.
+A2 (Acolyte Bren) uses Attack.
+A2 (Acolyte Bren) fires at E1 (Ash-Preacher) with Enforcer rifle — MISS — the shot went wide.
 
 Actions
 1. Return to Case
@@ -2038,7 +2042,7 @@ Influence is the retinue's standing with the Lanternate and the people who keep 
 Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
 
 Retinue
-Acolyte Vale  Case-Scribe  Wounds 8/9  Taint 0  Fracture 2
+Acolyte Vale  Case-Scribe  Wounds 6/9  Taint 0  Fracture 2
 Acolyte Bren  Ash-Warden  Wounds 11/11  Taint 0  Fracture 2
 Heat is how loudly the harbour is watching the retinue. Cycle is the current downtime week. XP is the retinue total of every acolyte's experience. Lantern-Sparks reroll one failed investigation test.
 Lost-to-Hollow means Hollow-Taint has taken the acolyte past recovery; they cannot Purge Hollow-Taint. Mind-shattered means Mental Fracture has broken the acolyte's nerve; they cannot Steady the Mind. Tagged gear is kit marked damaged or spent in the field; Field Maintenance repairs it.
@@ -2147,7 +2151,7 @@ Influence is the retinue's standing with the Lanternate and the people who keep 
 Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
 
 Retinue
-Acolyte Vale  Case-Scribe  Wounds 8/9  Taint 0  Fracture 2
+Acolyte Vale  Case-Scribe  Wounds 6/9  Taint 0  Fracture 2
 Acolyte Bren  Ash-Warden  Wounds 11/11  Taint 0  Fracture 2
 Heat is how loudly the harbour is watching the retinue. Cycle is the current downtime week. XP is the retinue total of every acolyte's experience. Lantern-Sparks reroll one failed investigation test.
 Lost-to-Hollow means Hollow-Taint has taken the acolyte past recovery; they cannot Purge Hollow-Taint. Mind-shattered means Mental Fracture has broken the acolyte's nerve; they cannot Steady the Mind. Tagged gear is kit marked damaged or spent in the field; Field Maintenance repairs it.
@@ -2258,7 +2262,7 @@ Influence is the retinue's standing with the Lanternate and the people who keep 
 Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
 
 Retinue
-Acolyte Vale  Case-Scribe  Wounds 8/9  Taint 0  Fracture 2
+Acolyte Vale  Case-Scribe  Wounds 6/9  Taint 0  Fracture 2
 Acolyte Bren  Ash-Warden  Wounds 11/11  Taint 0  Fracture 2
 Heat is how loudly the harbour is watching the retinue. Cycle is the current downtime week. XP is the retinue total of every acolyte's experience. Lantern-Sparks reroll one failed investigation test.
 Lost-to-Hollow means Hollow-Taint has taken the acolyte past recovery; they cannot Purge Hollow-Taint. Mind-shattered means Mental Fracture has broken the acolyte's nerve; they cannot Steady the Mind. Tagged gear is kit marked damaged or spent in the field; Field Maintenance repairs it.

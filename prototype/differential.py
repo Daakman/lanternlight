@@ -10,6 +10,10 @@ from prototype.fate import spend_fate
 from prototype.party import MemberSnapshot
 from prototype.progression import award_xp
 from prototype.save_load import deserialize_save, save_slot, serialize_save
+from prototype.tactical_grid import load_tactical_maps
+from prototype.tactical_loop import (
+    LcgRng, hit_location, load_turn_order, resolve_attack, start_tactical_encounter,
+)
 
 DATA = load_all()
 DEFAULT_CHARS = {
@@ -84,6 +88,43 @@ def run_scenarios() -> dict:
         "wounds": loaded["party"].members[0].snapshot.wounds,
         "xp_total": loaded["party"].members[0].snapshot.xp_total,
         "leader_id": loaded["party"].leader_id,
+    }
+
+    catalog = load_turn_order()
+    grid = load_tactical_maps()
+    spread = {
+        "head": 0, "right_arm": 1, "left_arm": 1, "body": 8,
+        "right_leg": 0, "left_leg": 0,
+    }
+    roster = [
+        {
+            "id": "acolyte_a", "faction": "lanternate", "agility": 40, "ws": 40, "bs": 99,
+            "tgh": 35, "wounds": 20, "wounds_max": 20, "armour": 0,
+            "weapon_damage_sides": 10, "weapon_bonus": 4, "weapon_pen": 3, "weapon_range": 24,
+            "weapon_clip": 10, "ammo": 10, "reload_actions": 1,
+            "x": 3, "y": 5, "facing": "n",
+        },
+        {
+            "id": "mark_a", "faction": "opposition", "agility": 20, "ws": 20, "bs": 20,
+            "tgh": 11, "wounds": 40, "wounds_max": 40, "armour": 0,
+            "armour_by_location": spread,
+            "weapon_damage_sides": 10, "weapon_bonus": 0, "weapon_pen": 0, "weapon_range": 1,
+            "x": 3, "y": 2, "facing": "s",
+        },
+    ]
+    state = start_tactical_encounter("pier_nine_warehouse", roster, 0, catalog)
+    rng = LcgRng(state.rng_state, catalog)
+    shot = resolve_attack(state, "acolyte_a", "mark_a", rng, catalog, grid, melee=False, reaction="")
+    out["tactical_hit_location"] = {
+        "mapping": {str(roll): hit_location(roll) for roll in (1, 10, 11, 20, 21, 30, 31, 70, 71, 85, 86, 100)},
+        "hit": shot["hit"],
+        "roll": shot["roll"],
+        "hit_location": shot["hit_location"],
+        "location_ap": shot["location_ap"],
+        "soak": shot["soak"],
+        "damage_dealt": shot["damage_dealt"],
+        "defender_wounds": shot["defender_wounds"],
+        "cover_ap": shot["cover_ap"],
     }
     return out
 

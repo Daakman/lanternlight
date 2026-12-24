@@ -10,7 +10,7 @@ reference. C# (`src/Lanternfall.Core/TacticalLoop.cs`) must match
 The loader is self-contained. It does not go through `data_loader.py` or
 `GameData.cs`. Positioning questions go through `TacticalBoard`. Bestiary
 intent uses `choose_tactical_intent` when a combatant names a template.
-Hit-location combat and the existing auto-fight stay in their own files.
+Hit-location bands are read from `data/combat.json`.
 
 ## 1. Initiative
 
@@ -74,10 +74,17 @@ Threatening enemies resolve opportunity attacks in `unit_id` order.
 `rng_state`, and `turn_begun`.
 
 Each combatant snapshot stores `id`, `faction`, `agility`, `ws`, `bs`,
-`tgh`, `wounds`, `wounds_max`, `armour`, `weapon_damage_sides`,
-`weapon_bonus`, `weapon_pen`, `weapon_range`, `half_actions_left`,
-`reaction_available`, `aim_bonus`, `defensive_stance`, `conditions`,
-`alive`, and `ai_role`. Position lives on the board unit with the same id.
+`tgh`, `wounds`, `wounds_max`, `armour`, `armour_by_location`,
+`weapon_damage_sides`, `weapon_bonus`, `weapon_pen`, `weapon_range`,
+`half_actions_left`, `reaction_available`, `aim_bonus`,
+`defensive_stance`, `conditions`, `alive`, and `ai_role`. Position lives
+on the board unit with the same id.
+
+`armour_by_location` holds AP for `head`, `right_arm`, `left_arm`,
+`body`, `right_leg`, and `left_leg`. Acolyte combatants copy
+`Equipment.ComputeLocationArmour`. Foes copy `armour_by_location` from
+`data/bestiary.json`. If a payload only has the scalar `armour` integer,
+every location uses that scalar.
 
 Status is `active`, `victory`, `defeat`, or `retreated`. Victory is no
 living opposition. Defeat is no living player-faction combatant.
@@ -96,9 +103,32 @@ living opposition. Defeat is no living player-faction combatant.
 
 Attack resolution is self-contained. Ranged shots read
 `evaluate_ranged_shot` for LoS, range-band BS, and cover. Melee reads
-`evaluate_melee_engagement` for adjacency and ganging-up. Damage is
-`1dN + weapon_bonus − Toughness Bonus − max(0, armour + cover AP − pen)`,
-floored at 0. Cover AP applies to ranged hits only.
+`evaluate_melee_engagement` for adjacency and ganging-up.
+
+On a hit that is not dodged or parried, reverse the two digits of the
+attack roll (01 → 10, 27 → 72, 100 counts as 00 → 100) and look the
+reversed value up in `data/combat.json` `hit_locations`:
+
+| Reversed roll | Location |
+|---|---|
+| 1–6 | Head |
+| 7–18 | Right Arm |
+| 19–30 | Left Arm |
+| 31–64 | Body |
+| 65–82 | Right Leg |
+| 83–100 | Left Leg |
+
+Those bands are the original Lanternfall table in `data/combat.json`.
+Location lookup consumes no dice. Misses, dodges, and parries report no
+location.
+
+The struck location's AP is `location_ap`. Effective armour is
+`max(0, location_ap + cover AP − weapon_pen)`. Damage is
+`1dN + weapon_bonus − Toughness Bonus − effective armour`, floored at
+the catalog `minimum_damage`. Cover AP applies to ranged hits only.
+The attack result and combat log include `hit_location` and
+`location_ap`. Player-facing lines name the location (`Head`, `Body`,
+`Right Arm`).
 
 ## 5. Turn-start ticks
 
@@ -127,10 +157,12 @@ then `(y, x)`. Cover seekers prefer reachable `low_cover` tiles.
 ## 7. Serialization
 
 The encounter round-trips through JSON, including the board payload from
-`TacticalBoard`. Load rebuilds occupancy and re-validates combatant ids
-against board units.
+`TacticalBoard` and each combatant's `armour_by_location` when that map
+is present. Load rebuilds occupancy and re-validates combatant ids
+against board units. A combatant payload that only has scalar `armour`
+still loads.
 
 ## 8. Out of scope
 
-Hit locations, critical injury tables, and the Godot initiative UI stay
-outside this engine.
+Burst fire, jams, critical injury tables, and the Godot initiative UI
+stay outside this engine.

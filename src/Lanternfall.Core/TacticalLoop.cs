@@ -289,8 +289,15 @@ public static class TacticalLoop
     public static readonly string[] RequiredAiRoles = ["skirmisher", "bruiser", "marksman", "acolyte_caster"];
     public static readonly string[] Statuses = ["active", "victory", "defeat", "retreated"];
     public static readonly string[] RequiredConditions = ["burning", "bleeding", "stunned", "pinned"];
+    public static readonly string[] HitLocations = ["head", "right_arm", "left_arm", "body", "right_leg", "left_leg"];
+    private static readonly (int Min, int Max, string Location)[] DefaultHitLocations =
+    [
+        (1, 6, "head"), (7, 18, "right_arm"), (19, 30, "left_arm"),
+        (31, 64, "body"), (65, 82, "right_leg"), (83, 100, "left_leg"),
+    ];
     private static readonly Regex DamageRe = new(@"^(\d+)d(\d+)([+-]\d+)?$", RegexOptions.Compiled);
     private static TurnOrderCatalog? _cached;
+    private static JsonElement? _combatRoot;
 
     public static void Require(bool condition, string code, string message)
     {
@@ -344,6 +351,55 @@ public static class TacticalLoop
     }
 
     public static TurnOrderCatalog Catalog(TurnOrderCatalog? catalog) => catalog ?? _cached ?? LoadTurnOrder();
+
+    static JsonElement CombatRules()
+    {
+        if (_combatRoot is { } cached) return cached;
+        var path = Path.Combine(DefaultDataDir(), "combat.json");
+        using var doc = JsonDocument.Parse(File.ReadAllText(path));
+        _combatRoot = doc.RootElement.Clone();
+        return _combatRoot.Value;
+    }
+
+    /// <summary>Reverse the two digits of a d100 attack roll. 01 → 10, 27 → 72,
+    /// 100 counts as 00 → 100. Consumes no dice.</summary>
+    public static int ReverseD100Digits(int roll)
+    {
+        Require(roll is >= 1 and <= 100, "invalid_roll", "roll must be 1..100");
+        var twoDigits = roll == 100 ? "00" : roll.ToString("D2");
+        var reversed = $"{twoDigits[1]}{twoDigits[0]}";
+        return reversed == "00" ? 100 : int.Parse(reversed);
+    }
+
+    /// <summary>Hit location for a d100 attack roll, from data/combat.json bands.</summary>
+    public static string HitLocation(int roll)
+    {
+        var value = ReverseD100Digits(roll);
+        try
+        {
+            var combat = CombatRules();
+            if (combat.TryGetProperty("hit_locations", out var bands) && bands.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var band in bands.EnumerateArray())
+                {
+                    var min = JsonHelpers.IntOr(band, "min", 1);
+                    var max = JsonHelpers.IntOr(band, "max", 100);
+                    if (min <= value && value <= max && band.TryGetProperty("location", out var location))
+                        return location.GetString() ?? "body";
+                }
+            }
+        }
+        catch (IOException)
+        {
+        }
+        foreach (var (min, max, location) in DefaultHitLocations)
+            if (min <= value && value <= max)
+                return location;
+        return "body";
+    }
+
+    public static Dictionary<string, int> UniformLocationArmour(int rating) =>
+        HitLocations.ToDictionary(location => location, _ => rating, StringComparer.Ordinal);
 
     public static uint LcgMask(TurnOrderCatalog catalog) =>
         (uint)catalog.Root.GetProperty("lcg").GetProperty("modulus_mask").GetInt64();
@@ -864,7 +920,7 @@ public static class TacticalLoop
 
     private static bool ResolveTest(int roll, int target) => Dice.ResolveTest(roll, target).Success;
 
-    private static int ArmourFor(LoopCombatant defender, string location)
+    public static int ArmourFor(LoopCombatant defender, string location)
         => defender.ArmourByLocation.TryGetValue(location, out var rating) ? rating : defender.Armour;
 
     private static Dictionary<string, object?>? MaybeReact(
@@ -1038,10 +1094,14 @@ public static class TacticalLoop
         var damageRoll = 0;
         var damageDealt = 0;
         var soak = 0;
+        var hitLocation = "";
+        var locationAp = 0;
         if (hit)
         {
+            hitLocation = HitLocation(roll);
+            locationAp = ArmourFor(defender, hitLocation);
             damageRoll = rng.Die(attacker.WeaponDamageSides) + attacker.WeaponBonus;
-            soak = CharacteristicBonus(defender.Tgh) + Math.Max(0, ArmourFor(defender, "body") + coverAp - attacker.WeaponPen);
+            soak = CharacteristicBonus(defender.Tgh) + Math.Max(0, locationAp + coverAp - attacker.WeaponPen);
             damageDealt = Math.Max(catalog.Root.GetProperty("combat").GetProperty("minimum_damage").GetInt32(), damageRoll - soak);
             ApplyWounds(state, defender, damageDealt, catalog);
         }
@@ -1061,7 +1121,9 @@ public static class TacticalLoop
             ["defender_alive"] = defender.Alive,
             ["cover_ap"] = coverAp,
             ["soak"] = soak,
-            ["armour"] = ArmourFor(defender, "body"),
+            ["armour"] = hit ? locationAp : ArmourFor(defender, "body"),
+            ["hit_location"] = hitLocation,
+            ["location_ap"] = locationAp,
             ["toughness_bonus"] = CharacteristicBonus(defender.Tgh),
             ["range_band"] = rangeBand,
             ["total_bs_modifier"] = totalBs,
@@ -1083,7 +1145,9 @@ public static class TacticalLoop
             ["range_band"] = rangeBand,
             ["cover_ap"] = coverAp,
             ["soak"] = soak,
-            ["armour"] = ArmourFor(defender, "body"),
+            ["armour"] = hit ? locationAp : ArmourFor(defender, "body"),
+            ["hit_location"] = hitLocation,
+            ["location_ap"] = locationAp,
             ["toughness_bonus"] = CharacteristicBonus(defender.Tgh),
             ["aim_bonus"] = aimUsed,
             ["ammo"] = attacker.Ammo,

@@ -807,5 +807,438 @@
         "round_number": 1
       }
     }
-  ]
+  ],
+  "hit_location": {
+    "mapping": [
+      {
+        "id": "roll_01",
+        "roll": 1,
+        "location": "right_arm"
+      },
+      {
+        "id": "roll_10",
+        "roll": 10,
+        "location": "head"
+      },
+      {
+        "id": "roll_11",
+        "roll": 11,
+        "location": "right_arm"
+      },
+      {
+        "id": "roll_20",
+        "roll": 20,
+        "location": "head"
+      },
+      {
+        "id": "roll_21",
+        "roll": 21,
+        "location": "right_arm"
+      },
+      {
+        "id": "roll_30",
+        "roll": 30,
+        "location": "head"
+      },
+      {
+        "id": "roll_31",
+        "roll": 31,
+        "location": "right_arm"
+      },
+      {
+        "id": "roll_70",
+        "roll": 70,
+        "location": "right_arm"
+      },
+      {
+        "id": "roll_71",
+        "roll": 71,
+        "location": "right_arm"
+      },
+      {
+        "id": "roll_85",
+        "roll": 85,
+        "location": "body"
+      },
+      {
+        "id": "roll_86",
+        "roll": 86,
+        "location": "right_leg"
+      },
+      {
+        "id": "roll_100",
+        "roll": 100,
+        "location": "left_leg"
+      },
+      {
+        "id": "roll_60",
+        "roll": 60,
+        "location": "head"
+      },
+      {
+        "id": "roll_81",
+        "roll": 81,
+        "location": "right_arm"
+      },
+      {
+        "id": "roll_91",
+        "roll": 91,
+        "location": "left_arm"
+      },
+      {
+        "id": "roll_03",
+        "roll": 3,
+        "location": "left_arm"
+      },
+      {
+        "id": "roll_13",
+        "roll": 13,
+        "location": "body"
+      },
+      {
+        "id": "roll_46",
+        "roll": 46,
+        "location": "body"
+      },
+      {
+        "id": "roll_56",
+        "roll": 56,
+        "location": "right_leg"
+      },
+      {
+        "id": "roll_28",
+        "roll": 28,
+        "location": "right_leg"
+      },
+      {
+        "id": "roll_38",
+        "roll": 38,
+        "location": "left_leg"
+      }
+    ],
+    "attacks": [
+      {
+        "id": "body_armour_soak",
+        "map_id": "pier_nine_warehouse",
+        "seed": 0,
+        "attacker_id": "acolyte_a",
+        "target_id": "mark_a",
+        "combatants": [
+          {
+            "id": "acolyte_a",
+            "faction": "lanternate",
+            "agility": 40,
+            "ws": 40,
+            "bs": 99,
+            "tgh": 35,
+            "wounds": 20,
+            "wounds_max": 20,
+            "armour": 0,
+            "weapon_damage_sides": 10,
+            "weapon_bonus": 4,
+            "weapon_pen": 0,
+            "weapon_range": 24,
+            "weapon_clip": 10,
+            "ammo": 10,
+            "reload_actions": 1,
+            "x": 3,
+            "y": 5,
+            "facing": "n"
+          },
+          {
+            "id": "mark_a",
+            "faction": "opposition",
+            "agility": 20,
+            "ws": 20,
+            "bs": 20,
+            "tgh": 11,
+            "wounds": 40,
+            "wounds_max": 40,
+            "armour": 0,
+            "weapon_damage_sides": 10,
+            "weapon_bonus": 0,
+            "weapon_pen": 0,
+            "weapon_range": 1,
+            "x": 3,
+            "y": 2,
+            "facing": "s",
+            "armour_by_location": {
+              "head": 0,
+              "right_arm": 1,
+              "left_arm": 1,
+              "body": 8,
+              "right_leg": 0,
+              "left_leg": 0
+            }
+          }
+        ],
+        "expected": {
+          "hit": true,
+          "roll": 93,
+          "hit_location": "body",
+          "location_ap": 8,
+          "damage_dealt": 0,
+          "soak": 11,
+          "defender_wounds": 40,
+          "cover_ap": 2
+        }
+      },
+      {
+        "id": "head_unarmoured_soak",
+        "map_id": "pier_nine_warehouse",
+        "seed": 8,
+        "attacker_id": "acolyte_a",
+        "target_id": "mark_a",
+        "combatants": [
+          {
+            "id": "acolyte_a",
+            "faction": "lanternate",
+            "agility": 40,
+            "ws": 40,
+            "bs": 99,
+            "tgh": 35,
+            "wounds": 20,
+            "wounds_max": 20,
+            "armour": 0,
+            "weapon_damage_sides": 10,
+            "weapon_bonus": 4,
+            "weapon_pen": 0,
+            "weapon_range": 24,
+            "weapon_clip": 10,
+            "ammo": 10,
+            "reload_actions": 1,
+            "x": 3,
+            "y": 5,
+            "facing": "n"
+          },
+          {
+            "id": "mark_a",
+            "faction": "opposition",
+            "agility": 20,
+            "ws": 20,
+            "bs": 20,
+            "tgh": 11,
+            "wounds": 40,
+            "wounds_max": 40,
+            "armour": 0,
+            "weapon_damage_sides": 10,
+            "weapon_bonus": 0,
+            "weapon_pen": 0,
+            "weapon_range": 1,
+            "x": 3,
+            "y": 2,
+            "facing": "s",
+            "armour_by_location": {
+              "head": 0,
+              "right_arm": 1,
+              "left_arm": 1,
+              "body": 8,
+              "right_leg": 0,
+              "left_leg": 0
+            }
+          }
+        ],
+        "expected": {
+          "hit": true,
+          "roll": 50,
+          "hit_location": "head",
+          "location_ap": 0,
+          "damage_dealt": 10,
+          "soak": 3,
+          "defender_wounds": 30,
+          "cover_ap": 2
+        }
+      },
+      {
+        "id": "body_pen_reduces_ap",
+        "map_id": "pier_nine_warehouse",
+        "seed": 0,
+        "attacker_id": "acolyte_a",
+        "target_id": "mark_a",
+        "combatants": [
+          {
+            "id": "acolyte_a",
+            "faction": "lanternate",
+            "agility": 40,
+            "ws": 40,
+            "bs": 99,
+            "tgh": 35,
+            "wounds": 20,
+            "wounds_max": 20,
+            "armour": 0,
+            "weapon_damage_sides": 10,
+            "weapon_bonus": 4,
+            "weapon_pen": 3,
+            "weapon_range": 24,
+            "weapon_clip": 10,
+            "ammo": 10,
+            "reload_actions": 1,
+            "x": 3,
+            "y": 5,
+            "facing": "n"
+          },
+          {
+            "id": "mark_a",
+            "faction": "opposition",
+            "agility": 20,
+            "ws": 20,
+            "bs": 20,
+            "tgh": 11,
+            "wounds": 40,
+            "wounds_max": 40,
+            "armour": 0,
+            "weapon_damage_sides": 10,
+            "weapon_bonus": 0,
+            "weapon_pen": 0,
+            "weapon_range": 1,
+            "x": 3,
+            "y": 2,
+            "facing": "s",
+            "armour_by_location": {
+              "head": 0,
+              "right_arm": 1,
+              "left_arm": 1,
+              "body": 8,
+              "right_leg": 0,
+              "left_leg": 0
+            }
+          }
+        ],
+        "expected": {
+          "hit": true,
+          "roll": 93,
+          "hit_location": "body",
+          "location_ap": 8,
+          "damage_dealt": 0,
+          "soak": 8,
+          "defender_wounds": 40,
+          "cover_ap": 2
+        }
+      },
+      {
+        "id": "pen_clamps_at_zero",
+        "map_id": "pier_nine_warehouse",
+        "seed": 8,
+        "attacker_id": "acolyte_a",
+        "target_id": "mark_a",
+        "combatants": [
+          {
+            "id": "acolyte_a",
+            "faction": "lanternate",
+            "agility": 40,
+            "ws": 40,
+            "bs": 99,
+            "tgh": 35,
+            "wounds": 20,
+            "wounds_max": 20,
+            "armour": 0,
+            "weapon_damage_sides": 10,
+            "weapon_bonus": 4,
+            "weapon_pen": 20,
+            "weapon_range": 24,
+            "weapon_clip": 10,
+            "ammo": 10,
+            "reload_actions": 1,
+            "x": 3,
+            "y": 5,
+            "facing": "n"
+          },
+          {
+            "id": "mark_a",
+            "faction": "opposition",
+            "agility": 20,
+            "ws": 20,
+            "bs": 20,
+            "tgh": 11,
+            "wounds": 40,
+            "wounds_max": 40,
+            "armour": 0,
+            "weapon_damage_sides": 10,
+            "weapon_bonus": 0,
+            "weapon_pen": 0,
+            "weapon_range": 1,
+            "x": 3,
+            "y": 2,
+            "facing": "s",
+            "armour_by_location": {
+              "head": 0,
+              "right_arm": 1,
+              "left_arm": 1,
+              "body": 8,
+              "right_leg": 0,
+              "left_leg": 0
+            }
+          }
+        ],
+        "expected": {
+          "hit": true,
+          "roll": 50,
+          "hit_location": "head",
+          "location_ap": 0,
+          "damage_dealt": 12,
+          "soak": 1,
+          "defender_wounds": 28,
+          "cover_ap": 2
+        }
+      },
+      {
+        "id": "scalar_armour_fallback",
+        "map_id": "pier_nine_warehouse",
+        "seed": 8,
+        "attacker_id": "acolyte_a",
+        "target_id": "mark_a",
+        "combatants": [
+          {
+            "id": "acolyte_a",
+            "faction": "lanternate",
+            "agility": 40,
+            "ws": 40,
+            "bs": 99,
+            "tgh": 35,
+            "wounds": 20,
+            "wounds_max": 20,
+            "armour": 0,
+            "weapon_damage_sides": 10,
+            "weapon_bonus": 4,
+            "weapon_pen": 0,
+            "weapon_range": 24,
+            "weapon_clip": 10,
+            "ammo": 10,
+            "reload_actions": 1,
+            "x": 3,
+            "y": 5,
+            "facing": "n"
+          },
+          {
+            "id": "mark_a",
+            "faction": "opposition",
+            "agility": 20,
+            "ws": 20,
+            "bs": 20,
+            "tgh": 11,
+            "wounds": 40,
+            "wounds_max": 40,
+            "armour": 3,
+            "weapon_damage_sides": 10,
+            "weapon_bonus": 0,
+            "weapon_pen": 0,
+            "weapon_range": 1,
+            "x": 3,
+            "y": 2,
+            "facing": "s"
+          }
+        ],
+        "expected": {
+          "hit": true,
+          "roll": 50,
+          "hit_location": "head",
+          "location_ap": 3,
+          "damage_dealt": 7,
+          "soak": 6,
+          "defender_wounds": 33,
+          "cover_ap": 2
+        }
+      }
+    ]
+  }
 }
