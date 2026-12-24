@@ -13,7 +13,7 @@ files.
 | Godot views | `godot/Shell.tscn`, `godot/Scripts/Shell.cs` | Thin Control scenes that render view-models and forward clicks. |
 | Engines | existing `CharGen`, `Downtime`, `Campaign`, `CaseEngine`, `TacticalGrid`, `TacticalLoop`, `SaveLoad` | Authoritative rules. |
 
-`GameShell` is BCL-only. It has no Godot dependency. Tactical encounter setup, turn flow, reactions, auto-fight, combatant construction, and battle-log formatting live in `BattleController`; `GameShell` keeps the public battle API and delegates to that controller.
+`GameShell` is BCL-only. It has no Godot dependency. Tactical encounter setup, turn flow, reactions, auto-fight, combatant construction, and battle-log formatting live in `BattleController`; character creation flow, draft state, option builders, rolling, allocation, confirmation, and chargen view construction live in `CharGenController`; `GameShell` keeps the public battle and chargen APIs and delegates to those controllers.
 
 ## 2. Screens
 

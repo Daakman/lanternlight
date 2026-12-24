@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.RegularExpressions;
 
 namespace Lanternfall.Core;
 
@@ -8,11 +7,6 @@ namespace Lanternfall.Core;
 public sealed partial class GameShell
 {
     static readonly string[] CharIds = ["ws", "bs", "str", "tgh", "agil", "int", "per", "wp", "fel"];
-    static readonly string[] CharGenSteps =
-    [
-        "Name", "Homeworld", "Background", "Career", "Characteristics",
-        "Skill and Talent", "Omen", "Starting Equipment", "Retinue",
-    ];
     public const string CompanionBrenId = "companion_bren";
     public const string CompanionSeraId = "companion_sera";
     public const string CompanionHoltId = "companion_holt";
@@ -28,6 +22,7 @@ public sealed partial class GameShell
     readonly GameData _gameData;
     IShellRandom _rng;
     readonly BattleController _battle;
+    readonly CharGenController _charGen;
 
     public ShellScreen Screen { get; private set; } = ShellScreen.Title;
     public string LastError { get; private set; } = "";
@@ -40,8 +35,6 @@ public sealed partial class GameShell
     public int? ForcedRoll { get; set; }
     public int? ForcedTarget { get; set; }
 
-    CharGenDraft _draft = new();
-    readonly List<CharGenResult> _recruits = [];
     string _loadoutMemberId = "";
     ShellScreen _loadoutReturn = ShellScreen.Hub;
     string? _pausedSceneId;
@@ -69,6 +62,7 @@ public sealed partial class GameShell
         _maps = TacticalGrid.LoadTacticalMaps(Path.Combine(_dataDir, "tactical_maps.json"));
         _gameData = GameData.LoadFromDirectory(_dataDir);
         _battle = new BattleController(this);
+        _charGen = new CharGenController(this);
         Directory.CreateDirectory(SaveDirectory);
     }
 
@@ -83,71 +77,7 @@ public sealed partial class GameShell
         };
     }
 
-    public CharGenView CharGenScreen()
-    {
-        var view = new CharGenView
-        {
-            Step = _draft.Step,
-            StepName = CharGenSteps[Math.Clamp(_draft.Step, 0, CharGenSteps.Length - 1)],
-            Name = _draft.Name,
-            HomeworldId = _draft.HomeworldId,
-            BackgroundId = _draft.BackgroundId,
-            CareerId = _draft.CareerId,
-            StatMode = _draft.StatMode,
-            SkillChoice = _draft.SkillChoice,
-            TalentChoice = _draft.TalentChoice,
-            LoadoutId = _draft.LoadoutId,
-            Characteristics = new Dictionary<string, int>(_draft.Characteristics),
-            PointBuy = new Dictionary<string, int>(_draft.PointBuy),
-            PointBuyRemaining = PointBuyRemaining(),
-            WoundsRoll = _draft.WoundsRoll,
-            SparksRoll = _draft.SparksRoll,
-            OmenRoll = _draft.OmenRoll,
-            Homeworlds = Options(_chargenCatalog.Root.GetProperty("homeworlds")),
-            Backgrounds = Options(_chargenCatalog.Root.GetProperty("backgrounds")),
-            Careers = Options(_chargenCatalog.Root.GetProperty("careers")),
-            Recruits = _recruits.Select((r, i) => new ShellPartyRow
-            {
-                Id = MemberId(r.Member.Name, i),
-                Name = r.Member.Name,
-                Role = CareerDisplayName(r.Member.CareerId, r.Member.CareerRankTitle),
-                Wounds = r.Member.Wounds,
-                MaxWounds = r.Member.MaxWounds,
-                Corruption = r.Member.Corruption,
-                Insanity = r.Member.Insanity,
-            }).ToList(),
-        };
-        if (_draft.BackgroundId is not null)
-        {
-            var background = ById(_chargenCatalog.Root.GetProperty("backgrounds"), _draft.BackgroundId);
-            view.Skills = StrList(background, "skill_options").Select(id => new ShellOption { Id = id, Label = SkillLabel(id, ""), Detail = SkillHelp(id) }).ToList();
-            view.Talents = StrList(background, "talent_options").Select(id => new ShellOption { Id = id, Label = TalentLabel(id), Detail = TalentHelp(id) }).ToList();
-        }
-        if (_draft.OmenRoll is int omen)
-        {
-            var omenRow = CharGen.LookupOmen(omen, _chargenCatalog);
-            view.OmenName = omenRow.GetProperty("name").GetString() ?? "";
-            view.OmenDescription = FormatOmenText(omenRow);
-        }
-        view.BaselineGearNote = BaselineGearNote();
-        if (_chargenCatalog.Root.TryGetProperty("starting_loadouts", out var loadouts) && loadouts.ValueKind == JsonValueKind.Array)
-        {
-            foreach (var loadout in loadouts.EnumerateArray())
-            {
-                view.Loadouts.Add(new ShellOption
-                {
-                    Id = loadout.GetProperty("id").GetString() ?? "",
-                    Label = loadout.GetProperty("name").GetString() ?? "",
-                    Detail = loadout.TryGetProperty("description", out var loadoutDesc) ? loadoutDesc.GetString() ?? "" : "",
-                });
-            }
-        }
-        view.CanAdvance = CanAdvanceCharGen();
-        view.CanFinish = _recruits.Count > 0;
-        view.Summary = BuildCharGenSummary();
-        view.RetinueNote = "The Magister may assign other acolytes to your retinue as deemed necessary.";
-        return view;
-    }
+    public CharGenView CharGenScreen() => _charGen.CharGenScreen();
 
     public HubView Hub()
     {
@@ -426,8 +356,7 @@ public sealed partial class GameShell
 
     public void StartNewCampaign()
     {
-        _draft = new CharGenDraft { Name = "Acolyte Vale" };
-        _recruits.Clear();
+        _charGen.ResetForNewCampaign();
         Party = null;
         CampaignState = null;
         _battle.ResetForNewCampaign();
@@ -442,144 +371,28 @@ public sealed partial class GameShell
         LastError = "";
     }
 
-    public void SetCharGenName(string name)
-    {
-        _draft.Name = name?.Trim() ?? "";
-        LastError = "";
-    }
-
-    public void SelectHomeworld(string id) { _draft.HomeworldId = id; LastError = ""; }
-    public void SelectBackground(string id)
-    {
-        _draft.BackgroundId = id;
-        _draft.SkillChoice = null;
-        _draft.TalentChoice = null;
-        LastError = "";
-    }
-    public void SelectCareer(string id) { _draft.CareerId = id; LastError = ""; }
-    public void SetStatMode(string mode)
-    {
-        _draft.StatMode = mode is "point_buy" ? "point_buy" : "rolled";
-        if (_draft.StatMode == "point_buy" && _draft.PointBuy.Count == 0)
-            ResetPointBuy();
-        LastError = "";
-    }
-    public void SelectSkill(string id) { _draft.SkillChoice = id; LastError = ""; }
-    public void SelectTalent(string id) { _draft.TalentChoice = id; LastError = ""; }
-    public void SelectLoadout(string id) { _draft.LoadoutId = id; LastError = ""; }
-
-    public void RollCharacteristics()
-    {
-        if (_draft.HomeworldId is null) { Fail("choose a homeworld first"); return; }
-        var rolled = CharGen.RollCharacteristics(_chargenCatalog, _draft.HomeworldId, Seed + _recruits.Count + _draft.Step);
-        _draft.Characteristics = new Dictionary<string, int>((Dictionary<string, int>)rolled["characteristics"]!);
-        _draft.StatMode = "rolled";
-        LastMessage = "Characteristics rolled.";
-        LastError = "";
-    }
-
-    public void SetPointBuy(string characteristic, int points)
-    {
-        if (!CharIds.Contains(characteristic)) { Fail("unknown characteristic"); return; }
-        _draft.PointBuy[characteristic] = Math.Clamp(points, 0, 15);
-        _draft.StatMode = "point_buy";
-        if (_draft.HomeworldId is not null && PointBuyRemaining() == 0)
-        {
-            try
-            {
-                var bought = CharGen.AllocatePointBuy(_chargenCatalog, _draft.PointBuy, _draft.HomeworldId);
-                _draft.Characteristics = new Dictionary<string, int>((Dictionary<string, int>)bought["characteristics"]!);
-                LastError = "";
-            }
-            catch (Exception ex) { Fail(ex.Message); }
-        }
-    }
-
-    public void RollOmenPackage()
-    {
-        _draft.WoundsRoll = _rng.Next(1, 6);
-        _draft.SparksRoll = _rng.Next(1, 11);
-        _draft.OmenRoll = _rng.Next(1, 101);
-        LastMessage = $"Wounds {_draft.WoundsRoll}, Lantern-Sparks {_draft.SparksRoll}, omen {_draft.OmenRoll}.";
-        LastError = "";
-    }
-
-    public bool AdvanceCharGen()
-    {
-        try
-        {
-            if (!CanAdvanceCharGen()) { Fail("complete this step first"); return false; }
-            if (_draft.Step == 4 && _draft.StatMode == "rolled" && _draft.Characteristics.Count == 0)
-                RollCharacteristics();
-            if (_draft.Step == 6 && _draft.OmenRoll is null)
-                RollOmenPackage();
-            if (_draft.Step == 7)
-            {
-                CommitRecruit();
-                _draft.Step = 8;
-                return true;
-            }
-            _draft.Step = Math.Min(8, _draft.Step + 1);
-            LastError = "";
-            return true;
-        }
-        catch (Exception ex) { Fail(ex.Message); return false; }
-    }
-
-    public void BackCharGen()
-    {
-        if (_draft.Step == 8 && _recruits.Count > 0)
-        {
-            _draft.Step = 7;
-            return;
-        }
-        if (_draft.Step == 0)
-            return;
-        _draft.Step = Math.Max(0, _draft.Step - 1);
-    }
-
-    public void AddCompanion()
-    {
-        if (_recruits.Count == 0) { Fail("create the lead acolyte first"); return; }
-        if (_recruits.Count >= 4) { Fail("the retinue is full"); return; }
-        Fail("companions join after they are introduced in the case, starting with Acolyte Bren at the Magister's briefing");
-    }
-
-    public bool FinishCharGen()
-    {
-        try
-        {
-            if (_recruits.Count == 0) CommitRecruit();
-            Party = BuildParty(_recruits);
-            foreach (var member in Party.Members)
-            {
-                EnsureFieldIssue(member.Snapshot);
-                _introducedMembers.Add(member.Id);
-            }
-            OfferBren();
-            var seals = Math.Max(1, _recruits.Sum(r => Convert.ToInt32(r.Summary.GetValueOrDefault("starting_seals") ?? 0)));
-            Party.Seals = seals;
-            var hub = Downtime.CreateHub(Party, new Dictionary<string, object?> { ["subtlety"] = 50, ["heat"] = 0 },
-                "emberreach_arc", Seed, 40, _downtime);
-            CampaignState = Campaign.StartCampaign(_campaign, hub, 50, seals, Seed, 40, Party, "emberreach_arc", _dataDir);
-            ClearPausedScene();
-            SyncPartySeals();
-            Screen = ShellScreen.Case;
-            LastMessage = "The Emberreach Arc opens in the Magister's Study.";
-            LastError = "";
-            return true;
-        }
-        catch (Exception ex) { Fail(ex.Message); return false; }
-    }
+    public void SetCharGenName(string name) => _charGen.SetCharGenName(name);
+    public void SelectHomeworld(string id) => _charGen.SelectHomeworld(id);
+    public void SelectBackground(string id) => _charGen.SelectBackground(id);
+    public void SelectCareer(string id) => _charGen.SelectCareer(id);
+    public void SetStatMode(string mode) => _charGen.SetStatMode(mode);
+    public void SelectSkill(string id) => _charGen.SelectSkill(id);
+    public void SelectTalent(string id) => _charGen.SelectTalent(id);
+    public void SelectLoadout(string id) => _charGen.SelectLoadout(id);
+    public void RollCharacteristics() => _charGen.RollCharacteristics();
+    public void SetPointBuy(string characteristic, int points) => _charGen.SetPointBuy(characteristic, points);
+    public void RollOmenPackage() => _charGen.RollOmenPackage();
+    public bool AdvanceCharGen() => _charGen.AdvanceCharGen();
+    public void BackCharGen() => _charGen.BackCharGen();
+    public void AddCompanion() => _charGen.AddCompanion();
+    public bool FinishCharGen() => _charGen.FinishCharGen();
 
     public void QuickSkirmish()
     {
         try
         {
-            _recruits.Clear();
-            _recruits.Add(CharGen.GenerateRandomAcolyte(_chargenCatalog, "Acolyte Vale", Seed));
-            _recruits.Add(CharGen.GenerateRandomAcolyte(_chargenCatalog, "Acolyte Bren", Seed + 3));
-            Party = BuildParty(_recruits);
+            _charGen.PrepareQuickSkirmish();
+            Party = _charGen.BuildParty();
             CampaignState = null;
             _battle.SkirmishOnly = true;
             _battle.StartBattle("pier_nine_warehouse", ["gutter_knife_pack", "ash_broker_runner"], "title",
@@ -1106,138 +919,6 @@ public sealed partial class GameShell
 
     public void ReturnFromEpilogue() => GoTitle();
 
-    void CommitRecruit()
-    {
-        if (string.IsNullOrWhiteSpace(_draft.Name)) throw new InvalidOperationException("name is required");
-        if (_draft.HomeworldId is null || _draft.BackgroundId is null || _draft.CareerId is null)
-            throw new InvalidOperationException("homeworld, background, and career are required");
-        if (_draft.SkillChoice is null || _draft.TalentChoice is null)
-            throw new InvalidOperationException("skill and talent choices are required");
-        if (string.IsNullOrWhiteSpace(_draft.LoadoutId))
-            throw new InvalidOperationException("starting equipment is required");
-        if (_draft.StatMode == "rolled" && _draft.Characteristics.Count == 0)
-            RollCharacteristics();
-        if (_draft.OmenRoll is null) RollOmenPackage();
-        Dictionary<string, int>? allocations = _draft.StatMode == "point_buy" ? _draft.PointBuy : null;
-        var built = CharGen.BuildCharacter(
-            _chargenCatalog, _draft.Name, _draft.HomeworldId, _draft.BackgroundId, _draft.CareerId, _draft.StatMode,
-            allocations, seed: Seed + _recruits.Count, talentChoice: _draft.TalentChoice, skillChoice: _draft.SkillChoice,
-            woundsRoll: _draft.WoundsRoll, sparksRoll: _draft.SparksRoll, omenRoll: _draft.OmenRoll,
-            loadoutId: _draft.LoadoutId);
-        if (_recruits.Count > 0 && _draft.Step >= 7)
-            _recruits[^1] = built;
-        else
-            _recruits.Add(built);
-        LastMessage = $"{built.Member.Name} is sworn in.";
-    }
-
-    bool CanAdvanceCharGen() => _draft.Step switch
-    {
-        0 => !string.IsNullOrWhiteSpace(_draft.Name),
-        1 => _draft.HomeworldId is not null,
-        2 => _draft.BackgroundId is not null,
-        3 => _draft.CareerId is not null,
-        4 => _draft.StatMode == "rolled" || PointBuyRemaining() == 0,
-        5 => _draft.SkillChoice is not null && _draft.TalentChoice is not null,
-        6 => true,
-        7 => !string.IsNullOrWhiteSpace(_draft.LoadoutId),
-        8 => _recruits.Count > 0,
-        _ => false,
-    };
-
-    int PointBuyBudget() =>
-        _chargenCatalog.Root.GetProperty("rules").GetProperty("point_buy_free_points").GetInt32();
-
-    int PointBuyRemaining()
-    {
-        var spent = CharIds.Sum(id => _draft.PointBuy.GetValueOrDefault(id));
-        return PointBuyBudget() - spent;
-    }
-
-    void ResetPointBuy()
-    {
-        _draft.PointBuy = CharIds.ToDictionary(id => id, _ => 0);
-        var leftover = PointBuyBudget();
-        foreach (var id in CharIds)
-        {
-            var give = Math.Min(8, leftover);
-            _draft.PointBuy[id] = give;
-            leftover -= give;
-        }
-        if (leftover > 0) _draft.PointBuy["ws"] += leftover;
-    }
-
-    string BuildCharGenSummary()
-    {
-        if (_recruits.Count == 0 && _draft.Characteristics.Count == 0) return "";
-        var chars = _draft.Characteristics.Count > 0
-            ? string.Join("  ", CharIds.Select(id => $"{CharLabel(id)} {_draft.Characteristics.GetValueOrDefault(id)}"))
-            : "";
-        if (_draft.OmenRoll is int omen)
-        {
-            var omenRow = CharGen.LookupOmen(omen, _chargenCatalog);
-            var omenName = omenRow.GetProperty("name").GetString() ?? "";
-            var omenDesc = FormatOmenText(omenRow);
-            var maxWounds = PreviewMaxWounds();
-            var woundsBit = maxWounds is int total
-                ? $"Wounds roll +{_draft.WoundsRoll} → {total} max wounds"
-                : $"Wounds roll +{_draft.WoundsRoll}";
-            var omenBit = string.IsNullOrEmpty(omenDesc) ? $"Omen: {omenName}" : $"Omen: {omenName} — {omenDesc}";
-            chars = string.IsNullOrEmpty(chars)
-                ? omenBit
-                : chars + $"  ·  {woundsBit}  ·  Lantern-Sparks {_draft.SparksRoll}  ·  {omenBit}";
-        }
-        return chars;
-    }
-
-    int? PreviewMaxWounds()
-    {
-        if (_draft.HomeworldId is null || _draft.WoundsRoll is not int roll || _draft.OmenRoll is not int omen)
-            return null;
-        var homeworld = ById(_chargenCatalog.Root.GetProperty("homeworlds"), _draft.HomeworldId);
-        var omenRow = CharGen.LookupOmen(omen, _chargenCatalog);
-        var wounds = homeworld.GetProperty("wounds_base").GetInt32() + roll
-            + (omenRow.TryGetProperty("wounds_delta", out var delta) ? delta.GetInt32() : 0);
-        return Math.Max(1, wounds);
-    }
-
-    string BaselineGearNote()
-    {
-        var ids = new List<string>();
-        void AddFrom(string catalog, string? id)
-        {
-            if (string.IsNullOrEmpty(id)) return;
-            var row = ById(_chargenCatalog.Root.GetProperty(catalog), id);
-            foreach (var gearId in StrList(row, "starting_gear"))
-                if (!ids.Contains(gearId)) ids.Add(gearId);
-        }
-        AddFrom("homeworlds", _draft.HomeworldId);
-        AddFrom("backgrounds", _draft.BackgroundId);
-        AddFrom("careers", _draft.CareerId);
-        var names = ids.Select(id => GearById(id)?.GetProperty("name").GetString() ?? Pretty(id)).ToList();
-        if (names.Count == 0)
-            return "Baseline Lanternate issue from homeworld, background, and career stays in the kit beside the loadout you choose.";
-        return "Baseline Lanternate issue already in the kit: " + string.Join(", ", names) + ". Those items stay beside the loadout you choose.";
-    }
-
-    CellParty BuildParty(List<CharGenResult> recruits)
-    {
-        var party = Lanternfall.Core.Party.NewParty(Math.Max(4, recruits.Count), 0, "Emberreach retinue");
-        for (var i = 0; i < recruits.Count; i++)
-        {
-            var snap = recruits[i].Member;
-            Lanternfall.Core.Party.AddMember(party, new PartyMember
-            {
-                Id = MemberId(snap.Name, i),
-                Name = snap.Name,
-                Role = snap.CareerId,
-                FormationSlot = i == 0 ? "front" : i == 1 ? "mid" : "rear",
-                Snapshot = snap,
-            });
-        }
-        return party;
-    }
-
     int LeadTarget(string characteristic, string skillId)
     {
         var lead = LeadSnapshot();
@@ -1381,34 +1062,11 @@ public sealed partial class GameShell
         LastMessage = message;
     }
 
-    static List<ShellOption> Options(JsonElement array) =>
-        array.EnumerateArray().Select(entry => new ShellOption
-        {
-            Id = entry.GetProperty("id").GetString()!,
-            Label = entry.GetProperty("name").GetString() ?? entry.GetProperty("id").GetString()!,
-            Detail = entry.TryGetProperty("description", out var desc) ? desc.GetString() ?? "" : "",
-        }).ToList();
-
-    static JsonElement ById(JsonElement array, string id) =>
-        array.EnumerateArray().First(entry => entry.GetProperty("id").GetString() == id);
-
-    static List<string> StrList(JsonElement obj, string key) =>
-        obj.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.Array
-            ? value.EnumerateArray().Select(v => v.GetString()!).ToList()
-            : [];
-
     static MemberSnapshot SnapshotOf(Dictionary<string, object?> member)
     {
         if (member.TryGetValue("snapshot", out var snap) && snap is Dictionary<string, object?> dict)
             return MemberSnapshot.FromDict(dict);
         return MemberSnapshot.FromDict(member);
-    }
-
-    static string MemberId(string name, int index)
-    {
-        var slug = Regex.Replace(name.ToLowerInvariant(), "[^a-z0-9]+", "_").Trim('_');
-        if (string.IsNullOrEmpty(slug)) slug = "acolyte";
-        return $"{slug}_{index + 1}";
     }
 
     static string Pretty(string id) => string.Join(" ", id.Split('_', StringSplitOptions.RemoveEmptyEntries)
@@ -1666,32 +1324,6 @@ public sealed partial class GameShell
             return false;
         return _campaign.Cases.TryGetValue(CampaignState.CurrentCaseId, out var caseDef)
             && caseDef.GetProperty("scenes").TryGetProperty(_pausedSceneId, out _);
-    }
-
-    static string FormatOmenText(JsonElement omenRow)
-    {
-        var description = omenRow.TryGetProperty("description", out var omenDesc) ? omenDesc.GetString() ?? "" : "";
-        var bits = new List<string>();
-        if (omenRow.TryGetProperty("characteristic_modifiers", out var mods) && mods.ValueKind == JsonValueKind.Object)
-        {
-            foreach (var prop in mods.EnumerateObject())
-            {
-                var value = prop.Value.GetInt32();
-                if (value == 0) continue;
-                bits.Add($"{(value > 0 ? "+" : "")}{value} {OmenCharLabel(prop.Name)}");
-            }
-        }
-        if (omenRow.TryGetProperty("wounds_delta", out var wounds) && wounds.GetInt32() != 0)
-            bits.Add($"{(wounds.GetInt32() > 0 ? "+" : "")}{wounds.GetInt32()} wounds");
-        if (omenRow.TryGetProperty("sparks_delta", out var sparks) && sparks.GetInt32() != 0)
-            bits.Add($"{(sparks.GetInt32() > 0 ? "+" : "")}{sparks.GetInt32()} Lantern-Sparks");
-        if (omenRow.TryGetProperty("corruption", out var corr) && corr.GetInt32() != 0)
-            bits.Add($"+{corr.GetInt32()} Hollow-Taint");
-        if (omenRow.TryGetProperty("insanity", out var ins) && ins.GetInt32() != 0)
-            bits.Add($"+{ins.GetInt32()} Mental Fracture");
-        var mechanics = bits.Count == 0 ? "" : " (" + string.Join(", ", bits) + ")";
-        if (string.IsNullOrEmpty(description)) return mechanics.Trim();
-        return description + mechanics;
     }
 
     string CompanionNote()
@@ -2040,58 +1672,6 @@ public sealed partial class GameShell
         return $"[Travel → {destination}] {label}";
     }
 
-    static string OmenCharLabel(string id) => id switch
-    {
-        "ws" => "Weapon Skill",
-        "bs" => "Ballistic Skill",
-        "str" => "Strength",
-        "tgh" => "Toughness",
-        "agil" => "Agility",
-        "int" => "Intelligence",
-        "per" => "Perception",
-        "wp" => "Willpower",
-        "fel" => "Fellowship",
-        _ => id,
-    };
-
-    static string CharLabel(string id) => id switch
-    {
-        "ws" => "Weapon Skill (WS)",
-        "bs" => "Ballistic Skill (BS)",
-        "str" => "Strength (STR)",
-        "tgh" => "Toughness (TGH)",
-        "agil" => "Agility (AGIL)",
-        "int" => "Intelligence (INT)",
-        "per" => "Perception (PER)",
-        "wp" => "Willpower (WP)",
-        "fel" => "Fellowship (FEL)",
-        _ => id.ToUpperInvariant(),
-    };
-
-    string TalentLabel(string id)
-    {
-        foreach (var talent in _gameData["talents"].GetProperty("talents").EnumerateArray())
-            if (talent.GetProperty("id").GetString() == id)
-                return talent.GetProperty("name").GetString() ?? Pretty(id);
-        return Pretty(id);
-    }
-
-    string TalentHelp(string id)
-    {
-        foreach (var talent in _gameData["talents"].GetProperty("talents").EnumerateArray())
-            if (talent.GetProperty("id").GetString() == id)
-                return talent.TryGetProperty("description", out var desc) ? desc.GetString() ?? "" : "";
-        return "";
-    }
-
-    string SkillHelp(string id)
-    {
-        foreach (var skill in _gameData["skills"].GetProperty("skills").EnumerateArray())
-            if (skill.GetProperty("id").GetString() == id)
-                return skill.TryGetProperty("description", out var desc) ? desc.GetString() ?? "" : "";
-        return "";
-    }
-
     string CareerDisplayName(string careerId, string rankTitle)
     {
         foreach (var career in _chargenCatalog.Root.GetProperty("careers").EnumerateArray())
@@ -2300,23 +1880,5 @@ public sealed partial class GameShell
     sealed class ShellRng(IShellRandom rng) : IRng
     {
         public int RandInt(int minInclusive, int maxInclusive) => rng.Next(minInclusive, maxInclusive + 1);
-    }
-
-    sealed class CharGenDraft
-    {
-        public int Step { get; set; }
-        public string Name { get; set; } = "";
-        public string? HomeworldId { get; set; }
-        public string? BackgroundId { get; set; }
-        public string? CareerId { get; set; }
-        public string StatMode { get; set; } = "rolled";
-        public string? SkillChoice { get; set; }
-        public string? TalentChoice { get; set; }
-        public Dictionary<string, int> Characteristics { get; set; } = [];
-        public Dictionary<string, int> PointBuy { get; set; } = [];
-        public int? WoundsRoll { get; set; }
-        public int? SparksRoll { get; set; }
-        public int? OmenRoll { get; set; }
-        public string? LoadoutId { get; set; }
     }
 }

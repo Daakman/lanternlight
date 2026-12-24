@@ -2,6 +2,14 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-24 — CharGenController owns character creation shell flow
+- **`CharGenController` owns** the chargen wizard flow, draft and recruit
+  state, option builders, rolling/rerolling/allocation/confirmation
+  helpers, and chargen view construction.
+- **`GameShell` keeps the public chargen API** and delegates to
+  `CharGenController` so Godot, the Playtester, and tests stay unchanged.
+- **Behaviour is pinned** by `tests/golden/emberreach_seed42_cases3.txt`.
+
 ## 2026-12-24 — BattleController owns tactical shell flow
 - **`BattleController` owns** encounter setup, turn flow, reactions,
   auto-fight, combatant construction, battle-log formatting, and the
