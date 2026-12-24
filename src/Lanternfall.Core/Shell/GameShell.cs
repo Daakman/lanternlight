@@ -261,6 +261,11 @@ public sealed partial class GameShell
             view.InDialogue = true;
             view.DialogueNpc = _openDialogueNpc;
             view.DialoguePrompt = DialogueGreeting(_openDialogueNpc);
+            if (view.OutcomeNarrative == view.DialoguePrompt)
+            {
+                view.LastResult = "";
+                view.OutcomeNarrative = "";
+            }
             foreach (var choice in available.Where(choice => DialogueNpc(choice) == _openDialogueNpc))
                 view.Choices.Add(BuildCaseChoice(choice, state.CaseState.CurrentSceneId, caseDef));
             view.Choices.Add(new ShellCaseChoice
@@ -433,7 +438,7 @@ public sealed partial class GameShell
             {
                 _openDialogueNpc = choiceId["dialogue:open:".Length..];
                 _dialogueSceneId = state.CaseState.CurrentSceneId;
-                LastMessage = DialogueGreeting(_openDialogueNpc);
+                LastMessage = "";
                 LastError = "";
                 Screen = ShellScreen.Case;
                 return true;

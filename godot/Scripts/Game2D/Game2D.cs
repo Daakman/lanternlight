@@ -47,6 +47,8 @@ public partial class Game2D : Node2D
     bool _exploreSafehouse;
     string _battleIntroKey = "";
     bool _battleIntroConfirmed;
+    bool _scrollToDowntime;
+    Label? _downtimeAnchor;
 
     public int SeedOverride { get; set; }
     public GameShell Shell => _shell;
@@ -212,6 +214,9 @@ public partial class Game2D : Node2D
             case "overwatch":
                 _shell.DefensiveStance();
                 break;
+            case "disengage":
+                _shell.BeginPendingAction("disengage");
+                break;
             case "end_turn":
                 _shell.EndTurn();
                 break;
@@ -235,6 +240,12 @@ public partial class Game2D : Node2D
         var battle = _shell.Battle();
         if (battle.PendingReaction || battle.Status != "active") return;
         var tile = battle.Tiles.FirstOrDefault(t => t.X == x && t.Y == y);
+        if (battle.PendingAction == "disengage")
+        {
+            _shell.Disengage(x, y);
+            Render();
+            return;
+        }
         if (tile?.IsFoe == true && tile.UnitId is string foe)
         {
             ClickTarget(foe);
@@ -284,6 +295,7 @@ public partial class Game2D : Node2D
     void Render()
     {
         _nameEdit = null;
+        _downtimeAnchor = null;
         foreach (var child in _body.GetChildren().ToArray())
         {
             _body.RemoveChild(child);
@@ -347,6 +359,11 @@ public partial class Game2D : Node2D
             RenderExploration();
         if (resetScroll)
             _bodyScroll.ScrollVertical = 0;
+        if (_scrollToDowntime && _downtimeAnchor is not null)
+        {
+            _bodyScroll.EnsureControlVisible(_downtimeAnchor);
+            _scrollToDowntime = false;
+        }
     }
 
     static bool IsExplorationScreen(ShellScreen screen) =>
@@ -527,7 +544,10 @@ public partial class Game2D : Node2D
                 case "spend_xp": _shell.OpenSpendXp(); break;
                 case "save": _shell.OpenSave(); break;
                 case "leave": _shell.LeaveSafehouse(); break;
-                case "downtime": break;
+                case "downtime":
+                    _shell.OpenHub();
+                    _scrollToDowntime = true;
+                    break;
             }
             Render();
             return;
@@ -576,7 +596,6 @@ public partial class Game2D : Node2D
         _body.AddChild(MakeButton("Load Saved Game", () => { _shell.OpenLoad(); Render(); }, view.CanLoad));
         _body.AddChild(MakeButton("Quick Tactical Skirmish", () => { _shell.QuickSkirmish(); Render(); }));
         _body.AddChild(MakeButton("Quit", () => GetTree().Quit()));
-        _body.AddChild(MakeLabel("The text-shell remains available at res://Shell.tscn.", 12, Muted));
     }
 
     void RenderLoad()
@@ -743,7 +762,8 @@ public partial class Game2D : Node2D
             if (!string.IsNullOrEmpty(view.BrenToggleDetail))
                 _body.AddChild(MakeWrap(view.BrenToggleDetail));
         }
-        _body.AddChild(MakeLabel("Downtime action", 14, Gold));
+        _downtimeAnchor = MakeLabel("Downtime action", 14, Gold);
+        _body.AddChild(_downtimeAnchor);
         foreach (var action in view.Actions)
         {
             var actionId = action.Id;

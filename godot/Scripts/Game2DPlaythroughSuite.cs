@@ -31,6 +31,8 @@ public partial class Game2DPlaythroughSuite : Control
         h.Assert(!h.Ui.ExploreVisible && !h.Ui.BoardVisible, "title screen showed a board");
         var text = h.VisibleText();
         h.Assert(!Regex.IsMatch(text.Replace("cellar", ""), @"\bcell\b", RegexOptions.IgnoreCase), "title leaked cell wording");
+        h.Assert(!text.Contains("res://Shell.tscn"), "title leaked the developer scene path");
+        h.Assert(!text.Contains("text-shell"), "title leaked the text-shell developer note");
         await h.ResizeWindow(1280, 720);
         h.Assert(h.ButtonLabels().Any(label => label.Contains("Start New Emberreach Campaign")), "1280x720 title lost New Game");
         await h.ResizeWindow(1920, 1080);
@@ -66,10 +68,16 @@ public partial class Game2DPlaythroughSuite : Control
         h.Assert(h.ButtonLabels().Any(label => label.Contains("Speak with Magister Ivelle")),
             "Speak with Magister Ivelle missing: " + string.Join(" | ", h.ButtonLabels()));
         await h.Press("Speak with Magister Ivelle");
-        h.Assert(h.VisibleText().Contains("Conversation with Magister Ivelle"), "dialogue submenu did not open");
+        var opened = h.VisibleText();
+        h.Assert(opened.Contains("Conversation with Magister Ivelle"), "dialogue submenu did not open");
+        var greeting = h.Shell.Case().DialoguePrompt;
+        h.Assert(greeting.Contains("Ivelle does not rise"), "Ivelle greeting missing from DialoguePrompt: " + greeting);
+        h.Assert(CountOccurrences(opened, greeting) == 1, "opening dialogue duplicated the greeting: " + opened);
+        h.Assert(string.IsNullOrEmpty(h.Shell.Case().OutcomeNarrative), "opening dialogue left a duplicate outcome: " + h.Shell.Case().OutcomeNarrative);
         await h.Press("Ask why Pier Nine matters");
         var after = h.VisibleText();
-        h.Assert(after.Contains("Ivelle") || after.Contains("Pier Nine"), "Ivelle's answer was not visible: " + after);
+        h.Assert(after.Contains("Ivelle taps the warrant"), "Ivelle's answer was not visible: " + after);
+        h.Assert(after.Contains("Pier Nine"), "Ivelle's answer omitted Pier Nine: " + after);
         h.Assert(h.ButtonLabels().Any(label => label.Contains("Step back")), "step back missing");
         foreach (var label in h.ButtonLabels())
             h.Assert(!OddsLeak.IsMatch(label), "dialogue choice leaked odds: " + label);
@@ -87,14 +95,14 @@ public partial class Game2DPlaythroughSuite : Control
         h.ForceRoll(100);
         await h.Press("Search the pilings");
         var failed = h.VisibleText();
-        h.Assert(failed.Contains("river takes the sample") || failed.Contains("What unfolded"), "failure flavour missing: " + failed);
+        h.Assert(failed.Contains("river takes the sample"), "failure flavour missing: " + failed);
         h.Assert(!OddsLeak.IsMatch(failed), "failed test leaked odds: " + failed);
         h.Assert(h.Shell.Case().PendingReroll, "failed test did not offer a Lantern-Spark reroll");
         h.Assert(h.ButtonLabels().Any(label => label.Contains("Lantern-Spark")), "Lantern-Spark reroll button missing");
         h.ForceRoll(1);
         await h.Press("Lantern-Spark");
         var success = h.VisibleText();
-        h.Assert(success.Contains("ash clings") || success.Contains("What unfolded"), "reroll success flavour missing: " + success);
+        h.Assert(success.Contains("ash clings"), "reroll success flavour missing: " + success);
         h.Assert(!h.ButtonLabels().Any(label => label.Contains("Search the pilings")), "resolved search stayed visible");
         h.Assert(h.Ui.ExploreVisible, "Pier Nine room missing after the skill test");
     }
@@ -117,11 +125,8 @@ public partial class Game2DPlaythroughSuite : Control
         h.Assert(h.Shell.Title().CanLoad, "title Load stayed disabled after a v2 save");
         await h.Press("Load Saved Game");
         await h.Press("Load slot_1");
-        h.Assert(h.Screen is ShellScreen.Case or ShellScreen.Hub, "v2 load did not restore a campaign screen: " + h.Screen + " " + h.Shell.LastError);
+        h.Assert(h.Screen == ShellScreen.Case, "v2 load did not restore the case: " + h.Screen + " " + h.Shell.LastError);
         h.Assert(h.Shell.Party!.Members[0].Name == lead, "v2 load lost the lead acolyte");
-        if (h.Screen == ShellScreen.Hub)
-            await h.Press("Leave the Safe House");
-        h.Assert(h.Screen == ShellScreen.Case, "v2 load did not restore the case");
         h.Assert(h.Shell.Case().SceneId == scene, "v2 load restored the wrong scene");
         h.Assert(h.Ui.ExploreVisible, "exploration room missing after v2 load");
     }
@@ -136,7 +141,12 @@ public partial class Game2DPlaythroughSuite : Control
         h.Assert(text.Contains("Leave the Safe House"), "Leave missing");
         h.Assert(text.Contains("Acolyte Bren"), "Bren missing from roster");
         h.Assert(h.Ui.ExploreVisible, "Safe House isometric room was not shown");
-        h.Assert(h.Ui.Explore.View.RoomId == "emberreach_safehouse" || h.Ui.Explore.View.Name.Contains("Safe House"), "Safe House room id missing");
+        h.Assert(h.Ui.Explore.View.RoomId == "emberreach_safehouse", "Safe House room id missing");
+        var downtime = h.Ui.Explore.View.Interactables.FirstOrDefault(item => item.Action == "downtime");
+        h.Assert(downtime is not null, "Downtime board hotspot missing");
+        await h.ClickExplore(downtime!.X, downtime.Y);
+        h.Assert(h.Screen == ShellScreen.Hub, "Downtime board did not keep the Safe House open");
+        h.Assert(h.VisibleText().Contains("Downtime action"), "Downtime board did not show downtime options");
         await h.Press("Inspect Loadout");
         h.Assert(h.VisibleText().Contains("Weapon:"), "safe house loadout missing weapon");
         await h.Press("Return to the Safe House");
@@ -159,10 +169,10 @@ public partial class Game2DPlaythroughSuite : Control
         var travel = h.Ui.Explore.View.Interactables.FirstOrDefault(item => item.Kind == "exit" || item.Label.Contains("[Travel"));
         if (travel is not null)
             await h.ClickExplore(travel.X, travel.Y);
-        if (h.Screen == ShellScreen.Case && h.Shell.Case().SceneId == "magister_briefing")
+        h.Assert(h.Screen == ShellScreen.Case, "travel left the case screen");
+        if (h.Shell.Case().SceneId == "magister_briefing")
             await h.Choose("[Travel → Pier Nine]");
-        else
-            h.Assert(h.Shell.Case().SceneTitle.Contains("Pier Nine") || h.VisibleText().Contains("Pier Nine"), "travel hotspot did not reach Pier Nine");
+        h.Assert(h.Shell.Case().SceneTitle.Contains("Pier Nine"), "travel hotspot did not reach Pier Nine: " + h.Shell.Case().SceneTitle);
         h.Assert(h.Ui.ExploreVisible, "Pier Nine room missing");
         await h.Choose("plain clothes");
         h.ForceRoll(1);
@@ -174,7 +184,9 @@ public partial class Game2DPlaythroughSuite : Control
         await h.Press("Kick the warehouse doors");
         h.Assert(h.Screen == ShellScreen.Battle, "warehouse fight did not open");
         var intro = h.VisibleText();
-        h.Assert(intro.Contains("Objective") || intro.Contains("Callsigns") || intro.Contains("Enter the confrontation"), "combat transition banner missing: " + intro);
+        h.Assert(intro.Contains("Enter the confrontation"), "combat transition banner missing: " + intro);
+        h.Assert(intro.Contains("Objective"), "combat objective missing: " + intro);
+        h.Assert(intro.Contains("Callsigns"), "combat callsigns missing: " + intro);
         await h.ConfirmBattleIntro();
         h.Assert(h.Ui.BoardVisible, "isometric board was not shown");
         h.Assert(h.Ui.Board.View.Width > 0 && h.Ui.Board.View.Height > 0, "board dimensions missing");
@@ -188,9 +200,15 @@ public partial class Game2DPlaythroughSuite : Control
         h.Assert(h.Ui.Hud.HotbarLabels().Any(label => label.Contains("Aim")), "Aim hotbar missing");
         h.Assert(h.Ui.Hud.HotbarLabels().Any(label => label.Contains("Reload")), "Reload hotbar missing");
         h.Assert(h.Ui.Hud.HotbarLabels().Any(label => label.Contains("Semi-Auto")), "Semi-Auto Burst missing for the enforcer rifle");
-        h.Assert(h.Ui.Hud.HotbarLabels().Any(label => label.Contains("Overwatch") || label.Contains("End Turn")), "hotbar incomplete");
+        h.Assert(h.Ui.Hud.HotbarLabels().Any(label => label.Contains("Overwatch")), "Overwatch hotbar missing");
+        h.Assert(h.Ui.Hud.HotbarLabels().Any(label => label.Contains("Disengage")), "Disengage hotbar missing");
+        h.Assert(h.Ui.Hud.HotbarLabels().Any(label => label.Contains("End Turn")), "End Turn hotbar missing");
         h.Assert(h.VisibleText().Contains("Ammo:"), "clip ammo count missing");
-        h.Assert(h.VisibleText().Contains("Half") || h.VisibleText().Contains("Reaction"), "action economy missing");
+        h.Assert(h.VisibleText().Contains("Half"), "Half action economy missing");
+        h.Assert(h.VisibleText().Contains("Reaction"), "Reaction economy missing");
+        var combatHud = h.VisibleText();
+        h.Assert(combatHud.Contains(h.Shell.Battle().CombatLogHeader), "combat log header missing: " + combatHud);
+        h.Assert(!combatHud.Contains(" takes a turn."), "2D combat log repeated the turn header: " + combatHud);
 
         if (!h.Shell.Battle().PlayerTurn && !h.Shell.Battle().PendingReaction)
             h.Shell.StepAiUntilPlayer();
@@ -211,19 +229,29 @@ public partial class Game2DPlaythroughSuite : Control
             h.Assert(actor.X != beforeX || actor.Y != beforeY, "tile click did not move the active unit");
         }
 
-        if (h.Screen == ShellScreen.Battle && h.Shell.Battle().PlayerTurn && !h.Shell.Battle().PendingReaction)
+        if (h.Screen == ShellScreen.Battle && h.Shell.Battle().PlayerTurn && !h.Shell.Battle().PendingReaction
+            && h.Shell.Battle().HalfActionsLeft > 0)
         {
             var attackable = h.Shell.AttackableEnemyIds();
-            if (attackable.Count > 0)
+            var attack = h.Shell.Battle().Actions.FirstOrDefault(action => action.Id == "attack");
+            if (attackable.Count > 0 && attack is { Enabled: true })
             {
                 var before = h.Shell.Battle().ActionBudget;
                 await h.ClickTarget(attackable[0]);
                 var after = h.VisibleText();
-                h.Assert(h.Shell.Battle().ActionBudget != before || h.Shell.Battle().PendingReaction || h.Screen != ShellScreen.Battle || after.Contains("HIT") || after.Contains("MISS") || after.Contains("Dodge") || after.Contains("Attack"),
-                    "target click did not resolve an attack");
+                h.Assert(h.Shell.Battle().ActionBudget != before
+                    || h.Shell.Battle().PendingReaction
+                    || h.Screen != ShellScreen.Battle
+                    || after.Contains("HIT")
+                    || after.Contains("MISS")
+                    || after.Contains("fires at")
+                    || after.Contains("strikes"),
+                    "target click did not resolve an attack: " + after);
             }
             else
             {
+                var aim = h.Shell.Battle().Actions.FirstOrDefault(action => action.Id == "aim");
+                h.Assert(aim is { Enabled: true }, "Aim was not available after the opening move");
                 await h.Hotbar("aim");
             }
         }
@@ -231,7 +259,8 @@ public partial class Game2DPlaythroughSuite : Control
         if (h.Screen == ShellScreen.Battle && h.Shell.Battle().PendingReaction)
         {
             var prompt = h.VisibleText();
-            h.Assert(prompt.Contains("Dodge") || prompt.Contains("Take the Hit"), "reaction modal missing: " + prompt);
+            h.Assert(prompt.Contains("Dodge"), "Dodge missing from reaction modal: " + prompt);
+            h.Assert(prompt.Contains("Take the Hit"), "Take the Hit missing from reaction modal: " + prompt);
             await h.React(h.Shell.Battle().CanParry ? "parry" : "dodge");
         }
 
@@ -262,10 +291,187 @@ public partial class Game2DPlaythroughSuite : Control
         else if (talent is not null)
             await h.Press("Buy " + talent.Label);
         else
-            h.Assert(xp.XpAvailable >= 0, "Spend Experience view missing XP");
+            h.Assert(false, "post-combat Spend Experience had no affordable advance");
         await h.Press("Return to the Safe House");
         await h.Press("Return to Title");
         h.Assert(h.Screen == ShellScreen.Title, "post-combat Return to Title failed");
+    }
+
+    static async Task HubSaveLoadRoundTrip(Game2DUiHarness h)
+    {
+        await h.FinishCharGen();
+        await h.Press("Safe House");
+        h.Assert(h.Screen == ShellScreen.Hub, "Safe House did not open before the hub save");
+        var lead = h.Shell.Party!.Members[0].Name;
+        var hubName = h.Shell.Hub().SafehouseName;
+        await h.Press("Save Game");
+        h.Assert(h.Screen == ShellScreen.Save, "Save Game did not open from the Safe House");
+        if (h.ButtonLabels().Any(label => label.Contains("Overwrite slot_2")))
+            await h.Press("Overwrite slot_2");
+        else
+            await h.Press("Save to slot_2");
+        h.AssertSaveV2("slot_2");
+        h.Assert(h.Screen == ShellScreen.Hub, "saving from the Safe House did not return to the hub: " + h.Screen);
+        await h.Press("Return to Title");
+        h.Assert(h.Screen == ShellScreen.Title, "Return to Title did not leave the Safe House");
+        h.Assert(h.Shell.Title().CanLoad, "title Load stayed disabled after a hub v2 save");
+        await h.Press("Load Saved Game");
+        await h.Press("Load slot_2");
+        h.Assert(h.Screen == ShellScreen.Hub, "hub v2 load did not restore the Safe House: " + h.Screen + " " + h.Shell.LastError);
+        h.Assert(h.Shell.Party!.Members[0].Name == lead, "hub v2 load lost the lead acolyte");
+        h.Assert(h.Shell.Hub().SafehouseName == hubName, "hub v2 load restored the wrong Safe House");
+        h.Assert(h.Ui.ExploreVisible, "Safe House room missing after hub v2 load");
+        h.Assert(h.Ui.Explore.View.RoomId == "emberreach_safehouse", "hub v2 load showed the wrong room");
+        h.Assert(h.VisibleText().Contains("Downtime action"), "hub v2 load did not restore downtime options");
+    }
+
+    static async Task DisengageHotbarAction(Game2DUiHarness h)
+    {
+        await OpenWarehouseFight(h);
+        h.Assert(h.Ui.Hud.HotbarLabels().Any(label => label.Contains("Disengage")), "Disengage hotbar missing");
+        await ReachPlayerTurn(h);
+        h.Assert(h.Shell.Battle().PlayerTurn, "could not reach a player turn for Disengage");
+        var engaged = await CloseToMelee(h);
+        h.Assert(engaged, "could not engage a hostile to test Disengage");
+        await ReachPlayerTurn(h);
+        var actor = TacticalLoop.CurrentCombatant(h.Shell.Encounter!)!;
+        if (!IsEngaged(h) || actor.HalfActionsLeft < 1)
+        {
+            if (h.Shell.Battle().PlayerTurn)
+                await h.Hotbar("end_turn");
+            h.Assert(await CloseToMelee(h), "could not re-engage a hostile with a Half Action left");
+            await ReachPlayerTurn(h);
+            actor = TacticalLoop.CurrentCombatant(h.Shell.Encounter!)!;
+        }
+        h.Assert(IsEngaged(h), "active unit was not engaged before Disengage");
+        h.Assert(actor.HalfActionsLeft >= 1, "active unit had no Half Action left for Disengage");
+        var beforeX = actor.X;
+        var beforeY = actor.Y;
+        var halves = actor.HalfActionsLeft;
+        await h.Hotbar("disengage");
+        h.Assert(h.Shell.Battle().PendingAction == "disengage", "Disengage hotbar did not arm a pending Disengage");
+        var reachable = h.Shell.ReachableMoveTiles();
+        h.Assert(reachable.Count > 0, "Disengage had no reachable destination tiles");
+        var dest = reachable
+            .Where(tile => h.Shell.Encounter!.Board.UnitAt(tile.X, tile.Y) is null)
+            .OrderByDescending(tile => DistanceToNearestFoe(h, tile.X, tile.Y))
+            .First();
+        await h.ClickTile(dest.X, dest.Y);
+        actor = h.Shell.Encounter!.Combatants[actor.Id];
+        h.Assert(actor.X != beforeX || actor.Y != beforeY, "Disengage destination click did not move the active unit");
+        h.Assert(actor.HalfActionsLeft < halves, "Disengage did not spend a Half Action");
+        h.Assert(h.Shell.Battle().PendingAction != "disengage", "Disengage stayed pending after the destination click");
+        var log = string.Join(" | ", h.Shell.Battle().CombatLog);
+        h.Assert(log.Contains("disengages to"), "Disengage did not write a disengage log line: " + log);
+        h.Assert(!h.Shell.Battle().PendingReaction, "Disengage provoked a reaction");
+        h.Assert(h.VisibleText().Contains("disengages to"), "2D combat log omitted the Disengage move");
+    }
+
+    static async Task OpenWarehouseFight(Game2DUiHarness h)
+    {
+        await h.FinishCharGen();
+        var travel = h.Ui.Explore.View.Interactables.FirstOrDefault(item => item.Kind == "exit" || item.Label.Contains("[Travel"));
+        if (travel is not null)
+            await h.ClickExplore(travel.X, travel.Y);
+        h.Assert(h.Screen == ShellScreen.Case, "travel left the case screen");
+        if (h.Shell.Case().SceneId == "magister_briefing")
+            await h.Choose("[Travel → Pier Nine]");
+        h.Assert(h.Shell.Case().SceneTitle.Contains("Pier Nine"), "did not reach Pier Nine");
+        await h.Choose("plain clothes");
+        h.ForceRoll(1);
+        await h.Choose("Search the pilings");
+        await h.Choose("Follow the ash-stain");
+        h.ForceRoll(1);
+        await h.Choose("missing tally");
+        await h.Choose("Leave for the cinder warehouse");
+        await h.Press("Kick the warehouse doors");
+        h.Assert(h.Screen == ShellScreen.Battle, "warehouse fight did not open");
+        await h.ConfirmBattleIntro();
+        h.Assert(h.Ui.BoardVisible, "isometric board was not shown");
+    }
+
+    static async Task ReachPlayerTurn(Game2DUiHarness h)
+    {
+        var guard = 0;
+        while (h.Screen == ShellScreen.Battle && h.Shell.Encounter is { Status: "active" } && guard++ < 48)
+        {
+            if (h.Shell.Battle().PendingReaction)
+            {
+                await h.React(h.Shell.Battle().CanParry ? "parry" : "dodge");
+                continue;
+            }
+            if (!h.Shell.Battle().PlayerTurn)
+            {
+                h.Shell.StepAiUntilPlayer();
+                await h.Frames(2);
+                continue;
+            }
+            return;
+        }
+    }
+
+    static async Task<bool> CloseToMelee(Game2DUiHarness h)
+    {
+        var guard = 0;
+        while (h.Screen == ShellScreen.Battle && h.Shell.Encounter is { Status: "active" } && guard++ < 48)
+        {
+            await ReachPlayerTurn(h);
+            if (h.Screen != ShellScreen.Battle || h.Shell.Encounter is not { Status: "active" })
+                return false;
+            if (IsEngaged(h))
+                return true;
+            var reachable = h.Shell.ReachableMoveTiles()
+                .Where(tile => h.Shell.Encounter!.Board.UnitAt(tile.X, tile.Y) is null)
+                .OrderBy(tile => DistanceToNearestFoe(h, tile.X, tile.Y))
+                .ToList();
+            if (reachable.Count > 0)
+            {
+                await h.ClickTile(reachable[0].X, reachable[0].Y);
+                continue;
+            }
+            if (h.Shell.Battle().PlayerTurn)
+                await h.Hotbar("end_turn");
+        }
+        return IsEngaged(h);
+    }
+
+    static bool IsEngaged(Game2DUiHarness h)
+    {
+        if (h.Shell.Encounter is null) return false;
+        var actor = TacticalLoop.CurrentCombatant(h.Shell.Encounter);
+        if (actor is null || !actor.Alive || actor.Wounds <= 0) return false;
+        foreach (var other in h.Shell.Encounter.Combatants.Values)
+        {
+            if (!other.Alive || other.Wounds <= 0 || other.Faction == actor.Faction) continue;
+            if (Chebyshev(actor.X, actor.Y, other.X, other.Y) <= 1)
+                return true;
+        }
+        return false;
+    }
+
+    static int DistanceToNearestFoe(Game2DUiHarness h, int x, int y)
+    {
+        var best = int.MaxValue;
+        if (h.Shell.Encounter is null) return best;
+        var actor = TacticalLoop.CurrentCombatant(h.Shell.Encounter);
+        foreach (var other in h.Shell.Encounter.Combatants.Values)
+        {
+            if (!other.Alive || other.Wounds <= 0) continue;
+            if (actor is not null && other.Faction == actor.Faction) continue;
+            best = Math.Min(best, Chebyshev(x, y, other.X, other.Y));
+        }
+        return best;
+    }
+
+    static int Chebyshev(int ax, int ay, int bx, int by) => Math.Max(Math.Abs(ax - bx), Math.Abs(ay - by));
+
+    static int CountOccurrences(string text, string needle)
+    {
+        if (string.IsNullOrEmpty(needle)) return 0;
+        var count = 0;
+        for (var index = 0; (index = text.IndexOf(needle, index, StringComparison.Ordinal)) >= 0; index += needle.Length)
+            count++;
+        return count;
     }
 
     public override async void _Ready()
@@ -277,8 +483,10 @@ public partial class Game2DPlaythroughSuite : Control
             ("magister dialogue submenu", MagisterDialogue),
             ("skill test reroll and resolved choices", SkillTestRerollAndResolvedChoices),
             ("save load v2 round trip", SaveLoadRoundTrip),
+            ("safe house hub save load v2 round trip", HubSaveLoadRoundTrip),
             ("safe house and loadout overlays", SafeHouseAndLoadout),
             ("pier nine warehouse isometric combat", WarehouseBoardCombat),
+            ("disengage hotbar action", DisengageHotbarAction),
         };
         var failures = 0;
         foreach (var (name, run) in strategies)

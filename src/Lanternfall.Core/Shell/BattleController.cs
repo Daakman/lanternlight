@@ -384,9 +384,12 @@ public sealed partial class GameShell
             if (!battle.PlayerTurn || battle.PendingReaction || battle.Status != "active") return tiles;
             var current = TacticalLoop.CurrentCombatant(Encounter);
             if (current is null || !current.Alive || current.Wounds <= 0) return tiles;
-            var budget = current.HalfActionsLeft >= 2
-                ? MoveBudget(current, "full_move")
-                : current.HalfActionsLeft >= 1 ? MoveBudget(current, "half_move") : 0;
+            var pending = _pendingBattleAction;
+            var budget = pending is "half_move" or "full_move" or "disengage"
+                ? (current.HalfActionsLeft >= (pending == "full_move" ? 2 : 1) ? MoveBudget(current, pending) : 0)
+                : current.HalfActionsLeft >= 2
+                    ? MoveBudget(current, "full_move")
+                    : current.HalfActionsLeft >= 1 ? MoveBudget(current, "half_move") : 0;
             if (budget <= 0) return tiles;
             foreach (var tile in TacticalGrid.ReachableTiles(Encounter.Board, current.Id, _host._maps, budget))
             {
@@ -443,6 +446,8 @@ public sealed partial class GameShell
                 { _host.Fail("not your turn"); return false; }
                 var occupant = encounter.Board.UnitAt(x, y);
                 if (occupant is not null) { _host.Fail("that tile is occupied"); return false; }
+                if (_pendingBattleAction == "disengage")
+                    return Disengage(x, y);
                 var halfBudget = MoveBudget(current, "half_move");
                 var fullBudget = MoveBudget(current, "full_move");
                 var halfReach = TacticalGrid.ReachableTiles(encounter.Board, current.Id, _host._maps, halfBudget)

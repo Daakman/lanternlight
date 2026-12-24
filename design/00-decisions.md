@@ -2,6 +2,12 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-24 — Game2D QA audit: Disengage, dialogue greeting, Safe House downtime
+- **2D combat hotbar** includes Disengage. Pressing it arms a pending Half Action; the next destination click executes the core Disengage move and does not provoke opportunity attacks.
+- **Opening NPC dialogue** shows the greeting once on `DialoguePrompt`. `LastMessage` stays empty until a question is answered, so the case outcome block does not reprint the greeting.
+- **Safe House `Downtime board` hotspot** opens the hub downtime options, matching the side-panel downtime controls.
+- **2D combat log** keeps `CombatLogHeader` as the single turn header and omits the duplicate `takes a turn` line. Newest-at-top order and turn-change clearing stay as they were.
+
 ## 2026-12-24 — 2D isometric rebuild, PR 3: Game2D is the default main scene
 - **`godot/project.godot` `run/main_scene`** is `res://Game2D.tscn`. Launching the Godot project opens the isometric rebuild.
 - **`Shell.tscn`** stays in the project as the secondary text-shell and the Emberreach UI regression target.

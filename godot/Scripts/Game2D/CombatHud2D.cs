@@ -248,7 +248,7 @@ public partial class CombatHud2D : CanvasLayer
         Clear(_log);
         if (!string.IsNullOrEmpty(battle.CombatLogHeader))
             _log.AddChild(MakeLabel(battle.CombatLogHeader, 12, Gold));
-        foreach (var line in battle.CombatLog.Take(12))
+        foreach (var line in battle.CombatLog.Where(entry => !entry.Contains(" takes a turn.", StringComparison.Ordinal)).Take(12))
             _log.AddChild(MakeLabel(line, 11, Muted));
 
         Clear(_hotbar);
@@ -325,7 +325,7 @@ public partial class CombatHud2D : CanvasLayer
 
     static IEnumerable<ShellBattleAction> HotbarActions(BattleView battle)
     {
-        string[] order = ["attack", "semi_burst", "full_burst", "clear_jam", "aim", "reload", "stance", "end_turn"];
+        string[] order = ["attack", "semi_burst", "full_burst", "clear_jam", "aim", "reload", "stance", "disengage", "end_turn"];
         foreach (var id in order)
         {
             var action = battle.Actions.FirstOrDefault(a => a.Id == id);

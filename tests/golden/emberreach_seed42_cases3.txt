@@ -290,9 +290,6 @@ Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Spec
 Conversation with Magister Ivelle
 Ivelle does not rise. The warrant stays under her hand. "Ask what you need. The harbour will not wait on courtesy."
 
-What unfolded
-Ivelle does not rise. The warrant stays under her hand. "Ask what you need. The harbour will not wait on courtesy."
-
 Actions
 1. Ask why Pier Nine matters
    Ask Magister Ivelle why Pier Nine is under warrant.

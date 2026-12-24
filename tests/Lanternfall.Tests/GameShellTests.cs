@@ -649,6 +649,9 @@ static class GameShellTests
             var talk = shell.Case();
             True(talk.InDialogue);
             Eq("Magister Ivelle", talk.DialogueNpc);
+            True(talk.DialoguePrompt.Contains("Ivelle does not rise"), talk.DialoguePrompt);
+            True(string.IsNullOrEmpty(talk.OutcomeNarrative), "opening dialogue reprinted the greeting: " + talk.OutcomeNarrative);
+            True(string.IsNullOrEmpty(talk.LastResult), "opening dialogue left a duplicate last result: " + talk.LastResult);
             True(talk.Choices.Any(choice => choice.Id == "ask_why_pier_nine"));
             True(talk.Choices.Any(choice => choice.Id == "dialogue:close"));
             True(talk.Choices.All(choice => choice.Description.Length > 0));
