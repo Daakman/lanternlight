@@ -58,6 +58,7 @@ static class EmberreachPlaythroughTests
             var shell = Fresh(seed: 11);
             FinishWizard(shell, kit);
             Eq(ShellScreen.Case, shell.Screen, kit);
+            CheckDrift(shell, "playthrough kit " + kit);
             var lead = shell.Party!.Members[0];
             var expected = KitGear[kit];
             Eq(expected.Weapon, lead.Snapshot.EquippedWeapon, kit + " weapon");
@@ -84,6 +85,7 @@ static class EmberreachPlaythroughTests
         True(view.RetinueNote.Contains("Magister may assign other acolytes to your retinue"), view.RetinueNote);
         AssertNoCell(view.RetinueNote + view.StepName + view.Summary);
         True(shell.FinishCharGen());
+        CheckDrift(shell, "playthrough chargen");
         Eq("magister_briefing", shell.Case().SceneId);
     }
 
@@ -117,7 +119,8 @@ static class EmberreachPlaythroughTests
             var remaining = answered.Choices.Count(choice => choice.Id.StartsWith("ask_"));
             True(remaining >= 1, "other questions should remain");
 
-            True(shell.ChooseCase("dialogue:close"), shell.LastError);
+        True(shell.ChooseCase("dialogue:close"), shell.LastError);
+        CheckDrift(shell, "playthrough dialogue close");
             var back = shell.Case();
             True(!back.InDialogue);
             Eq("magister_briefing", back.SceneId);
@@ -132,6 +135,7 @@ static class EmberreachPlaythroughTests
         FinishWizard(shell);
         Eq("magister_briefing", shell.Case().SceneId);
         shell.OpenHub();
+        CheckDrift(shell, "playthrough open hub");
         Eq(ShellScreen.Hub, shell.Screen);
         var hub = shell.Hub();
         True(hub.ResourceLine.Contains("Influence"), hub.ResourceLine);
@@ -156,6 +160,7 @@ static class EmberreachPlaythroughTests
         AssertNoCell(hub.Description + hub.CompanionNote + hub.LeaveLabel + hub.LeaveDetail);
 
         shell.LeaveSafehouse();
+        CheckDrift(shell, "playthrough leave hub");
         Eq(ShellScreen.Case, shell.Screen);
         Eq("magister_briefing", shell.Case().SceneId);
         True(shell.Case().SceneTitle.Contains("Magister"));
@@ -168,26 +173,33 @@ static class EmberreachPlaythroughTests
         var lead = shell.Party!.Members[0];
 
         shell.OpenHub();
+        CheckDrift(shell, "playthrough loadout hub");
         shell.OpenLoadout(lead.Id);
         AssertLoadoutReadable(shell);
         True(shell.EquipWeapon(lead.Id, "combat_stick"), shell.LastError);
+        CheckDrift(shell, "playthrough loadout-from-hub equip weapon");
         Eq("combat_stick", lead.Snapshot.EquippedWeapon);
         True(shell.EquipWeapon(lead.Id, "enforcer_rifle"), shell.LastError);
+        CheckDrift(shell, "playthrough loadout-from-hub restore weapon");
         shell.CloseLoadout();
         Eq(ShellScreen.Hub, shell.Screen);
         shell.LeaveSafehouse();
+        CheckDrift(shell, "playthrough loadout leave hub");
 
         shell.OpenLoadout(lead.Id);
         AssertLoadoutReadable(shell);
         True(shell.EquipArmourPiece(lead.Id, "padded_hab_vest") || lead.Snapshot.EquippedArmour.Contains("padded_hab_vest"));
+        CheckDrift(shell, "playthrough loadout-from-case armour");
         shell.CloseLoadout();
         Eq(ShellScreen.Case, shell.Screen);
 
         EnterWarehouseFight(shell);
         Eq(ShellScreen.Battle, shell.Screen);
+        CheckDrift(shell, "playthrough battle start");
         shell.OpenLoadout(lead.Id);
         AssertLoadoutReadable(shell);
         True(shell.Loadout().ReturnLabel.Contains("grid"), shell.Loadout().ReturnLabel);
+        CheckDrift(shell, "playthrough loadout-from-grid");
         shell.CloseLoadout();
         Eq(ShellScreen.Battle, shell.Screen);
         FinishFight(shell);
@@ -200,6 +212,7 @@ static class EmberreachPlaythroughTests
         FinishWizard(shell);
         AssertNoOdds(shell.Case());
         True(shell.ChooseCase("depart_for_pier_nine"), shell.LastError);
+        CheckDrift(shell, "playthrough choice depart_for_pier_nine");
         var pier = shell.Case();
         True(pier.Choices.All(choice => choice.Description.Length > 0), "choice missing description");
         True(pier.Choices.Where(choice => choice.Travels).All(choice => choice.Label.Contains("[Travel →")),
@@ -207,10 +220,12 @@ static class EmberreachPlaythroughTests
         AssertNoOdds(pier);
 
         True(shell.ChooseCase("take_quiet_brief"), shell.LastError);
+        CheckDrift(shell, "playthrough choice take_quiet_brief");
         True(!shell.Case().Choices.Any(choice => choice.Id == "take_quiet_brief"), "resolved brief stayed on the list");
 
         shell.ForcedRoll = 1;
         True(shell.ChooseCase("search_pilings"), shell.LastError);
+        CheckDrift(shell, "playthrough choice search_pilings");
         True(!shell.Case().Choices.Any(choice => choice.Id == "search_pilings"), "resolved search stayed on the list");
         AssertNoOdds(shell.Case());
         AssertNoCell(PlayerFacingCase(shell.Case()));
@@ -221,20 +236,26 @@ static class EmberreachPlaythroughTests
         var shell = Fresh();
         FinishWizard(shell);
         True(shell.ChooseCase("depart_for_pier_nine"));
+        CheckDrift(shell, "playthrough spark depart");
         True(shell.ChooseCase("take_quiet_brief"));
+        CheckDrift(shell, "playthrough spark brief");
         shell.ForcedRoll = 1;
         True(shell.ChooseCase("search_pilings"));
+        CheckDrift(shell, "playthrough spark search");
         True(shell.ChooseCase("follow_ash_stain"));
+        CheckDrift(shell, "playthrough spark stain");
         var sparks = shell.Case().LanternSparks;
         True(sparks >= 1, "lead needs a Lantern-Spark");
         shell.ForcedRoll = 100;
         True(shell.ChooseCase("decode_ash_ledger"), shell.LastError);
+        CheckDrift(shell, "playthrough spark fail");
         var pending = shell.Case();
         True(pending.PendingReroll);
         True(pending.Choices.Any(choice => choice.IsReroll && choice.Label.Contains("Lantern-Spark")));
         True(!pending.Choices.Any(choice => choice.Id == "decode_ash_ledger"));
         shell.ForcedRoll = 1;
         True(shell.ChooseCase("reroll:decode_ash_ledger"), shell.LastError);
+        CheckDrift(shell, "playthrough spark spend");
         Eq(sparks - 1, shell.Case().LanternSparks);
         True(!shell.Case().PendingReroll);
         True(!shell.Case().Choices.Any(choice => choice.Id == "decode_ash_ledger"));
@@ -288,7 +309,9 @@ static class EmberreachPlaythroughTests
         FinishWizard(quiet);
         CompleteAshLedgerQuiet(quiet);
         quiet.AssignAllDowntime("lay_low");
+        CheckDrift(quiet, "playthrough downtime assign");
         True(quiet.ResolveDowntime());
+        CheckDrift(quiet, "playthrough downtime resolve");
         Eq("cinder_choir", quiet.CampaignState!.CurrentCaseId);
         SpeakAndStepBack(quiet);
         PlayChoices(quiet,
@@ -301,7 +324,9 @@ static class EmberreachPlaythroughTests
         FinishWizard(fight);
         CompleteAshLedgerQuiet(fight);
         fight.AssignAllDowntime("recuperate");
+        CheckDrift(fight, "playthrough downtime assign");
         True(fight.ResolveDowntime());
+        CheckDrift(fight, "playthrough downtime resolve");
         PlayChoices(fight, "depart_for_cordon", "enter_chapel_blind");
         fight.ForcedRoll = 1;
         True(fight.ChooseCase("break_hymn") || fight.Screen == ShellScreen.Battle, fight.LastError);
@@ -329,13 +354,17 @@ static class EmberreachPlaythroughTests
         FinishWizard(quiet);
         CompleteAshLedgerQuiet(quiet);
         quiet.AssignAllDowntime("lay_low");
+        CheckDrift(quiet, "playthrough downtime assign");
         True(quiet.ResolveDowntime());
+        CheckDrift(quiet, "playthrough downtime resolve");
         PlayChoices(quiet,
             "use_pier_nine_mark", "enter_chapel_quiet", "listen_hymn", "climb_loft", "copy_cipher",
             "loft_to_ossuary", "find_ossuary_brand", "ossuary_to_choir_master", "break_master",
             "master_to_confrontation", "quiet_silence");
         quiet.AssignAllDowntime("recuperate");
+        CheckDrift(quiet, "playthrough downtime assign");
         True(quiet.ResolveDowntime());
+        CheckDrift(quiet, "playthrough downtime resolve");
         Eq("lantern_vault", quiet.CampaignState!.CurrentCaseId);
         SpeakAndStepBack(quiet);
         PlayChoices(quiet,
@@ -348,13 +377,17 @@ static class EmberreachPlaythroughTests
         FinishWizard(fight);
         CompleteAshLedgerQuiet(fight);
         fight.AssignAllDowntime("recuperate");
+        CheckDrift(fight, "playthrough downtime assign");
         True(fight.ResolveDowntime());
+        CheckDrift(fight, "playthrough downtime resolve");
         PlayChoices(fight,
             "use_pier_nine_mark", "enter_chapel_quiet", "listen_hymn", "climb_loft", "copy_cipher",
             "loft_to_ossuary", "find_ossuary_brand", "ossuary_to_choir_master", "break_master",
             "master_to_confrontation", "quiet_silence");
         fight.AssignAllDowntime("recuperate");
+        CheckDrift(fight, "playthrough downtime assign");
         True(fight.ResolveDowntime());
+        CheckDrift(fight, "playthrough downtime resolve");
         PlayChoices(fight, "use_choir_cipher_lead", "open_with_cipher", "search_stacks", "stacks_to_well");
         fight.ForcedRoll = 1;
         True(fight.ChooseCase("well_fight") || fight.Screen == ShellScreen.Battle, fight.LastError);
@@ -389,7 +422,9 @@ static class EmberreachPlaythroughTests
         FinishWizard(shell);
         EnterWarehouseFight(shell);
         Eq(ShellScreen.Battle, shell.Screen);
+        CheckDrift(shell, "playthrough tactical battle start");
         shell.StepAiUntilPlayer();
+        CheckDrift(shell, "playthrough tactical player turn");
         var battle = shell.Battle();
         True(battle.ActionBudget.Contains("Actions left"), battle.ActionBudget);
         True(battle.Actions.Any(action => action.Label.Contains("[Half]")));
@@ -405,6 +440,7 @@ static class EmberreachPlaythroughTests
             if (foe is not null)
             {
                 True(shell.Attack(foe.UnitId) || shell.LastError.Length >= 0);
+                CheckDrift(shell, "playthrough tactical attack");
                 var after = shell.Battle();
                 True(after.ActionBudget != beforeBudget || after.PendingReaction || after.Status != "active" || after.HalfActionsLeft < battle.HalfActionsLeft,
                     $"budget did not update: {beforeBudget} -> {after.ActionBudget}");
@@ -429,6 +465,7 @@ static class EmberreachPlaythroughTests
             True(prompt.CanDodge);
             True(prompt.ReactionPrompt.Contains("Dodge") || prompt.ReactionPrompt.Contains("Hit") || prompt.TurnPrompt.Length > 0);
             True(shell.ResolveReaction(prompt.CanParry ? "parry" : "dodge"), shell.LastError);
+            CheckDrift(shell, "playthrough tactical reaction");
             True(shell.Encounter!.CombatLog.Any(entry =>
                 Convert.ToString(entry.GetValueOrDefault("type")) is "attack" or "reaction" or "incoming_attack"));
         }
@@ -458,10 +495,12 @@ static class EmberreachPlaythroughTests
         }
 
         True(shell.AutoFight() || shell.Encounter is { Status: "victory" or "defeat" or "retreated" });
+        CheckDrift(shell, "playthrough tactical autofight");
         var done = shell.Battle();
         True(done.StatusBanner.Contains("VICTORY") || done.StatusBanner.Contains("DEFEAT"), done.StatusBanner);
         True(done.LeaveLabel.Contains("Return"));
         shell.LeaveBattle();
+        CheckDrift(shell, "playthrough tactical leave");
         True(shell.Screen is ShellScreen.Case or ShellScreen.Hub or ShellScreen.Epilogue);
         if (shell.Screen == ShellScreen.Case)
             True(shell.Case().SceneTitle.Length > 0);
@@ -476,13 +515,17 @@ static class EmberreachPlaythroughTests
             SpeakAndStepBack(shell);
             CompleteAshLedgerQuiet(shell);
             shell.AssignAllDowntime("lay_low");
+            CheckDrift(shell, "playthrough downtime assign");
             True(shell.ResolveDowntime(), $"seed {seed} downtime 1");
+            CheckDrift(shell, "playthrough downtime resolve");
             PlayChoices(shell,
                 "use_pier_nine_mark", "enter_chapel_quiet", "listen_hymn", "climb_loft", "copy_cipher",
                 "loft_to_ossuary", "find_ossuary_brand", "ossuary_to_choir_master", "break_master",
                 "master_to_confrontation", "quiet_silence");
             shell.AssignAllDowntime("recuperate");
+            CheckDrift(shell, "playthrough downtime assign");
             True(shell.ResolveDowntime(), $"seed {seed} downtime 2");
+            CheckDrift(shell, "playthrough downtime resolve");
             PlayChoices(shell,
                 "use_choir_cipher_lead", "open_with_cipher", "stacks_to_chamber",
                 "read_conspiracy_ledger", "chamber_to_confrontation", "quiet_seal");
@@ -497,13 +540,17 @@ static class EmberreachPlaythroughTests
         var shell = Fresh();
         FinishWizard(shell);
         AssertNoCell(PlayerFacingCase(shell.Case()));
+        CheckDrift(shell, "playthrough wording case");
         SpeakAndStepBack(shell);
         AssertNoCell(PlayerFacingCase(shell.Case()));
+        CheckDrift(shell, "playthrough wording dialogue");
         shell.OpenHub();
+        CheckDrift(shell, "playthrough wording hub");
         var hub = shell.Hub();
         AssertNoCell(hub.Description + hub.CompanionNote + hub.ResourceLine + hub.LeaveLabel + hub.LeaveDetail);
         shell.LeaveSafehouse();
         EnterWarehouseFight(shell);
+        CheckDrift(shell, "playthrough wording battle");
         var battle = shell.Battle();
         AssertNoCell(battle.Intro + battle.Objective + battle.TurnPrompt + string.Join(" ", battle.CombatLog));
         FinishFight(shell);
@@ -631,7 +678,9 @@ static class EmberreachPlaythroughTests
             shell.EnterPendingEncounter();
         if (shell.Screen != ShellScreen.Battle) return;
         True(shell.AutoFight() || shell.Encounter is { Status: "victory" or "defeat" or "retreated" }, "fight did not end");
+        CheckDrift(shell, "playthrough battle autofight");
         shell.LeaveBattle();
+        CheckDrift(shell, "playthrough battle leave");
     }
 
     static void FinishFightIfNeeded(GameShell shell)
@@ -650,12 +699,21 @@ static class EmberreachPlaythroughTests
             if (shell.Case().InDialogue && choiceId != "dialogue:close")
                 shell.ChooseCase("dialogue:close");
             True(shell.ChooseCase(choiceId), $"{choiceId}: {shell.LastError}");
+            CheckDrift(shell, "playthrough choice " + choiceId);
             if (shell.Screen == ShellScreen.Case && shell.CampaignState?.CaseState is { Completed: true })
+            {
+                CheckDrift(shell, "playthrough case complete before continue");
                 shell.ContinueFromCase();
+                CheckDrift(shell, "playthrough case continue");
+            }
         }
         FinishFightIfNeeded(shell);
         if (shell.Screen == ShellScreen.Case && shell.CampaignState?.CaseState is { Completed: true })
+        {
+            CheckDrift(shell, "playthrough case complete before continue");
             shell.ContinueFromCase();
+            CheckDrift(shell, "playthrough case continue");
+        }
     }
 
     static void WalkChargenToRetinue(GameShell shell, string kit)
@@ -689,7 +747,11 @@ static class EmberreachPlaythroughTests
     {
         WalkChargenToRetinue(shell, kit);
         True(shell.FinishCharGen());
+        CheckDrift(shell, "playthrough chargen");
     }
+
+    static void CheckDrift(GameShell shell, string step) =>
+        PartyHubDriftDetector.AssertNoUnexpectedDrift(shell, step);
 
     static GameShell Fresh(int seed = 42) =>
         new(TestPaths.FindDataDir(), seed, Path.Combine(Path.GetTempPath(), "lanternfall-playthrough-" + Guid.NewGuid().ToString("N")));
