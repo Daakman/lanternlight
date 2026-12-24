@@ -25,7 +25,6 @@ public sealed class GameShell
     readonly BestiaryCatalog _bestiary;
     readonly TurnOrderCatalog _turnOrder;
     readonly JsonElement _maps;
-    readonly JsonElement _weapons;
     readonly GameData _gameData;
     CountingRandom _rng;
 
@@ -78,8 +77,6 @@ public sealed class GameShell
         _campaign = Campaign.LoadCampaign(Path.Combine(_dataDir, "campaigns", "emberreach_arc.json"), _dataDir, _bestiary);
         _turnOrder = TacticalLoop.LoadTurnOrder(Path.Combine(_dataDir, "turn_order.json"));
         _maps = TacticalGrid.LoadTacticalMaps(Path.Combine(_dataDir, "tactical_maps.json"));
-        using (var weaponsDoc = JsonDocument.Parse(File.ReadAllText(Path.Combine(_dataDir, "weapons.json"))))
-            _weapons = weaponsDoc.RootElement.Clone();
         _gameData = GameData.LoadFromDirectory(_dataDir);
         Directory.CreateDirectory(SaveDirectory);
     }
@@ -1638,9 +1635,7 @@ public sealed class GameShell
 
     LoopCombatant FoeCombatant(JsonElement spawn, string templateId, int index)
     {
-        AdversaryTemplate template;
-        try { template = Bestiary.GetAdversary(templateId, _bestiary); }
-        catch { template = Bestiary.GetAdversary("gutter_knife_pack", _bestiary); }
+        var template = Bestiary.GetAdversary(templateId, _bestiary);
         var chars = template.Characteristics;
         var weapon = template.Weapons.FirstOrDefault();
         ParseDamage(weapon?.Damage ?? "1d10", out var sides, out var bonus);
@@ -1728,16 +1723,19 @@ public sealed class GameShell
         _ => false,
     };
 
+    int PointBuyBudget() =>
+        _chargenCatalog.Root.GetProperty("rules").GetProperty("point_buy_free_points").GetInt32();
+
     int PointBuyRemaining()
     {
         var spent = CharIds.Sum(id => _draft.PointBuy.GetValueOrDefault(id));
-        return 60 - spent;
+        return PointBuyBudget() - spent;
     }
 
     void ResetPointBuy()
     {
         _draft.PointBuy = CharIds.ToDictionary(id => id, _ => 0);
-        var leftover = 60;
+        var leftover = PointBuyBudget();
         foreach (var id in CharIds)
         {
             var give = Math.Min(8, leftover);
@@ -2301,10 +2299,12 @@ public sealed class GameShell
     void SyncPartySeals()
     {
         if (Party is null) return;
+        // CampaignState.Seals is the live authority total. CaseState.Seals is
+        // copied onto CampaignState after every case choice, so a second
+        // CaseState branch is unreachable. Title skirmishes have no campaign
+        // and keep the party seal count as-is.
         if (CampaignState is not null)
             Party.Seals = CampaignState.Seals;
-        else if (CampaignState?.CaseState is { } caseState)
-            Party.Seals = caseState.Seals;
     }
 
     void WriteBattleWounds()
@@ -2408,7 +2408,7 @@ public sealed class GameShell
                 if (entry.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.String)
                     ids.Add(id.GetString()!);
         }
-        AddArray(_weapons, "weapons");
+        AddArray(_gameData["weapons"], "weapons");
         AddArray(_gameData["gear"], "gear");
         AddArray(_gameData["armour"], "armour");
         foreach (var catalog in new[] { "homeworlds", "backgrounds", "careers", "starting_loadouts" })
@@ -2511,7 +2511,7 @@ public sealed class GameShell
         preferred.AddRange(snap.EquippedGear.Concat(snap.Gear).Concat(snap.Inventory));
         foreach (var itemId in preferred)
         {
-            foreach (var weapon in _weapons.GetProperty("weapons").EnumerateArray())
+            foreach (var weapon in _gameData["weapons"].GetProperty("weapons").EnumerateArray())
                 if (weapon.GetProperty("id").GetString() == itemId)
                     return weapon;
         }
@@ -3034,7 +3034,7 @@ public sealed class GameShell
 
     JsonElement? WeaponById(string id)
     {
-        foreach (var weapon in _weapons.GetProperty("weapons").EnumerateArray())
+        foreach (var weapon in _gameData["weapons"].GetProperty("weapons").EnumerateArray())
             if (weapon.GetProperty("id").GetString() == id) return weapon;
         return null;
     }

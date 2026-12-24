@@ -1916,6 +1916,7 @@ tests.AddRange(IsoMathTests.RunAll());
 tests.AddRange(EmberreachPlaythroughTests.RunAll());
 tests.AddRange(AuditFixTests.RunAll());
 tests.AddRange(HardeningTests.RunAll());
+tests.AddRange(DefectFixTests.RunAll());
 
 var failures = 0;
 foreach (var (name, body) in tests)

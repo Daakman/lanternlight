@@ -79,7 +79,9 @@ public static class SaveLoad
         var list = new List<string>();
         if (!payload.TryGetValue(key, out var value) || value is null) return list;
         if (value is List<object?> items)
+        {
             foreach (var item in items) if (item is not null) list.Add(Convert.ToString(item) ?? "");
+        }
         else if (value is List<string> strings) list.AddRange(strings);
         return list;
     }
@@ -480,9 +482,11 @@ public static class SaveLoad
     static string SlotPath(string directory, string slotName)
     {
         var slot = ValidateSlotName(slotName);
-        var root = Path.GetFullPath(directory);
+        var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory));
         var path = Path.GetFullPath(Path.Combine(root, slot + ".json"));
-        if (!string.Equals(Path.GetDirectoryName(path), root, StringComparison.Ordinal))
+        var parent = Path.GetDirectoryName(path);
+        if (parent is not null) parent = Path.TrimEndingDirectorySeparator(parent);
+        if (!string.Equals(parent, root, StringComparison.Ordinal))
             throw new SaveLoadException("invalid_slot", "slot path escaped the save directory", "slot_name");
         return path;
     }
