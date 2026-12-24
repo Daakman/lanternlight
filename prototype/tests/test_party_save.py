@@ -157,7 +157,7 @@ class TestAssistGroupRestFixtures(unittest.TestCase):
 
 class TestSaveLoad(unittest.TestCase):
     def test_schema_version(self):
-        self.assertEqual(CURRENT_SCHEMA_VERSION, 1)
+        self.assertEqual(CURRENT_SCHEMA_VERSION, 2)
 
     def test_canonical_samples_and_checksum_fixture(self):
         for sample in FIXTURE["canonical_samples"]:
@@ -192,7 +192,7 @@ class TestSaveLoad(unittest.TestCase):
             deserialize_save({"schema_version": 1, "campaign_id": "x"})
         self.assertEqual(missing.exception.code, "missing_field")
         with self.assertRaises(SaveLoadError) as future:
-            migrate_save_data({"schema_version": 2, "payload": {}})
+            migrate_save_data({"schema_version": 3, "payload": {}})
         self.assertEqual(future.exception.code, "unsupported_schema")
         save = dict(FIXTURE["save"])
         envelope = serialize_save(save["campaign_id"], save["slot_name"], save["saved_at_utc"], payload=save["payload"])
@@ -203,16 +203,49 @@ class TestSaveLoad(unittest.TestCase):
 
     def test_migration_v0_fixture(self):
         migrated = migrate_save_data(FIXTURE["legacy_v0"])
-        expected = FIXTURE["migrated_v1"]
-        self.assertEqual(migrated["schema_version"], 1)
+        expected = FIXTURE["migrated_v2"]
+        hop = FIXTURE["migrated_v1"]
+        self.assertEqual(migrated["schema_version"], 2)
         self.assertEqual(migrated["checksum"], expected["checksum"])
-        self.assertEqual(migrated["payload"]["party"]["seals"], expected["seals"])
-        self.assertEqual([m["id"] for m in migrated["payload"]["party"]["members"]], expected["member_ids"])
-        self.assertEqual(migrated["payload"]["party"]["leader_id"], expected["leader_id"])
+        self.assertEqual(migrated["payload"]["party"]["seals"], hop["seals"])
+        self.assertEqual([m["id"] for m in migrated["payload"]["party"]["members"]], hop["member_ids"])
+        self.assertEqual(migrated["payload"]["party"]["leader_id"], hop["leader_id"])
         self.assertEqual(canonical_json(migrated["payload"]), expected["canonical_payload"])
+        self.assertEqual(migrated["payload"]["campaign"], {})
+        self.assertEqual(migrated["payload"]["shell"], {})
         loaded = deserialize_save(FIXTURE["legacy_v0"])
         self.assertEqual(loaded["checksum"], expected["checksum"])
         self.assertEqual(loaded["party"].seals, 7)
+        self.assertEqual(loaded["schema_version"], 2)
+
+    def test_migration_v1_lifts_campaign_and_shell(self):
+        migrated = migrate_save_data(FIXTURE["legacy_v1"])
+        expected = FIXTURE["migrated_v2_from_v1"]
+        self.assertEqual(migrated["schema_version"], 2)
+        self.assertEqual(migrated["checksum"], expected["checksum"])
+        self.assertEqual(canonical_json(migrated["payload"]), expected["canonical_payload"])
+        self.assertEqual(migrated["payload"]["campaign"], expected["campaign"])
+        self.assertEqual(migrated["payload"]["shell"], expected["shell"])
+        self.assertEqual(migrated["payload"]["encounter_log"], expected["encounter_log"])
+        self.assertFalse(any("campaign_id" in entry or "shell_screen" in entry
+                             for entry in migrated["payload"]["encounter_log"] if isinstance(entry, dict)))
+        loaded = deserialize_save(FIXTURE["legacy_v1"])
+        self.assertEqual(loaded["schema_version"], 2)
+        self.assertEqual(loaded["payload"]["campaign"]["campaign_id"], "emberreach")
+        self.assertEqual(loaded["payload"]["shell"]["rng_calls"], 3)
+        self.assertEqual(loaded["payload"]["encounter_log"], [{"id": "dock_fight", "rounds": 3}])
+
+    def test_v2_round_trip_is_byte_identical(self):
+        save = FIXTURE["save"]
+        envelope = serialize_save(
+            save["campaign_id"], save["slot_name"], save["saved_at_utc"], payload=save["payload"])
+        text = canonical_json(envelope)
+        loaded = deserialize_save(text)
+        again = serialize_save(
+            loaded["campaign_id"], loaded["slot_name"], loaded["saved_at_utc"], payload=loaded["payload"])
+        self.assertEqual(canonical_json(again), text)
+        self.assertEqual(loaded["payload"]["campaign"], save["payload"]["campaign"])
+        self.assertEqual(loaded["payload"]["shell"], save["payload"]["shell"])
 
     def test_slot_name_validation(self):
         for name in FIXTURE["valid_slots"]:

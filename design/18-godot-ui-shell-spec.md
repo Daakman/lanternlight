@@ -29,7 +29,7 @@ Pending case encounters open the tactical screen on the matching Emberreach map,
 
 ## 3. Persistence
 
-Saves use `SaveLoad.SaveSlot` / `LoadSlot`. The party and investigation patch travel in the standard envelope. Campaign progress is stored in `encounter_log` so the existing save schema stays unchanged.
+Saves use `SaveLoad.SaveSlot` / `LoadSlot`. The party and investigation patch travel in the standard envelope. Campaign progress and shell restore state live in the v2 `campaign` and `shell` payload sections. `GameShell` requires an explicit `saveDirectory` and persists its shared LCG state as `shell.rng_state`.
 
 ## 4. Godot presentation
 

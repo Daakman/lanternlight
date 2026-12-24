@@ -14,8 +14,9 @@ from pathlib import Path
 
 from .party import CellParty, MemberSnapshot, PartyMember
 
-CURRENT_SCHEMA_VERSION = 1
+CURRENT_SCHEMA_VERSION = 2
 MAX_RNG_CALLS = 250_000
+MAX_RNG_STATE = 0xFFFFFFFF
 SLOT_NAME_RE = re.compile(r"^[a-zA-Z0-9_-]{1,48}$")
 REQUIRED_ENVELOPE_FIELDS = (
     "schema_version",
@@ -25,7 +26,14 @@ REQUIRED_ENVELOPE_FIELDS = (
     "checksum",
     "payload",
 )
-REQUIRED_PAYLOAD_FIELDS = ("party", "investigation_state", "world_flags", "encounter_log")
+REQUIRED_PAYLOAD_FIELDS = (
+    "party",
+    "investigation_state",
+    "world_flags",
+    "encounter_log",
+    "campaign",
+    "shell",
+)
 
 
 class SaveLoadError(ValueError):
@@ -162,13 +170,62 @@ def _migrate_v0_to_v1(data: dict) -> dict:
         "encounter_log": list(encounter_log),
     }
     return {
-        "schema_version": CURRENT_SCHEMA_VERSION,
+        "schema_version": 1,
         "campaign_id": campaign_id,
         "slot_name": slot_name,
         "saved_at_utc": saved_at,
         "checksum": payload_checksum(migrated_payload),
         "payload": migrated_payload,
         "migrated_from": 0,
+    }
+
+
+def _as_object(value, fallback=None):
+    if isinstance(value, dict):
+        return dict(value)
+    return {} if fallback is None else fallback
+
+
+def _lift_v1_stash(encounter_log):
+    remaining = []
+    campaign = None
+    shell = None
+    for entry in encounter_log or []:
+        if isinstance(entry, dict) and campaign is None and "campaign_id" in entry and "shell_screen" not in entry:
+            campaign = dict(entry)
+            continue
+        if isinstance(entry, dict) and shell is None and "shell_screen" in entry:
+            shell = dict(entry)
+            continue
+        remaining.append(entry)
+    return remaining, campaign or {}, shell or {}
+
+
+def _migrate_v1_to_v2(data: dict) -> dict:
+    source = dict(data)
+    if "payload" not in source or not isinstance(source.get("payload"), dict):
+        raise SaveLoadError("missing_field", "missing required field payload", "payload")
+    payload_src = source["payload"]
+    encounter_log = payload_src.get("encounter_log") or source.get("encounter_log") or []
+    remaining, lifted_campaign, lifted_shell = _lift_v1_stash(encounter_log)
+    campaign = _as_object(payload_src.get("campaign"), lifted_campaign) if payload_src.get("campaign") else lifted_campaign
+    shell = _as_object(payload_src.get("shell"), lifted_shell) if payload_src.get("shell") else lifted_shell
+    migrated_payload = {
+        "party": payload_src.get("party") or {},
+        "investigation_state": payload_src.get("investigation_state") or default_investigation_state(),
+        "world_flags": list(payload_src.get("world_flags") or []),
+        "encounter_log": remaining,
+        "campaign": campaign,
+        "shell": shell,
+    }
+    return {
+        "schema_version": CURRENT_SCHEMA_VERSION,
+        "campaign_id": str(source.get("campaign_id") or payload_src.get("campaign_id") or "legacy"),
+        "slot_name": str(source.get("slot_name") or "legacy"),
+        "saved_at_utc": str(source.get("saved_at_utc") or "1970-01-01T00:00:00Z"),
+        "checksum": payload_checksum(migrated_payload),
+        "payload": migrated_payload,
+        "migrated_from": int(source.get("migrated_from") or 1),
     }
 
 
@@ -190,7 +247,10 @@ def migrate_save_data(data) -> dict:
     if version == CURRENT_SCHEMA_VERSION:
         return dict(data)
     if version <= 0:
-        return _migrate_v0_to_v1(data)
+        data = _migrate_v0_to_v1(data)
+        version = 1
+    if version == 1:
+        return _migrate_v1_to_v2(data)
     raise SaveLoadError("unsupported_schema", f"no migration path from schema version {version}")
 
 
@@ -201,7 +261,25 @@ def _require_fields(payload: dict, fields, prefix: str = "") -> None:
             raise SaveLoadError("missing_field", f"missing required field {name}", name)
 
 
-def build_payload(party, investigation_state=None, world_flags=None, encounter_log=None) -> dict:
+def default_campaign_section() -> dict:
+    return {}
+
+
+def default_shell_section() -> dict:
+    return {}
+
+
+def _normalize_payload(payload: dict) -> dict:
+    normalized = dict(payload)
+    if "campaign" not in normalized or not isinstance(normalized.get("campaign"), dict):
+        normalized["campaign"] = default_campaign_section()
+    if "shell" not in normalized or not isinstance(normalized.get("shell"), dict):
+        normalized["shell"] = default_shell_section()
+    return normalized
+
+
+def build_payload(party, investigation_state=None, world_flags=None, encounter_log=None,
+                  campaign=None, shell=None) -> dict:
     if isinstance(party, CellParty):
         party_dict = party.to_dict()
     elif isinstance(party, dict):
@@ -216,15 +294,19 @@ def build_payload(party, investigation_state=None, world_flags=None, encounter_l
         "investigation_state": investigation,
         "world_flags": list(world_flags or []),
         "encounter_log": list(encounter_log or []),
+        "campaign": dict(campaign or default_campaign_section()),
+        "shell": dict(shell or default_shell_section()),
     }
 
 
 def serialize_save(campaign_id: str, slot_name: str, saved_at_utc: str, payload=None, *,
-                   party=None, investigation_state=None, world_flags=None, encounter_log=None) -> dict:
+                   party=None, investigation_state=None, world_flags=None, encounter_log=None,
+                   campaign=None, shell=None) -> dict:
     if payload is None:
-        payload = build_payload(party, investigation_state, world_flags, encounter_log)
+        payload = build_payload(party, investigation_state, world_flags, encounter_log, campaign, shell)
     elif not isinstance(payload, dict):
         raise SaveLoadError("invalid_payload", "payload must be an object")
+    payload = _normalize_payload(payload)
     _require_fields(payload, REQUIRED_PAYLOAD_FIELDS)
     envelope = {
         "schema_version": CURRENT_SCHEMA_VERSION,
@@ -266,6 +348,13 @@ def deserialize_save(data) -> dict:
     party = CellParty.from_dict(payload["party"])
     _validate_party_ranges(party)
     _validate_encounter_log(payload.get("encounter_log") or [])
+    campaign = payload.get("campaign")
+    shell = payload.get("shell")
+    if not isinstance(campaign, dict):
+        raise SaveLoadError("missing_field", "payload.campaign must be an object", "payload.campaign")
+    if not isinstance(shell, dict):
+        raise SaveLoadError("missing_field", "payload.shell must be an object", "payload.shell")
+    _validate_shell_rng(shell)
     return {
         "schema_version": int(migrated["schema_version"]),
         "campaign_id": str(migrated["campaign_id"]),
@@ -277,6 +366,8 @@ def deserialize_save(data) -> dict:
             "investigation_state": dict(payload["investigation_state"]),
             "world_flags": list(payload["world_flags"]),
             "encounter_log": list(payload["encounter_log"]),
+            "campaign": dict(campaign),
+            "shell": dict(shell),
         },
         "party": party,
     }
@@ -335,6 +426,23 @@ def _validate_encounter_log(encounter_log) -> None:
             raise SaveLoadError("invalid_save", "rng_calls must be an integer", "payload.encounter_log.rng_calls") from exc
         if calls < 0 or calls > MAX_RNG_CALLS:
             raise SaveLoadError("invalid_save", f"rng_calls must be 0..{MAX_RNG_CALLS}", "payload.encounter_log.rng_calls")
+
+
+def _validate_shell_rng(shell: dict) -> None:
+    if "rng_calls" in shell:
+        try:
+            calls = int(shell.get("rng_calls") or 0)
+        except (TypeError, ValueError) as exc:
+            raise SaveLoadError("invalid_save", "rng_calls must be an integer", "payload.shell.rng_calls") from exc
+        if calls < 0 or calls > MAX_RNG_CALLS:
+            raise SaveLoadError("invalid_save", f"rng_calls must be 0..{MAX_RNG_CALLS}", "payload.shell.rng_calls")
+    if "rng_state" in shell:
+        try:
+            state = int(shell.get("rng_state") or 0)
+        except (TypeError, ValueError) as exc:
+            raise SaveLoadError("invalid_save", "rng_state must be an integer", "payload.shell.rng_state") from exc
+        if state < 0 or state > MAX_RNG_STATE:
+            raise SaveLoadError("invalid_save", f"rng_state must be 0..{MAX_RNG_STATE}", "payload.shell.rng_state")
 
 
 def validate_slot_name(slot_name: str) -> str:
@@ -445,7 +553,13 @@ def delete_slot(directory, slot_name: str) -> dict:
 # Re-export party constructor for callers that build a save from a blank cell.
 __all__ = [
     "CURRENT_SCHEMA_VERSION",
+    "MAX_RNG_CALLS",
+    "MAX_RNG_STATE",
     "SaveLoadError",
+    "default_investigation_state",
+    "default_campaign_section",
+    "default_shell_section",
+    "build_payload",
     "canonical_json",
     "payload_checksum",
     "migrate_save_data",

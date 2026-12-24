@@ -2,6 +2,19 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-24 — Save schema v2
+- **`CURRENT_SCHEMA_VERSION` is 2.** Payload sections are `party`,
+  `investigation_state`, `world_flags`, `encounter_log`, `campaign`, and
+  `shell`. Campaign progress and shell restore state are no longer
+  stashed in `encounter_log`.
+- **Migration chains v0→v1→v2.** v1 loads lift `campaign` and `shell`
+  out of `encounter_log` and strip those stash entries. A v1 shell that
+  only has `rng_calls` still restores the prior `System.Random` stream
+  so the session continues identically.
+- **`GameShell` rolls use the shared LCG** and persist one `uint`
+  `rng_state`. `saveDirectory` is required; missing or blank values
+  throw.
+
 ## 2026-12-24 — Collapse FatePoints into FateCurrent / FateMax
 - **Lantern-Sparks have one representation:** `FateCurrent` / `FateMax`
   (`fate_current` / `fate_max`) on characters and member snapshots in both

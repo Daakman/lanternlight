@@ -26,13 +26,14 @@ public sealed class SaveLoadException : InvalidOperationException
 /// <summary>Versioned save/load serialization. Ported from prototype/save_load.py.</summary>
 public static class SaveLoad
 {
-    public const int CurrentSchemaVersion = 1;
+    public const int CurrentSchemaVersion = 2;
     public const int MaxRngCalls = 250_000;
+    public const uint MaxRngState = uint.MaxValue;
     static readonly Regex SlotNameRe = new("^[a-zA-Z0-9_-]{1,48}$", RegexOptions.CultureInvariant | RegexOptions.Compiled);
     static readonly string[] RequiredEnvelopeFields =
         ["schema_version", "campaign_id", "slot_name", "saved_at_utc", "checksum", "payload"];
     static readonly string[] RequiredPayloadFields =
-        ["party", "investigation_state", "world_flags", "encounter_log"];
+        ["party", "investigation_state", "world_flags", "encounter_log", "campaign", "shell"];
 
     public static string Str(IDictionary<string, object?> payload, string key, string fallback = "")
     {
@@ -50,6 +51,27 @@ public static class SaveLoad
             JsonElement el when el.ValueKind == JsonValueKind.Number => el.GetInt32(),
             _ => Convert.ToInt32(value),
         };
+    }
+
+    public static long Long(IDictionary<string, object?> payload, string key, long fallback = 0)
+    {
+        if (!payload.TryGetValue(key, out var value) || value is null) return fallback;
+        return value switch
+        {
+            int i => i,
+            long l => l,
+            uint u => u,
+            JsonElement el when el.ValueKind == JsonValueKind.Number => el.GetInt64(),
+            _ => Convert.ToInt64(value),
+        };
+    }
+
+    public static uint UInt(IDictionary<string, object?> payload, string key, uint fallback = 0)
+    {
+        var value = Long(payload, key, fallback);
+        if (value < 0 || value > MaxRngState)
+            throw new SaveLoadException("invalid_save", $"{key} must be 0..{MaxRngState}", key);
+        return (uint)value;
     }
 
     public static bool Bool(IDictionary<string, object?> payload, string key, bool fallback = false)
@@ -140,6 +162,8 @@ public static class SaveLoad
         bool b => b,
         int i => i,
         long l => l,
+        uint u => (long)u,
+        ulong ul => ul <= long.MaxValue ? (long)ul : throw new SaveLoadException("invalid_payload", "canonical payload numbers must be integers"),
         float or double or decimal => throw new SaveLoadException("invalid_payload", "canonical payload numbers must be integers"),
         Dictionary<string, object?> dict => dict.ToDictionary(p => p.Key, p => Canonicalize(p.Value)),
         IDictionary<string, object?> dict => dict.ToDictionary(p => p.Key, p => Canonicalize(p.Value)),
@@ -229,6 +253,20 @@ public static class SaveLoad
         var canonical = CanonicalJson(payload);
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(canonical));
         return Convert.ToHexString(hash).ToLowerInvariant();
+    }
+
+    public static Dictionary<string, object?> DefaultCampaignSection() => [];
+
+    public static Dictionary<string, object?> DefaultShellSection() => [];
+
+    static Dictionary<string, object?> NormalizePayload(Dictionary<string, object?> payload)
+    {
+        var normalized = new Dictionary<string, object?>(payload);
+        if (!normalized.TryGetValue("campaign", out var campaign) || campaign is not Dictionary<string, object?>)
+            normalized["campaign"] = DefaultCampaignSection();
+        if (!normalized.TryGetValue("shell", out var shell) || shell is not Dictionary<string, object?>)
+            normalized["shell"] = DefaultShellSection();
+        return normalized;
     }
 
     public static Dictionary<string, object?> DefaultInvestigationState() => new()
@@ -349,7 +387,7 @@ public static class SaveLoad
         };
         return new Dictionary<string, object?>
         {
-            ["schema_version"] = CurrentSchemaVersion,
+            ["schema_version"] = 1,
             ["campaign_id"] = campaignId,
             ["slot_name"] = slotName,
             ["saved_at_utc"] = savedAt,
@@ -368,8 +406,75 @@ public static class SaveLoad
         if (version > CurrentSchemaVersion)
             throw new SaveLoadException("unsupported_schema", $"schema version {version} is newer than {CurrentSchemaVersion}");
         if (version == CurrentSchemaVersion) return new Dictionary<string, object?>(dict);
-        if (version <= 0) return MigrateV0ToV1(dict);
+        if (version <= 0)
+        {
+            dict = MigrateV0ToV1(dict);
+            version = 1;
+        }
+        if (version == 1) return MigrateV1ToV2(dict);
         throw new SaveLoadException("unsupported_schema", $"no migration path from schema version {version}");
+    }
+
+    static (List<object?> Remaining, Dictionary<string, object?> Campaign, Dictionary<string, object?> Shell) LiftV1Stash(object? encounterLog)
+    {
+        var remaining = new List<object?>();
+        Dictionary<string, object?>? campaign = null;
+        Dictionary<string, object?>? shell = null;
+        foreach (var entry in encounterLog as List<object?> ?? [])
+        {
+            if (entry is Dictionary<string, object?> dict)
+            {
+                if (campaign is null && dict.ContainsKey("campaign_id") && !dict.ContainsKey("shell_screen"))
+                {
+                    campaign = new Dictionary<string, object?>(dict);
+                    continue;
+                }
+                if (shell is null && dict.ContainsKey("shell_screen"))
+                {
+                    shell = new Dictionary<string, object?>(dict);
+                    continue;
+                }
+            }
+            remaining.Add(entry);
+        }
+        return (remaining, campaign ?? [], shell ?? []);
+    }
+
+    static Dictionary<string, object?> MigrateV1ToV2(Dictionary<string, object?> data)
+    {
+        if (!data.TryGetValue("payload", out var payloadObj) || payloadObj is not Dictionary<string, object?> payloadSrc)
+            throw new SaveLoadException("missing_field", "missing required field payload", "payload");
+        var encounterLog = payloadSrc.GetValueOrDefault("encounter_log") ?? data.GetValueOrDefault("encounter_log") ?? new List<object?>();
+        var (remaining, liftedCampaign, liftedShell) = LiftV1Stash(encounterLog);
+        var campaign = payloadSrc.TryGetValue("campaign", out var campaignObj) && campaignObj is Dictionary<string, object?> campaignDict
+            ? new Dictionary<string, object?>(campaignDict) : liftedCampaign;
+        var shell = payloadSrc.TryGetValue("shell", out var shellObj) && shellObj is Dictionary<string, object?> shellDict
+            ? new Dictionary<string, object?>(shellDict) : liftedShell;
+        var investigation = payloadSrc.GetValueOrDefault("investigation_state") as Dictionary<string, object?>
+            ?? DefaultInvestigationState();
+        var worldFlags = payloadSrc.GetValueOrDefault("world_flags") as List<object?> ?? [];
+        var migratedPayload = new Dictionary<string, object?>
+        {
+            ["party"] = payloadSrc.GetValueOrDefault("party") ?? new Dictionary<string, object?>(),
+            ["investigation_state"] = investigation,
+            ["world_flags"] = worldFlags,
+            ["encounter_log"] = remaining,
+            ["campaign"] = campaign,
+            ["shell"] = shell,
+        };
+        var migratedFrom = data.ContainsKey("migrated_from") ? Int(data, "migrated_from", 1) : 1;
+        return new Dictionary<string, object?>
+        {
+            ["schema_version"] = CurrentSchemaVersion,
+            ["campaign_id"] = string.IsNullOrEmpty(Str(data, "campaign_id"))
+                ? (string.IsNullOrEmpty(Str(payloadSrc, "campaign_id")) ? "legacy" : Str(payloadSrc, "campaign_id"))
+                : Str(data, "campaign_id"),
+            ["slot_name"] = string.IsNullOrEmpty(Str(data, "slot_name")) ? "legacy" : Str(data, "slot_name"),
+            ["saved_at_utc"] = string.IsNullOrEmpty(Str(data, "saved_at_utc")) ? "1970-01-01T00:00:00Z" : Str(data, "saved_at_utc"),
+            ["checksum"] = PayloadChecksum(migratedPayload),
+            ["payload"] = migratedPayload,
+            ["migrated_from"] = migratedFrom,
+        };
     }
 
     static void RequireFields(IDictionary<string, object?> payload, IEnumerable<string> fields, string prefix = "")
@@ -385,7 +490,8 @@ public static class SaveLoad
     }
 
     public static Dictionary<string, object?> BuildPayload(object party, IDictionary<string, object?>? investigationState = null,
-        IEnumerable<string>? worldFlags = null, IEnumerable<object?>? encounterLog = null)
+        IEnumerable<string>? worldFlags = null, IEnumerable<object?>? encounterLog = null,
+        IDictionary<string, object?>? campaign = null, IDictionary<string, object?>? shell = null)
     {
         Dictionary<string, object?> partyDict = party switch
         {
@@ -402,16 +508,20 @@ public static class SaveLoad
             ["investigation_state"] = investigation,
             ["world_flags"] = (worldFlags ?? []).Cast<object?>().ToList(),
             ["encounter_log"] = (encounterLog ?? []).ToList(),
+            ["campaign"] = campaign is null ? DefaultCampaignSection() : new Dictionary<string, object?>(campaign),
+            ["shell"] = shell is null ? DefaultShellSection() : new Dictionary<string, object?>(shell),
         };
     }
 
     public static Dictionary<string, object?> SerializeSave(string campaignId, string slotName, string savedAtUtc,
         Dictionary<string, object?>? payload = null, object? party = null,
         IDictionary<string, object?>? investigationState = null, IEnumerable<string>? worldFlags = null,
-        IEnumerable<object?>? encounterLog = null)
+        IEnumerable<object?>? encounterLog = null, IDictionary<string, object?>? campaign = null,
+        IDictionary<string, object?>? shell = null)
     {
         payload ??= BuildPayload(party ?? throw new SaveLoadException("invalid_payload", "payload or party is required"),
-            investigationState, worldFlags, encounterLog);
+            investigationState, worldFlags, encounterLog, campaign, shell);
+        payload = NormalizePayload(payload);
         RequireFields(payload, RequiredPayloadFields);
         var canonicalPayload = (Dictionary<string, object?>)Canonicalize(payload)!;
         return new Dictionary<string, object?>
@@ -428,8 +538,9 @@ public static class SaveLoad
     public static string SerializeSaveText(string campaignId, string slotName, string savedAtUtc,
         Dictionary<string, object?>? payload = null, object? party = null,
         IDictionary<string, object?>? investigationState = null, IEnumerable<string>? worldFlags = null,
-        IEnumerable<object?>? encounterLog = null)
-        => CanonicalJson(SerializeSave(campaignId, slotName, savedAtUtc, payload, party, investigationState, worldFlags, encounterLog));
+        IEnumerable<object?>? encounterLog = null, IDictionary<string, object?>? campaign = null,
+        IDictionary<string, object?>? shell = null)
+        => CanonicalJson(SerializeSave(campaignId, slotName, savedAtUtc, payload, party, investigationState, worldFlags, encounterLog, campaign, shell));
 
     public static Dictionary<string, object?> DeserializeSave(object data)
     {
@@ -453,6 +564,11 @@ public static class SaveLoad
         var party = CellParty.FromDict(partyDict);
         ValidatePartyRanges(party);
         ValidateEncounterLog(payload["encounter_log"] as List<object?> ?? []);
+        if (payload["campaign"] is not Dictionary<string, object?> campaign)
+            throw new SaveLoadException("missing_field", "payload.campaign must be an object", "payload.campaign");
+        if (payload["shell"] is not Dictionary<string, object?> shell)
+            throw new SaveLoadException("missing_field", "payload.shell must be an object", "payload.shell");
+        ValidateShellRng(shell);
         return new Dictionary<string, object?>
         {
             ["schema_version"] = Int(migrated, "schema_version"),
@@ -466,6 +582,8 @@ public static class SaveLoad
                 ["investigation_state"] = payload["investigation_state"] as Dictionary<string, object?> ?? DefaultInvestigationState(),
                 ["world_flags"] = payload["world_flags"] as List<object?> ?? [],
                 ["encounter_log"] = payload["encounter_log"] as List<object?> ?? [],
+                ["campaign"] = new Dictionary<string, object?>(campaign),
+                ["shell"] = new Dictionary<string, object?>(shell),
             },
             ["party"] = party,
         };
@@ -632,6 +750,22 @@ public static class SaveLoad
             var calls = Int(entry, "rng_calls", 0);
             if (calls < 0 || calls > MaxRngCalls)
                 throw new SaveLoadException("invalid_save", $"rng_calls must be 0..{MaxRngCalls}", "payload.encounter_log.rng_calls");
+        }
+    }
+
+    static void ValidateShellRng(Dictionary<string, object?> shell)
+    {
+        if (shell.ContainsKey("rng_calls"))
+        {
+            var calls = Int(shell, "rng_calls", 0);
+            if (calls < 0 || calls > MaxRngCalls)
+                throw new SaveLoadException("invalid_save", $"rng_calls must be 0..{MaxRngCalls}", "payload.shell.rng_calls");
+        }
+        if (shell.ContainsKey("rng_state"))
+        {
+            var state = Long(shell, "rng_state", 0);
+            if (state < 0 || state > MaxRngState)
+                throw new SaveLoadException("invalid_save", $"rng_state must be 0..{MaxRngState}", "payload.shell.rng_state");
         }
     }
 }

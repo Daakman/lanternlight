@@ -777,6 +777,82 @@ static class GameShellTests
             True(!forbidden.IsMatch(blob), "forbidden term in shell text");
         });
 
+        Test("missing or blank saveDirectory fails loudly", () =>
+        {
+            var dataDir = TestPaths.FindDataDir();
+            foreach (var bad in new string?[] { null, "", "   " })
+            {
+                var threw = false;
+                try { _ = new GameShell(dataDir, seed: 42, saveDirectory: bad); }
+                catch (ArgumentException ex) when (ex.Message.Contains("saveDirectory", StringComparison.Ordinal))
+                {
+                    threw = true;
+                }
+                True(threw, $"expected ArgumentException for saveDirectory '{bad}'");
+            }
+        });
+
+        Test("prior v1 GameShell save loads through v2 migration and continues identically", () =>
+        {
+            var saveDir = SaveDir();
+            Directory.CreateDirectory(saveDir);
+            try
+            {
+                var fixture = Path.Combine(TestPaths.FindTestsDir(), "prior_v1_gameshell_save.json");
+                File.Copy(fixture, Path.Combine(saveDir, "prior_v1.json"));
+                var loaded = Fresh(saveDir);
+                True(loaded.LoadGame("prior_v1"), loaded.LastError);
+                Eq(ShellScreen.Case, loaded.Screen);
+                Eq("ash_ledger", loaded.CampaignState!.CurrentCaseId);
+                Eq("pier_nine", loaded.Case().SceneId);
+                Eq("acolyte_vale_1", loaded.Party!.LeaderId);
+                Eq(11, loaded.Party.Members[0].Snapshot.Wounds);
+                Eq(2, loaded.Party.Members.Count);
+                True(loaded.ChooseCase("search_pilings"), loaded.LastError);
+                Eq("pier_nine", loaded.Case().SceneId);
+                True(loaded.Case().PendingReroll, "prior v1 continuation should keep the failed pilings search");
+                True(loaded.Case().OutcomeNarrative.Contains("The river takes the sample and your footing."), loaded.Case().OutcomeNarrative);
+            }
+            finally
+            {
+                if (Directory.Exists(saveDir)) Directory.Delete(saveDir, true);
+            }
+        });
+
+        Test("v2 GameShell save round trips byte for byte", () =>
+        {
+            var saveDir = SaveDir();
+            try
+            {
+                var shell = Fresh(saveDir);
+                FinishWizard(shell);
+                True(shell.SaveGame("roundtrip"), shell.LastError);
+                var path = Path.Combine(saveDir, "roundtrip.json");
+                var original = File.ReadAllText(path);
+                var loaded = SaveLoad.DeserializeSave(original);
+                Eq(2, SaveLoad.Int(loaded, "schema_version"));
+                var payload = (Dictionary<string, object?>)loaded["payload"]!;
+                True(payload["campaign"] is Dictionary<string, object?> campaign && campaign.ContainsKey("campaign_id"));
+                True(payload["shell"] is Dictionary<string, object?> shellBlob && shellBlob.ContainsKey("rng_state"));
+                True(payload["encounter_log"] is List<object?> log && log.Count == 0);
+                var again = SaveLoad.SerializeSave(
+                    SaveLoad.Str(loaded, "campaign_id"),
+                    SaveLoad.Str(loaded, "slot_name"),
+                    SaveLoad.Str(loaded, "saved_at_utc"),
+                    payload);
+                Eq(original, SaveLoad.CanonicalJson(again));
+                var restored = Fresh(saveDir);
+                True(restored.LoadGame("roundtrip"), restored.LastError);
+                Eq(shell.Screen, restored.Screen);
+                Eq(shell.CampaignState!.CurrentCaseId, restored.CampaignState!.CurrentCaseId);
+                Eq(shell.Case().SceneId, restored.Case().SceneId);
+            }
+            finally
+            {
+                if (Directory.Exists(saveDir)) Directory.Delete(saveDir, true);
+            }
+        });
+
         return tests;
     }
 

@@ -544,10 +544,12 @@
           "id": "dock_fight",
           "rounds": 3
         }
-      ]
+      ],
+      "campaign": {},
+      "shell": {}
     },
-    "checksum": "1384f67d0b5ccb6c81d78b2568e8a805f2eee7413992e249e47075500f118ae2",
-    "canonical_payload": "{\"encounter_log\":[{\"id\":\"dock_fight\",\"rounds\":3}],\"investigation_state\":{\"case_id\":\"unrung_watch\",\"clock\":2,\"clues\":[{\"category\":\"physical\",\"id\":\"watch_token\",\"linked_lead_ids\":[\"find_watch\"],\"source\":\"docks\",\"title\":\"Watch Token\"}],\"conclusion_lead_id\":\"\",\"heat\":1,\"heat_events\":[],\"influence\":{\"anael\":30,\"cassian\":28,\"vess\":25},\"leads\":[{\"clue_on_success\":\"watch_token\",\"covert\":true,\"id\":\"find_watch\",\"insight_clue_id\":null,\"prerequisite_clue_ids\":[],\"required_clue_count\":1,\"skill_id\":\"awareness\",\"status\":\"active\",\"title\":\"Find the Watch\"}],\"required_lead_ids\":[],\"subtlety\":42},\"party\":{\"flags\":[],\"leader_id\":\"vess\",\"max_size\":4,\"members\":[{\"active\":true,\"formation_slot\":\"front\",\"id\":\"vess\",\"name\":\"Vess\",\"role\":\"pyre_warden\",\"snapshot\":{\"armour_rating\":0,\"blights\":[],\"career_id\":\"\",\"career_rank\":1,\"career_rank_title\":\"\",\"channel_rating\":0,\"characteristics\":{},\"conditions\":{},\"corruption\":0,\"critical_damage\":0,\"crowns\":0,\"disorders\":[],\"equipped_armour\":[],\"equipped_gear\":[],\"fate_current\":1,\"fate_max\":2,\"fatigue\":2,\"gear\":[],\"homeworld_id\":\"\",\"influence\":25,\"insanity\":0,\"inventory\":[\"field_kit\"],\"known_powers\":[],\"lost_to_hollow\":false,\"max_critical_damage\":10,\"max_wounds\":12,\"mind_shattered\":false,\"name\":\"Vess\",\"psychic\":false,\"skills\":{},\"sustained_powers\":[],\"talents\":[],\"traits\":[],\"wounds\":8,\"xp\":0,\"xp_spent\":0,\"xp_total\":0}},{\"active\":true,\"formation_slot\":\"rear\",\"id\":\"anael\",\"name\":\"Anael\",\"role\":\"case_scribe\",\"snapshot\":{\"armour_rating\":0,\"blights\":[],\"career_id\":\"\",\"career_rank\":1,\"career_rank_title\":\"\",\"channel_rating\":0,\"characteristics\":{},\"conditions\":{},\"corruption\":0,\"critical_damage\":0,\"crowns\":0,\"disorders\":[],\"equipped_armour\":[],\"equipped_gear\":[],\"fate_current\":0,\"fate_max\":1,\"fatigue\":0,\"gear\":[],\"homeworld_id\":\"\",\"influence\":25,\"insanity\":0,\"inventory\":[],\"known_powers\":[],\"lost_to_hollow\":false,\"max_critical_damage\":10,\"max_wounds\":12,\"mind_shattered\":false,\"name\":\"Anael\",\"psychic\":false,\"skills\":{},\"sustained_powers\":[],\"talents\":[],\"traits\":[],\"wounds\":12,\"xp\":0,\"xp_spent\":0,\"xp_total\":0}},{\"active\":true,\"formation_slot\":\"mid\",\"id\":\"cassian\",\"name\":\"Cassian\",\"role\":\"lanternate_watcher\",\"snapshot\":{\"armour_rating\":0,\"blights\":[],\"career_id\":\"\",\"career_rank\":1,\"career_rank_title\":\"\",\"channel_rating\":0,\"characteristics\":{},\"conditions\":{},\"corruption\":0,\"critical_damage\":0,\"crowns\":0,\"disorders\":[],\"equipped_armour\":[],\"equipped_gear\":[],\"fate_current\":2,\"fate_max\":2,\"fatigue\":1,\"gear\":[],\"homeworld_id\":\"\",\"influence\":25,\"insanity\":0,\"inventory\":[],\"known_powers\":[],\"lost_to_hollow\":false,\"max_critical_damage\":10,\"max_wounds\":12,\"mind_shattered\":false,\"name\":\"Cassian\",\"psychic\":false,\"skills\":{},\"sustained_powers\":[],\"talents\":[],\"traits\":[],\"wounds\":11,\"xp\":0,\"xp_spent\":0,\"xp_total\":0}}],\"notes\":\"\",\"seals\":4,\"shared_stash\":[]},\"world_flags\":[\"visited_docks\"]}"
+    "checksum": "11b2c5dd50eb80981cf3d6630664332a2e5e77d1f27e0ad7b14587664e9d4308",
+    "canonical_payload": "{\"campaign\":{},\"encounter_log\":[{\"id\":\"dock_fight\",\"rounds\":3}],\"investigation_state\":{\"case_id\":\"unrung_watch\",\"clock\":2,\"clues\":[{\"category\":\"physical\",\"id\":\"watch_token\",\"linked_lead_ids\":[\"find_watch\"],\"source\":\"docks\",\"title\":\"Watch Token\"}],\"conclusion_lead_id\":\"\",\"heat\":1,\"heat_events\":[],\"influence\":{\"anael\":30,\"cassian\":28,\"vess\":25},\"leads\":[{\"clue_on_success\":\"watch_token\",\"covert\":true,\"id\":\"find_watch\",\"insight_clue_id\":null,\"prerequisite_clue_ids\":[],\"required_clue_count\":1,\"skill_id\":\"awareness\",\"status\":\"active\",\"title\":\"Find the Watch\"}],\"required_lead_ids\":[],\"subtlety\":42},\"party\":{\"flags\":[],\"leader_id\":\"vess\",\"max_size\":4,\"members\":[{\"active\":true,\"formation_slot\":\"front\",\"id\":\"vess\",\"name\":\"Vess\",\"role\":\"pyre_warden\",\"snapshot\":{\"armour_rating\":0,\"blights\":[],\"career_id\":\"\",\"career_rank\":1,\"career_rank_title\":\"\",\"channel_rating\":0,\"characteristics\":{},\"conditions\":{},\"corruption\":0,\"critical_damage\":0,\"crowns\":0,\"disorders\":[],\"equipped_armour\":[],\"equipped_gear\":[],\"fate_current\":1,\"fate_max\":2,\"fatigue\":2,\"gear\":[],\"homeworld_id\":\"\",\"influence\":25,\"insanity\":0,\"inventory\":[\"field_kit\"],\"known_powers\":[],\"lost_to_hollow\":false,\"max_critical_damage\":10,\"max_wounds\":12,\"mind_shattered\":false,\"name\":\"Vess\",\"psychic\":false,\"skills\":{},\"sustained_powers\":[],\"talents\":[],\"traits\":[],\"wounds\":8,\"xp\":0,\"xp_spent\":0,\"xp_total\":0}},{\"active\":true,\"formation_slot\":\"rear\",\"id\":\"anael\",\"name\":\"Anael\",\"role\":\"case_scribe\",\"snapshot\":{\"armour_rating\":0,\"blights\":[],\"career_id\":\"\",\"career_rank\":1,\"career_rank_title\":\"\",\"channel_rating\":0,\"characteristics\":{},\"conditions\":{},\"corruption\":0,\"critical_damage\":0,\"crowns\":0,\"disorders\":[],\"equipped_armour\":[],\"equipped_gear\":[],\"fate_current\":0,\"fate_max\":1,\"fatigue\":0,\"gear\":[],\"homeworld_id\":\"\",\"influence\":25,\"insanity\":0,\"inventory\":[],\"known_powers\":[],\"lost_to_hollow\":false,\"max_critical_damage\":10,\"max_wounds\":12,\"mind_shattered\":false,\"name\":\"Anael\",\"psychic\":false,\"skills\":{},\"sustained_powers\":[],\"talents\":[],\"traits\":[],\"wounds\":12,\"xp\":0,\"xp_spent\":0,\"xp_total\":0}},{\"active\":true,\"formation_slot\":\"mid\",\"id\":\"cassian\",\"name\":\"Cassian\",\"role\":\"lanternate_watcher\",\"snapshot\":{\"armour_rating\":0,\"blights\":[],\"career_id\":\"\",\"career_rank\":1,\"career_rank_title\":\"\",\"channel_rating\":0,\"characteristics\":{},\"conditions\":{},\"corruption\":0,\"critical_damage\":0,\"crowns\":0,\"disorders\":[],\"equipped_armour\":[],\"equipped_gear\":[],\"fate_current\":2,\"fate_max\":2,\"fatigue\":1,\"gear\":[],\"homeworld_id\":\"\",\"influence\":25,\"insanity\":0,\"inventory\":[],\"known_powers\":[],\"lost_to_hollow\":false,\"max_critical_damage\":10,\"max_wounds\":12,\"mind_shattered\":false,\"name\":\"Cassian\",\"psychic\":false,\"skills\":{},\"sustained_powers\":[],\"talents\":[],\"traits\":[],\"wounds\":11,\"xp\":0,\"xp_spent\":0,\"xp_total\":0}}],\"notes\":\"\",\"seals\":4,\"shared_stash\":[]},\"shell\":{},\"world_flags\":[\"visited_docks\"]}"
   },
   "legacy_v0": {
     "characters": [
@@ -620,5 +622,256 @@
     "slot_a",
     "Slot-1",
     "A"
-  ]
+  ],
+  "migrated_v2": {
+    "checksum": "294fc1465fa5a6d8e9036ed85139ed1015285c75509344a188f971784bb28279",
+    "seals": 7,
+    "member_ids": [
+      "vess",
+      "anael_korr"
+    ],
+    "leader_id": "vess",
+    "canonical_payload": "{\"campaign\":{},\"encounter_log\":[],\"investigation_state\":{\"case_id\":\"\",\"clock\":0,\"clues\":[],\"conclusion_lead_id\":\"\",\"heat\":0,\"heat_events\":[],\"influence\":{},\"leads\":[],\"required_lead_ids\":[],\"subtlety\":50},\"party\":{\"flags\":[],\"leader_id\":\"vess\",\"max_size\":4,\"members\":[{\"active\":true,\"formation_slot\":\"mid\",\"id\":\"vess\",\"name\":\"Vess\",\"role\":\"acolyte\",\"snapshot\":{\"armour_rating\":0,\"blights\":[],\"career_id\":\"pyre_warden\",\"career_rank\":1,\"career_rank_title\":\"\",\"channel_rating\":0,\"characteristics\":{},\"conditions\":{},\"corruption\":0,\"critical_damage\":0,\"crowns\":0,\"disorders\":[],\"equipped_armour\":[],\"equipped_gear\":[],\"fate_current\":2,\"fate_max\":2,\"fatigue\":1,\"gear\":[],\"homeworld_id\":\"blight_world\",\"influence\":25,\"insanity\":0,\"inventory\":[],\"known_powers\":[],\"lost_to_hollow\":false,\"max_critical_damage\":10,\"max_wounds\":10,\"mind_shattered\":false,\"name\":\"Vess\",\"psychic\":false,\"skills\":{},\"sustained_powers\":[],\"talents\":[],\"traits\":[],\"wounds\":10,\"xp\":0,\"xp_spent\":0,\"xp_total\":0}},{\"active\":true,\"formation_slot\":\"mid\",\"id\":\"anael_korr\",\"name\":\"Anael Korr\",\"role\":\"acolyte\",\"snapshot\":{\"armour_rating\":0,\"blights\":[],\"career_id\":\"case_scribe\",\"career_rank\":1,\"career_rank_title\":\"\",\"channel_rating\":0,\"characteristics\":{},\"conditions\":{},\"corruption\":0,\"critical_damage\":0,\"crowns\":0,\"disorders\":[],\"equipped_armour\":[],\"equipped_gear\":[],\"fate_current\":2,\"fate_max\":2,\"fatigue\":0,\"gear\":[],\"homeworld_id\":\"spire_city\",\"influence\":25,\"insanity\":0,\"inventory\":[],\"known_powers\":[],\"lost_to_hollow\":false,\"max_critical_damage\":10,\"max_wounds\":11,\"mind_shattered\":false,\"name\":\"Anael Korr\",\"psychic\":false,\"skills\":{},\"sustained_powers\":[],\"talents\":[],\"traits\":[],\"wounds\":9,\"xp\":0,\"xp_spent\":0,\"xp_total\":0}}],\"notes\":\"\",\"seals\":7,\"shared_stash\":[]},\"shell\":{},\"world_flags\":[]}",
+    "campaign": {},
+    "shell": {},
+    "encounter_log": []
+  },
+  "legacy_v1": {
+    "schema_version": 1,
+    "campaign_id": "emberreach",
+    "slot_name": "slot_a",
+    "saved_at_utc": "2026-12-23T16:00:00Z",
+    "checksum": "e1c1508f70ba3e3cdb6a17e501ea5fb9773f6682a957079270f69d74ebec430e",
+    "payload": {
+      "party": {
+        "max_size": 4,
+        "members": [
+          {
+            "id": "vess",
+            "name": "Vess",
+            "role": "pyre_warden",
+            "formation_slot": "front",
+            "active": true,
+            "snapshot": {
+              "name": "Vess",
+              "homeworld_id": "",
+              "career_id": "",
+              "characteristics": {},
+              "skills": {},
+              "talents": [],
+              "traits": [],
+              "gear": [],
+              "max_wounds": 12,
+              "wounds": 8,
+              "critical_damage": 0,
+              "max_critical_damage": 10,
+              "corruption": 0,
+              "insanity": 0,
+              "xp": 0,
+              "armour_rating": 0,
+              "psychic": false,
+              "xp_total": 0,
+              "xp_spent": 0,
+              "career_rank": 1,
+              "career_rank_title": "",
+              "blights": [],
+              "disorders": [],
+              "lost_to_hollow": false,
+              "mind_shattered": false,
+              "channel_rating": 0,
+              "known_powers": [],
+              "sustained_powers": [],
+              "fate_max": 2,
+              "fate_current": 1,
+              "fatigue": 2,
+              "conditions": {},
+              "inventory": [
+                "field_kit"
+              ],
+              "equipped_armour": [],
+              "equipped_gear": [],
+              "crowns": 0,
+              "influence": 25
+            }
+          },
+          {
+            "id": "anael",
+            "name": "Anael",
+            "role": "case_scribe",
+            "formation_slot": "rear",
+            "active": true,
+            "snapshot": {
+              "name": "Anael",
+              "homeworld_id": "",
+              "career_id": "",
+              "characteristics": {},
+              "skills": {},
+              "talents": [],
+              "traits": [],
+              "gear": [],
+              "max_wounds": 12,
+              "wounds": 12,
+              "critical_damage": 0,
+              "max_critical_damage": 10,
+              "corruption": 0,
+              "insanity": 0,
+              "xp": 0,
+              "armour_rating": 0,
+              "psychic": false,
+              "xp_total": 0,
+              "xp_spent": 0,
+              "career_rank": 1,
+              "career_rank_title": "",
+              "blights": [],
+              "disorders": [],
+              "lost_to_hollow": false,
+              "mind_shattered": false,
+              "channel_rating": 0,
+              "known_powers": [],
+              "sustained_powers": [],
+              "fate_max": 1,
+              "fate_current": 0,
+              "fatigue": 0,
+              "conditions": {},
+              "inventory": [],
+              "equipped_armour": [],
+              "equipped_gear": [],
+              "crowns": 0,
+              "influence": 25
+            }
+          },
+          {
+            "id": "cassian",
+            "name": "Cassian",
+            "role": "lanternate_watcher",
+            "formation_slot": "mid",
+            "active": true,
+            "snapshot": {
+              "name": "Cassian",
+              "homeworld_id": "",
+              "career_id": "",
+              "characteristics": {},
+              "skills": {},
+              "talents": [],
+              "traits": [],
+              "gear": [],
+              "max_wounds": 12,
+              "wounds": 11,
+              "critical_damage": 0,
+              "max_critical_damage": 10,
+              "corruption": 0,
+              "insanity": 0,
+              "xp": 0,
+              "armour_rating": 0,
+              "psychic": false,
+              "xp_total": 0,
+              "xp_spent": 0,
+              "career_rank": 1,
+              "career_rank_title": "",
+              "blights": [],
+              "disorders": [],
+              "lost_to_hollow": false,
+              "mind_shattered": false,
+              "channel_rating": 0,
+              "known_powers": [],
+              "sustained_powers": [],
+              "fate_max": 2,
+              "fate_current": 2,
+              "fatigue": 1,
+              "conditions": {},
+              "inventory": [],
+              "equipped_armour": [],
+              "equipped_gear": [],
+              "crowns": 0,
+              "influence": 25
+            }
+          }
+        ],
+        "leader_id": "vess",
+        "seals": 4,
+        "shared_stash": [],
+        "notes": "",
+        "flags": []
+      },
+      "investigation_state": {
+        "subtlety": 42,
+        "influence": {
+          "anael": 30,
+          "cassian": 28,
+          "vess": 25
+        },
+        "clues": [
+          {
+            "id": "watch_token",
+            "title": "Watch Token",
+            "category": "physical",
+            "source": "docks",
+            "linked_lead_ids": [
+              "find_watch"
+            ]
+          }
+        ],
+        "leads": [
+          {
+            "id": "find_watch",
+            "title": "Find the Watch",
+            "status": "active",
+            "required_clue_count": 1,
+            "prerequisite_clue_ids": [],
+            "covert": true,
+            "skill_id": "awareness",
+            "clue_on_success": "watch_token",
+            "insight_clue_id": null
+          }
+        ],
+        "heat_events": [],
+        "heat": 1,
+        "clock": 2,
+        "case_id": "unrung_watch",
+        "conclusion_lead_id": "",
+        "required_lead_ids": []
+      },
+      "world_flags": [
+        "visited_docks"
+      ],
+      "encounter_log": [
+        {
+          "id": "dock_fight",
+          "rounds": 3
+        },
+        {
+          "campaign_id": "emberreach",
+          "phase": "case",
+          "current_case_id": "unrung_watch"
+        },
+        {
+          "shell_screen": "Hub",
+          "seed": 42,
+          "rng_calls": 3,
+          "battle_serial": 0
+        }
+      ]
+    }
+  },
+  "migrated_v2_from_v1": {
+    "checksum": "2f556c6591a1d6a5a1d699a2212aa65e668826c8c424c64d96cdaae95ed6f4ba",
+    "canonical_payload": "{\"campaign\":{\"campaign_id\":\"emberreach\",\"current_case_id\":\"unrung_watch\",\"phase\":\"case\"},\"encounter_log\":[{\"id\":\"dock_fight\",\"rounds\":3}],\"investigation_state\":{\"case_id\":\"unrung_watch\",\"clock\":2,\"clues\":[{\"category\":\"physical\",\"id\":\"watch_token\",\"linked_lead_ids\":[\"find_watch\"],\"source\":\"docks\",\"title\":\"Watch Token\"}],\"conclusion_lead_id\":\"\",\"heat\":1,\"heat_events\":[],\"influence\":{\"anael\":30,\"cassian\":28,\"vess\":25},\"leads\":[{\"clue_on_success\":\"watch_token\",\"covert\":true,\"id\":\"find_watch\",\"insight_clue_id\":null,\"prerequisite_clue_ids\":[],\"required_clue_count\":1,\"skill_id\":\"awareness\",\"status\":\"active\",\"title\":\"Find the Watch\"}],\"required_lead_ids\":[],\"subtlety\":42},\"party\":{\"flags\":[],\"leader_id\":\"vess\",\"max_size\":4,\"members\":[{\"active\":true,\"formation_slot\":\"front\",\"id\":\"vess\",\"name\":\"Vess\",\"role\":\"pyre_warden\",\"snapshot\":{\"armour_rating\":0,\"blights\":[],\"career_id\":\"\",\"career_rank\":1,\"career_rank_title\":\"\",\"channel_rating\":0,\"characteristics\":{},\"conditions\":{},\"corruption\":0,\"critical_damage\":0,\"crowns\":0,\"disorders\":[],\"equipped_armour\":[],\"equipped_gear\":[],\"fate_current\":1,\"fate_max\":2,\"fatigue\":2,\"gear\":[],\"homeworld_id\":\"\",\"influence\":25,\"insanity\":0,\"inventory\":[\"field_kit\"],\"known_powers\":[],\"lost_to_hollow\":false,\"max_critical_damage\":10,\"max_wounds\":12,\"mind_shattered\":false,\"name\":\"Vess\",\"psychic\":false,\"skills\":{},\"sustained_powers\":[],\"talents\":[],\"traits\":[],\"wounds\":8,\"xp\":0,\"xp_spent\":0,\"xp_total\":0}},{\"active\":true,\"formation_slot\":\"rear\",\"id\":\"anael\",\"name\":\"Anael\",\"role\":\"case_scribe\",\"snapshot\":{\"armour_rating\":0,\"blights\":[],\"career_id\":\"\",\"career_rank\":1,\"career_rank_title\":\"\",\"channel_rating\":0,\"characteristics\":{},\"conditions\":{},\"corruption\":0,\"critical_damage\":0,\"crowns\":0,\"disorders\":[],\"equipped_armour\":[],\"equipped_gear\":[],\"fate_current\":0,\"fate_max\":1,\"fatigue\":0,\"gear\":[],\"homeworld_id\":\"\",\"influence\":25,\"insanity\":0,\"inventory\":[],\"known_powers\":[],\"lost_to_hollow\":false,\"max_critical_damage\":10,\"max_wounds\":12,\"mind_shattered\":false,\"name\":\"Anael\",\"psychic\":false,\"skills\":{},\"sustained_powers\":[],\"talents\":[],\"traits\":[],\"wounds\":12,\"xp\":0,\"xp_spent\":0,\"xp_total\":0}},{\"active\":true,\"formation_slot\":\"mid\",\"id\":\"cassian\",\"name\":\"Cassian\",\"role\":\"lanternate_watcher\",\"snapshot\":{\"armour_rating\":0,\"blights\":[],\"career_id\":\"\",\"career_rank\":1,\"career_rank_title\":\"\",\"channel_rating\":0,\"characteristics\":{},\"conditions\":{},\"corruption\":0,\"critical_damage\":0,\"crowns\":0,\"disorders\":[],\"equipped_armour\":[],\"equipped_gear\":[],\"fate_current\":2,\"fate_max\":2,\"fatigue\":1,\"gear\":[],\"homeworld_id\":\"\",\"influence\":25,\"insanity\":0,\"inventory\":[],\"known_powers\":[],\"lost_to_hollow\":false,\"max_critical_damage\":10,\"max_wounds\":12,\"mind_shattered\":false,\"name\":\"Cassian\",\"psychic\":false,\"skills\":{},\"sustained_powers\":[],\"talents\":[],\"traits\":[],\"wounds\":11,\"xp\":0,\"xp_spent\":0,\"xp_total\":0}}],\"notes\":\"\",\"seals\":4,\"shared_stash\":[]},\"shell\":{\"battle_serial\":0,\"rng_calls\":3,\"seed\":42,\"shell_screen\":\"Hub\"},\"world_flags\":[\"visited_docks\"]}",
+    "campaign": {
+      "campaign_id": "emberreach",
+      "phase": "case",
+      "current_case_id": "unrung_watch"
+    },
+    "shell": {
+      "shell_screen": "Hub",
+      "seed": 42,
+      "rng_calls": 3,
+      "battle_serial": 0
+    },
+    "encounter_log": [
+      {
+        "id": "dock_fight",
+        "rounds": 3
+      }
+    ]
+  }
 }

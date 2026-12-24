@@ -202,7 +202,7 @@ static class PartySaveTests
         {
             ThrowsSave(() => SaveLoad.DeserializeSave("{not json"), "malformed_json");
             ThrowsSave(() => SaveLoad.DeserializeSave(new Dictionary<string, object?> { ["schema_version"] = 1, ["campaign_id"] = "x" }), "missing_field");
-            ThrowsSave(() => SaveLoad.MigrateSaveData(new Dictionary<string, object?> { ["schema_version"] = 2, ["payload"] = new Dictionary<string, object?>() }), "unsupported_schema");
+            ThrowsSave(() => SaveLoad.MigrateSaveData(new Dictionary<string, object?> { ["schema_version"] = 3, ["payload"] = new Dictionary<string, object?>() }), "unsupported_schema");
             var save = Fixtures().GetProperty("save");
             var envelope = SaveLoad.SerializeSave(
                 save.GetProperty("campaign_id").GetString()!,
@@ -216,18 +216,56 @@ static class PartySaveTests
         Test("legacy v0 migration parity fixture", () =>
         {
             var migrated = SaveLoad.MigrateSaveData(Obj(Fixtures().GetProperty("legacy_v0")));
-            var expected = Fixtures().GetProperty("migrated_v1");
-            Eq(1, SaveLoad.Int(migrated, "schema_version"));
+            var expected = Fixtures().GetProperty("migrated_v2");
+            var hop = Fixtures().GetProperty("migrated_v1");
+            Eq(2, SaveLoad.Int(migrated, "schema_version"));
             Eq(expected.GetProperty("checksum").GetString(), SaveLoad.Str(migrated, "checksum"));
             var party = (Dictionary<string, object?>)((Dictionary<string, object?>)migrated["payload"]!)["party"]!;
-            Eq(expected.GetProperty("seals").GetInt32(), SaveLoad.Int(party, "seals"));
+            Eq(hop.GetProperty("seals").GetInt32(), SaveLoad.Int(party, "seals"));
             var ids = ((List<object?>)party["members"]!).Select(m => SaveLoad.Str((Dictionary<string, object?>)m!, "id")).ToList();
-            True(ids.SequenceEqual(expected.GetProperty("member_ids").EnumerateArray().Select(v => v.GetString()!)));
-            Eq(expected.GetProperty("leader_id").GetString(), SaveLoad.Str(party, "leader_id"));
+            True(ids.SequenceEqual(hop.GetProperty("member_ids").EnumerateArray().Select(v => v.GetString()!)));
+            Eq(hop.GetProperty("leader_id").GetString(), SaveLoad.Str(party, "leader_id"));
             Eq(expected.GetProperty("canonical_payload").GetString(), SaveLoad.CanonicalJson(migrated["payload"]));
             var loaded = SaveLoad.DeserializeSave(Obj(Fixtures().GetProperty("legacy_v0")));
             Eq(expected.GetProperty("checksum").GetString(), SaveLoad.Str(loaded, "checksum"));
             Eq(7, ((CellParty)loaded["party"]!).Seals);
+            Eq(2, SaveLoad.Int(loaded, "schema_version"));
+        });
+
+        Test("legacy v1 migration lifts campaign and shell", () =>
+        {
+            var migrated = SaveLoad.MigrateSaveData(Obj(Fixtures().GetProperty("legacy_v1")));
+            var expected = Fixtures().GetProperty("migrated_v2_from_v1");
+            Eq(2, SaveLoad.Int(migrated, "schema_version"));
+            Eq(expected.GetProperty("checksum").GetString(), SaveLoad.Str(migrated, "checksum"));
+            Eq(expected.GetProperty("canonical_payload").GetString(), SaveLoad.CanonicalJson(migrated["payload"]));
+            var payload = (Dictionary<string, object?>)migrated["payload"]!;
+            Eq(SaveLoad.CanonicalJson(SaveLoad.FromJsonElement(expected.GetProperty("campaign"))), SaveLoad.CanonicalJson(payload["campaign"]));
+            Eq(SaveLoad.CanonicalJson(SaveLoad.FromJsonElement(expected.GetProperty("shell"))), SaveLoad.CanonicalJson(payload["shell"]));
+            Eq(SaveLoad.CanonicalJson(SaveLoad.FromJsonElement(expected.GetProperty("encounter_log"))), SaveLoad.CanonicalJson(payload["encounter_log"]));
+            var loaded = SaveLoad.DeserializeSave(Obj(Fixtures().GetProperty("legacy_v1")));
+            Eq(2, SaveLoad.Int(loaded, "schema_version"));
+            var loadedPayload = (Dictionary<string, object?>)loaded["payload"]!;
+            Eq("emberreach", SaveLoad.Str((Dictionary<string, object?>)loadedPayload["campaign"]!, "campaign_id"));
+            Eq(3, SaveLoad.Int((Dictionary<string, object?>)loadedPayload["shell"]!, "rng_calls"));
+        });
+
+        Test("v2 save round trip is byte identical", () =>
+        {
+            var save = Fixtures().GetProperty("save");
+            var envelope = SaveLoad.SerializeSave(
+                save.GetProperty("campaign_id").GetString()!,
+                save.GetProperty("slot_name").GetString()!,
+                save.GetProperty("saved_at_utc").GetString()!,
+                Obj(save.GetProperty("payload")));
+            var text = SaveLoad.CanonicalJson(envelope);
+            var loaded = SaveLoad.DeserializeSave(text);
+            var again = SaveLoad.SerializeSave(
+                SaveLoad.Str(loaded, "campaign_id"),
+                SaveLoad.Str(loaded, "slot_name"),
+                SaveLoad.Str(loaded, "saved_at_utc"),
+                (Dictionary<string, object?>)loaded["payload"]!);
+            Eq(text, SaveLoad.CanonicalJson(again));
         });
 
         Test("slot name validation", () =>
@@ -277,7 +315,7 @@ static class PartySaveTests
             Eq(50, SaveLoad.Int(state, "subtlety"));
             True(state["influence"] is Dictionary<string, object?>);
             True(state.ContainsKey("clues") && state.ContainsKey("leads"));
-            Eq(1, SaveLoad.CurrentSchemaVersion);
+            Eq(2, SaveLoad.CurrentSchemaVersion);
         });
 
         return tests;

@@ -26,7 +26,7 @@ public sealed class GameShell
     readonly TurnOrderCatalog _turnOrder;
     readonly JsonElement _maps;
     readonly GameData _gameData;
-    CountingRandom _rng;
+    IShellRandom _rng;
 
     public ShellScreen Screen { get; private set; } = ShellScreen.Title;
     public string LastError { get; private set; } = "";
@@ -67,10 +67,12 @@ public sealed class GameShell
 
     public GameShell(string? dataDir = null, int seed = 42, string? saveDirectory = null)
     {
+        if (string.IsNullOrWhiteSpace(saveDirectory))
+            throw new ArgumentException("saveDirectory is required and must be a non-empty path.", nameof(saveDirectory));
         _dataDir = dataDir ?? CaseEngine.DefaultDataDir();
         Seed = seed;
-        _rng = new CountingRandom(seed);
-        SaveDirectory = saveDirectory ?? Path.Combine(Path.GetTempPath(), "lanternfall-saves");
+        _rng = new ShellLcg(seed);
+        SaveDirectory = saveDirectory!;
         _chargenCatalog = CharGen.LoadChargenData(Path.Combine(_dataDir, "chargen.json"));
         _downtime = Downtime.LoadDowntime(Path.Combine(_dataDir, "downtime.json"));
         _bestiary = Bestiary.LoadBestiary(Path.Combine(_dataDir, "bestiary.json"));
@@ -1112,10 +1114,10 @@ public sealed class GameShell
             var investigation = CampaignState is null
                 ? SaveLoad.DefaultInvestigationState()
                 : Downtime.InvestigationPatch(CampaignState.Hub);
-            var log = new List<object?>();
-            if (CampaignState is not null)
-                log.Add(SaveLoad.ParseObject(Campaign.ExportCampaignProgressJson(CampaignState)));
-            log.Add(new Dictionary<string, object?>
+            var campaignBlob = CampaignState is null
+                ? SaveLoad.DefaultCampaignSection()
+                : SaveLoad.ParseObject(Campaign.ExportCampaignProgressJson(CampaignState));
+            var shellBlob = new Dictionary<string, object?>
             {
                 ["shell_screen"] = Screen.ToString(),
                 ["seed"] = Seed,
@@ -1127,9 +1129,12 @@ public sealed class GameShell
                 ["introduced_members"] = _introducedMembers.ToList(),
                 ["battle_member_ids"] = _battleMemberIds.ToDictionary(pair => pair.Key, pair => (object?)pair.Value),
                 ["clip_ammo"] = _clipAmmo.ToDictionary(pair => pair.Key, pair => (object?)pair.Value),
-                ["rng_calls"] = _rng.Calls,
                 ["battle_serial"] = _battleSerial,
-            });
+            };
+            if (_rng.State is uint rngState)
+                shellBlob["rng_state"] = (long)rngState;
+            else
+                shellBlob["rng_calls"] = _rng.Calls;
             var envelope = SaveLoad.SerializeSave(
                 CampaignState?.CampaignId ?? "skirmish",
                 slotName,
@@ -1137,7 +1142,9 @@ public sealed class GameShell
                 party: Party,
                 investigationState: investigation,
                 worldFlags: CampaignState?.CampaignFlags,
-                encounterLog: log);
+                encounterLog: [],
+                campaign: campaignBlob,
+                shell: shellBlob);
             var saved = SaveLoad.SaveSlot(SaveDirectory, slotName, envelope);
             if (saved.GetValueOrDefault("ok") is not true)
             { Fail(Convert.ToString(saved.GetValueOrDefault("error")) ?? "save failed"); return false; }
@@ -1175,9 +1182,18 @@ public sealed class GameShell
             foreach (var member in nextParty.Members)
                 EnsureFieldIssue(member.Snapshot);
             var payload = (Dictionary<string, object?>)loaded["payload"]!;
-            var log = payload["encounter_log"] as List<object?> ?? [];
-            var progress = log.OfType<Dictionary<string, object?>>().FirstOrDefault(entry => entry.ContainsKey("campaign_id"));
-            var shellBlob = log.OfType<Dictionary<string, object?>>().FirstOrDefault(entry => entry.ContainsKey("shell_screen"));
+            var progress = payload["campaign"] as Dictionary<string, object?>;
+            if (progress is not null && !progress.ContainsKey("campaign_id"))
+                progress = null;
+            var shellBlob = payload["shell"] as Dictionary<string, object?>;
+            if (shellBlob is not null && shellBlob.Count == 0)
+                shellBlob = null;
+            if (progress is null || shellBlob is null)
+            {
+                var log = payload["encounter_log"] as List<object?> ?? [];
+                progress ??= log.OfType<Dictionary<string, object?>>().FirstOrDefault(entry => entry.ContainsKey("campaign_id"));
+                shellBlob ??= log.OfType<Dictionary<string, object?>>().FirstOrDefault(entry => entry.ContainsKey("shell_screen"));
+            }
             CampaignRunState? nextCampaign = null;
             if (progress is not null)
             {
@@ -3199,11 +3215,19 @@ public sealed class GameShell
         if (shellBlob is null) return;
         if (shellBlob.ContainsKey("seed"))
             Seed = SaveLoad.Int(shellBlob, "seed", Seed);
-        _rng = new CountingRandom(Seed);
-        var calls = SaveLoad.Int(shellBlob, "rng_calls", 0);
-        if (calls < 0 || calls > SaveLoad.MaxRngCalls)
-            throw new InvalidOperationException($"rng_calls must be 0..{SaveLoad.MaxRngCalls}");
-        _rng.Skip(calls);
+        if (shellBlob.ContainsKey("rng_state"))
+        {
+            _rng = new ShellLcg(SaveLoad.UInt(shellBlob, "rng_state"));
+        }
+        else
+        {
+            var legacy = new CountingRandom(Seed);
+            var calls = SaveLoad.Int(shellBlob, "rng_calls", 0);
+            if (calls < 0 || calls > SaveLoad.MaxRngCalls)
+                throw new InvalidOperationException($"rng_calls must be 0..{SaveLoad.MaxRngCalls}");
+            legacy.Skip(calls);
+            _rng = legacy;
+        }
         _battleSerial = SaveLoad.Int(shellBlob, "battle_serial", 0);
     }
 
@@ -3347,9 +3371,32 @@ public sealed class GameShell
         return false;
     }
 
-    sealed class CountingRandom
+    interface IShellRandom
+    {
+        uint? State { get; }
+        int Calls { get; }
+        int Next(int minInclusive, int maxExclusive);
+    }
+
+    sealed class ShellLcg : IShellRandom
+    {
+        public uint StateValue { get; private set; }
+        public uint? State => StateValue;
+        public int Calls { get; private set; }
+        public ShellLcg(int seed) => StateValue = unchecked((uint)seed);
+        public ShellLcg(uint state) => StateValue = state;
+        public int Next(int minInclusive, int maxExclusive)
+        {
+            Calls++;
+            StateValue = Lcg.LcgNext(StateValue);
+            return Lcg.RangeInclusive(StateValue, minInclusive, maxExclusive - 1);
+        }
+    }
+
+    sealed class CountingRandom : IShellRandom
     {
         readonly Random _inner;
+        public uint? State => null;
         public int Calls { get; private set; }
         public CountingRandom(int seed) => _inner = new Random(seed);
         public int Next(int minInclusive, int maxExclusive)
@@ -3364,7 +3411,7 @@ public sealed class GameShell
         }
     }
 
-    sealed class ShellRng(CountingRandom rng) : IRng
+    sealed class ShellRng(IShellRandom rng) : IRng
     {
         public int RandInt(int minInclusive, int maxInclusive) => rng.Next(minInclusive, maxInclusive + 1);
     }

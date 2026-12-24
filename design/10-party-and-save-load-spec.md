@@ -78,9 +78,9 @@ members only.
 Lightly wounded means `0 < wounds < max_wounds` and
 `critical_damage < 5`. Downed or dead members do not heal.
 
-## 4. Save schema v1
+## 4. Save schema v2
 
-`CURRENT_SCHEMA_VERSION = 1`. The envelope is:
+`CURRENT_SCHEMA_VERSION = 2`. The envelope is:
 
 ```
 schema_version, campaign_id, slot_name, saved_at_utc,
@@ -98,6 +98,13 @@ hashes stay deterministic.
   heat, clock, …)
 - `world_flags` — string flags
 - `encounter_log` — ordered encounter records
+- `campaign` — campaign progress blob (`campaign_id`, phase, hub, case
+  progress, …). Empty object when no campaign is active.
+- `shell` — UI shell blob (`shell_screen`, `seed`, `rng_state`, battle
+  restore fields, …). Empty object when the save is not a shell session.
+
+Campaign and shell state are first-class payload sections. They are no
+longer stashed inside `encounter_log`.
 
 ## 5. Canonical checksum
 
@@ -124,14 +131,18 @@ Structured errors:
 |---|---|
 | `malformed_json` | Text is not a JSON object. |
 | `missing_field` | A required envelope or payload field is absent. |
-| `unsupported_schema` | `schema_version > 1`. |
+| `unsupported_schema` | `schema_version > 2`. |
 | `checksum_mismatch` | Stored checksum does not match the payload. |
 | `invalid_slot` | Slot name fails `^[a-zA-Z0-9_-]{1,48}$`. |
 
-`migrate_save_data` upgrades schema `0` (or a missing version) to v1.
-A legacy flat `characters` array plus `currency` becomes
+`migrate_save_data` upgrades schema `0` (or a missing version) to v1,
+then v1 to v2. A legacy flat `characters` array plus `currency` becomes
 `payload.party` with generated member ids, shared seals, and default
-investigation state. Version `1` passes through. Future versions fail.
+investigation state. A v1 payload lifts `campaign` and `shell` blobs out
+of `encounter_log` into the top-level sections and strips those stash
+entries from the log. Version `2` passes through. Future versions fail.
+A migrated v1 shell that only has `rng_calls` still loads; new shell
+saves persist `rng_state` as one unsigned 32-bit integer.
 
 ## 7. Disk slots
 
