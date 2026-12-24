@@ -32,6 +32,7 @@ from .downtime import (
     resolve_downtime_cycle,
     serialize_hub,
 )
+from .party import CellParty
 
 CHAPTER_TYPES = ("case", "downtime", "epilogue")
 PHASES = ("case", "downtime", "epilogue", "complete")
@@ -337,16 +338,18 @@ def _apply_heat(hub: CampaignHubState, amount: int) -> None:
 def _award_case_xp(hub: CampaignHubState, amount: int) -> None:
     if amount <= 0:
         return
-    for member in hub.list_members():
+    roster = hub.list_members()
+    for member in roster:
         snapshot = dict(member.get("snapshot") or {})
         snapshot["xp"] = int(snapshot.get("xp") or 0) + int(amount)
         snapshot["xp_total"] = int(snapshot.get("xp_total") or 0) + int(amount)
         member["snapshot"] = snapshot
-    hub.write_members(hub.list_members())
+    hub.write_members(roster)
 
 
 def _apply_case_meters(hub: CampaignHubState, corruption_delta: int, insanity_delta: int) -> None:
-    for member in hub.list_members():
+    roster = hub.list_members()
+    for member in roster:
         snapshot = dict(member.get("snapshot") or {})
         snapshot["corruption"] = _clamp(int(snapshot.get("corruption") or 0) + int(corruption_delta),
                                         METER_MIN, METER_MAX)
@@ -357,7 +360,7 @@ def _apply_case_meters(hub: CampaignHubState, corruption_delta: int, insanity_de
         if snapshot["insanity"] >= METER_MAX:
             snapshot["mind_shattered"] = True
         member["snapshot"] = snapshot
-    hub.write_members(hub.list_members())
+    hub.write_members(roster)
 
 
 def cell_meters(state: CampaignRunState) -> dict:
@@ -428,6 +431,10 @@ def start_campaign(campaign_def: dict, hub=None, subtlety: int = 50, seals: int 
         hub = deserialize_hub(hub)
     else:
         hub = deserialize_hub(serialize_hub(hub))
+    if isinstance(party, CellParty):
+        hub.attach_party(party)
+    elif isinstance(party, dict):
+        hub.attach_party(CellParty.from_dict(party))
     hub.subtlety = subtlety
     standing = {faction_id: 0 for faction_id in FACTION_IDS}
     standing.update({str(key): int(value) for key, value in (hub.faction_standing or {}).items()})

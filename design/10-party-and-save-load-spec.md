@@ -26,6 +26,10 @@ A `CellParty` holds:
 Each `PartyMember` has `id`, `name`, `role`, `formation_slot`
 (`front` / `mid` / `rear`), `active`, and a `MemberSnapshot`.
 
+The campaign hub does not keep a second roster. `CampaignHubState`
+reads and writes this `CellParty`, including the overlapping `notes`
+and shared stash fields.
+
 Roster operations:
 
 - `add_member` rejects a full roster, a duplicate id, or an unknown slot.

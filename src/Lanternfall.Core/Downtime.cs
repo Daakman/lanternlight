@@ -50,40 +50,72 @@ public sealed class CampaignHubState
     public string SafehouseTier { get; set; } = "cellar_bolt_hole";
     public List<string> Upgrades { get; set; } = [];
     public Dictionary<string, int> FactionStanding { get; set; } = [];
-    public List<Dictionary<string, object?>> Members { get; set; } = [];
+    public CellParty Party { get; set; } = new();
     public Dictionary<string, Dictionary<string, string>> Assignments { get; set; } = [];
     public List<Dictionary<string, object?>> Leads { get; set; } = [];
     public Dictionary<string, Dictionary<string, object?>> PreparedBonuses { get; set; } = [];
     public Dictionary<string, List<string>> DamagedGear { get; set; } = [];
-    public List<string> Stash { get; set; } = [];
-    public string Notes { get; set; } = "";
+    public List<string> Stash
+    {
+        get => Party.SharedStash;
+        set => Party.SharedStash = value ?? [];
+    }
+    public string Notes
+    {
+        get => Party.Notes;
+        set => Party.Notes = value ?? "";
+    }
     public bool UpkeepUnpaid { get; set; }
 
+    /// <summary>Bind this hub to <paramref name="party"/> as the sole member store.</summary>
+    public void AttachParty(CellParty party) =>
+        Party = party ?? throw new DowntimeException("invalid_party", "party must be a CellParty");
+
     /// <summary>
-    /// Roster records currently stored on the hub, in roster order.
-    /// Task 6b will redirect this accessor to <see cref="CellParty"/>.
-    /// Downtime and Campaign must not read <see cref="Members"/> directly.
+    /// Roster records currently stored on <see cref="Party"/>, in roster order.
+    /// Each call returns fresh dictionaries converted from the live party members.
     /// </summary>
-    public IReadOnlyList<Dictionary<string, object?>> ListMembers() => Members;
+    public IReadOnlyList<Dictionary<string, object?>> ListMembers() =>
+        Party.Members.Select(Downtime.MemberRecord).ToList();
 
     /// <summary>Look up one hub member record by id.</summary>
     public Dictionary<string, object?>? MemberById(string memberId)
     {
-        foreach (var member in ListMembers())
-        {
-            if (SaveLoad.Str(member, "id") == memberId)
-                return member;
-        }
-        return null;
+        var member = Party.MemberById(memberId);
+        return member is null ? null : Downtime.MemberRecord(member);
     }
 
     /// <summary>
-    /// Replace the hub roster with <paramref name="members"/>.
-    /// Task 6b will redirect this accessor to <see cref="CellParty"/>.
+    /// Write <paramref name="members"/> onto <see cref="Party"/>. Existing
+    /// <see cref="PartyMember"/> instances are updated in place when ids match.
     /// </summary>
     public void WriteMembers(IEnumerable<Dictionary<string, object?>> members)
     {
-        Members = members as List<Dictionary<string, object?>> ?? [.. members];
+        var next = new List<PartyMember>();
+        foreach (var entry in members)
+        {
+            var record = Downtime.MemberRecord(entry);
+            var id = SaveLoad.Str(record, "id");
+            var existing = Party.MemberById(id);
+            if (existing is null)
+            {
+                next.Add(PartyMember.FromDict(record));
+                continue;
+            }
+            existing.Name = SaveLoad.Str(record, "name");
+            existing.Role = string.IsNullOrEmpty(SaveLoad.Str(record, "role")) ? "acolyte" : SaveLoad.Str(record, "role");
+            existing.FormationSlot = string.IsNullOrEmpty(SaveLoad.Str(record, "formation_slot")) ? "mid" : SaveLoad.Str(record, "formation_slot");
+            existing.Active = SaveLoad.Bool(record, "active", true);
+            existing.Snapshot = record.TryGetValue("snapshot", out var snap) && snap is Dictionary<string, object?> snapDict
+                ? MemberSnapshot.FromDict(snapDict)
+                : MemberSnapshot.FromDict(null);
+            next.Add(existing);
+        }
+        Party.Members = next;
+        if (!string.IsNullOrEmpty(Party.LeaderId) && Party.MemberById(Party.LeaderId) is null)
+            Party.LeaderId = Party.Members.Count > 0 ? Party.Members[0].Id : null;
+        if (Party.LeaderId is null && Party.Members.Count > 0)
+            Party.LeaderId = Party.Members[0].Id;
     }
 
     public Dictionary<string, object?> ToDict()
@@ -138,12 +170,12 @@ public sealed class CampaignHubState
                 ? Convert.ToInt32(rawStanding[factionId])
                 : catalog.Root.GetProperty("reputation").GetProperty("default").GetInt32();
         }
-        var members = new List<Dictionary<string, object?>>();
+        var members = new List<PartyMember>();
         if (payload.TryGetValue("members", out var membersObj) && membersObj is List<object?> memberList)
         {
             foreach (var entry in memberList)
                 if (entry is Dictionary<string, object?> dict)
-                    members.Add(Downtime.MemberRecord(dict));
+                    members.Add(PartyMember.FromDict(Downtime.MemberRecord(dict)));
         }
         var assignments = new Dictionary<string, Dictionary<string, string>>();
         if (payload.TryGetValue("assignments", out var assignObj) && assignObj is Dictionary<string, object?> assignDict)
@@ -203,11 +235,15 @@ public sealed class CampaignHubState
             Leads = leads,
             PreparedBonuses = prepared,
             DamagedGear = damaged,
-            Stash = SaveLoad.StrList(payload, "stash"),
-            Notes = SaveLoad.Str(payload, "notes"),
+            Party = new CellParty
+            {
+                Members = members,
+                SharedStash = SaveLoad.StrList(payload, "stash"),
+                Notes = SaveLoad.Str(payload, "notes"),
+                LeaderId = members.Count > 0 ? members[0].Id : null,
+            },
             UpkeepUnpaid = SaveLoad.Bool(payload, "upkeep_unpaid", false),
         };
-        hub.WriteMembers(members);
         Downtime.TierById(catalog, hub.SafehouseTier);
         return hub;
     }
@@ -550,26 +586,31 @@ public static class Downtime
         var investigation = SaveLoad.DefaultInvestigationState();
         if (investigationState is not null)
             foreach (var pair in investigationState) investigation[pair.Key] = pair.Value;
-        var members = new List<Dictionary<string, object?>>();
-        var stash = new List<string>();
-        if (party is CellParty cell)
+        CellParty cell;
+        if (party is CellParty existing)
         {
-            members.AddRange(cell.Members.Select(MemberRecord));
-            stash.AddRange(cell.SharedStash);
+            cell = existing;
         }
         else if (party is Dictionary<string, object?> partyDict)
         {
-            var loaded = CellParty.FromDict(partyDict);
-            members.AddRange(loaded.Members.Select(MemberRecord));
-            stash.AddRange(loaded.SharedStash);
+            cell = CellParty.FromDict(partyDict);
         }
-        else if (party is IEnumerable<object?> list)
+        else
         {
-            foreach (var entry in list) members.Add(MemberRecord(entry!));
+            cell = Party.NewParty();
+            if (party is IEnumerable<object?> list)
+            {
+                foreach (var entry in list)
+                    cell.Members.Add(PartyMember.FromDict(MemberRecord(entry!)));
+                if (cell.Members.Count > 0)
+                    cell.LeaderId = cell.Members[0].Id;
+            }
         }
+        if (!string.IsNullOrEmpty(notes))
+            cell.Notes = notes;
         var cellInfluence = influence ?? defaults.GetProperty("influence").GetInt32();
-        if (influence is null && members.Count > 0)
-            cellInfluence = SaveLoad.Int((Dictionary<string, object?>)members[0]["snapshot"]!, "influence", defaults.GetProperty("influence").GetInt32());
+        if (influence is null && cell.Members.Count > 0)
+            cellInfluence = cell.Members[0].Snapshot.Influence;
         var standing = FactionIds(catalog).ToDictionary(id => id, _ => catalog.Root.GetProperty("reputation").GetProperty("default").GetInt32());
         var hub = new CampaignHubState
         {
@@ -581,11 +622,9 @@ public static class Downtime
             Heat = Clamp(SaveLoad.Int(investigation, "heat", defaults.GetProperty("heat").GetInt32()), defaults.GetProperty("heat_min").GetInt32(), defaults.GetProperty("heat_max").GetInt32()),
             SafehouseTier = defaults.GetProperty("starting_tier").GetString()!,
             FactionStanding = standing,
-            Stash = stash,
+            Party = cell,
             DamagedGear = damagedGear?.ToDictionary(p => p.Key, p => p.Value.ToList()) ?? [],
-            Notes = notes ?? "",
         };
-        hub.WriteMembers(members);
         return hub;
     }
 
@@ -599,28 +638,12 @@ public static class Downtime
         {
             return CreateHub(party, investigation, SaveLoad.Str(loaded, "campaign_id", "campaign"), seed, data: data);
         }
-        existingHub.WriteMembers(party.Members.Select(MemberRecord).ToList());
-        existingHub.Stash = [.. party.SharedStash];
+        existingHub.AttachParty(party);
         var defaults = (data ?? LoadDowntime()).Root.GetProperty("hub_defaults");
         existingHub.Subtlety = Clamp(SaveLoad.Int(investigation, "subtlety", existingHub.Subtlety), defaults.GetProperty("subtlety_min").GetInt32(), defaults.GetProperty("subtlety_max").GetInt32());
         existingHub.Heat = Clamp(SaveLoad.Int(investigation, "heat", existingHub.Heat), defaults.GetProperty("heat_min").GetInt32(), defaults.GetProperty("heat_max").GetInt32());
         existingHub.CampaignId = SaveLoad.Str(loaded, "campaign_id", existingHub.CampaignId);
         return existingHub;
-    }
-
-    public static CellParty ApplyHubToParty(CampaignHubState hub, CellParty party)
-    {
-        foreach (var member in party.Members)
-        {
-            var hubMember = hub.MemberById(member.Id);
-            if (hubMember is null) continue;
-            member.Snapshot = SnapshotOf(hubMember);
-            var name = SaveLoad.Str(hubMember, "name");
-            if (!string.IsNullOrEmpty(name)) member.Name = name;
-            member.Active = SaveLoad.Bool(hubMember, "active", member.Active);
-        }
-        party.SharedStash = [.. hub.Stash];
-        return party;
     }
 
     public static Dictionary<string, object?> InvestigationPatch(CampaignHubState hub) =>
@@ -859,7 +882,8 @@ public static class Downtime
         var memberResults = new List<object?>();
         var generatedLeads = new List<object?>();
 
-        foreach (var member in hub.ListMembers())
+        var roster = hub.ListMembers().ToList();
+        foreach (var member in roster)
         {
             var snapshot = SnapshotOf(member);
             var memberId = SaveLoad.Str(member, "id");
@@ -1101,7 +1125,7 @@ public static class Downtime
             WriteSnapshot(member, snapshot);
             memberResults.Add(outcome);
         }
-        hub.WriteMembers(hub.ListMembers());
+        hub.WriteMembers(roster);
 
         hub.Cycle += 1;
         hub.Assignments = [];

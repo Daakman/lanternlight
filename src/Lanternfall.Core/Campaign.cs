@@ -313,19 +313,21 @@ public static class Campaign
     static void AwardCaseXp(CampaignHubState hub, int amount)
     {
         if (amount <= 0) return;
-        foreach (var member in hub.ListMembers())
+        var roster = hub.ListMembers().ToList();
+        foreach (var member in roster)
         {
             var snapshot = member["snapshot"] as Dictionary<string, object?> ?? [];
             snapshot["xp"] = SaveLoad.Int(snapshot, "xp") + amount;
             snapshot["xp_total"] = SaveLoad.Int(snapshot, "xp_total") + amount;
             member["snapshot"] = snapshot;
         }
-        hub.WriteMembers(hub.ListMembers());
+        hub.WriteMembers(roster);
     }
 
     static void ApplyCaseMeters(CampaignHubState hub, int corruptionDelta, int insanityDelta)
     {
-        foreach (var member in hub.ListMembers())
+        var roster = hub.ListMembers().ToList();
+        foreach (var member in roster)
         {
             var snapshot = member["snapshot"] as Dictionary<string, object?> ?? [];
             snapshot["corruption"] = Clamp(SaveLoad.Int(snapshot, "corruption") + corruptionDelta, MeterMin, MeterMax);
@@ -334,7 +336,7 @@ public static class Campaign
             if (SaveLoad.Int(snapshot, "insanity") >= MeterMax) snapshot["mind_shattered"] = true;
             member["snapshot"] = snapshot;
         }
-        hub.WriteMembers(hub.ListMembers());
+        hub.WriteMembers(roster);
     }
 
     public static Dictionary<string, object?> CellMeters(CampaignRunState state)
@@ -404,6 +406,10 @@ public static class Campaign
         {
             resolved = Downtime.DeserializeHub(Downtime.SerializeHub(hub));
         }
+        if (party is CellParty cell)
+            resolved.AttachParty(cell);
+        else if (party is Dictionary<string, object?> partyDict)
+            resolved.AttachParty(CellParty.FromDict(partyDict));
         resolved.Subtlety = subtlety;
         foreach (var factionId in FactionIds)
             resolved.FactionStanding.TryAdd(factionId, 0);

@@ -55,8 +55,10 @@ def _run_campaign(play):
     campaign = load_campaign()
     hub = _hub_from_fixture(play)
     if play.get("tainted"):
-        for member in hub.members:
+        roster = hub.list_members()
+        for member in roster:
             member["snapshot"]["corruption"] = 55
+        hub.write_members(roster)
     state = start_campaign(
         campaign, hub=hub, subtlety=play["subtlety"], seals=play["seals"],
         seed=play["seed"], influence=play["influence"],

@@ -120,7 +120,7 @@ static class DowntimeTests
             Eq(expected.GetProperty("subtlety").GetInt32(), hub.Subtlety);
             Eq(expected.GetProperty("heat").GetInt32(), hub.Heat);
             Eq(expected.GetProperty("influence").GetInt32(), hub.Influence);
-            True(hub.Members.Select(m => SaveLoad.Str(m, "id")).SequenceEqual(
+            True(hub.ListMembers().Select(m => SaveLoad.Str(m, "id")).SequenceEqual(
                 expected.GetProperty("member_ids").EnumerateArray().Select(v => v.GetString()!)));
         });
 
@@ -128,7 +128,7 @@ static class DowntimeTests
         {
             var hub = Downtime.CreateHub(PartyFromFixture());
             True(hub.ListMembers().Select(m => SaveLoad.Str(m, "id")).SequenceEqual(
-                hub.Members.Select(m => SaveLoad.Str(m, "id"))));
+                PartyFromFixture().Members.Select(m => m.Id)));
             Eq("vess", SaveLoad.Str(hub.MemberById("vess")!, "id"));
             True(hub.MemberById("missing") is null);
             var rewritten = hub.ListMembers().Select(member => new Dictionary<string, object?>(member)).ToList();
@@ -273,7 +273,7 @@ static class DowntimeTests
                 party: party,
                 investigationState: Obj(spec.GetProperty("investigation_state")));
             var fromSave = Downtime.HubFromSave(save, spec.GetProperty("seed").GetInt32());
-            True(fromSave.Members.Select(m => SaveLoad.Str(m, "id")).SequenceEqual(
+            True(fromSave.ListMembers().Select(m => SaveLoad.Str(m, "id")).SequenceEqual(
                 spec.GetProperty("expected_member_ids").EnumerateArray().Select(v => v.GetString()!)));
             Eq(spec.GetProperty("expected_subtlety").GetInt32(), fromSave.Subtlety);
             Eq(spec.GetProperty("expected_heat").GetInt32(), fromSave.Heat);
@@ -282,9 +282,9 @@ static class DowntimeTests
             Downtime.AssignDowntimeAction(hub, "vess", "recuperate");
             Downtime.AssignDowntimeAction(hub, "anael", "lay_low");
             Downtime.ResolveDowntimeCycle(hub);
-            Downtime.ApplyHubToParty(hub, party);
             Eq(SaveLoad.Int((Dictionary<string, object?>)hub.MemberById("vess")!["snapshot"]!, "wounds"),
                 party.MemberById("vess")!.Snapshot.Wounds);
+            True(ReferenceEquals(hub.Party, party), "hub must keep the creating CellParty as the member store");
         });
 
         return tests;

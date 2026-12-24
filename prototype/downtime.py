@@ -4,7 +4,7 @@ Python is the reference implementation. C# Downtime.cs must match these
 APIs and the fixtures in tests/downtime_parity_fixtures.json.
 
 This module loads data/downtime.json on its own so it does not depend on
-data_loader.py. Hub state copies MemberSnapshot / CellParty records and
+data_loader.py. Hub member state lives on the attached CellParty and
 can read a deserialized save without changing those modules.
 """
 from __future__ import annotations
@@ -14,7 +14,7 @@ import pathlib
 from dataclasses import dataclass, field
 
 from .dice import characteristic_bonus, resolve_test
-from .party import CellParty, MemberSnapshot
+from .party import CellParty, MemberSnapshot, PartyMember
 from .rng import fnv1a32 as _fnv1a32
 from .rng import lcg_next as _lcg_next
 from .rng import range_inclusive
@@ -392,14 +392,28 @@ class CampaignHubState:
     safehouse_tier: str = "cellar_bolt_hole"
     upgrades: list = field(default_factory=list)
     faction_standing: dict = field(default_factory=dict)
-    members: list = field(default_factory=list)
+    party: CellParty = field(default_factory=CellParty)
     assignments: dict = field(default_factory=dict)
     leads: list = field(default_factory=list)
     prepared_bonuses: dict = field(default_factory=dict)
     damaged_gear: dict = field(default_factory=dict)
-    stash: list = field(default_factory=list)
-    notes: str = ""
     upkeep_unpaid: bool = False
+
+    @property
+    def stash(self) -> list:
+        return self.party.shared_stash
+
+    @stash.setter
+    def stash(self, value) -> None:
+        self.party.shared_stash = list(value or [])
+
+    @property
+    def notes(self) -> str:
+        return self.party.notes
+
+    @notes.setter
+    def notes(self, value) -> None:
+        self.party.notes = str(value or "")
 
     def to_dict(self) -> dict:
         return {
@@ -445,7 +459,7 @@ class CampaignHubState:
         raw_standing = payload.get("faction_standing") or {}
         for faction_id in _faction_ids(catalog):
             standing[faction_id] = int(raw_standing.get(faction_id, catalog["reputation"]["default"]))
-        members = [_member_record(entry) for entry in payload.get("members") or []]
+        members = [PartyMember.from_dict(_member_record(entry)) for entry in payload.get("members") or []]
         assignments = {}
         for member_id, entry in dict(payload.get("assignments") or {}).items():
             entry = dict(entry or {})
@@ -476,41 +490,63 @@ class CampaignHubState:
             safehouse_tier=str(payload.get("safehouse_tier") or defaults["starting_tier"]),
             upgrades=_copy_list(payload.get("upgrades")),
             faction_standing=standing,
+            party=CellParty(
+                members=members,
+                leader_id=members[0].id if members else None,
+                shared_stash=_copy_list(payload.get("stash")),
+                notes=str(payload.get("notes") or ""),
+            ),
             assignments=assignments,
             leads=leads,
             prepared_bonuses=prepared,
             damaged_gear=damaged,
-            stash=_copy_list(payload.get("stash")),
-            notes=str(payload.get("notes") or ""),
             upkeep_unpaid=bool(payload.get("upkeep_unpaid", False)),
         )
-        hub.write_members(members)
         _tier_by_id(catalog, hub.safehouse_tier)
         return hub
 
-    def list_members(self) -> list:
-        """Roster records currently stored on the hub, in roster order.
+    def attach_party(self, party: CellParty) -> None:
+        """Bind this hub to ``party`` as the sole member store."""
+        if not isinstance(party, CellParty):
+            raise DowntimeError("invalid_party", "party must be a CellParty")
+        self.party = party
 
-        Task 6b will redirect this accessor to CellParty. Downtime and
-        Campaign callers must not read ``self.members`` directly.
+    def list_members(self) -> list:
+        """Roster records currently stored on ``self.party``, in roster order.
+
+        Each call returns fresh dictionaries converted from the live party members.
         """
-        return self.members
+        return [_member_record(member) for member in self.party.members]
 
     def member_by_id(self, member_id: str) -> dict | None:
         """Look up one hub member record by id."""
-        for member in self.list_members():
-            if member["id"] == member_id:
-                return member
-        return None
+        member = self.party.member_by_id(member_id)
+        return None if member is None else _member_record(member)
 
     def write_members(self, members) -> None:
-        """Replace the hub roster with ``members``.
+        """Write ``members`` onto ``self.party``.
 
-        Task 6b will redirect this accessor to CellParty.
+        Existing PartyMember instances are updated in place when ids match.
         """
         roster = members if isinstance(members, list) else list(members)
-        if roster is not self.members:
-            self.members = roster
+        next_members = []
+        for entry in roster:
+            record = _member_record(entry)
+            existing = self.party.member_by_id(record["id"])
+            if existing is None:
+                next_members.append(PartyMember.from_dict(record))
+                continue
+            existing.name = record["name"]
+            existing.role = record["role"]
+            existing.formation_slot = record["formation_slot"]
+            existing.active = bool(record["active"])
+            existing.snapshot = MemberSnapshot.from_dict(record.get("snapshot") or {})
+            next_members.append(existing)
+        self.party.members = next_members
+        if self.party.leader_id and self.party.member_by_id(self.party.leader_id) is None:
+            self.party.leader_id = self.party.members[0].id if self.party.members else None
+        if self.party.leader_id is None and self.party.members:
+            self.party.leader_id = self.party.members[0].id
 
 
 SafeHouseState = CampaignHubState
@@ -523,21 +559,21 @@ def create_hub(party=None, investigation_state=None, campaign_id: str = "campaig
     investigation = default_investigation_state()
     if investigation_state:
         investigation.update(dict(investigation_state))
-    members = []
-    stash = []
-    if party is not None:
-        if isinstance(party, CellParty):
-            members = [_member_record(member) for member in party.members]
-            stash = list(party.shared_stash)
-        elif isinstance(party, dict):
-            cell = CellParty.from_dict(party)
-            members = [_member_record(member) for member in cell.members]
-            stash = list(cell.shared_stash)
-        else:
-            members = [_member_record(member) for member in party]
+    if isinstance(party, CellParty):
+        cell = party
+    elif isinstance(party, dict):
+        cell = CellParty.from_dict(party)
+    else:
+        cell = CellParty()
+        if party is not None:
+            cell.members = [PartyMember.from_dict(_member_record(member)) for member in party]
+            if cell.members:
+                cell.leader_id = cell.members[0].id
+    if notes:
+        cell.notes = str(notes)
     cell_influence = defaults["influence"] if influence is None else int(influence)
-    if influence is None and members:
-        cell_influence = int(members[0]["snapshot"].get("influence", defaults["influence"]))
+    if influence is None and cell.members:
+        cell_influence = int(cell.members[0].snapshot.influence)
     standing = {faction_id: int(catalog["reputation"]["default"]) for faction_id in _faction_ids(catalog)}
     hub = CampaignHubState(
         campaign_id=str(campaign_id or "campaign"),
@@ -548,11 +584,9 @@ def create_hub(party=None, investigation_state=None, campaign_id: str = "campaig
         heat=_clamp(int(investigation.get("heat", defaults["heat"])), defaults["heat_min"], defaults["heat_max"]),
         safehouse_tier=defaults["starting_tier"],
         faction_standing=standing,
-        stash=stash,
+        party=cell,
         damaged_gear={str(k): list(v) for k, v in dict(damaged_gear or {}).items()},
-        notes=str(notes or ""),
     )
-    hub.write_members(members)
     return hub
 
 
@@ -573,27 +607,12 @@ def hub_from_save(save, seed: int = 1, data=None, existing_hub=None) -> Campaign
             data=data,
         )
     hub = existing_hub if isinstance(existing_hub, CampaignHubState) else CampaignHubState.from_dict(existing_hub, data)
-    hub.write_members([_member_record(member) for member in party.members])
-    hub.stash = list(party.shared_stash)
+    hub.attach_party(party)
     defaults = _data(data)["hub_defaults"]
     hub.subtlety = _clamp(int(investigation.get("subtlety", hub.subtlety)), defaults["subtlety_min"], defaults["subtlety_max"])
     hub.heat = _clamp(int(investigation.get("heat", hub.heat)), defaults["heat_min"], defaults["heat_max"])
     hub.campaign_id = str(loaded.get("campaign_id") or hub.campaign_id)
     return hub
-
-
-def apply_hub_to_party(hub: CampaignHubState, party: CellParty) -> CellParty:
-    if not isinstance(party, CellParty):
-        raise DowntimeError("invalid_party", "party must be a CellParty")
-    for member in party.members:
-        hub_member = hub.member_by_id(member.id)
-        if hub_member is None:
-            continue
-        member.snapshot = MemberSnapshot.from_dict(hub_member["snapshot"])
-        member.name = hub_member.get("name") or member.name
-        member.active = bool(hub_member.get("active", member.active))
-    party.shared_stash = list(hub.stash)
-    return party
 
 
 def investigation_patch(hub: CampaignHubState) -> dict:
@@ -827,7 +846,8 @@ def resolve_downtime_cycle(hub: CampaignHubState, data=None) -> dict:
     member_results = []
     generated_leads = []
 
-    for member in hub.list_members():
+    roster = hub.list_members()
+    for member in roster:
         snapshot = _snapshot_of(member)
         if snapshot.dead or not member.get("active", True):
             member_results.append({
@@ -999,7 +1019,7 @@ def resolve_downtime_cycle(hub: CampaignHubState, data=None) -> dict:
 
         _write_snapshot(member, snapshot)
         member_results.append(outcome)
-    hub.write_members(hub.list_members())
+    hub.write_members(roster)
 
     hub.cycle += 1
     hub.assignments = {}

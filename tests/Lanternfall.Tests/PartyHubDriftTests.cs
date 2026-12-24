@@ -1,10 +1,8 @@
 using Lanternfall.Core;
 
 /// <summary>
-/// Task 5 party/hub drift suite. Measures divergences between
-/// <see cref="CellParty"/> and <see cref="CampaignHubState.Members"/>.
-/// Known drift is allowlisted for Task 6; unexpected fields fail the suite.
-/// This file does not change gameplay or rules behaviour.
+/// Task 5 party/hub drift suite. After Task 6b, <see cref="CellParty"/> is the
+/// sole member store, so every compared step must report zero drift.
 /// </summary>
 static class PartyHubDriftTests
 {
@@ -13,12 +11,10 @@ static class PartyHubDriftTests
         var tests = new List<(string, Action)>();
         void Test(string name, Action body) => tests.Add((name, body));
 
-        Test("drift detector: chargen reports only Task 6 known drift", DetectorReportsZeroOnMatch);
+        Test("drift detector: chargen reports zero drift", DetectorReportsZeroOnMatch);
         Test("drift detector: a mutated overlapping field is reported", DetectorReportsMutatedField);
         Test("drift detector: every MemberSnapshot property is compared", DetectorCoversEverySnapshotProperty);
         Test("drift: scripted battle, loadout, downtime, and save/load across seeds 1-50", ScriptedSequencesSeeds1To50);
-        Test("drift: known Task 6 allowlist entries stay documented", KnownAllowlistIsDocumented);
-        Test("drift: known Task 6 fields are still observed until Task 6", KnownDriftStillObserved);
 
         return tests;
     }
@@ -29,25 +25,27 @@ static class PartyHubDriftTests
         FinishWizard(shell);
         PartyHubDriftDetector.AssertNoUnexpectedDrift(shell, "chargen");
         var found = PartyHubDriftDetector.Collect(shell, "chargen");
-        True(found.All(PartyHubDriftDetector.IsKnown), PartyHubDriftDetector.FormatReport(found));
+        True(found.Count == 0, PartyHubDriftDetector.FormatReport(found));
+        True(ReferenceEquals(shell.Party, shell.CampaignState!.Hub.Party),
+            "chargen must attach the live CellParty to the campaign hub");
+        Eq("Emberreach retinue", shell.CampaignState.Hub.Notes);
     }
 
     static void DetectorReportsMutatedField()
     {
         var shell = Fresh(7);
         FinishWizard(shell);
-        var lead = shell.Party!.Members[0];
+        var clone = CellParty.FromDict(shell.Party!.ToDict());
+        var lead = clone.Members[0];
         lead.Snapshot.Wounds = Math.Max(0, lead.Snapshot.Wounds - 1);
-        var found = PartyHubDriftDetector.Collect(shell, "synthetic-wound");
+        var found = PartyHubDriftDetector.Collect(clone, shell.CampaignState!.Hub, "synthetic-wound");
         True(found.Any(item => item.Field == "snapshot.wounds" && item.MemberId == lead.Id),
             PartyHubDriftDetector.FormatReport(found));
-        True(PartyHubDriftDetector.Unexpected(found).Any(item => item.Field == "snapshot.wounds"),
-            "a synthetic wound mutation must stay unexpected even when downtime wound drift is allowlisted for Task 6");
         lead.Snapshot.FateCurrent = Math.Max(0, lead.Snapshot.FateCurrent - 1);
-        found = PartyHubDriftDetector.Collect(shell, "synthetic-spark");
+        found = PartyHubDriftDetector.Collect(clone, shell.CampaignState.Hub, "synthetic-spark");
         True(found.Any(item => item.Field == "snapshot.fate_current"), PartyHubDriftDetector.FormatReport(found));
         lead.Name = "Acolyte Drift";
-        found = PartyHubDriftDetector.Collect(shell, "synthetic-name");
+        found = PartyHubDriftDetector.Collect(clone, shell.CampaignState.Hub, "synthetic-name");
         True(found.Any(item => item.Field == "name"), PartyHubDriftDetector.FormatReport(found));
     }
 
@@ -70,47 +68,14 @@ static class PartyHubDriftTests
             True(compared.Contains(required), "detector skipped snapshot property " + required);
     }
 
-    static void KnownAllowlistIsDocumented()
-    {
-        foreach (var entry in PartyHubDriftDetector.KnownDrift)
-        {
-            True(entry.Task == PartyHubDriftDetector.Task6Reference, entry.Field + " must reference Task 6");
-            True(entry.Field.Length > 0, "allowlist field is required");
-            True(entry.Reason.Length > 0, entry.Field + " needs a Task 6 reason");
-        }
-        True(PartyHubDriftDetector.KnownFields.Contains("notes"));
-        True(PartyHubDriftDetector.KnownFields.Contains("snapshot.wounds"));
-        True(PartyHubDriftDetector.KnownFields.Contains("snapshot.xp"));
-        True(PartyHubDriftDetector.KnownFields.Contains("snapshot.xp_total"));
-    }
-
-    static void KnownDriftStillObserved()
-    {
-        var found = RunSeed(2);
-        var known = PartyHubDriftDetector.Known(found);
-        True(known.Any(item => item.Field == "notes" && item.PartyValue == "Emberreach retinue" && item.HubValue == "\"\""),
-            "Task 6 expected failure: notes still diverge");
-        True(known.Any(item => item.Field == "snapshot.wounds"),
-            "Task 6 expected failure: snapshot.wounds still diverge after downtime");
-        True(known.Any(item => item.Field == "snapshot.xp"),
-            "Task 6 expected failure: snapshot.xp still diverge after drill_and_study");
-        True(known.Any(item => item.Field == "snapshot.xp_total"),
-            "Task 6 expected failure: snapshot.xp_total still diverge after drill_and_study");
-        True(PartyHubDriftDetector.Unexpected(found).Count == 0, PartyHubDriftDetector.FormatReport(PartyHubDriftDetector.Unexpected(found)));
-    }
-
     static void ScriptedSequencesSeeds1To50()
     {
         var all = new List<PartyHubDivergence>();
         for (var seed = 1; seed <= 50; seed++)
             all.AddRange(RunSeed(seed));
 
-        var unexpected = PartyHubDriftDetector.Unexpected(all);
-        if (unexpected.Count > 0)
-            throw new InvalidOperationException(PartyHubDriftDetector.FormatReport(unexpected, unexpectedOnly: true));
-        var knownFields = PartyHubDriftDetector.Known(all).Select(item => item.Field).ToHashSet(StringComparer.Ordinal);
-        foreach (var field in PartyHubDriftDetector.KnownFields)
-            True(knownFields.Contains(field), "Task 6 expected failure was not observed for " + field);
+        if (all.Count > 0)
+            throw new InvalidOperationException(PartyHubDriftDetector.FormatReport(all));
     }
 
     static List<PartyHubDivergence> RunSeed(int seed)
@@ -395,5 +360,11 @@ static class PartyHubDriftTests
     static void True(bool condition, string what = "")
     {
         if (!condition) throw new InvalidOperationException(what is { Length: > 0 } w ? w : "expected true");
+    }
+
+    static void Eq(string expected, string actual)
+    {
+        if (!string.Equals(expected, actual, StringComparison.Ordinal))
+            throw new InvalidOperationException($"expected {expected}, got {actual}");
     }
 }

@@ -6,43 +6,12 @@ using Lanternfall.Core;
 
 /// <summary>
 /// Field-by-field comparison of <see cref="CellParty"/> member state against
-/// <see cref="CampaignHubState.Members"/>. Task 5 records drift only; Task 6
-/// is the single-owner refactor that must drive this detector to zero.
+/// the hub roster read through <see cref="CampaignHubState.ListMembers"/>.
+/// After Task 6b, <see cref="CellParty"/> is the sole member store and this
+/// detector must report zero drift.
 /// </summary>
 static class PartyHubDriftDetector
 {
-    public const string Task6Reference = "Task 6";
-
-    /// <summary>
-    /// Known party/hub divergences observed on current <c>main</c>. Each entry
-    /// is an expected failure until Task 6 makes one store the owner.
-    /// Matching is field name plus a step-category substring so a new field,
-    /// or a known field drifting in a new category, still fails the suite.
-    /// </summary>
-    public static readonly KnownDriftEntry[] KnownDrift =
-    [
-        new("notes", "", Task6Reference,
-            "CellParty.Notes is set to 'Emberreach retinue' at chargen; CampaignHubState.Notes stays empty. Present from chargen through save/load."),
-        new("snapshot.wounds", "downtime resolve", Task6Reference,
-            "ResolveDowntime heals hub snapshots only. Party wounds stay at the post-battle value until SaveGame copies hub onto party."),
-        new("snapshot.wounds", "after downtime", Task6Reference,
-            "Wound drift from ResolveDowntime remains visible on the next case until a hub-to-party copy."),
-        new("snapshot.wounds", "use_pier_nine_mark", Task6Reference,
-            "Wound drift from ResolveDowntime remains visible on the next case until a hub-to-party copy."),
-        new("snapshot.xp", "downtime resolve", Task6Reference,
-            "drill_and_study awards XP on the hub snapshot only. Party XP stays unchanged until SaveGame copies hub onto party."),
-        new("snapshot.xp", "after downtime", Task6Reference,
-            "XP drift from drill_and_study remains visible on the next case until a hub-to-party copy."),
-        new("snapshot.xp", "use_pier_nine_mark", Task6Reference,
-            "XP drift from drill_and_study remains visible on the next case until a hub-to-party copy."),
-        new("snapshot.xp_total", "downtime resolve", Task6Reference,
-            "drill_and_study awards XP on the hub snapshot only. Party xp_total stays unchanged until SaveGame copies hub onto party."),
-        new("snapshot.xp_total", "after downtime", Task6Reference,
-            "xp_total drift from drill_and_study remains visible on the next case until a hub-to-party copy."),
-        new("snapshot.xp_total", "use_pier_nine_mark", Task6Reference,
-            "xp_total drift from drill_and_study remains visible on the next case until a hub-to-party copy."),
-    ];
-
     static readonly HashSet<string> SnapshotSkip = new(StringComparer.Ordinal)
     {
         // Derived from stored wound / critical-damage fields.
@@ -64,7 +33,7 @@ static class PartyHubDriftDetector
         ComparePartyHubFields(party, hub, step, found);
 
         var hubById = new Dictionary<string, Dictionary<string, object?>>(StringComparer.Ordinal);
-        foreach (var hubMember in hub.Members)
+        foreach (var hubMember in hub.ListMembers())
         {
             var id = SaveLoad.Str(hubMember, "id");
             if (string.IsNullOrEmpty(id))
@@ -106,31 +75,19 @@ static class PartyHubDriftDetector
 
     public static void AssertNoUnexpectedDrift(CellParty party, CampaignHubState hub, string step)
     {
-        var unexpected = Unexpected(Collect(party, hub, step));
-        if (unexpected.Count == 0)
+        var found = Collect(party, hub, step);
+        if (found.Count == 0)
             return;
-        throw new InvalidOperationException(FormatReport(unexpected, unexpectedOnly: true));
+        throw new InvalidOperationException(FormatReport(found));
     }
 
-    public static IReadOnlyList<PartyHubDivergence> Unexpected(IEnumerable<PartyHubDivergence> divergences) =>
-        divergences.Where(item => !IsKnown(item)).ToList();
-
-    public static IReadOnlyList<PartyHubDivergence> Known(IEnumerable<PartyHubDivergence> divergences) =>
-        divergences.Where(IsKnown).ToList();
-
-    public static bool IsKnown(PartyHubDivergence divergence) =>
-        KnownDrift.Any(entry => entry.Matches(divergence));
-
-    public static IReadOnlyList<string> KnownFields =>
-        KnownDrift.Select(entry => entry.Field).Distinct(StringComparer.Ordinal).ToList();
-
-    public static string FormatReport(IEnumerable<PartyHubDivergence> divergences, bool unexpectedOnly = false)
+    public static string FormatReport(IEnumerable<PartyHubDivergence> divergences)
     {
         var rows = divergences.ToList();
         if (rows.Count == 0)
-            return unexpectedOnly ? "no unexpected party/hub drift" : "no party/hub drift";
+            return "no party/hub drift";
         var sb = new StringBuilder();
-        sb.Append(unexpectedOnly ? "unexpected party/hub drift" : "party/hub drift");
+        sb.Append("party/hub drift");
         sb.Append(" (").Append(rows.Count).AppendLine("):");
         foreach (var row in rows)
         {
@@ -275,10 +232,3 @@ sealed record PartyHubDivergence(
     string PartyValue,
     string HubValue,
     string Note);
-
-sealed record KnownDriftEntry(string Field, string StepContains, string Task, string Reason)
-{
-    public bool Matches(PartyHubDivergence divergence) =>
-        string.Equals(Field, divergence.Field, StringComparison.Ordinal)
-        && (StepContains.Length == 0 || divergence.Step.Contains(StepContains, StringComparison.OrdinalIgnoreCase));
-}

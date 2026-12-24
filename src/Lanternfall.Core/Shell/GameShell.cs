@@ -181,7 +181,7 @@ public sealed class GameShell
             LeaveLabel = LeaveSafehouseLabel(),
             CanLeave = true,
             LanternSparks = LeadSparksSafe(),
-            PartyXp = hub.Members.Sum(member => SnapshotOf(member).Xp),
+            PartyXp = hub.ListMembers().Sum(member => SnapshotOf(member).Xp),
             LeaveDetail = CampaignState?.Phase == "downtime"
                 ? HubCopy("leave_next_detail", "Resolves the current downtime week if needed, then opens the next Emberreach case.")
                 : HubCopy("leave_case_detail", "Returns you to the exact case scene you left, including the Magister's Study."),
@@ -224,7 +224,7 @@ public sealed class GameShell
                 Tier = Convert.ToString(band.GetValueOrDefault("label") ?? band.GetValueOrDefault("id")) ?? "",
             });
         }
-        foreach (var member in hub.Members)
+        foreach (var member in hub.ListMembers())
         {
             var snapshot = SnapshotOf(member);
             var id = SaveLoad.Str(member, "id");
@@ -975,8 +975,6 @@ public sealed class GameShell
             Campaign.SettleCompletedCase(_campaign, state);
             ClearPausedScene();
             SyncPartySeals();
-            if (Party is not null)
-                Downtime.ApplyHubToParty(state.Hub, Party);
         }
         if (state.Completed || state.Phase is "epilogue" or "complete") Screen = ShellScreen.Epilogue;
         else if (state.Phase == "downtime") Screen = ShellScreen.Hub;
@@ -1030,7 +1028,7 @@ public sealed class GameShell
         try
         {
             var hub = RequireHub();
-            foreach (var member in hub.Members)
+            foreach (var member in hub.ListMembers())
             {
                 var snapshot = SnapshotOf(member);
                 if (snapshot.Dead || !SaveLoad.Bool(member, "active", true)) continue;
@@ -1047,7 +1045,7 @@ public sealed class GameShell
         {
             var state = RequireCampaign();
             if (state.Phase != "downtime") { Fail("the retinue is not in downtime"); return false; }
-            foreach (var member in state.Hub.Members)
+            foreach (var member in state.Hub.ListMembers())
             {
                 var snapshot = SnapshotOf(member);
                 var id = SaveLoad.Str(member, "id");
@@ -1111,8 +1109,6 @@ public sealed class GameShell
             _pendingOverwriteSlot = "";
             WriteBattleWounds();
             SyncPartySeals();
-            if (CampaignState is not null)
-                Downtime.ApplyHubToParty(CampaignState.Hub, Party);
             var investigation = CampaignState is null
                 ? SaveLoad.DefaultInvestigationState()
                 : Downtime.InvestigationPatch(CampaignState.Hub);
@@ -1191,6 +1187,8 @@ public sealed class GameShell
             ValidateLoadedCatalogRefs(nextParty, nextCampaign);
             Party = nextParty;
             CampaignState = nextCampaign;
+            if (CampaignState is not null)
+                CampaignState.Hub.AttachParty(nextParty);
             Encounter = null;
             _battleMemberIds.Clear();
             RestoreRng(shellBlob);
@@ -1904,16 +1902,6 @@ public sealed class GameShell
             member.Snapshot.FateCurrent = Math.Max(0, member.Snapshot.FateCurrent - 1);
             member.Snapshot.FatePoints = Math.Max(0, member.Snapshot.FatePoints - 1);
         }
-        if (CampaignState?.Hub.Members.Count > 0)
-        {
-            var hubMember = CampaignState.Hub.Members[0];
-            if (Party?.LeaderId is string leaderId)
-                hubMember = CampaignState.Hub.MemberById(leaderId) ?? hubMember;
-            var snapshot = SnapshotOf(hubMember);
-            snapshot.FateCurrent = Math.Max(0, snapshot.FateCurrent - 1);
-            snapshot.FatePoints = Math.Max(0, snapshot.FatePoints - 1);
-            hubMember["snapshot"] = snapshot.ToDict();
-        }
     }
 
     int CountAssistants(string skillId)
@@ -1927,8 +1915,8 @@ public sealed class GameShell
     {
         if (Party?.LeaderId is string leader && Party.MemberById(leader) is { } member)
             return member.Snapshot;
-        if (CampaignState?.Hub.Members.Count > 0)
-            return SnapshotOf(CampaignState.Hub.Members[0]);
+        if (CampaignState?.Hub.ListMembers() is { Count: > 0 } hubMembers)
+            return SnapshotOf(hubMembers[0]);
         return new MemberSnapshot { Characteristics = CharIds.ToDictionary(id => id, _ => 30) };
     }
 
@@ -2317,13 +2305,6 @@ public sealed class GameShell
             if (member is null) continue;
             member.Snapshot.Wounds = Math.Max(0, combatant.Wounds);
             _clipAmmo[memberId] = Math.Max(0, combatant.Ammo);
-            if (CampaignState?.Hub.MemberById(memberId) is { } hubMember)
-            {
-                var snapshot = SnapshotOf(hubMember);
-                snapshot.Wounds = member.Snapshot.Wounds;
-                hubMember["snapshot"] = snapshot.ToDict();
-                hubMember["wounds"] = snapshot.Wounds;
-            }
         }
     }
 
@@ -2671,8 +2652,6 @@ public sealed class GameShell
         });
         _introducedMembers.Add(CompanionBrenId);
         _introducedMembers.Add(Party.Members.Last().Id);
-        if (CampaignState is not null)
-            CampaignState.Hub.Members = Party.Members.Select(Downtime.MemberRecord).ToList();
         LastMessage = "Magister Ivelle assigns Acolyte Bren as the retinue's field acolyte. Choose whether he walks with you or keeps the Safe House.";
     }
 
@@ -2682,8 +2661,6 @@ public sealed class GameShell
         var bren = BrenMember();
         if (bren is null) { Fail("Acolyte Bren is not assigned to this retinue"); return false; }
         bren.Active = accompany;
-        if (CampaignState?.Hub.MemberById(bren.Id) is { } hubMember)
-            hubMember["active"] = accompany;
         LastMessage = accompany
             ? "Acolyte Bren checks his field kit and falls in with the retinue."
             : "Acolyte Bren stays at the Safe House to keep the grate and the lamp.";
@@ -2792,7 +2769,6 @@ public sealed class GameShell
             if (WeaponById(weaponId) is null) { Fail("unknown weapon"); return false; }
             snap.EquippedWeapon = weaponId;
             if (!snap.EquippedGear.Contains(weaponId)) snap.EquippedGear.Add(weaponId);
-            SyncHubSnapshot(memberId, snap);
             LastMessage = $"Readied {WeaponById(weaponId)!.Value.GetProperty("name").GetString()}.";
             LastError = "";
             return true;
@@ -2812,7 +2788,6 @@ public sealed class GameShell
             snap.ArmourByLocation = new Dictionary<string, int>(character.ArmourByLocation);
             snap.ArmourRating = character.ArmourRating;
             if (!snap.Inventory.Contains(armourId)) snap.Inventory.Add(armourId);
-            SyncHubSnapshot(memberId, snap);
             LastMessage = $"Equipped {ArmourById(armourId)?.GetProperty("name").GetString() ?? armourId}.";
             LastError = "";
             return true;
@@ -2832,7 +2807,6 @@ public sealed class GameShell
             snap.Wounds = character.Wounds;
             snap.ConsumableUses = new Dictionary<string, int>(character.ConsumableUses);
             snap.Conditions = new Dictionary<string, int>(character.Conditions);
-            SyncHubSnapshot(memberId, snap);
             if (Encounter is not null && _battleMemberIds.FirstOrDefault(kv => kv.Value == memberId).Key is { } unitId
                 && Encounter.Combatants.TryGetValue(unitId, out var combatant))
                 combatant.Wounds = snap.Wounds;
@@ -2992,12 +2966,6 @@ public sealed class GameShell
 
     PartyMember RequireMember(string memberId) =>
         Party?.MemberById(memberId) ?? throw new InvalidOperationException("unknown member");
-
-    void SyncHubSnapshot(string memberId, MemberSnapshot snap)
-    {
-        if (CampaignState?.Hub.MemberById(memberId) is { } hubMember)
-            hubMember["snapshot"] = snap.ToDict();
-    }
 
     Character CharacterFromSnapshot(MemberSnapshot snap) => new()
     {
@@ -3287,7 +3255,7 @@ public sealed class GameShell
         }
         var influence = debrief.InfluenceReward + record.InfluenceDelta;
         var factionLine = factionBits.Count == 0 ? "Faction standing holds." : "Faction standing: " + string.Join(", ", factionBits) + ".";
-        var partyCount = Math.Max(1, state.Hub.Members.Count);
+        var partyCount = Math.Max(1, state.Hub.ListMembers().Count);
         var xpEach = debrief.XpReward;
         var xpTotal = xpEach * partyCount;
         return string.Join("\n", new[]

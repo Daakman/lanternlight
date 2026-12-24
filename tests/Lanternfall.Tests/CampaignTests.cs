@@ -37,11 +37,13 @@ static class CampaignTests
                 setup.GetProperty("influence").GetInt32());
             if (setup.TryGetProperty("tainted", out var tainted) && tainted.GetBoolean())
             {
-                foreach (var member in hub.Members)
+                var roster = hub.ListMembers().ToList();
+                foreach (var member in roster)
                 {
                     var snapshot = (Dictionary<string, object?>)member["snapshot"]!;
                     snapshot["corruption"] = 55;
                 }
+                hub.WriteMembers(roster);
             }
             return hub;
         }

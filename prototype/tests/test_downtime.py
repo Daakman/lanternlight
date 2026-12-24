@@ -5,7 +5,7 @@ import re
 import unittest
 
 from prototype.downtime import (
-    CampaignHubState, DowntimeError, adjust_faction_standing, apply_hub_to_party,
+    CampaignHubState, DowntimeError, adjust_faction_standing,
     assign_downtime_action, create_hub, deserialize_hub, get_faction_tier, hub_from_save,
     install_upgrade, investigation_patch, lcg_next, load_downtime, resolve_downtime_cycle,
     serialize_hub, upgrade_safehouse, validate_downtime,
@@ -117,12 +117,12 @@ class TestCampaignHub(unittest.TestCase):
         self.assertEqual(hub.subtlety, expected["subtlety"])
         self.assertEqual(hub.heat, expected["heat"])
         self.assertEqual(hub.influence, expected["influence"])
-        self.assertEqual([member["id"] for member in hub.members], expected["member_ids"])
+        self.assertEqual([member["id"] for member in hub.list_members()], expected["member_ids"])
 
     def test_hub_member_accessors_list_lookup_and_write(self):
         hub = create_hub(_party_from_fixture())
         self.assertEqual([member["id"] for member in hub.list_members()],
-                         [member["id"] for member in hub.members])
+                         [member.id for member in _party_from_fixture().members])
         self.assertEqual(hub.member_by_id("vess")["id"], "vess")
         self.assertIsNone(hub.member_by_id("missing"))
         rewritten = [dict(member) for member in hub.list_members()]
@@ -236,7 +236,7 @@ class TestCampaignHub(unittest.TestCase):
             party=party, investigation_state=spec["investigation_state"],
         )
         from_save = hub_from_save(save, seed=spec["seed"])
-        self.assertEqual([member["id"] for member in from_save.members], spec["expected_member_ids"])
+        self.assertEqual([member["id"] for member in from_save.list_members()], spec["expected_member_ids"])
         self.assertEqual(from_save.subtlety, spec["expected_subtlety"])
         self.assertEqual(from_save.heat, spec["expected_heat"])
         self.assertEqual(investigation_patch(from_save)["subtlety"], spec["expected_subtlety"])
@@ -244,6 +244,6 @@ class TestCampaignHub(unittest.TestCase):
         assign_downtime_action(hub, "vess", "recuperate")
         assign_downtime_action(hub, "anael", "lay_low")
         resolve_downtime_cycle(hub)
-        apply_hub_to_party(hub, party)
         self.assertEqual(party.member_by_id("vess").snapshot.wounds, hub.member_by_id("vess")["snapshot"]["wounds"])
+        self.assertIs(hub.party, party)
         self.assertIsInstance(party, CellParty)

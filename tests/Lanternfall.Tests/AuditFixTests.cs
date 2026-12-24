@@ -113,11 +113,6 @@ static class AuditFixTests
             {
                 member.Snapshot.Wounds = Math.Max(1, member.Snapshot.MaxWounds);
                 member.Snapshot.CriticalDamage = 0;
-                if (shell.CampaignState?.Hub.MemberById(member.Id) is { } hubMember)
-                {
-                    hubMember["wounds"] = member.Snapshot.Wounds;
-                    hubMember["snapshot"] = member.Snapshot.ToDict();
-                }
             }
             True(shell.EnterPendingEncounter(), shell.LastError + " " + string.Join(",", shell.Party.Members.Select(m => $"{m.Name} active={m.Active} wounds={m.Snapshot.Wounds} crit={m.Snapshot.CriticalDamage}/{m.Snapshot.MaxCriticalDamage} dead={m.Snapshot.Dead} down={m.Snapshot.Incapacitated}")));
             foreach (var unit in shell.Encounter!.Combatants.Values.Where(c => !TacticalLoop.IsPlayerFaction(c.Faction)))
@@ -216,11 +211,10 @@ static class AuditFixTests
             Eq("victory", TacticalLoop.RefreshStatus(shell.Encounter));
             shell.LeaveBattle();
             True(shell.Party!.Members.Any(m => m.Snapshot.Wounds == wounded));
-            True(shell.CampaignState!.Hub.Members.Any(m =>
+            True(shell.CampaignState!.Hub.ListMembers().Any(m =>
             {
                 var snap = m.GetValueOrDefault("snapshot");
-                return snap is Dictionary<string, object?> dict && Convert.ToInt32(dict.GetValueOrDefault("wounds") ?? -1) == wounded
-                    || Convert.ToInt32(m.GetValueOrDefault("wounds") ?? -1) == wounded;
+                return snap is Dictionary<string, object?> dict && Convert.ToInt32(dict.GetValueOrDefault("wounds") ?? -1) == wounded;
             }));
         });
 

@@ -2,6 +2,22 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-24 — CellParty owns campaign member state
+- **`CellParty` is the single owner** of roster member state in both
+  engines. `CampaignHubState` keeps a live party reference; `ListMembers` /
+  `MemberById` / `WriteMembers` (and the Python equivalents) read and write
+  that party. Hub `notes` and `stash` are the same fields as
+  `CellParty.Notes` / `SharedStash`.
+- **Duplicate hub member copies and manual sync are removed:**
+  `SpendLeadSpark` and `WriteBattleWounds` dual writes, `SyncHubSnapshot`,
+  and `ApplyHubToParty` / `apply_hub_to_party`.
+- **Serialized hub payloads still include `members`, `notes`, and `stash`**
+  so existing saves and parity fixtures keep the same shape. Runtime state
+  is no longer a second copy.
+- **`FatePoints` stays separate from `FateCurrent` / `FateMax`** until a
+  later collapse. The Task 5 drift detector now requires zero party/hub
+  drift.
+
 ## 2026-12-23 — High-bit LCG range mapping and shared RNG module
 - **Range mapping** uses the high bits of the 32-bit LCG:
   `min + ((state * span) >> 32)` with `span = max - min + 1`. Low-bit

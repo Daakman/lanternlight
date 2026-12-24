@@ -350,8 +350,10 @@ def _campaign_hub(fixture, setup):
         influence=setup["influence"],
     )
     if setup.get("tainted"):
-        for member in hub.members:
+        roster = hub.list_members()
+        for member in roster:
             member["snapshot"]["corruption"] = 55
+        hub.write_members(roster)
     return hub
 
 
