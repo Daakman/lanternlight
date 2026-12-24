@@ -2,6 +2,14 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-24 — LoadoutController owns loadout shell flow
+- **`LoadoutController` owns** loadout menu state, member selection,
+  weapon/armour/gear equip actions, item catalog lookups, field-issue kit,
+  loadout summaries, and loadout screen and option builders.
+- **`GameShell` keeps the public loadout API** and delegates to
+  `LoadoutController` so Godot, the Playtester, and tests stay unchanged.
+- **Behaviour is pinned** by `tests/golden/emberreach_seed42_cases3.txt`.
+
 ## 2026-12-24 — SaveLoadController owns save/load shell flow
 - **`SaveLoadController` owns** save slot listing, save/load menu state,
   v2 payload assembly and restoration (`shell` + `campaign` sections,

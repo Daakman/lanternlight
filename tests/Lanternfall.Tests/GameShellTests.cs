@@ -760,6 +760,7 @@ static class GameShellTests
                        + File.ReadAllText(Path.Combine(root, "src", "Lanternfall.Core", "Shell", "BattleController.cs"))
                        + File.ReadAllText(Path.Combine(root, "src", "Lanternfall.Core", "Shell", "CharGenController.cs"))
                        + File.ReadAllText(Path.Combine(root, "src", "Lanternfall.Core", "Shell", "SaveLoadController.cs"))
+                       + File.ReadAllText(Path.Combine(root, "src", "Lanternfall.Core", "Shell", "LoadoutController.cs"))
                        + File.ReadAllText(Path.Combine(root, "godot", "Scripts", "Shell.cs"));
             True(!Regex.IsMatch(blob, @"\bcell\b"));
             var shell = Fresh();
@@ -776,6 +777,7 @@ static class GameShellTests
                        + File.ReadAllText(Path.Combine(root, "src", "Lanternfall.Core", "Shell", "BattleController.cs"))
                        + File.ReadAllText(Path.Combine(root, "src", "Lanternfall.Core", "Shell", "CharGenController.cs"))
                        + File.ReadAllText(Path.Combine(root, "src", "Lanternfall.Core", "Shell", "SaveLoadController.cs"))
+                       + File.ReadAllText(Path.Combine(root, "src", "Lanternfall.Core", "Shell", "LoadoutController.cs"))
                        + File.ReadAllText(Path.Combine(root, "godot", "Scripts", "Shell.cs"));
             var forbidden = new Regex(
                 @"\b(warhammer|games workshop|dark heresy|bolter|lasgun|psyker|warp|chaos|imperium|inquisitor|adeptus|servitor|ork|eldar|tyranid|astartes)\b",

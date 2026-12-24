@@ -213,7 +213,7 @@ public sealed partial class GameShell
                 _host.Party = party;
                 foreach (var member in party.Members)
                 {
-                    _host.EnsureFieldIssue(member.Snapshot);
+                    _host._loadout.EnsureFieldIssue(member.Snapshot);
                     _host._introducedMembers.Add(member.Id);
                 }
                 _host.OfferBren();
@@ -342,7 +342,7 @@ public sealed partial class GameShell
             AddFrom("homeworlds", _draft.HomeworldId);
             AddFrom("backgrounds", _draft.BackgroundId);
             AddFrom("careers", _draft.CareerId);
-            var names = ids.Select(id => _host.GearById(id)?.GetProperty("name").GetString() ?? Pretty(id)).ToList();
+            var names = ids.Select(id => _host._loadout.GearById(id)?.GetProperty("name").GetString() ?? Pretty(id)).ToList();
             if (names.Count == 0)
                 return "Baseline Lanternate issue from homeworld, background, and career stays in the kit beside the loadout you choose.";
             return "Baseline Lanternate issue already in the kit: " + string.Join(", ", names) + ". Those items stay beside the loadout you choose.";

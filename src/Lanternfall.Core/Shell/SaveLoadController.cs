@@ -119,7 +119,7 @@ public sealed partial class GameShell
                 { _host.Fail(Convert.ToString(loaded.GetValueOrDefault("error")) ?? "load failed"); return false; }
                 var nextParty = (CellParty)loaded["party"]!;
                 foreach (var member in nextParty.Members)
-                    _host.EnsureFieldIssue(member.Snapshot);
+                    _host._loadout.EnsureFieldIssue(member.Snapshot);
                 var payload = (Dictionary<string, object?>)loaded["payload"]!;
                 var progress = payload["campaign"] as Dictionary<string, object?>;
                 if (progress is not null && !progress.ContainsKey("campaign_id"))

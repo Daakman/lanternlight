@@ -645,7 +645,7 @@ public sealed partial class GameShell
         {
             var snap = member?.Snapshot ?? new MemberSnapshot { Name = $"Acolyte {index + 1}", Characteristics = CharIds.ToDictionary(id => id, _ => 35), MaxWounds = 10, Wounds = 10 };
             var chars = snap.Characteristics;
-            var weapon = _host.FindWeapon(snap);
+            var weapon = _host._loadout.FindWeapon(snap);
             ParseDamage(weapon is { } armed ? armed.GetProperty("damage").GetString() ?? "1d5" : "1d5", out var sides, out var bonus);
             var rangeBand = weapon is { } ranged ? ranged.GetProperty("range_band").GetString() ?? "melee" : "melee";
             var byLocation = _host.LocationArmourOf(snap);
@@ -1167,11 +1167,11 @@ public sealed partial class GameShell
         {
             string summary;
             if (current is null || !_battleMemberIds.TryGetValue(current.Id, out var memberId))
-                summary = _host.LeadLoadoutSummary();
+                summary = _host._loadout.LeadLoadoutSummary();
             else
             {
                 var member = _host.Party?.MemberById(memberId);
-                summary = member is null ? _host.LeadLoadoutSummary() : _host.LoadoutSummary(member.Snapshot);
+                summary = member is null ? _host._loadout.LeadLoadoutSummary() : _host._loadout.LoadoutSummary(member.Snapshot);
             }
             var unit = ammoSource ?? current;
             if (unit is not null && unit.WeaponRange > 1 && unit.WeaponClip > 0)
@@ -1184,7 +1184,7 @@ public sealed partial class GameShell
             if (unitId is null || !encounter.Combatants.TryGetValue(unitId, out var combatant)) return "a weapon";
             if (_battleMemberIds.TryGetValue(unitId, out var memberId) && _host.Party?.MemberById(memberId) is { } member)
             {
-                var weapon = _host.FindWeapon(member.Snapshot);
+                var weapon = _host._loadout.FindWeapon(member.Snapshot);
                 if (weapon is { } armed) return armed.GetProperty("name").GetString() ?? "a weapon";
             }
             if (!string.IsNullOrEmpty(combatant.TemplateId))

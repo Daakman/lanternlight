@@ -24,6 +24,7 @@ public sealed partial class GameShell
     readonly BattleController _battle;
     readonly CharGenController _charGen;
     readonly SaveLoadController _saveLoad;
+    readonly LoadoutController _loadout;
 
     public ShellScreen Screen { get; private set; } = ShellScreen.Title;
     public string LastError { get; private set; } = "";
@@ -36,8 +37,6 @@ public sealed partial class GameShell
     public int? ForcedRoll { get; set; }
     public int? ForcedTarget { get; set; }
 
-    string _loadoutMemberId = "";
-    ShellScreen _loadoutReturn = ShellScreen.Hub;
     string? _pausedSceneId;
     string? _pausedCaseId;
     readonly HashSet<string> _introducedMembers = new(StringComparer.Ordinal);
@@ -63,6 +62,7 @@ public sealed partial class GameShell
         _battle = new BattleController(this);
         _charGen = new CharGenController(this);
         _saveLoad = new SaveLoadController(this);
+        _loadout = new LoadoutController(this);
         Directory.CreateDirectory(SaveDirectory);
     }
 
@@ -224,7 +224,7 @@ public sealed partial class GameShell
             LanternSparks = LeadSparks(),
             PendingReroll = state.CaseState.PendingReroll is not null,
             SealLabel = SealStatusLabel(state.CaseState.Seals),
-            LoadoutSummary = LeadLoadoutSummary(),
+            LoadoutSummary = _loadout.LeadLoadoutSummary(),
             CompanionNote = CompanionNote(),
         };
         if (state.CaseState.Debrief is { } debrief && state.CaseState.PendingEncounter is null)
@@ -917,20 +917,6 @@ public sealed partial class GameShell
             Party.Seals = CampaignState.Seals;
     }
 
-    JsonElement? FindWeapon(MemberSnapshot snap)
-    {
-        var preferred = new List<string>();
-        if (!string.IsNullOrEmpty(snap.EquippedWeapon)) preferred.Add(snap.EquippedWeapon);
-        preferred.AddRange(snap.EquippedGear.Concat(snap.Gear).Concat(snap.Inventory));
-        foreach (var itemId in preferred)
-        {
-            foreach (var weapon in _gameData["weapons"].GetProperty("weapons").EnumerateArray())
-                if (weapon.GetProperty("id").GetString() == itemId)
-                    return weapon;
-        }
-        return null;
-    }
-
     Dictionary<string, int> LocationArmourOf(MemberSnapshot snap)
     {
         if (snap.ArmourByLocation.Count > 0)
@@ -1086,231 +1072,17 @@ public sealed partial class GameShell
         if (state.Phase is "epilogue" or "complete") Screen = ShellScreen.Epilogue;
     }
 
-    public void OpenLoadout(string? memberId = null)
-    {
-        _loadoutReturn = Screen is ShellScreen.Loadout ? _loadoutReturn : Screen;
-        _loadoutMemberId = memberId ?? Party?.Members.FirstOrDefault()?.Id ?? "";
-        Screen = ShellScreen.Loadout;
-        LastError = "";
-    }
+    public void OpenLoadout(string? memberId = null) => _loadout.OpenLoadout(memberId);
 
-    public void CloseLoadout()
-    {
-        Screen = _loadoutReturn is ShellScreen.Loadout ? ShellScreen.Hub : _loadoutReturn;
-    }
+    public void CloseLoadout() => _loadout.CloseLoadout();
 
-    public LoadoutView Loadout()
-    {
-        if (Party is null) throw new InvalidOperationException("no retinue");
-        if (string.IsNullOrEmpty(_loadoutMemberId) || Party.MemberById(_loadoutMemberId) is null)
-            _loadoutMemberId = Party.Members[0].Id;
-        var member = Party.MemberById(_loadoutMemberId)!;
-        var snap = member.Snapshot;
-        var view = new LoadoutView
-        {
-            MemberId = member.Id,
-            MemberName = member.Name,
-            Summary = LoadoutSummary(snap) + BaselineIssueSuffix(snap),
-            ReturnLabel = _loadoutReturn == ShellScreen.Battle ? "Return to the grid" : _loadoutReturn == ShellScreen.Case ? "Return to the case" : "Return to the Safe House",
-        };
-        foreach (var row in Party.Members)
-            view.Party.Add(new ShellPartyRow { Id = row.Id, Name = row.Name, Role = row.Snapshot.CareerRankTitle, Active = row.Active, Wounds = row.Snapshot.Wounds, MaxWounds = row.Snapshot.MaxWounds });
-        foreach (var itemId in snap.Inventory.Concat(snap.Gear).Distinct())
-        {
-            if (WeaponById(itemId) is { } weapon)
-            {
-                view.Weapons.Add(new ShellOption
-                {
-                    Id = itemId,
-                    Label = weapon.GetProperty("name").GetString() ?? itemId,
-                    Detail = (snap.EquippedWeapon == itemId ? "Equipped. " : "") + WeaponDetail(weapon),
-                    Enabled = snap.EquippedWeapon != itemId,
-                });
-            }
-            else if (ArmourById(itemId) is { } armour)
-            {
-                view.Armour.Add(new ShellOption
-                {
-                    Id = itemId,
-                    Label = armour.GetProperty("name").GetString() ?? itemId,
-                    Detail = $"AP {armour.GetProperty("ap").GetInt32()} · {string.Join(", ", armour.GetProperty("locations").EnumerateArray().Select(v => v.GetString()))}",
-                    Enabled = !snap.EquippedArmour.Contains(itemId),
-                });
-            }
-            else
-            {
-                var gear = GearById(itemId);
-                var uses = snap.ConsumableUses.GetValueOrDefault(itemId);
-                view.Gear.Add(new ShellOption
-                {
-                    Id = itemId,
-                    Label = gear?.GetProperty("name").GetString() ?? Pretty(itemId),
-                    Detail = gear is { } spec && spec.TryGetProperty("description", out var desc) ? desc.GetString() ?? "" : "",
-                });
-                if (gear is { } consumable && consumable.TryGetProperty("consumable", out var flag) && flag.GetBoolean())
-                    view.Consumables.Add(new ShellOption { Id = itemId, Label = $"Use {consumable.GetProperty("name").GetString()}", Detail = $"{Math.Max(uses, 1)} use(s) ready", Enabled = uses != 0 });
-            }
-        }
-        return view;
-    }
+    public LoadoutView Loadout() => _loadout.Loadout();
 
-    public bool EquipWeapon(string memberId, string weaponId)
-    {
-        try
-        {
-            var snap = RequireMember(memberId).Snapshot;
-            if (!snap.Inventory.Contains(weaponId) && !snap.Gear.Contains(weaponId)) { Fail("that weapon is not in inventory"); return false; }
-            if (WeaponById(weaponId) is null) { Fail("unknown weapon"); return false; }
-            snap.EquippedWeapon = weaponId;
-            if (!snap.EquippedGear.Contains(weaponId)) snap.EquippedGear.Add(weaponId);
-            LastMessage = $"Readied {WeaponById(weaponId)!.Value.GetProperty("name").GetString()}.";
-            LastError = "";
-            return true;
-        }
-        catch (Exception ex) { Fail(ex.Message); return false; }
-    }
+    public bool EquipWeapon(string memberId, string weaponId) => _loadout.EquipWeapon(memberId, weaponId);
 
-    public bool EquipArmourPiece(string memberId, string armourId)
-    {
-        try
-        {
-            var snap = RequireMember(memberId).Snapshot;
-            var character = CharacterFromSnapshot(snap);
-            var result = Equipment.EquipArmour(character, armourId, _gameData);
-            if (!result.Ok) { Fail(result.Reason ?? "cannot equip that armour"); return false; }
-            snap.EquippedArmour = [.. character.EquippedArmour];
-            snap.ArmourByLocation = new Dictionary<string, int>(character.ArmourByLocation);
-            snap.ArmourRating = character.ArmourRating;
-            if (!snap.Inventory.Contains(armourId)) snap.Inventory.Add(armourId);
-            LastMessage = $"Equipped {ArmourById(armourId)?.GetProperty("name").GetString() ?? armourId}.";
-            LastError = "";
-            return true;
-        }
-        catch (Exception ex) { Fail(ex.Message); return false; }
-    }
+    public bool EquipArmourPiece(string memberId, string armourId) => _loadout.EquipArmourPiece(memberId, armourId);
 
-    public bool UseConsumable(string memberId, string gearId)
-    {
-        try
-        {
-            var member = RequireMember(memberId);
-            var snap = member.Snapshot;
-            var character = CharacterFromSnapshot(snap);
-            var result = Equipment.UseConsumableGear(new ShellRng(_rng), character, gearId, _gameData);
-            if (!result.Ok) { Fail(result.Reason ?? "cannot use that item"); return false; }
-            snap.Wounds = character.Wounds;
-            snap.ConsumableUses = new Dictionary<string, int>(character.ConsumableUses);
-            snap.Conditions = new Dictionary<string, int>(character.Conditions);
-            _battle.ApplyConsumableWounds(memberId, snap.Wounds);
-            LastMessage = $"{member.Name} uses {GearById(gearId)?.GetProperty("name").GetString() ?? gearId} and recovers {result.Healed} wound(s).";
-            LastError = "";
-            return true;
-        }
-        catch (Exception ex) { Fail(ex.Message); return false; }
-    }
-
-    string LeadLoadoutSummary()
-    {
-        var lead = Party?.Members.FirstOrDefault(m => m.Active) ?? Party?.Members.FirstOrDefault();
-        return lead is null ? "" : LoadoutSummary(lead.Snapshot);
-    }
-
-    string LoadoutSummary(MemberSnapshot snap)
-    {
-        var weapon = FindWeapon(snap);
-        var weaponText = weapon is { } armed
-            ? $"{armed.GetProperty("name").GetString()} · {armed.GetProperty("damage").GetString()} · pen {armed.GetProperty("penetration").GetInt32()} · range {armed.GetProperty("range_band").GetString()} · {string.Join(", ", armed.GetProperty("traits").EnumerateArray().Select(v => v.GetString()))}"
-            : "Unarmed · 1d5 · melee";
-        var armour = snap.EquippedArmour.Count == 0 ? "no armour" : string.Join(", ", snap.EquippedArmour.Select(id => ArmourById(id)?.GetProperty("name").GetString() ?? id));
-        var ap = snap.ArmourByLocation.GetValueOrDefault("body", snap.ArmourRating);
-        var kit = snap.Inventory.Contains("field_apothecary_kit") || snap.Gear.Contains("field_apothecary_kit")
-            ? $"Field Apothecary Kit ({snap.ConsumableUses.GetValueOrDefault("field_apothecary_kit", 3)} uses)"
-            : "no med-pack";
-        return $"Weapon: {weaponText}  ·  Armour: {armour} (Body AP {ap})  ·  {kit}";
-    }
-
-    static string BaselineIssueSuffix(MemberSnapshot snap)
-    {
-        var names = new List<string>();
-        foreach (var id in new[] { "case_ledger", "far_glass" })
-        {
-            if (snap.Inventory.Contains(id) || snap.Gear.Contains(id))
-                names.Add(id == "case_ledger" ? "Case Ledger" : "Far-Glass");
-        }
-        return names.Count == 0 ? "" : "  ·  Baseline Lanternate issue: " + string.Join(", ", names);
-    }
-
-    void EnsureFieldIssue(MemberSnapshot snap)
-    {
-        if (FindWeapon(snap) is not null && snap.EquippedArmour.Count > 0) return;
-        foreach (var item in new[] { "enforcer_rifle", "combat_stick", "padded_hab_vest", "field_apothecary_kit" })
-        {
-            if (!snap.Inventory.Contains(item)) snap.Inventory.Add(item);
-            if (!snap.Gear.Contains(item)) snap.Gear.Add(item);
-        }
-        if (string.IsNullOrEmpty(snap.EquippedWeapon)) snap.EquippedWeapon = "enforcer_rifle";
-        if (snap.EquippedArmour.Count == 0) snap.EquippedArmour.Add("padded_hab_vest");
-        if (snap.ArmourRating <= 0) snap.ArmourRating = 2;
-        if (!snap.ArmourByLocation.ContainsKey("body")) snap.ArmourByLocation["body"] = 2;
-        if (!snap.ConsumableUses.ContainsKey("field_apothecary_kit")) snap.ConsumableUses["field_apothecary_kit"] = 3;
-    }
-
-    PartyMember RequireMember(string memberId) =>
-        Party?.MemberById(memberId) ?? throw new InvalidOperationException("unknown member");
-
-    Character CharacterFromSnapshot(MemberSnapshot snap) => new()
-    {
-        Name = snap.Name,
-        HomeworldId = snap.HomeworldId,
-        CareerId = snap.CareerId,
-        Characteristics = new Dictionary<string, int>(snap.Characteristics),
-        Skills = new Dictionary<string, int>(snap.Skills),
-        Wounds = snap.Wounds,
-        MaxWounds = snap.MaxWounds,
-        Inventory = [.. snap.Inventory],
-        EquippedArmour = [.. snap.EquippedArmour],
-        EquippedGear = [.. snap.EquippedGear],
-        ConsumableUses = new Dictionary<string, int>(snap.ConsumableUses),
-        Conditions = new Dictionary<string, int>(snap.Conditions),
-        ArmourRating = snap.ArmourRating,
-        ArmourByLocation = new Dictionary<string, int>(snap.ArmourByLocation),
-    };
-
-    static string WeaponDetail(JsonElement weapon)
-    {
-        var traits = weapon.TryGetProperty("traits", out var traitEl)
-            ? string.Join(", ", traitEl.EnumerateArray().Select(v => v.GetString()))
-            : "";
-        var range = weapon.GetProperty("range_band").GetString() ?? "";
-        var modes = range == "melee"
-            ? "melee"
-            : weapon.TryGetProperty("rof", out var rof) && rof.ValueKind == JsonValueKind.Object
-                ? $"single {rof.GetProperty("single").GetInt32()} / semi {rof.GetProperty("semi").GetInt32()} / full {rof.GetProperty("full").GetInt32()}"
-                : "";
-        var traitText = string.IsNullOrWhiteSpace(traits) ? "" : traits;
-        return string.Join(" · ", new[] { weapon.GetProperty("damage").GetString(), $"pen {weapon.GetProperty("penetration").GetInt32()}", $"range {range}", traitText, modes }.Where(part => !string.IsNullOrWhiteSpace(part)));
-    }
-
-    JsonElement? WeaponById(string id)
-    {
-        foreach (var weapon in _gameData["weapons"].GetProperty("weapons").EnumerateArray())
-            if (weapon.GetProperty("id").GetString() == id) return weapon;
-        return null;
-    }
-
-    JsonElement? ArmourById(string id)
-    {
-        foreach (var armour in _gameData["armour"].GetProperty("armour").EnumerateArray())
-            if (armour.GetProperty("id").GetString() == id) return armour;
-        return null;
-    }
-
-    JsonElement? GearById(string id)
-    {
-        foreach (var gear in _gameData["gear"].GetProperty("gear").EnumerateArray())
-            if (gear.GetProperty("id").GetString() == id) return gear;
-        return null;
-    }
+    public bool UseConsumable(string memberId, string gearId) => _loadout.UseConsumable(memberId, gearId);
 
     bool IsIntroduced(string id, string name)
     {
