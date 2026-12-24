@@ -5,9 +5,10 @@ Lanternfall's remaining v2 Emberreach rules. The C# core in
 `src/Lanternfall.Core/` stays in lock-step with it. Game stats live in
 `../data/*.json`.
 
-The playable Emberreach campaign is the Godot C# shell (`godot/Shell.tscn`)
-and the fresh 2D isometric rebuild (`godot/Game2D.tscn`). The v1 Silent
-Bell stack, including its text CLI and Tkinter GUI, is retired.
+The playable Emberreach campaign is the default Godot 2D isometric rebuild
+(`godot/Game2D.tscn`). The text-shell (`godot/Shell.tscn`) remains as the
+secondary Control UI. The v1 Silent Bell stack, including its text CLI
+and Tkinter GUI, is retired.
 
 Run the tests:
 

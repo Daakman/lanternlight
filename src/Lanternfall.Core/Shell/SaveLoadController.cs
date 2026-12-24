@@ -56,9 +56,10 @@ public sealed partial class GameShell
                 var campaignBlob = _host.CampaignState is null
                     ? SaveLoad.DefaultCampaignSection()
                     : SaveLoad.ParseObject(Campaign.ExportCampaignProgressJson(_host.CampaignState));
+                var persistScreen = _host.Screen is ShellScreen.Save or ShellScreen.Load ? _saveReturn : _host.Screen;
                 var shellBlob = new Dictionary<string, object?>
                 {
-                    ["shell_screen"] = _host.Screen.ToString(),
+                    ["shell_screen"] = persistScreen.ToString(),
                     ["seed"] = _host.Seed,
                     ["battle_return"] = _host._battle.BattleReturn,
                     ["skirmish_only"] = _host._battle.SkirmishOnly,
@@ -326,6 +327,11 @@ public sealed partial class GameShell
             var saved = shellBlob is null ? "" : SaveLoad.Str(shellBlob, "shell_screen");
             if (Enum.TryParse<ShellScreen>(saved, out var screen) && screen is not ShellScreen.Load)
             {
+                if (screen == ShellScreen.Save)
+                    screen = _host.CampaignState?.CaseState is not null && _host.CampaignState.CurrentCaseId is not null
+                        ? ShellScreen.Case
+                        : _host.CampaignState is null ? ShellScreen.Title
+                        : ShellScreen.Hub;
                 if (screen == ShellScreen.Battle)
                     screen = _host.CampaignState?.CaseState?.PendingEncounter is not null ? ShellScreen.Case
                         : _host.CampaignState?.Phase == "downtime" ? ShellScreen.Hub

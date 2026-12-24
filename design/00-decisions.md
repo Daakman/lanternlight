@@ -2,10 +2,16 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-24 — 2D isometric rebuild, PR 3: Game2D is the default main scene
+- **`godot/project.godot` `run/main_scene`** is `res://Game2D.tscn`. Launching the Godot project opens the isometric rebuild.
+- **`Shell.tscn`** stays in the project as the secondary text-shell and the Emberreach UI regression target.
+- **Cold-start Game2D** covers Title, Character Creation, Emberreach briefing, exploration rooms, dialogue, skill tests, combat, Safe House, Spend Experience, Loadout, downtime, Save/Load v2, Return to Title, and Quit.
+- **Save/Load v2** stores the screen the player came from, not the Save menu itself, so a load returns to the case or Safe House.
+
 ## 2026-12-24 — 2D isometric exploration rooms, PR 2
 - **`data/iso_rooms.json`** holds Emberreach Safe House and case-scene isometric layouts. `GameData` and `prototype/data_loader.py` validate shape, bounds, unique ids, and case/scene bindings.
 - **Fallback rooms** are generated deterministically from case id, scene id, and title so ending scenes and any unbound scene still render a grounded board.
-- **`Game2D.tscn`** shows the exploration room beside the narrative overlay, then a combat transition banner before the tactical board. `Shell.tscn` stays the project main scene.
+- **`Game2D.tscn`** shows the exploration room beside the narrative overlay, then a combat transition banner before the tactical board.
 - **`Game2DPlaythroughSuite`** uses seed 42, clicks Reload and Clear Jam, and walks exploration → combat → Safe House.
 
 ## 2026-12-24 — Loaders keep structural checks; content lint pins balance

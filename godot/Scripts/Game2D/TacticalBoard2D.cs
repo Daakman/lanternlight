@@ -61,7 +61,7 @@ public partial class TacticalBoard2D : Node2D
 
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (_view.Width <= 0) return;
+        if (!Visible || _view.Width <= 0) return;
         if (@event is InputEventMouseMotion motion)
         {
             var world = GetGlobalMousePosition();

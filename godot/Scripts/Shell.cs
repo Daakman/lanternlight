@@ -155,7 +155,7 @@ public partial class Shell : Control
         _body.AddChild(MakeButton("Start New Emberreach Campaign", () => { _shell.StartNewCampaign(); Render(); }));
         _body.AddChild(MakeButton("Load Saved Game", () => { _shell.OpenLoad(); Render(); }, view.CanLoad));
         _body.AddChild(MakeButton("Quick Tactical Skirmish", () => { _shell.QuickSkirmish(); Render(); }));
-        _body.AddChild(MakeLabel("The isometric rebuild is launchable at res://Game2D.tscn.", 12, Muted));
+        _body.AddChild(MakeLabel("This is the secondary text-shell. The default game is res://Game2D.tscn.", 12, Muted));
     }
 
     void RenderLoad()

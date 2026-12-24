@@ -102,7 +102,22 @@ public partial class Game2D : Node2D
         _hud.EnterCombatPressed += EnterArmedCombat;
 
         BuildOverlay();
+        GetViewport().SizeChanged += OnViewportResized;
         Render();
+    }
+
+    public override void _ExitTree()
+    {
+        var viewport = GetViewport();
+        if (viewport is not null)
+            viewport.SizeChanged -= OnViewportResized;
+    }
+
+    void OnViewportResized()
+    {
+        var exploring = IsExplorationScreen(_shell.Screen);
+        LayoutOverlay(exploring);
+        _camera.RefreshClamp();
     }
 
     public override void _Process(double delta)
@@ -295,6 +310,7 @@ public partial class Game2D : Node2D
         _board.Visible = inBattle;
         _explore.Visible = exploring;
         _hud.Visible = inBattle || exploring;
+        _hud.SetExplorationChrome(exploring && !inBattle);
         _overlayLayer.Visible = !inBattle;
         _camera.Enabled = inBattle || exploring;
         LayoutOverlay(exploring);
@@ -338,20 +354,25 @@ public partial class Game2D : Node2D
 
     void LayoutOverlay(bool exploring)
     {
+        var view = GetViewport().GetVisibleRect().Size;
         if (exploring)
         {
+            var panel = view.X < 900
+                ? Math.Max(240, view.X)
+                : CombatHud2D.OverlayReserve(view.X);
             _overlayFill.SetAnchorsPreset(Control.LayoutPreset.RightWide);
-            _overlayFill.OffsetLeft = -460;
+            _overlayFill.OffsetLeft = -panel;
             _overlayFill.OffsetRight = 0;
             _overlayFill.OffsetTop = 0;
             _overlayFill.OffsetBottom = 0;
             _root.SetAnchorsPreset(Control.LayoutPreset.RightWide);
-            _root.OffsetLeft = -448;
+            _root.OffsetLeft = -(panel - 12);
             _root.OffsetRight = -12;
             _root.OffsetTop = 12;
             _root.OffsetBottom = -12;
             _overlay.MouseFilter = Control.MouseFilterEnum.Ignore;
             _root.MouseFilter = Control.MouseFilterEnum.Stop;
+            _body.CustomMinimumSize = new Vector2(Math.Max(240, panel - 36), 0);
         }
         else
         {
@@ -367,13 +388,16 @@ public partial class Game2D : Node2D
             _root.OffsetBottom = -12;
             _overlay.MouseFilter = Control.MouseFilterEnum.Stop;
             _root.MouseFilter = Control.MouseFilterEnum.Stop;
+            _body.CustomMinimumSize = new Vector2(Math.Max(320, view.X - 48), 0);
         }
+        _bodyScroll.HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled;
     }
 
     void RenderExploration()
     {
         var retinue = RetinueRows();
         IsoRoomView view;
+        CaseView? caseView = null;
         if (_shell.Screen == ShellScreen.Hub || _exploreSafehouse)
         {
             var room = IsoRoomCatalog.Resolve(_isoRooms, null, null, "Safe House", safehouse: true);
@@ -381,7 +405,7 @@ public partial class Game2D : Node2D
         }
         else if (_shell.CampaignState?.CurrentCaseId is string caseId && _shell.CampaignState.CaseState is not null)
         {
-            var caseView = _shell.Case();
+            caseView = _shell.Case();
             var sceneId = caseView.SceneId;
             var title = caseView.SceneTitle;
             var room = IsoRoomCatalog.Resolve(_isoRooms, caseId, sceneId, title, safehouse: false);
@@ -406,7 +430,7 @@ public partial class Game2D : Node2D
         var focus = view.Actors.FirstOrDefault(actor => actor.Kind == "retinue") ?? view.Actors.FirstOrDefault();
         if (focus is not null)
             _camera.FocusTile(focus.X, focus.Y);
-        if (_shell.Screen == ShellScreen.Case && _shell.Case().PendingEncounter)
+        if (caseView is { PendingEncounter: true })
             ShowCombatTransition();
         else
             _hud.HideTransition();
@@ -551,7 +575,8 @@ public partial class Game2D : Node2D
         _body.AddChild(MakeButton("Start New Emberreach Campaign", () => { _shell.StartNewCampaign(); Render(); }));
         _body.AddChild(MakeButton("Load Saved Game", () => { _shell.OpenLoad(); Render(); }, view.CanLoad));
         _body.AddChild(MakeButton("Quick Tactical Skirmish", () => { _shell.QuickSkirmish(); Render(); }));
-        _body.AddChild(MakeLabel("The classic Control shell remains at res://Shell.tscn.", 12, Muted));
+        _body.AddChild(MakeButton("Quit", () => GetTree().Quit()));
+        _body.AddChild(MakeLabel("The text-shell remains available at res://Shell.tscn.", 12, Muted));
     }
 
     void RenderLoad()
@@ -590,7 +615,7 @@ public partial class Game2D : Node2D
         switch (view.Step)
         {
             case 0:
-                _nameEdit = new LineEdit { Text = view.Name, PlaceholderText = "Acolyte name" };
+                _nameEdit = new LineEdit { Text = view.Name, PlaceholderText = "Acolyte name", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
                 StyleField(_nameEdit);
                 _nameEdit.TextChanged += text => _shell.SetCharGenName(text);
                 _body.AddChild(_nameEdit);
@@ -981,12 +1006,22 @@ public partial class Game2D : Node2D
 
     Button MakeButton(string text, Action pressed, bool enabled = true)
     {
-        var button = new Button { Text = text, Disabled = !enabled };
+        var button = new Button
+        {
+            Text = text,
+            Disabled = !enabled,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+        };
         button.AddThemeColorOverride("font_color", Parchment);
         button.AddThemeColorOverride("font_hover_color", Gold);
         button.AddThemeColorOverride("font_disabled_color", Muted);
         var style = new StyleBoxFlat { BgColor = PanelIron, BorderColor = Gold, BorderWidthBottom = 1, BorderWidthTop = 1, BorderWidthLeft = 1, BorderWidthRight = 1, ContentMarginLeft = 10, ContentMarginRight = 10, ContentMarginTop = 6, ContentMarginBottom = 6 };
+        var hover = new StyleBoxFlat { BgColor = new Color("2e261c"), BorderColor = Gold, BorderWidthBottom = 1, BorderWidthTop = 1, BorderWidthLeft = 1, BorderWidthRight = 1, ContentMarginLeft = 10, ContentMarginRight = 10, ContentMarginTop = 6, ContentMarginBottom = 6 };
         button.AddThemeStyleboxOverride("normal", style);
+        button.AddThemeStyleboxOverride("hover", hover);
+        button.AddThemeStyleboxOverride("pressed", hover);
+        button.AddThemeStyleboxOverride("disabled", style);
         button.Pressed += () =>
         {
             try { pressed(); }

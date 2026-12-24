@@ -9,7 +9,7 @@ All names, factions, and text must stay 100% original (see `design/03-ip-and-nam
 - `src/Lanternfall.Core/` — BCL-only C# core (no Godot deps). Keep in lock-step with `prototype/`. Includes `Shell/GameShell.cs`, the headless campaign controller, `Shell/BattleController.cs`, the tactical battle subsystem it owns, `Shell/CharGenController.cs`, the character-creation subsystem it owns, `Shell/SaveLoadController.cs`, the save/load subsystem it owns, `Shell/LoadoutController.cs`, the loadout subsystem it owns, and `Shell/ShellRuleException.cs` for expected shell guard-clause rejections.
 - `src/Lanternfall.Playtester/` — Headless blind-playtester CLI over `GameShell` for `@QA Bot` UX/prose audits.
 - `tests/` — C# console test harness + shared parity fixtures, including the Emberreach playthrough suite. `tests/golden/` holds the committed GameShell auto-transcript used to pin shell behaviour.
-- `godot/` — Godot 4.8 Mono project. `Shell.tscn` / `Scripts/Shell.cs` are the C# UI shell over `GameShell`. `Game2D.tscn` is the fresh 2D isometric rebuild over the same controller. `EmberreachPlaythroughSuite.tscn` drives the Shell UI headlessly; `Game2DPlaythroughSuite.tscn` drives the isometric board.
+- `godot/` — Godot 4.8 Mono project. `Game2D.tscn` is the default main scene: the 2D isometric rebuild over `GameShell`. `Shell.tscn` / `Scripts/Shell.cs` remain the secondary text-shell. `EmberreachPlaythroughSuite.tscn` drives the Shell UI headlessly; `Game2DPlaythroughSuite.tscn` drives the isometric board.
 - `design/` — Design docs (`00-decisions.md` through `18-godot-ui-shell-spec.md`).
 
 ## Systems
@@ -32,7 +32,7 @@ Or individually:
 - C# tests: `dotnet run --project tests/Lanternfall.Tests`
 - C# test names: `dotnet run --project tests/Lanternfall.Tests -- --list` (prints every test name, one per line, and exits 0 without running tests)
 - C# filtered tests: `dotnet run --project tests/Lanternfall.Tests -- --filter "d100"` (case-insensitive substring match on test names; `--filter=d100` is also accepted). Prints matched/passed/failed counts. Exits non-zero if any matched test fails, if `--filter` is given with no value, or if zero tests match.
-- Godot headless playthrough: `godot\"Run Playthrough Test.bat"` (Emberreach `Shell.tscn` + `Game2D.tscn`)
+- Godot headless playthrough: `godot\"Run Playthrough Test.bat"` (Emberreach `Shell.tscn` text-shell + default `Game2D.tscn`)
 - Blind playtester (interactive): `dotnet run --project src/Lanternfall.Playtester`
 - Blind playtester (auto transcript): `dotnet run --project src/Lanternfall.Playtester -- --auto-transcript --seed 42`
 - Blind playtester (three cases): `dotnet run --project src/Lanternfall.Playtester -- --auto-transcript --seed 42 --cases 3`

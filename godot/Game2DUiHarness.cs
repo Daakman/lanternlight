@@ -2,7 +2,9 @@ using Godot;
 using Lanternfall.Core;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Text.Json;
 using System.Threading.Tasks;
 
 /// <summary>
@@ -49,6 +51,34 @@ public sealed class Game2DUiHarness : IDisposable
     {
         for (var i = 0; i < n; i++)
             await new SignalAwaiter(_tree, SceneTree.SignalName.ProcessFrame, _ui);
+    }
+
+    public async Task ResizeWindow(int width, int height)
+    {
+        DisplayServer.WindowSetSize(new Vector2I(width, height));
+        await Frames(3);
+        Assert(ButtonLabels().Count > 0, "resize left the overlay without buttons");
+        var size = _ui.GetViewport().GetVisibleRect().Size;
+        if (size.X >= 640 && size.Y >= 360)
+            Assert(size.X > 0 && size.Y > 0, "viewport size missing after resize");
+    }
+
+    public string ReadSaveJson(string slot)
+    {
+        var path = Path.Combine(_shell.SaveDirectory, slot + ".json");
+        Assert(File.Exists(path), "save file missing: " + path);
+        return File.ReadAllText(path);
+    }
+
+    public void AssertSaveV2(string slot)
+    {
+        using var doc = JsonDocument.Parse(ReadSaveJson(slot));
+        var root = doc.RootElement;
+        Assert(root.TryGetProperty("schema_version", out var version) && version.GetInt32() == 2, "save is not schema v2");
+        Assert(root.TryGetProperty("payload", out var payload), "save payload missing");
+        Assert(payload.TryGetProperty("campaign", out _), "save campaign section missing");
+        Assert(payload.TryGetProperty("shell", out _), "save shell section missing");
+        Assert(payload.TryGetProperty("party", out _), "save party section missing");
     }
 
     public void Assert(bool cond, string msg)

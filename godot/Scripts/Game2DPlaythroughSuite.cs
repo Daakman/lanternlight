@@ -7,16 +7,36 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
 /// <summary>
-/// Headless Game2D playthrough: boots Game2D.tscn, finishes chargen,
-/// walks Pier Nine into the Cinder Warehouse fight, and drives the
-/// isometric board through tile clicks, target clicks, the action bar,
-/// and Dodge/Parry. Exit code 0 = all strategies passed.
+/// Headless Game2D playthrough: boots the default Game2D.tscn cold-start
+/// path, finishes chargen, walks dialogue, skill tests, Save/Load v2,
+/// Pier Nine into the Cinder Warehouse fight, and drives the isometric
+/// board through tile clicks, target clicks, the action bar, and
+/// Dodge/Parry. Exit code 0 = all strategies passed.
 /// </summary>
 public partial class Game2DPlaythroughSuite : Control
 {
     static readonly Regex OddsLeak = new(
         @"target\s+\d|\b\d+\s*%|\bodds\b|difficulty\s*[+\-−]?\d",
         RegexOptions.IgnoreCase);
+
+    static async Task ColdStartTitle(Game2DUiHarness h)
+    {
+        h.Assert(h.Screen == ShellScreen.Title, "cold start did not open the title screen");
+        h.Assert(h.Shell.Seed == 42, "playthrough seed was not deterministic");
+        var labels = h.ButtonLabels();
+        h.Assert(labels.Any(label => label.Contains("Start New Emberreach Campaign")), "New Game missing");
+        h.Assert(labels.Any(label => label.Contains("Load Saved Game")), "Load Saved Game missing");
+        h.Assert(labels.Any(label => label.Contains("Quick Tactical Skirmish")), "Quick Tactical Skirmish missing");
+        h.Assert(labels.Any(label => label == "Quit"), "Quit missing from title");
+        h.Assert(!h.Ui.ExploreVisible && !h.Ui.BoardVisible, "title screen showed a board");
+        var text = h.VisibleText();
+        h.Assert(!Regex.IsMatch(text.Replace("cellar", ""), @"\bcell\b", RegexOptions.IgnoreCase), "title leaked cell wording");
+        await h.ResizeWindow(1280, 720);
+        h.Assert(h.ButtonLabels().Any(label => label.Contains("Start New Emberreach Campaign")), "1280x720 title lost New Game");
+        await h.ResizeWindow(1920, 1080);
+        h.Assert(h.ButtonLabels().Any(label => label.Contains("Start New Emberreach Campaign")), "1920x1080 title lost New Game");
+        await h.ResizeWindow(1280, 720);
+    }
 
     static async Task ChargenAndCaseOverlay(Game2DUiHarness h)
     {
@@ -34,6 +54,76 @@ public partial class Game2DPlaythroughSuite : Control
         h.Assert(h.Shell.Seed == 42, "playthrough seed was not deterministic");
         h.Assert(h.ButtonLabels().Any(label => label.Contains("Speak with Magister Ivelle")), "NPC conversation opener missing");
         h.Assert(!h.ButtonLabels().Any(label => label.StartsWith("Ask why")), "NPC questions leaked onto the scene");
+        await h.ResizeWindow(1920, 1080);
+        h.Assert(h.Ui.ExploreVisible, "exploration room vanished after 1920x1080 resize");
+        h.Assert(h.ButtonLabels().Any(label => label.Contains("[Travel →")), "travel choice missing after resize");
+        await h.ResizeWindow(1280, 720);
+    }
+
+    static async Task MagisterDialogue(Game2DUiHarness h)
+    {
+        await h.FinishCharGen();
+        h.Assert(h.ButtonLabels().Any(label => label.Contains("Speak with Magister Ivelle")),
+            "Speak with Magister Ivelle missing: " + string.Join(" | ", h.ButtonLabels()));
+        await h.Press("Speak with Magister Ivelle");
+        h.Assert(h.VisibleText().Contains("Conversation with Magister Ivelle"), "dialogue submenu did not open");
+        await h.Press("Ask why Pier Nine matters");
+        var after = h.VisibleText();
+        h.Assert(after.Contains("Ivelle") || after.Contains("Pier Nine"), "Ivelle's answer was not visible: " + after);
+        h.Assert(h.ButtonLabels().Any(label => label.Contains("Step back")), "step back missing");
+        foreach (var label in h.ButtonLabels())
+            h.Assert(!OddsLeak.IsMatch(label), "dialogue choice leaked odds: " + label);
+        await h.Press("Finish speaking / Step back");
+        h.Assert(h.Shell.Case().SceneId == "magister_briefing", "did not return to the study");
+        h.Assert(h.ButtonLabels().Any(label => label.Contains("Speak with Magister Ivelle")), "dialogue opener missing after step back");
+    }
+
+    static async Task SkillTestRerollAndResolvedChoices(Game2DUiHarness h)
+    {
+        await h.FinishCharGen();
+        await h.Choose("[Travel → Pier Nine]");
+        await h.Choose("plain clothes");
+        h.Assert(!h.ButtonLabels().Any(label => label.Contains("plain clothes")), "resolved brief stayed visible");
+        h.ForceRoll(100);
+        await h.Press("Search the pilings");
+        var failed = h.VisibleText();
+        h.Assert(failed.Contains("river takes the sample") || failed.Contains("What unfolded"), "failure flavour missing: " + failed);
+        h.Assert(!OddsLeak.IsMatch(failed), "failed test leaked odds: " + failed);
+        h.Assert(h.Shell.Case().PendingReroll, "failed test did not offer a Lantern-Spark reroll");
+        h.Assert(h.ButtonLabels().Any(label => label.Contains("Lantern-Spark")), "Lantern-Spark reroll button missing");
+        h.ForceRoll(1);
+        await h.Press("Lantern-Spark");
+        var success = h.VisibleText();
+        h.Assert(success.Contains("ash clings") || success.Contains("What unfolded"), "reroll success flavour missing: " + success);
+        h.Assert(!h.ButtonLabels().Any(label => label.Contains("Search the pilings")), "resolved search stayed visible");
+        h.Assert(h.Ui.ExploreVisible, "Pier Nine room missing after the skill test");
+    }
+
+    static async Task SaveLoadRoundTrip(Game2DUiHarness h)
+    {
+        await h.FinishCharGen();
+        var scene = h.Shell.Case().SceneId;
+        var lead = h.Shell.Party!.Members[0].Name;
+        await h.Press("Save Game");
+        h.Assert(h.Screen == ShellScreen.Save, "Save Game did not open from the case");
+        if (h.ButtonLabels().Any(label => label.Contains("Overwrite slot_1")))
+            await h.Press("Overwrite slot_1");
+        else
+            await h.Press("Save to slot_1");
+        h.AssertSaveV2("slot_1");
+        await h.Press("Safe House");
+        await h.Press("Return to Title");
+        h.Assert(h.Screen == ShellScreen.Title, "Return to Title did not leave the Safe House");
+        h.Assert(h.Shell.Title().CanLoad, "title Load stayed disabled after a v2 save");
+        await h.Press("Load Saved Game");
+        await h.Press("Load slot_1");
+        h.Assert(h.Screen is ShellScreen.Case or ShellScreen.Hub, "v2 load did not restore a campaign screen: " + h.Screen + " " + h.Shell.LastError);
+        h.Assert(h.Shell.Party!.Members[0].Name == lead, "v2 load lost the lead acolyte");
+        if (h.Screen == ShellScreen.Hub)
+            await h.Press("Leave the Safe House");
+        h.Assert(h.Screen == ShellScreen.Case, "v2 load did not restore the case");
+        h.Assert(h.Shell.Case().SceneId == scene, "v2 load restored the wrong scene");
+        h.Assert(h.Ui.ExploreVisible, "exploration room missing after v2 load");
     }
 
     static async Task SafeHouseAndLoadout(Game2DUiHarness h)
@@ -52,6 +142,7 @@ public partial class Game2DPlaythroughSuite : Control
         await h.Press("Return to the Safe House");
         await h.Press("Spend Experience");
         h.Assert(h.Screen == ShellScreen.SpendXp, "Spend Experience did not open");
+        h.Assert(h.VisibleText().Contains("XP"), "Spend Experience summary missing");
         await h.Press("Return to the Safe House");
         await h.Press("Save Game");
         h.Assert(h.Screen == ShellScreen.Save, "Save Game did not open");
@@ -156,13 +247,36 @@ public partial class Game2DPlaythroughSuite : Control
         await h.Press("Safe House");
         h.Assert(h.Screen == ShellScreen.Hub, "Safe House did not open after combat");
         h.Assert(h.Ui.ExploreVisible, "Safe House room missing after combat");
+        await h.Press("Spend Experience");
+        h.Assert(h.Screen == ShellScreen.SpendXp, "post-combat Spend Experience did not open");
+        var spend = h.VisibleText();
+        h.Assert(spend.Contains("XP"), "post-combat XP summary missing: " + spend);
+        var xp = h.Shell.SpendXp();
+        var characteristic = xp.Characteristics.FirstOrDefault(option => option.Enabled);
+        var skill = xp.Skills.FirstOrDefault(option => option.Enabled);
+        var talent = xp.Talents.FirstOrDefault(option => option.Enabled);
+        if (characteristic is not null)
+            await h.Press("Advance " + characteristic.Label);
+        else if (skill is not null)
+            await h.Press("Train " + skill.Label);
+        else if (talent is not null)
+            await h.Press("Buy " + talent.Label);
+        else
+            h.Assert(xp.XpAvailable >= 0, "Spend Experience view missing XP");
+        await h.Press("Return to the Safe House");
+        await h.Press("Return to Title");
+        h.Assert(h.Screen == ShellScreen.Title, "post-combat Return to Title failed");
     }
 
     public override async void _Ready()
     {
         var strategies = new List<(string Name, Func<Game2DUiHarness, Task> Run)>
         {
+            ("cold start title screen", ColdStartTitle),
             ("chargen overlay and case choices", ChargenAndCaseOverlay),
+            ("magister dialogue submenu", MagisterDialogue),
+            ("skill test reroll and resolved choices", SkillTestRerollAndResolvedChoices),
+            ("save load v2 round trip", SaveLoadRoundTrip),
             ("safe house and loadout overlays", SafeHouseAndLoadout),
             ("pier nine warehouse isometric combat", WarehouseBoardCombat),
         };

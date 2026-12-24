@@ -34,6 +34,10 @@ public partial class CombatHud2D : CanvasLayer
     PanelContainer _transition = null!;
     Label _transitionBody = null!;
     Button _transitionEnter = null!;
+    PanelContainer _leftPanel = null!;
+    PanelContainer _rightPanel = null!;
+    PanelContainer _bottomPanel = null!;
+    bool _explorationChrome;
 
     public event Action<string>? ActionPressed;
     public event Action<string>? ReactionPressed;
@@ -47,28 +51,20 @@ public partial class CombatHud2D : CanvasLayer
         root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         AddChild(root);
 
-        var left = MakePanel();
-        left.SetAnchorsPreset(Control.LayoutPreset.LeftWide);
-        left.OffsetLeft = 8;
-        left.OffsetTop = 8;
-        left.OffsetRight = 228;
-        left.OffsetBottom = -92;
-        root.AddChild(left);
+        _leftPanel = MakePanel();
+        _leftPanel.SetAnchorsPreset(Control.LayoutPreset.LeftWide);
+        root.AddChild(_leftPanel);
         var leftCol = new VBoxContainer();
-        left.AddChild(leftCol);
+        _leftPanel.AddChild(leftCol);
         leftCol.AddChild(MakeLabel("Retinue", 16, Gold));
         _roster = new VBoxContainer();
         leftCol.AddChild(_roster);
 
-        var right = MakePanel();
-        right.SetAnchorsPreset(Control.LayoutPreset.RightWide);
-        right.OffsetLeft = -308;
-        right.OffsetTop = 8;
-        right.OffsetRight = -8;
-        right.OffsetBottom = -92;
-        root.AddChild(right);
+        _rightPanel = MakePanel();
+        _rightPanel.SetAnchorsPreset(Control.LayoutPreset.RightWide);
+        root.AddChild(_rightPanel);
         var rightCol = new VBoxContainer();
-        right.AddChild(rightCol);
+        _rightPanel.AddChild(rightCol);
         _objective = MakeLabel("Objective", 14, Gold);
         rightCol.AddChild(_objective);
         _turn = MakeLabel("", 12, Parchment);
@@ -81,18 +77,16 @@ public partial class CombatHud2D : CanvasLayer
         _legend = MakeLabel("Half cover · Full cover · Wall · Reachable · Attackable", 11, Muted);
         rightCol.AddChild(_legend);
 
-        var bottom = MakePanel();
-        bottom.SetAnchorsPreset(Control.LayoutPreset.BottomWide);
-        bottom.OffsetLeft = 236;
-        bottom.OffsetTop = -86;
-        bottom.OffsetRight = -316;
-        bottom.OffsetBottom = -8;
-        root.AddChild(bottom);
+        _bottomPanel = MakePanel();
+        _bottomPanel.SetAnchorsPreset(Control.LayoutPreset.BottomWide);
+        root.AddChild(_bottomPanel);
         var bottomCol = new VBoxContainer();
-        bottom.AddChild(bottomCol);
+        _bottomPanel.AddChild(bottomCol);
         _budget = MakeLabel("", 12, Gold);
         bottomCol.AddChild(_budget);
-        _ammo = MakeLabel("", 12, Parchment);
+        _ammo = MakeLabel("", 11, Parchment);
+        _ammo.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _ammo.MaxLinesVisible = 2;
         bottomCol.AddChild(_ammo);
         _hotbar = new HBoxContainer();
         bottomCol.AddChild(_hotbar);
@@ -101,7 +95,8 @@ public partial class CombatHud2D : CanvasLayer
 
         _hover = MakeLabel("", 12, Parchment);
         _hover.SetAnchorsPreset(Control.LayoutPreset.CenterTop);
-        _hover.OffsetTop = 10;
+        _hover.HorizontalAlignment = HorizontalAlignment.Center;
+        _hover.AutowrapMode = TextServer.AutowrapMode.Off;
         root.AddChild(_hover);
 
         _banner = MakeLabel("", 20, Gold);
@@ -132,10 +127,6 @@ public partial class CombatHud2D : CanvasLayer
 
         _transition = MakePanel();
         _transition.SetAnchorsPreset(Control.LayoutPreset.Center);
-        _transition.OffsetLeft = -280;
-        _transition.OffsetTop = -160;
-        _transition.OffsetRight = 280;
-        _transition.OffsetBottom = 160;
         _transition.Visible = false;
         root.AddChild(_transition);
         var transCol = new VBoxContainer();
@@ -145,10 +136,83 @@ public partial class CombatHud2D : CanvasLayer
         transCol.AddChild(_transitionBody);
         _transitionEnter = MakeButton("Enter the confrontation", () => EnterCombatPressed?.Invoke());
         transCol.AddChild(_transitionEnter);
+        LayoutChrome();
+        GetViewport().SizeChanged += LayoutChrome;
     }
+
+    public override void _ExitTree()
+    {
+        var viewport = GetViewport();
+        if (viewport is not null)
+            viewport.SizeChanged -= LayoutChrome;
+    }
+
+    public void SetExplorationChrome(bool exploring)
+    {
+        _explorationChrome = exploring;
+        LayoutChrome();
+    }
+
+    void LayoutChrome()
+    {
+        if (_leftPanel is null) return;
+        var view = GetViewport().GetVisibleRect().Size;
+        var leftWidth = Mathf.Clamp(view.X * 0.18f, 196f, 248f);
+        var rightWidth = Mathf.Clamp(view.X * 0.24f, 268f, 340f);
+        var bottomHeight = view.Y < 760f ? 118f : 128f;
+
+        _leftPanel.Visible = !_explorationChrome;
+        _rightPanel.Visible = !_explorationChrome;
+        _bottomPanel.Visible = !_explorationChrome;
+
+        _leftPanel.OffsetLeft = 8;
+        _leftPanel.OffsetTop = 8;
+        _leftPanel.OffsetRight = 8 + leftWidth;
+        _leftPanel.OffsetBottom = -(bottomHeight + 8);
+
+        _rightPanel.OffsetLeft = -(rightWidth + 8);
+        _rightPanel.OffsetTop = 8;
+        _rightPanel.OffsetRight = -8;
+        _rightPanel.OffsetBottom = -(bottomHeight + 8);
+
+        _bottomPanel.OffsetLeft = _explorationChrome ? 8 : leftWidth + 16;
+        _bottomPanel.OffsetTop = -bottomHeight;
+        _bottomPanel.OffsetRight = _explorationChrome ? -8 : -(rightWidth + 16);
+        _bottomPanel.OffsetBottom = -10;
+
+        var overlayReserve = _explorationChrome ? OverlayReserve(view.X) : 0f;
+        var boardWidth = Mathf.Max(320f, view.X - overlayReserve);
+        var halfW = Mathf.Min(280f, boardWidth * 0.42f);
+        var halfH = Mathf.Min(168f, view.Y * 0.28f);
+        var centreX = _explorationChrome ? boardWidth * 0.5f - view.X * 0.5f : 0f;
+        _transition.OffsetLeft = centreX - halfW;
+        _transition.OffsetRight = centreX + halfW;
+        _transition.OffsetTop = -halfH;
+        _transition.OffsetBottom = halfH;
+
+        _leave.OffsetLeft = -90;
+        _leave.OffsetRight = 90;
+        _leave.OffsetTop = -(bottomHeight + 36);
+        _leave.OffsetBottom = -(bottomHeight + 4);
+
+        var hoverWidth = Mathf.Min(520f, Mathf.Max(240f, view.X - leftWidth - rightWidth - 48f));
+        _hover.OffsetLeft = -hoverWidth * 0.5f;
+        _hover.OffsetRight = hoverWidth * 0.5f;
+        _hover.OffsetTop = 8;
+        _hover.OffsetBottom = 32;
+        _banner.OffsetLeft = -hoverWidth * 0.5f;
+        _banner.OffsetRight = hoverWidth * 0.5f;
+        _banner.OffsetTop = 34;
+        _banner.OffsetBottom = 62;
+        _banner.HorizontalAlignment = HorizontalAlignment.Center;
+    }
+
+    public static float OverlayReserve(float viewportWidth) =>
+        Mathf.Clamp(viewportWidth * 0.36f, 380f, 520f);
 
     public void Bind(BattleView battle, string hoverText, IReadOnlyDictionary<string, string>? unitStatus = null)
     {
+        SetExplorationChrome(false);
         _transition.Visible = false;
         _objective.Text = $"Objective: {battle.Objective}";
         _turn.Text = string.IsNullOrEmpty(battle.TurnPrompt) ? battle.TurnOrderStrip : battle.TurnPrompt;
@@ -190,12 +254,12 @@ public partial class CombatHud2D : CanvasLayer
         Clear(_hotbar);
         Clear(_hotbarB);
         var actions = HotbarActions(battle).ToList();
-        foreach (var action in actions.Take(5))
+        foreach (var action in actions.Take(6))
         {
             var id = action.Id;
             _hotbar.AddChild(MakeButton(action.Label, () => ActionPressed?.Invoke(id), action.Enabled));
         }
-        foreach (var action in actions.Skip(5))
+        foreach (var action in actions.Skip(6))
         {
             var id = action.Id;
             _hotbarB.AddChild(MakeButton(action.Label, () => ActionPressed?.Invoke(id), action.Enabled));
@@ -214,6 +278,7 @@ public partial class CombatHud2D : CanvasLayer
 
     public void BindExploration(string roomName, string hoverText)
     {
+        SetExplorationChrome(true);
         _transition.Visible = false;
         _reaction.Visible = false;
         _leave.Visible = false;
@@ -223,7 +288,7 @@ public partial class CombatHud2D : CanvasLayer
         _intro.Text = "";
         _budget.Text = "";
         _ammo.Text = "";
-        _hover.Text = hoverText;
+        _hover.Text = string.IsNullOrEmpty(hoverText) ? roomName : hoverText;
         _legend.Text = "Hotspot · NPC · [Travel → Destination] · Retinue";
         Clear(_roster);
         Clear(_log);
@@ -233,6 +298,7 @@ public partial class CombatHud2D : CanvasLayer
 
     public void ShowTransition(string narrative, string objective, string callsigns, string legend, string roster)
     {
+        LayoutChrome();
         _transition.Visible = true;
         _reaction.Visible = false;
         _transitionBody.Text = string.Join("\n\n", new[]
@@ -319,11 +385,17 @@ public partial class CombatHud2D : CanvasLayer
 
     static Button MakeButton(string text, Action pressed, bool enabled = true)
     {
-        var button = new Button { Text = text, Disabled = !enabled };
+        var button = new Button { Text = text, Disabled = !enabled, AutowrapMode = TextServer.AutowrapMode.Off };
         button.AddThemeColorOverride("font_color", Parchment);
         button.AddThemeColorOverride("font_hover_color", Gold);
-        var style = new StyleBoxFlat { BgColor = Panel, BorderColor = Gold, BorderWidthBottom = 1, BorderWidthTop = 1, BorderWidthLeft = 1, BorderWidthRight = 1, ContentMarginLeft = 8, ContentMarginRight = 8, ContentMarginTop = 4, ContentMarginBottom = 4 };
+        button.AddThemeColorOverride("font_disabled_color", Muted);
+        button.AddThemeFontSizeOverride("font_size", 12);
+        var style = new StyleBoxFlat { BgColor = Panel, BorderColor = Gold, BorderWidthBottom = 1, BorderWidthTop = 1, BorderWidthLeft = 1, BorderWidthRight = 1, ContentMarginLeft = 6, ContentMarginRight = 6, ContentMarginTop = 3, ContentMarginBottom = 3 };
+        var hover = new StyleBoxFlat { BgColor = new Color("2e261c"), BorderColor = Gold, BorderWidthBottom = 1, BorderWidthTop = 1, BorderWidthLeft = 1, BorderWidthRight = 1, ContentMarginLeft = 6, ContentMarginRight = 6, ContentMarginTop = 3, ContentMarginBottom = 3 };
         button.AddThemeStyleboxOverride("normal", style);
+        button.AddThemeStyleboxOverride("hover", hover);
+        button.AddThemeStyleboxOverride("pressed", hover);
+        button.AddThemeStyleboxOverride("disabled", style);
         button.Pressed += pressed;
         return button;
     }

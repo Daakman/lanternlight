@@ -36,9 +36,9 @@ Saves use `SaveLoad.SaveSlot` / `LoadSlot`. The party and investigation patch tr
 
 - Dark charcoal / iron panels, lantern-gold accents, parchment text.
 - No external paid assets.
-- `Game2D.tscn` is the fresh isometric rebuild over the same `GameShell`.
+- `Game2D.tscn` is the default main scene: the isometric rebuild over the same `GameShell`.
+- `Shell.tscn` remains the secondary text-shell.
 - `EmberreachPlaythroughSuite.tscn` drives the real `Shell.tscn` campaign UI headlessly.
-- Project main scene stays `Shell.tscn` until the isometric cutover.
 
 ## 5. Tests
 
@@ -46,7 +46,7 @@ Saves use `SaveLoad.SaveSlot` / `LoadSlot`. The party and investigation patch tr
 
 `tests/Lanternfall.Tests/EmberreachPlaythroughTests.cs` is the automated Emberreach playthrough suite. It runs in CI on every PR through `dotnet run --project tests/Lanternfall.Tests` and walks chargen kits, the Magister dialogue submenu, Safe House return, Loadout, all three cases, and tactical combat.
 
-`godot/EmberreachPlaythroughSuite.tscn` boots the real `Shell.tscn` UI headlessly and clicks the same campaign controls. `godot/Game2DPlaythroughSuite.tscn` boots `Game2D.tscn` and drives the isometric board. `godot/Run Playthrough Test.bat` runs both suites.
+`godot/EmberreachPlaythroughSuite.tscn` boots the real `Shell.tscn` UI headlessly and clicks the same campaign controls. `godot/Game2DPlaythroughSuite.tscn` boots the default `Game2D.tscn` cold-start path and drives chargen, dialogue, skill tests, Save/Load v2, exploration, and the isometric board. `godot/Run Playthrough Test.bat` runs both suites.
 
 ## 5.1 Blind-playtester CLI for `@QA Bot`
 

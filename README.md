@@ -8,8 +8,9 @@ third-party IP is used (see `design/03-ip-and-naming.md`).
 ## Status
 
 **Phases 0–3b complete.** The Emberreach campaign is playable in the
-Godot C# shell (`godot/Shell.tscn`). A fresh 2D isometric rebuild lives
-at `godot/Game2D.tscn` and is driven by the same `GameShell` controller.
+2D isometric rebuild (`godot/Game2D.tscn`), which is the default Godot
+main scene. The text-shell (`godot/Shell.tscn`) remains as the secondary
+Control UI over the same `GameShell` controller.
 The v1 Silent Bell stack is retired from both the C# and Python builds.
 See `design/04-roadmap.md` for what's next.
 
@@ -32,7 +33,7 @@ prototype/            Python reference implementation of remaining v2 rules
 src/Lanternfall.Core/ C# core (dice, chargen, party, cases, tactical loop), no Godot deps
 src/Lanternfall.Playtester/ Headless blind-playtester CLI over GameShell
 tests/                C# console test harness + shared parity fixtures
-godot/                Godot 4.8 Mono project (`Shell.tscn` + `Game2D.tscn`)
+godot/                Godot 4.8 Mono project (`Game2D.tscn` default; `Shell.tscn` text-shell)
 design/               Design docs, mechanics spec, IP/naming guide, roadmap
 Lanternfall.sln       Solution for Core, Tests, and Playtester
 ```

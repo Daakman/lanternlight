@@ -77,7 +77,7 @@
 - [x] Automated UI playthrough suite for the retired Silent Bell Godot
       world. That world and its suite were removed in the 2D isometric
       rebuild; `godot/Run Playthrough Test.bat` now runs the Emberreach
-      Shell suite and the Game2D isometric suite.
+      Shell text-shell suite and the default Game2D isometric suite.
 - [x] Phase 3b: tile-tactical combat on the grid (grid, movement, range
       bands, cover, initiative, enemy AI) in `prototype/tactical_grid.py`,
       `prototype/tactical_loop.py`, and the matching C# engines. The Godot

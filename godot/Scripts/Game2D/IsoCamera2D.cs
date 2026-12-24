@@ -54,8 +54,11 @@ public partial class IsoCamera2D : Camera2D
         ClampToBoard();
     }
 
+    public void RefreshClamp() => ClampToBoard();
+
     public override void _Process(double delta)
     {
+        if (!Enabled) return;
         var pan = Vector2.Zero;
         if (Input.IsKeyPressed(Key.A) || Input.IsKeyPressed(Key.Left)) pan.X -= 1;
         if (Input.IsKeyPressed(Key.D) || Input.IsKeyPressed(Key.Right)) pan.X += 1;
@@ -75,6 +78,7 @@ public partial class IsoCamera2D : Camera2D
 
     public override void _UnhandledInput(InputEvent @event)
     {
+        if (!Enabled) return;
         if (@event is InputEventMouseButton mouse)
         {
             if (mouse.ButtonIndex is MouseButton.Middle or MouseButton.Right)
