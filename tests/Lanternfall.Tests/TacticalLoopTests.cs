@@ -467,6 +467,204 @@ static class TacticalLoopTests
             }
         });
 
+        List<LoopCombatant> BurstRoster(int ammo = 30, int semi = 3, int full = 10, bool jammed = false, List<string>? traits = null) =>
+        [
+            new LoopCombatant
+            {
+                Id = "acolyte_a", Faction = "lanternate", Agility = 40, Ws = 40, Bs = 99, Tgh = 35,
+                Wounds = 20, WoundsMax = 20, Armour = 0, WeaponDamageSides = 10, WeaponBonus = 4,
+                WeaponPen = 0, WeaponRange = 24, WeaponClip = 30, Ammo = ammo, ReloadActions = 1,
+                WeaponRofSingle = 1, WeaponRofSemi = semi, WeaponRofFull = full, Jammed = jammed,
+                WeaponTraits = traits ?? [],
+                X = 3, Y = 5, Facing = "n",
+            },
+            new LoopCombatant
+            {
+                Id = "mark_a", Faction = "opposition", Agility = 20, Ws = 20, Bs = 20, Tgh = 11,
+                Wounds = 80, WoundsMax = 80, Armour = 0, WeaponDamageSides = 10, WeaponBonus = 0,
+                WeaponPen = 0, WeaponRange = 1, X = 3, Y = 2, Facing = "s",
+                ArmourByLocation = new Dictionary<string, int>(StringComparer.Ordinal)
+                {
+                    ["head"] = 0, ["right_arm"] = 1, ["left_arm"] = 1, ["body"] = 4,
+                    ["right_leg"] = 0, ["left_leg"] = 0,
+                },
+            },
+        ];
+
+        Dictionary<string, object?> BurstShot(int seed, List<LoopCombatant> roster, TurnOrderCatalog catalog, JsonElement maps, string fireMode)
+        {
+            var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", roster, seed, catalog, maps);
+            var rng = new TurnOrderRng(state.RngState, catalog);
+            return TacticalLoop.ResolveAttack(state, "acolyte_a", "mark_a", rng, catalog, maps, melee: false, reaction: "", fireMode: fireMode);
+        }
+
+        Test("semi-auto burst adds BS, spends RoF, and records per-hit details", () =>
+        {
+            var catalog = Catalog();
+            var maps = TacticalGrid.LoadTacticalMaps();
+            Dictionary<string, object?>? found = null;
+            TacticalEncounterState? foundState = null;
+            for (var seed = 0; seed < 200; seed++)
+            {
+                var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", BurstRoster(), seed, catalog, maps);
+                var rng = new TurnOrderRng(state.RngState, catalog);
+                var shot = TacticalLoop.ResolveAttack(state, "acolyte_a", "mark_a", rng, catalog, maps, melee: false, reaction: "", fireMode: "semi");
+                if (shot["hit"] is true && shot["jammed"] is false)
+                {
+                    found = shot;
+                    foundState = state;
+                    break;
+                }
+            }
+            True(found is not null, "expected a successful semi burst");
+            Eq("semi", Convert.ToString(found!["fire_mode"]));
+            Eq(3, Convert.ToInt32(found["ammo_spent"]));
+            Eq(27, foundState!.Combatants["acolyte_a"].Ammo);
+            True(Convert.ToInt32(found["target"]) >= 109);
+            True(Convert.ToInt32(found["hits"]) is >= 1 and <= 3);
+            var locations = (List<string>)found["hit_locations"]!;
+            Eq(Convert.ToInt32(found["hits"]), locations.Count);
+            Eq(Convert.ToString(found["hit_location"]), locations[0]);
+        });
+
+        Test("full-auto burst follows location progression and per-location armour", () =>
+        {
+            var catalog = Catalog();
+            var maps = TacticalGrid.LoadTacticalMaps();
+            Dictionary<string, object?>? found = null;
+            for (var seed = 0; seed < 300; seed++)
+            {
+                var shot = BurstShot(seed, BurstRoster(), catalog, maps, "full");
+                if (shot["hit"] is true && Convert.ToInt32(shot["hits"]) >= 2 && shot["jammed"] is false)
+                {
+                    found = shot;
+                    break;
+                }
+            }
+            True(found is not null, "expected a multi-hit full burst");
+            Eq("full", Convert.ToString(found!["fire_mode"]));
+            Eq(10, Convert.ToInt32(found["ammo_spent"]));
+            var locations = (List<string>)found["hit_locations"]!;
+            True(locations.SequenceEqual(TacticalLoop.BurstHitLocations(Convert.ToString(found["hit_location"])!, Convert.ToInt32(found["hits"]))));
+            var details = (List<Dictionary<string, object?>>)found["hit_details"]!;
+            var armour = new Dictionary<string, int>(StringComparer.Ordinal)
+            {
+                ["head"] = 0, ["right_arm"] = 1, ["left_arm"] = 1, ["body"] = 4,
+                ["right_leg"] = 0, ["left_leg"] = 0,
+            };
+            foreach (var detail in details)
+            {
+                var location = Convert.ToString(detail["location"])!;
+                Eq(armour[location], Convert.ToInt32(detail["location_ap"]));
+                Eq(Math.Max(catalog.Root.GetProperty("combat").GetProperty("minimum_damage").GetInt32(),
+                    Convert.ToInt32(detail["damage_roll"]) - Convert.ToInt32(detail["soak"])), Convert.ToInt32(detail["damage_dealt"]));
+            }
+        });
+
+        Test("burst is rejected on single-shot weapons and empty clips", () =>
+        {
+            var catalog = Catalog();
+            var maps = TacticalGrid.LoadTacticalMaps();
+            var singleOnly = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", BurstRoster(semi: 0, full: 0), 3, catalog, maps);
+            ThrowsCode(() => TacticalLoop.ExecuteAction(singleOnly, "semi_burst", catalog, maps, targetId: "mark_a"), "fire_mode_unavailable");
+            var emptyRoster = BurstRoster(ammo: 0);
+            emptyRoster[0].WeaponSpent = true;
+            var empty = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", emptyRoster, 3, catalog, maps);
+            ThrowsCode(() => TacticalLoop.ExecuteAction(empty, "semi_burst", catalog, maps, targetId: "mark_a"), "weapon_spent");
+        });
+
+        Test("partial clip caps burst hits at ammo spent", () =>
+        {
+            var catalog = Catalog();
+            var maps = TacticalGrid.LoadTacticalMaps();
+            Dictionary<string, object?>? found = null;
+            TacticalEncounterState? foundState = null;
+            for (var seed = 0; seed < 200; seed++)
+            {
+                var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", BurstRoster(ammo: 1), seed, catalog, maps);
+                var rng = new TurnOrderRng(state.RngState, catalog);
+                var shot = TacticalLoop.ResolveAttack(state, "acolyte_a", "mark_a", rng, catalog, maps, melee: false, reaction: "", fireMode: "semi");
+                if (shot["hit"] is true && shot["jammed"] is false)
+                {
+                    found = shot;
+                    foundState = state;
+                    break;
+                }
+            }
+            True(found is not null);
+            Eq(1, Convert.ToInt32(found!["ammo_spent"]));
+            Eq(1, Convert.ToInt32(found["hits"]));
+            Eq(0, foundState!.Combatants["acolyte_a"].Ammo);
+        });
+
+        Test("weapon jam blocks fire until clear_jam and round-trips jammed", () =>
+        {
+            var catalog = Catalog();
+            var maps = TacticalGrid.LoadTacticalMaps();
+            TacticalEncounterState? jammedState = null;
+            Dictionary<string, object?>? jam = null;
+            for (var seed = 0; seed < 800; seed++)
+            {
+                var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", BurstRoster(), seed, catalog, maps);
+                var rng = new TurnOrderRng(state.RngState, catalog);
+                var shot = TacticalLoop.ResolveAttack(state, "acolyte_a", "mark_a", rng, catalog, maps, melee: false, reaction: "", fireMode: "single");
+                if (shot["jammed"] is true && Convert.ToInt32(shot["roll"]) > 0)
+                {
+                    jammedState = state;
+                    jam = shot;
+                    break;
+                }
+            }
+            True(jammedState is not null, "expected a single-shot jam");
+            True(Convert.ToInt32(jam!["roll"]) >= 96);
+            True(jammedState!.Combatants["acolyte_a"].Jammed);
+            ThrowsCode(() => TacticalLoop.ExecuteAction(jammedState, "standard_attack", catalog, maps, targetId: "mark_a"), "weapon_jammed");
+            var cleared = TacticalLoop.ExecuteAction(jammedState, "clear_jam", catalog, maps);
+            True(cleared["jammed"] is false);
+            True(!jammedState.Combatants["acolyte_a"].Jammed);
+            var restored = TacticalLoop.DeserializeEncounter(TacticalLoop.SerializeEncounter(
+                TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", BurstRoster(jammed: true), 5, catalog, maps)), catalog);
+            True(restored.Combatants["acolyte_a"].Jammed);
+            Eq(TacticalLoop.SerializeEncounter(restored), TacticalLoop.SerializeEncounter(
+                TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", BurstRoster(jammed: true), 5, catalog, maps)));
+        });
+
+        Test("reliable and unreliable traits shift jam thresholds", () =>
+        {
+            var reliable = BurstRoster(traits: ["reliable"])[0];
+            var unreliable = BurstRoster(traits: ["unreliable"])[0];
+            Eq(100, TacticalLoop.JamThresholdFor(reliable, "single"));
+            Eq(91, TacticalLoop.JamThresholdFor(unreliable, "single"));
+            Eq(89, TacticalLoop.JamThresholdFor(unreliable, "semi"));
+        });
+
+        Test("parity: burst and jam fixtures", () =>
+        {
+            var catalog = Catalog();
+            var maps = TacticalGrid.LoadTacticalMaps();
+            if (!Fixtures().TryGetProperty("burst_jam", out var section)) return;
+            foreach (var c in section.GetProperty("attacks").EnumerateArray())
+            {
+                var state = TacticalLoop.StartTacticalEncounter(
+                    c.GetProperty("map_id").GetString()!, Roster(c), c.GetProperty("seed").GetInt32(), catalog, maps);
+                var rng = new TurnOrderRng(state.RngState, catalog);
+                var shot = TacticalLoop.ResolveAttack(
+                    state, c.GetProperty("attacker_id").GetString()!, c.GetProperty("target_id").GetString()!,
+                    rng, catalog, maps, melee: false, reaction: "", fireMode: c.GetProperty("fire_mode").GetString() ?? "single");
+                var expected = c.GetProperty("expected");
+                Eq(expected.GetProperty("hit").GetBoolean(), Convert.ToBoolean(shot["hit"]), c.GetProperty("id").GetString() ?? "");
+                Eq(expected.GetProperty("roll").GetInt32(), Convert.ToInt32(shot["roll"]));
+                Eq(expected.GetProperty("target").GetInt32(), Convert.ToInt32(shot["target"]));
+                Eq(expected.GetProperty("hits").GetInt32(), Convert.ToInt32(shot["hits"]));
+                Eq(expected.GetProperty("ammo_spent").GetInt32(), Convert.ToInt32(shot["ammo_spent"]));
+                Eq(expected.GetProperty("jammed").GetBoolean(), Convert.ToBoolean(shot["jammed"]));
+                Eq(expected.GetProperty("fire_mode").GetString(), Convert.ToString(shot["fire_mode"]));
+                Eq(expected.GetProperty("hit_location").GetString(), Convert.ToString(shot["hit_location"]));
+                Eq(expected.GetProperty("damage_dealt").GetInt32(), Convert.ToInt32(shot["damage_dealt"]));
+                Eq(expected.GetProperty("defender_wounds").GetInt32(), Convert.ToInt32(shot["defender_wounds"]));
+            }
+        });
+
         return tests;
     }
 

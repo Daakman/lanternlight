@@ -618,10 +618,13 @@ public partial class Shell : Control
         switch (actionId)
         {
             case "attack": _shell.Attack(string.IsNullOrEmpty(_selectedBattleTargetId) ? null : _selectedBattleTargetId); break;
+            case "semi_burst": _shell.SemiBurst(string.IsNullOrEmpty(_selectedBattleTargetId) ? null : _selectedBattleTargetId); break;
+            case "full_burst": _shell.FullBurst(string.IsNullOrEmpty(_selectedBattleTargetId) ? null : _selectedBattleTargetId); break;
             case "aim": _shell.Aim(); break;
             case "half_move": _shell.BeginPendingAction("half_move"); break;
             case "full_move": _shell.BeginPendingAction("full_move"); break;
             case "reload": _shell.Reload(); break;
+            case "clear_jam": _shell.ClearJam(); break;
             case "stance": _shell.DefensiveStance(); break;
             case "disengage": _shell.BeginPendingAction("disengage"); break;
             case "end_turn": _shell.EndTurn(); break;

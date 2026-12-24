@@ -41,8 +41,9 @@ from prototype.tactical_grid import (
 _DAMAGE_RE = re.compile(r"^(\d+)d(\d+)([+-]\d+)?$")
 
 REQUIRED_ACTIONS = (
-    "half_move", "full_move", "aim_half", "aim_full", "standard_attack", "charge",
-    "defensive_stance", "reload", "use_power", "disengage", "delay", "end_turn",
+    "half_move", "full_move", "aim_half", "aim_full", "standard_attack",
+    "semi_burst", "full_burst", "charge",
+    "defensive_stance", "reload", "clear_jam", "use_power", "disengage", "delay", "end_turn",
 )
 REQUIRED_REACTIONS = ("dodge", "parry", "opportunity_attack")
 REQUIRED_AI_ROLES = ("skirmisher", "bruiser", "marksman", "acolyte_caster")
@@ -274,6 +275,88 @@ def uniform_location_armour(rating: int) -> dict:
     return {location: int(rating) for location in HIT_LOCATIONS}
 
 
+_DEFAULT_FIRING_MODES = {
+    "single": {"modifier": 0, "dos_per_extra_hit": 0, "jam_threshold": 96},
+    "semi": {"modifier": 10, "dos_per_extra_hit": 2, "jam_threshold": 94},
+    "full": {"modifier": 20, "dos_per_extra_hit": 1, "jam_threshold": 94},
+}
+_DEFAULT_BURST_PROGRESSION = {
+    "head": ["head", "body", "arm", "body", "leg", "body"],
+    "right_arm": ["arm", "body", "head", "body", "arm", "leg"],
+    "left_arm": ["arm", "body", "head", "body", "arm", "leg"],
+    "body": ["body", "arm", "body", "leg", "head", "body"],
+    "right_leg": ["leg", "body", "arm", "body", "head", "leg"],
+    "left_leg": ["leg", "body", "arm", "body", "head", "leg"],
+}
+
+
+def firing_mode_config(mode: str) -> dict:
+    key = str(mode or "single").lower()
+    merged = dict(_DEFAULT_FIRING_MODES.get(key) or _DEFAULT_FIRING_MODES["single"])
+    try:
+        section = _combat_rules().get("firing_modes")
+        if isinstance(section, dict) and isinstance(section.get(key), dict):
+            merged.update({name: int(value) for name, value in section[key].items() if isinstance(value, int) and not isinstance(value, bool)})
+    except OSError:
+        pass
+    return merged
+
+
+def _resolve_burst_token(token: str, starting_location: str) -> str:
+    if token == "arm":
+        return starting_location if starting_location in ("right_arm", "left_arm") else "right_arm"
+    if token == "leg":
+        return starting_location if starting_location in ("right_leg", "left_leg") else "right_leg"
+    return token
+
+
+def burst_hit_locations(starting_location: str, hit_count: int) -> list:
+    """Ordered locations for hits 1..hit_count of a burst."""
+    if hit_count <= 0:
+        return []
+    progression = None
+    try:
+        section = _combat_rules().get("burst_location_progression")
+        if isinstance(section, dict) and isinstance(section.get(starting_location), list):
+            progression = section[starting_location]
+    except OSError:
+        progression = None
+    if not progression:
+        progression = _DEFAULT_BURST_PROGRESSION.get(starting_location, [starting_location])
+    resolved = [_resolve_burst_token(str(token), starting_location) for token in progression]
+    if hit_count <= len(resolved):
+        return resolved[:hit_count]
+    return resolved + [resolved[-1]] * (hit_count - len(resolved))
+
+
+def jam_threshold_for(combatant: "Combatant", mode: str) -> int:
+    cfg = firing_mode_config(mode)
+    threshold = int(cfg.get("jam_threshold", 96))
+    traits = [str(item).lower() for item in (combatant.weapon_traits or [])]
+    try:
+        qualities = _combat_rules().get("weapon_qualities")
+    except OSError:
+        qualities = None
+    if not isinstance(qualities, dict):
+        qualities = {
+            "reliable": {"jam_threshold": 100},
+            "unreliable": {"jam_threshold_modifier": -5},
+        }
+    if "reliable" in traits and isinstance(qualities.get("reliable"), dict):
+        reliable = qualities["reliable"]
+        if "jam_threshold" in reliable:
+            threshold = int(reliable["jam_threshold"])
+        if "jam_threshold_modifier" in reliable:
+            threshold += int(reliable["jam_threshold_modifier"])
+    if "unreliable" in traits and isinstance(qualities.get("unreliable"), dict):
+        unreliable = qualities["unreliable"]
+        if "jam_threshold" in unreliable:
+            threshold = int(unreliable["jam_threshold"])
+        if "jam_threshold_modifier" in unreliable:
+            threshold += int(unreliable["jam_threshold_modifier"])
+    return threshold
+
+
 def fnv1a_32(text: str, catalog: dict | None = None) -> int:
     _catalog(catalog)
     return _fnv1a32(text)
@@ -363,6 +446,11 @@ class Combatant:
     weapon_clip: int = 0
     ammo: int = 0
     reload_actions: int = 2
+    weapon_rof_single: int = 0
+    weapon_rof_semi: int = 0
+    weapon_rof_full: int = 0
+    weapon_traits: list = field(default_factory=list)
+    jammed: bool = False
     armour_by_location: dict = field(default_factory=dict)
     condition_rounds: dict = field(default_factory=dict)
     x: int = 0
@@ -402,6 +490,11 @@ class Combatant:
             "weapon_clip": self.weapon_clip,
             "ammo": self.ammo,
             "reload_actions": self.reload_actions,
+            "weapon_rof_single": self.weapon_rof_single,
+            "weapon_rof_semi": self.weapon_rof_semi,
+            "weapon_rof_full": self.weapon_rof_full,
+            "weapon_traits": list(self.weapon_traits),
+            "jammed": bool(self.jammed),
             "condition_rounds": dict(self.condition_rounds),
             "x": self.x,
             "y": self.y,
@@ -422,6 +515,8 @@ class Combatant:
         _require(isinstance(conditions, list), "invalid_combatant", "conditions must be a list")
         talents = payload.get("talents") or []
         _require(isinstance(talents, list), "invalid_combatant", "talents must be a list")
+        traits = payload.get("weapon_traits") or []
+        _require(isinstance(traits, list), "invalid_combatant", "weapon_traits must be a list")
         rounds = payload.get("condition_rounds") or {}
         _require(isinstance(rounds, dict), "invalid_combatant", "condition_rounds must be an object")
         wounds = _as_int(payload.get("wounds"), "invalid_combatant", "wounds must be an integer")
@@ -471,6 +566,14 @@ class Combatant:
             ),
             reload_actions=_as_int(payload.get("reload_actions", 2), "invalid_combatant",
                                    "reload_actions must be an integer"),
+            weapon_rof_single=_as_int(payload.get("weapon_rof_single", 0), "invalid_combatant",
+                                      "weapon_rof_single must be an integer"),
+            weapon_rof_semi=_as_int(payload.get("weapon_rof_semi", 0), "invalid_combatant",
+                                    "weapon_rof_semi must be an integer"),
+            weapon_rof_full=_as_int(payload.get("weapon_rof_full", 0), "invalid_combatant",
+                                    "weapon_rof_full must be an integer"),
+            weapon_traits=[str(item) for item in traits],
+            jammed=_as_bool(payload.get("jammed", False), "invalid_combatant", "jammed must be a boolean"),
             armour_by_location={str(key): int(value) for key, value in dict(payload.get("armour_by_location") or {}).items()},
             condition_rounds={str(key): int(value) for key, value in rounds.items()},
             x=_as_int(payload.get("x", 0), "invalid_combatant", "x must be an integer"),
@@ -859,6 +962,10 @@ def _ready_weapon(combatant: Combatant) -> None:
         combatant.weapon_clip = 0
         combatant.ammo = 0
         combatant.weapon_spent = False
+        combatant.weapon_rof_single = 0
+        combatant.weapon_rof_semi = 0
+        combatant.weapon_rof_full = 0
+        combatant.jammed = False
         return
     if combatant.weapon_clip <= 0 and combatant.ammo <= 0 and not combatant.weapon_spent:
         combatant.weapon_clip = 1
@@ -866,18 +973,31 @@ def _ready_weapon(combatant: Combatant) -> None:
         combatant.ammo = combatant.weapon_clip
     if combatant.reload_actions <= 0:
         combatant.reload_actions = 2
+    if combatant.weapon_rof_single <= 0 and combatant.weapon_rof_semi <= 0 and combatant.weapon_rof_full <= 0:
+        combatant.weapon_rof_single = 1
     combatant.weapon_spent = combatant.weapon_clip > 0 and combatant.ammo <= 0
+
+
+def weapon_rof(combatant: Combatant, mode: str) -> int:
+    key = str(mode or "single").lower()
+    if key == "semi":
+        return int(combatant.weapon_rof_semi)
+    if key == "full":
+        return int(combatant.weapon_rof_full)
+    return int(combatant.weapon_rof_single)
 
 
 def reload_cost(combatant: Combatant) -> int:
     return 1 if combatant.reload_actions <= 1 else 2
 
 
-def _spend_ammo(attacker: Combatant) -> None:
+def _spend_ammo(attacker: Combatant, rounds: int = 1) -> int:
     if attacker.weapon_clip <= 0:
-        return
-    attacker.ammo = max(0, attacker.ammo - 1)
+        return max(0, int(rounds))
+    spent = min(max(0, int(rounds)), max(0, attacker.ammo))
+    attacker.ammo = max(0, attacker.ammo - spent)
     attacker.weapon_spent = attacker.ammo <= 0
+    return spent
 
 
 def _spend_actions(combatant: Combatant, action: dict) -> None:
@@ -954,7 +1074,8 @@ def _maybe_react(state: TacticalEncounterState, defender: Combatant, attack_kind
 
 def resolve_attack(state: TacticalEncounterState, attacker_id: str, defender_id: str, rng: LcgRng,
                    catalog: dict, grid: dict, *, melee: bool | None = None, ws_bonus: int = 0,
-                   reaction: str | None = None, opportunity: bool = False) -> dict:
+                   reaction: str | None = None, opportunity: bool = False,
+                   fire_mode: str = "single") -> dict:
     attacker = state.combatants[attacker_id]
     defender = state.combatants[defender_id]
     _require(attacker.alive and defender.alive, "unit_dead", "attacker and defender must be alive")
@@ -963,10 +1084,26 @@ def resolve_attack(state: TacticalEncounterState, attacker_id: str, defender_id:
         state.board.get_unit(defender_id).x, state.board.get_unit(defender_id).y,
     )
     use_melee = melee if melee is not None else distance <= catalog["combat"]["melee_range"]
+    mode = "single" if use_melee else str(fire_mode or "single").lower()
+    _require(mode in ("single", "semi", "full"), "invalid_fire_mode", f"unknown firing mode {fire_mode!r}")
+    ammo_spent = 0
+    hits = 1
+    degrees = 0
     if not use_melee:
         _ready_weapon(attacker)
+        _require(not attacker.jammed, "weapon_jammed",
+                 f"{attacker_id} must clear a jam before firing again")
         _require(not attacker.weapon_spent, "weapon_spent",
                  f"{attacker_id} must reload before firing again")
+        if mode != "single":
+            _require(distance > catalog["combat"]["melee_range"], "burst_requires_ranged",
+                     f"{attacker_id} cannot burst while engaged in melee")
+        rof = weapon_rof(attacker, mode)
+        _require(rof > 0, "fire_mode_unavailable",
+                 f"{attacker_id} cannot use firing mode {mode}")
+        if attacker.weapon_clip > 0:
+            _require(attacker.ammo > 0, "weapon_spent",
+                     f"{attacker_id} must reload before firing again")
     cover_ap = 0
     context = {}
     if use_melee:
@@ -981,20 +1118,32 @@ def resolve_attack(state: TacticalEncounterState, attacker_id: str, defender_id:
         context = evaluate_ranged_shot(state.board, attacker_id, defender_id, grid)
         _require(context["ok"], context.get("reason") or "no_los",
                  f"{attacker_id} cannot shoot {defender_id}")
-        target = attacker.bs + int(context["total_bs_modifier"]) + attacker.aim_bonus
+        cfg = firing_mode_config(mode)
+        target = attacker.bs + int(context["total_bs_modifier"]) + attacker.aim_bonus + int(cfg.get("modifier", 0))
         cover_ap = int(context["cover_ap"]) if catalog["combat"]["cover_adds_armour"] else 0
         attack_kind = "ranged"
     target += _attack_modifier_from_conditions(attacker, catalog)
     if defender.defensive_stance:
         target += int(catalog["actions"]["defensive_stance"]["incoming_modifier"])
+    if attack_kind == "ranged":
+        wanted = 1 if mode == "single" else weapon_rof(attacker, mode)
+        ammo_spent = _spend_ammo(attacker, wanted)
     roll = rng.d100()
     test = _resolve_test(roll, target)
     hit = test["success"]
+    degrees = int(test["degrees_of_success"])
+    jammed_now = False
+    if attack_kind == "ranged" and roll >= jam_threshold_for(attacker, mode):
+        attacker.jammed = True
+        jammed_now = True
+        hit = False
+    elif hit and attack_kind == "ranged" and mode != "single":
+        per = int(firing_mode_config(mode).get("dos_per_extra_hit", 0) or 0)
+        rof = weapon_rof(attacker, mode)
+        hits = 1 if per <= 0 else min(rof, ammo_spent, 1 + degrees // per)
     aim_used = attacker.aim_bonus
     if catalog["actions"]["standard_attack"].get("consumes_aim"):
         attacker.aim_bonus = 0
-    if attack_kind == "ranged":
-        _spend_ammo(attacker)
     if hit and not opportunity and _should_pause_player_reaction(state, attacker, defender, reaction, catalog):
         pending = {
             "attacker_id": attacker_id,
@@ -1010,6 +1159,10 @@ def resolve_attack(state: TacticalEncounterState, attacker_id: str, defender_id:
             "total_bs_modifier": context.get("total_bs_modifier", 0),
             "gang_bonus": context.get("gang_bonus", 0),
             "distance": distance,
+            "fire_mode": mode,
+            "hits": hits,
+            "ammo_spent": ammo_spent,
+            "degrees_of_success": degrees,
         }
         state.pending_reaction = pending
         _log(state, {
@@ -1040,6 +1193,10 @@ def resolve_attack(state: TacticalEncounterState, attacker_id: str, defender_id:
             "gang_bonus": context.get("gang_bonus", 0),
             "reaction": None,
             "distance": distance,
+            "fire_mode": mode,
+            "hits": hits,
+            "ammo_spent": ammo_spent,
+            "jammed": False,
         }
     return _finish_attack(
         state, attacker, defender, rng, catalog,
@@ -1047,6 +1204,8 @@ def resolve_attack(state: TacticalEncounterState, attacker_id: str, defender_id:
         cover_ap=cover_ap, range_band=context.get("range_band"),
         total_bs_modifier=context.get("total_bs_modifier", 0),
         gang_bonus=context.get("gang_bonus", 0), distance=distance, reaction=reaction, aim_used=aim_used,
+        fire_mode=mode, hits=hits if hit else 0, ammo_spent=ammo_spent, jammed=jammed_now,
+        degrees_of_success=degrees,
     )
 
 
@@ -1065,7 +1224,8 @@ def _should_pause_player_reaction(state: TacticalEncounterState, attacker: Comba
 def _finish_attack(state: TacticalEncounterState, attacker: Combatant, defender: Combatant, rng: LcgRng,
                    catalog: dict, *, attack_kind: str, opportunity: bool, hit: bool, roll: int, target: int,
                    cover_ap: int, range_band, total_bs_modifier: int, gang_bonus: int, distance: int,
-                   reaction: str | None, aim_used: int = 0) -> dict:
+                   reaction: str | None, aim_used: int = 0, fire_mode: str = "single", hits: int = 1,
+                   ammo_spent: int = 0, jammed: bool = False, degrees_of_success: int = 0) -> dict:
     reaction_result = None
     if hit:
         reaction_result = _maybe_react(state, defender, attack_kind, reaction, rng, catalog)
@@ -1076,13 +1236,32 @@ def _finish_attack(state: TacticalEncounterState, attacker: Combatant, defender:
     soak = 0
     struck = ""
     location_ap = 0
+    hit_locations: list[str] = []
+    hit_details: list[dict] = []
+    resolved_hits = 0
     if hit:
         struck = hit_location(roll)
-        location_ap = _armour_for(defender, struck)
-        damage_roll = rng.die(attacker.weapon_damage_sides) + attacker.weapon_bonus
-        soak = characteristic_bonus(defender.tgh) + max(0, location_ap + cover_ap - attacker.weapon_pen)
-        damage_dealt = max(catalog["combat"]["minimum_damage"], damage_roll - soak)
-        _apply_wounds(state, defender, damage_dealt, catalog)
+        count = max(1, int(hits or 1))
+        hit_locations = burst_hit_locations(struck, count) if attack_kind == "ranged" else [struck] * count
+        for location in hit_locations:
+            location_ap = _armour_for(defender, location)
+            one_roll = rng.die(attacker.weapon_damage_sides) + attacker.weapon_bonus
+            one_soak = characteristic_bonus(defender.tgh) + max(0, location_ap + cover_ap - attacker.weapon_pen)
+            one_damage = max(catalog["combat"]["minimum_damage"], one_roll - one_soak)
+            _apply_wounds(state, defender, one_damage, catalog)
+            damage_roll += one_roll
+            soak += one_soak
+            damage_dealt += one_damage
+            resolved_hits += 1
+            hit_details.append({
+                "location": location,
+                "location_ap": location_ap,
+                "damage_roll": one_roll,
+                "soak": one_soak,
+                "damage_dealt": one_damage,
+            })
+        location_ap = hit_details[0]["location_ap"]
+        soak = hit_details[0]["soak"] if len(hit_details) == 1 else soak
     result = {
         "ok": True,
         "attacker_id": attacker.id,
@@ -1100,19 +1279,29 @@ def _finish_attack(state: TacticalEncounterState, attacker: Combatant, defender:
         "soak": soak,
         "armour": location_ap if hit else _armour_for(defender, "body"),
         "hit_location": struck,
-        "location_ap": location_ap,
+        "location_ap": location_ap if hit else 0,
         "toughness_bonus": characteristic_bonus(defender.tgh),
         "range_band": range_band,
         "total_bs_modifier": total_bs_modifier,
         "gang_bonus": gang_bonus,
         "reaction": reaction_result,
         "distance": distance,
+        "fire_mode": fire_mode,
+        "hits": resolved_hits,
+        "hit_locations": hit_locations,
+        "hit_details": hit_details,
+        "ammo_spent": ammo_spent,
+        "jammed": bool(jammed or attacker.jammed),
+        "degrees_of_success": degrees_of_success,
+        "ammo": attacker.ammo,
+        "weapon_clip": attacker.weapon_clip,
     }
     _log(state, {"type": "opportunity_attack" if opportunity else "attack", **{
         key: result[key] for key in (
             "attacker_id", "defender_id", "kind", "hit", "roll", "target",
             "damage_dealt", "defender_wounds", "range_band", "cover_ap", "soak",
             "armour", "hit_location", "location_ap", "toughness_bonus",
+            "fire_mode", "hits", "hit_locations", "hit_details", "ammo_spent", "jammed",
         )
     }, "aim_bonus": aim_used, "ammo": attacker.ammo, "weapon_clip": attacker.weapon_clip,
         "dodged": bool(reaction_result and reaction_result.get("success") and reaction_result.get("reaction") == "dodge"),
@@ -1138,7 +1327,9 @@ def resolve_pending_reaction(state: TacticalEncounterState, choice: str, catalog
         cover_ap=int(pending.get("cover_ap") or 0), range_band=pending.get("range_band"),
         total_bs_modifier=int(pending.get("total_bs_modifier") or 0),
         gang_bonus=int(pending.get("gang_bonus") or 0), distance=int(pending.get("distance") or 0),
-        reaction=reaction,
+        reaction=reaction, fire_mode=str(pending.get("fire_mode") or "single"),
+        hits=int(pending.get("hits") or 1), ammo_spent=int(pending.get("ammo_spent") or 0),
+        degrees_of_success=int(pending.get("degrees_of_success") or 0),
     )
     state.rng_state = rng.state
     state.pending_reaction = None
@@ -1218,6 +1409,16 @@ def execute_action(state: TacticalEncounterState, action_id: str, catalog: dict 
     _require(_can_act(combatant, data), "cannot_act", f"{combatant.id} cannot act")
     action = data["actions"].get(action_id)
     _require(action is not None, "unknown_action", f"unknown action {action_id!r}")
+    if action_id in ("standard_attack", "semi_burst", "full_burst") and isinstance(target_id, str) and target_id in state.combatants:
+        distance = chebyshev_distance(
+            state.board.get_unit(combatant.id).x, state.board.get_unit(combatant.id).y,
+            state.board.get_unit(target_id).x, state.board.get_unit(target_id).y,
+        )
+        ranged_shot = action_id != "standard_attack" or distance > data["combat"]["melee_range"]
+        if ranged_shot:
+            _ready_weapon(combatant)
+            _require(not combatant.jammed, "weapon_jammed",
+                     f"{combatant.id} must clear a jam before firing again")
     _spend_actions(combatant, action)
     if action_id not in ("delay", "end_turn"):
         _log(state, {"type": "action", "unit_id": combatant.id, "action_id": action_id, "ok": True})
@@ -1247,10 +1448,13 @@ def execute_action(state: TacticalEncounterState, action_id: str, catalog: dict 
     elif action_id in ("aim_half", "aim_full"):
         combatant.aim_bonus = int(action["aim_bonus"])
         result["aim_bonus"] = combatant.aim_bonus
-    elif action_id == "standard_attack":
-        _require(isinstance(target_id, str) and target_id, "missing_target", "standard_attack needs target_id")
+    elif action_id in ("standard_attack", "semi_burst", "full_burst"):
+        _require(isinstance(target_id, str) and target_id, "missing_target", f"{action_id} needs target_id")
         _require(target_id in state.combatants, "unknown_unit", f"unknown target {target_id!r}")
-        attack = resolve_attack(state, combatant.id, target_id, rng, data, grid, reaction=reaction)
+        fire_mode = "single" if action_id == "standard_attack" else str(action.get("fire_mode") or ("semi" if action_id == "semi_burst" else "full"))
+        attack = resolve_attack(
+            state, combatant.id, target_id, rng, data, grid, reaction=reaction, fire_mode=fire_mode,
+        )
         result.update(attack)
     elif action_id == "charge":
         _require(isinstance(target_id, str) and target_id, "missing_target", "charge needs target_id")
@@ -1283,6 +1487,14 @@ def execute_action(state: TacticalEncounterState, action_id: str, catalog: dict 
         result["weapon_spent"] = False
         result["ammo"] = combatant.ammo
         result["weapon_clip"] = combatant.weapon_clip
+        result["jammed"] = combatant.jammed
+    elif action_id == "clear_jam":
+        _ready_weapon(combatant)
+        _require(combatant.weapon_range > 1, "cannot_clear_jam", f"{combatant.id} has no ranged weapon to clear")
+        _require(combatant.jammed, "not_jammed", f"{combatant.id} weapon is not jammed")
+        combatant.jammed = False
+        result["jammed"] = False
+        _log(state, {"type": "clear_jam", "unit_id": combatant.id, "jammed": False})
     elif action_id == "use_power":
         _require(isinstance(target_id, str) and target_id, "missing_target", "use_power needs target_id")
         target = state.combatants.get(target_id)
@@ -1441,6 +1653,21 @@ def _adjacent_destination(state: TacticalEncounterState, combatant: Combatant, e
     return options[0][1], options[0][0]
 
 
+def _shot_blocked(combatant: Combatant) -> bool:
+    if combatant.weapon_range <= 1:
+        return False
+    return bool(combatant.jammed or combatant.weapon_spent)
+
+
+def _ai_prepare_shot(combatant: Combatant, act) -> None:
+    if combatant.weapon_range <= 1 or combatant.half_actions_left < 1:
+        return
+    if combatant.jammed:
+        act("clear_jam")
+    if combatant.weapon_spent and combatant.half_actions_left >= 1:
+        act("reload")
+
+
 def run_ai_turn(state: TacticalEncounterState, catalog: dict | None = None,
                 grid_catalog: dict | None = None, bestiary: dict | None = None) -> dict:
     data = _catalog(catalog)
@@ -1509,9 +1736,8 @@ def run_ai_turn(state: TacticalEncounterState, catalog: dict | None = None,
                 state.board.get_unit(enemy.id).x, state.board.get_unit(enemy.id).y,
             )
             if distance <= max(combatant.weapon_range, 1):
-                if combatant.weapon_spent:
-                    act("reload")
-                if not combatant.weapon_spent and combatant.half_actions_left >= 1:
+                _ai_prepare_shot(combatant, act)
+                if combatant.half_actions_left >= 1 and not _shot_blocked(combatant):
                     act("standard_attack", target_id=enemy.id)
     elif intent == "flank_or_skirmish" and enemy is not None:
         unit = state.board.get_unit(combatant.id)
@@ -1526,9 +1752,8 @@ def run_ai_turn(state: TacticalEncounterState, catalog: dict | None = None,
                 unit.movement_points = _half_move_points(combatant, data)
                 act("half_move", dest_x=dest[0], dest_y=dest[1])
         if enemy.alive and combatant.half_actions_left >= 1:
-            if combatant.weapon_range > 1 and combatant.weapon_spent:
-                act("reload")
-            if combatant.half_actions_left >= 1 and not (combatant.weapon_range > 1 and combatant.weapon_spent):
+            _ai_prepare_shot(combatant, act)
+            if combatant.half_actions_left >= 1 and not _shot_blocked(combatant):
                 act("standard_attack", target_id=enemy.id)
     else:
         # advance_and_strike and any unmapped intent
@@ -1548,9 +1773,8 @@ def run_ai_turn(state: TacticalEncounterState, catalog: dict | None = None,
                         unit.movement_points = _half_move_points(combatant, data)
                         act("half_move", dest_x=dest[0], dest_y=dest[1])
         if enemy.alive and combatant.half_actions_left >= 1:
-            if combatant.weapon_range > 1 and combatant.weapon_spent:
-                act("reload")
-            if combatant.half_actions_left >= 1 and not (combatant.weapon_range > 1 and combatant.weapon_spent):
+            _ai_prepare_shot(combatant, act)
+            if combatant.half_actions_left >= 1 and not _shot_blocked(combatant):
                 act("standard_attack", target_id=enemy.id)
 
     if state.pending_reaction:

@@ -1240,5 +1240,314 @@
         }
       }
     ]
+  },
+  "burst_jam": {
+    "attacks": [
+      {
+        "id": "semi_burst_hit",
+        "map_id": "pier_nine_warehouse",
+        "seed": 1,
+        "fire_mode": "semi",
+        "attacker_id": "acolyte_a",
+        "target_id": "mark_a",
+        "combatants": [
+          {
+            "id": "acolyte_a",
+            "faction": "lanternate",
+            "agility": 40,
+            "ws": 40,
+            "bs": 99,
+            "tgh": 35,
+            "wounds": 20,
+            "wounds_max": 20,
+            "armour": 0,
+            "weapon_damage_sides": 10,
+            "weapon_bonus": 4,
+            "weapon_pen": 0,
+            "weapon_range": 24,
+            "weapon_clip": 30,
+            "ammo": 30,
+            "reload_actions": 1,
+            "weapon_rof_single": 1,
+            "weapon_rof_semi": 3,
+            "weapon_rof_full": 10,
+            "x": 3,
+            "y": 5,
+            "facing": "n"
+          },
+          {
+            "id": "mark_a",
+            "faction": "opposition",
+            "agility": 20,
+            "ws": 20,
+            "bs": 20,
+            "tgh": 11,
+            "wounds": 80,
+            "wounds_max": 80,
+            "armour": 0,
+            "armour_by_location": {
+              "head": 0,
+              "right_arm": 1,
+              "left_arm": 1,
+              "body": 4,
+              "right_leg": 0,
+              "left_leg": 0
+            },
+            "weapon_damage_sides": 10,
+            "weapon_bonus": 0,
+            "weapon_pen": 0,
+            "weapon_range": 1,
+            "x": 3,
+            "y": 2,
+            "facing": "s"
+          }
+        ],
+        "expected": {
+          "hit": true,
+          "roll": 64,
+          "target": 109,
+          "hits": 3,
+          "ammo_spent": 3,
+          "jammed": false,
+          "fire_mode": "semi",
+          "hit_location": "body",
+          "hit_locations": [
+            "body",
+            "right_arm",
+            "body"
+          ],
+          "damage_dealt": 12,
+          "defender_wounds": 68
+        }
+      },
+      {
+        "id": "full_burst_multi_hit",
+        "map_id": "pier_nine_warehouse",
+        "seed": 0,
+        "fire_mode": "full",
+        "attacker_id": "acolyte_a",
+        "target_id": "mark_a",
+        "combatants": [
+          {
+            "id": "acolyte_a",
+            "faction": "lanternate",
+            "agility": 40,
+            "ws": 40,
+            "bs": 99,
+            "tgh": 35,
+            "wounds": 20,
+            "wounds_max": 20,
+            "armour": 0,
+            "weapon_damage_sides": 10,
+            "weapon_bonus": 4,
+            "weapon_pen": 0,
+            "weapon_range": 24,
+            "weapon_clip": 30,
+            "ammo": 30,
+            "reload_actions": 1,
+            "weapon_rof_single": 1,
+            "weapon_rof_semi": 3,
+            "weapon_rof_full": 10,
+            "x": 3,
+            "y": 5,
+            "facing": "n"
+          },
+          {
+            "id": "mark_a",
+            "faction": "opposition",
+            "agility": 20,
+            "ws": 20,
+            "bs": 20,
+            "tgh": 11,
+            "wounds": 80,
+            "wounds_max": 80,
+            "armour": 0,
+            "armour_by_location": {
+              "head": 0,
+              "right_arm": 1,
+              "left_arm": 1,
+              "body": 4,
+              "right_leg": 0,
+              "left_leg": 0
+            },
+            "weapon_damage_sides": 10,
+            "weapon_bonus": 0,
+            "weapon_pen": 0,
+            "weapon_range": 1,
+            "x": 3,
+            "y": 2,
+            "facing": "s"
+          }
+        ],
+        "expected": {
+          "hit": true,
+          "roll": 93,
+          "target": 119,
+          "hits": 3,
+          "ammo_spent": 10,
+          "jammed": false,
+          "fire_mode": "full",
+          "hit_location": "body",
+          "hit_locations": [
+            "body",
+            "right_arm",
+            "body"
+          ],
+          "damage_dealt": 14,
+          "defender_wounds": 66
+        }
+      },
+      {
+        "id": "single_jam",
+        "map_id": "pier_nine_warehouse",
+        "seed": 16,
+        "fire_mode": "single",
+        "attacker_id": "acolyte_a",
+        "target_id": "mark_a",
+        "combatants": [
+          {
+            "id": "acolyte_a",
+            "faction": "lanternate",
+            "agility": 40,
+            "ws": 40,
+            "bs": 99,
+            "tgh": 35,
+            "wounds": 20,
+            "wounds_max": 20,
+            "armour": 0,
+            "weapon_damage_sides": 10,
+            "weapon_bonus": 4,
+            "weapon_pen": 0,
+            "weapon_range": 24,
+            "weapon_clip": 30,
+            "ammo": 30,
+            "reload_actions": 1,
+            "weapon_rof_single": 1,
+            "weapon_rof_semi": 3,
+            "weapon_rof_full": 10,
+            "x": 3,
+            "y": 5,
+            "facing": "n"
+          },
+          {
+            "id": "mark_a",
+            "faction": "opposition",
+            "agility": 20,
+            "ws": 20,
+            "bs": 20,
+            "tgh": 11,
+            "wounds": 80,
+            "wounds_max": 80,
+            "armour": 0,
+            "armour_by_location": {
+              "head": 0,
+              "right_arm": 1,
+              "left_arm": 1,
+              "body": 4,
+              "right_leg": 0,
+              "left_leg": 0
+            },
+            "weapon_damage_sides": 10,
+            "weapon_bonus": 0,
+            "weapon_pen": 0,
+            "weapon_range": 1,
+            "x": 3,
+            "y": 2,
+            "facing": "s"
+          }
+        ],
+        "expected": {
+          "hit": false,
+          "roll": 97,
+          "target": 99,
+          "hits": 0,
+          "ammo_spent": 1,
+          "jammed": true,
+          "fire_mode": "single",
+          "hit_location": "",
+          "hit_locations": [],
+          "damage_dealt": 0,
+          "defender_wounds": 80
+        }
+      },
+      {
+        "id": "reliable_ignores_96",
+        "map_id": "pier_nine_warehouse",
+        "seed": 16,
+        "fire_mode": "single",
+        "attacker_id": "acolyte_a",
+        "target_id": "mark_a",
+        "combatants": [
+          {
+            "id": "acolyte_a",
+            "faction": "lanternate",
+            "agility": 40,
+            "ws": 40,
+            "bs": 99,
+            "tgh": 35,
+            "wounds": 20,
+            "wounds_max": 20,
+            "armour": 0,
+            "weapon_damage_sides": 10,
+            "weapon_bonus": 4,
+            "weapon_pen": 0,
+            "weapon_range": 24,
+            "weapon_clip": 30,
+            "ammo": 30,
+            "reload_actions": 1,
+            "weapon_rof_single": 1,
+            "weapon_rof_semi": 3,
+            "weapon_rof_full": 10,
+            "x": 3,
+            "y": 5,
+            "facing": "n",
+            "weapon_traits": [
+              "reliable"
+            ]
+          },
+          {
+            "id": "mark_a",
+            "faction": "opposition",
+            "agility": 20,
+            "ws": 20,
+            "bs": 20,
+            "tgh": 11,
+            "wounds": 80,
+            "wounds_max": 80,
+            "armour": 0,
+            "armour_by_location": {
+              "head": 0,
+              "right_arm": 1,
+              "left_arm": 1,
+              "body": 4,
+              "right_leg": 0,
+              "left_leg": 0
+            },
+            "weapon_damage_sides": 10,
+            "weapon_bonus": 0,
+            "weapon_pen": 0,
+            "weapon_range": 1,
+            "x": 3,
+            "y": 2,
+            "facing": "s"
+          }
+        ],
+        "expected": {
+          "hit": true,
+          "roll": 97,
+          "target": 99,
+          "hits": 1,
+          "ammo_spent": 1,
+          "jammed": false,
+          "fire_mode": "single",
+          "hit_location": "right_leg",
+          "hit_locations": [
+            "right_leg"
+          ],
+          "damage_dealt": 6,
+          "defender_wounds": 74
+        }
+      }
+    ]
   }
 }

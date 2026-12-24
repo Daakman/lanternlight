@@ -125,11 +125,20 @@ public partial class Game2D : Node2D
             case "attack":
                 _shell.Attack(_shell.SelectedTargetId);
                 break;
+            case "semi_burst":
+                _shell.SemiBurst(_shell.SelectedTargetId);
+                break;
+            case "full_burst":
+                _shell.FullBurst(_shell.SelectedTargetId);
+                break;
             case "aim":
                 _shell.Aim();
                 break;
             case "reload":
                 _shell.Reload();
+                break;
+            case "clear_jam":
+                _shell.ClearJam();
                 break;
             case "stance":
             case "overwatch":

@@ -27,6 +27,14 @@
       "jam_threshold": 94
     }
   },
+  "weapon_qualities": {
+    "reliable": {
+      "jam_threshold": 100
+    },
+    "unreliable": {
+      "jam_threshold_modifier": -5
+    }
+  },
   "tactical_actions": {
     "half_aim": {
       "bonus": 10

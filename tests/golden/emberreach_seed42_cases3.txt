@@ -1386,16 +1386,21 @@ Round 1: YOU (Acolyte Vale) takes a turn.
 
 Actions
 1. Attack [Half]
-2. Aim [Half]
-3. Half Move [Half]
-4. Full Move [Full]
-5. Reload [Half]
-6. Stance [Full]
-7. Disengage [Half]
-8. End Turn [Free]
-9. Target E1 Gutter-Knife Pack
-10. Target E2 Gutter-Knife Pack
-11. Inspect Loadout
+2. Semi-Auto Burst [Half]
+3. Full-Auto Burst [Full] (unavailable)
+   weapon cannot use that firing mode
+4. Clear Jam [Half] (unavailable)
+   weapon is not jammed
+5. Aim [Half]
+6. Half Move [Half]
+7. Full Move [Full]
+8. Reload [Half]
+9. Stance [Full]
+10. Disengage [Half]
+11. End Turn [Free]
+12. Target E1 Gutter-Knife Pack
+13. Target E2 Gutter-Knife Pack
+14. Inspect Loadout
 ```
 
 Chosen: Attack [Half]
@@ -1440,18 +1445,23 @@ YOU (Acolyte Vale) uses Attack.
 
 Actions
 1. Attack [Half]
-2. Aim [Half]
-3. Half Move [Half]
-4. Full Move [Full] (unavailable)
+2. Semi-Auto Burst [Half]
+3. Full-Auto Burst [Full] (unavailable)
+   weapon cannot use that firing mode
+4. Clear Jam [Half] (unavailable)
+   weapon is not jammed
+5. Aim [Half]
+6. Half Move [Half]
+7. Full Move [Full] (unavailable)
    needs 1 Full Action
-5. Reload [Half]
-6. Stance [Full] (unavailable)
+8. Reload [Half]
+9. Stance [Full] (unavailable)
    needs 1 Full Action
-7. Disengage [Half]
-8. End Turn [Free]
-9. Target E1 Gutter-Knife Pack
-10. Target E2 Gutter-Knife Pack
-11. Inspect Loadout
+10. Disengage [Half]
+11. End Turn [Free]
+12. Target E1 Gutter-Knife Pack
+13. Target E2 Gutter-Knife Pack
+14. Inspect Loadout
 
 Note: acolyte_1 cannot shoot knife_2
 ```
@@ -1743,16 +1753,21 @@ Round 1: YOU (Acolyte Vale) takes a turn.
 
 Actions
 1. Attack [Half]
-2. Aim [Half]
-3. Half Move [Half]
-4. Full Move [Full]
-5. Reload [Half]
-6. Stance [Full]
-7. Disengage [Half]
-8. End Turn [Free]
-9. Target E1 Ash-Preacher
-10. Target E2 Unlight Initiate
-11. Inspect Loadout
+2. Semi-Auto Burst [Half]
+3. Full-Auto Burst [Full] (unavailable)
+   weapon cannot use that firing mode
+4. Clear Jam [Half] (unavailable)
+   weapon is not jammed
+5. Aim [Half]
+6. Half Move [Half]
+7. Full Move [Full]
+8. Reload [Half]
+9. Stance [Full]
+10. Disengage [Half]
+11. End Turn [Free]
+12. Target E1 Ash-Preacher
+13. Target E2 Unlight Initiate
+14. Inspect Loadout
 ```
 
 Chosen: Attack [Half]
@@ -1798,18 +1813,23 @@ YOU (Acolyte Vale) fires at E1 (Ash-Preacher) with Enforcer rifle — MISS (cove
 
 Actions
 1. Attack [Half]
-2. Aim [Half]
-3. Half Move [Half]
-4. Full Move [Full] (unavailable)
+2. Semi-Auto Burst [Half]
+3. Full-Auto Burst [Full] (unavailable)
+   weapon cannot use that firing mode
+4. Clear Jam [Half] (unavailable)
+   weapon is not jammed
+5. Aim [Half]
+6. Half Move [Half]
+7. Full Move [Full] (unavailable)
    needs 1 Full Action
-5. Reload [Half]
-6. Stance [Full] (unavailable)
+8. Reload [Half]
+9. Stance [Full] (unavailable)
    needs 1 Full Action
-7. Disengage [Half]
-8. End Turn [Free]
-9. Target E1 Ash-Preacher
-10. Target E2 Unlight Initiate
-11. Inspect Loadout
+10. Disengage [Half]
+11. End Turn [Free]
+12. Target E1 Ash-Preacher
+13. Target E2 Unlight Initiate
+14. Inspect Loadout
 ```
 
 Chosen: fight through to a decision
@@ -1821,7 +1841,7 @@ Tactical Grid
 VICTORY — All hostiles neutralized!
 You break the circle and take whoever is singing. Chalk smears, ash jumps, and the tide carries the first shout out from under the pier. Subtlety fell by 10 after that choice, and is now 20. Steel is drawn, and the talking is over.
 Objective: All hostiles neutralized
-Shrine Under the Pier  ·  Round 10 · Turn Order: YOU -> E1 down -> E2 down -> ★ A2
+Shrine Under the Pier  ·  Round 11 · Turn Order: ★ YOU -> E1 down -> E2 down -> A2
 
 
 #   #   #   #   #   #   #   #   #   #   #   #   #   #   #   #
@@ -1834,25 +1854,25 @@ Shrine Under the Pier  ·  Round 10 · Turn Order: YOU -> E1 down -> E2 down -> 
 #   ·   ·   ·   ·   ·   ·   !   !   ·   ·   ·   ·   ·   ·   #
 #   ·   ·   c   c   ·   ·   ·   ·   ·   ·   c   c   ·   ·   #
 #   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   #
-#   ·   ·   YOU ·   ★A2 ·   ·   ·   ·   ·   ·   ·   ·   ·   #
+#   ·   ·   ★YOU·   A2  ·   ·   ·   ·   ·   ·   ·   ·   ·   #
 #   #   #   #   #   #   #   #   #   #   #   #   #   #   #   #
 Terrain: # Wall  ·  H High Cover  ·  c Low Cover  ·  , Difficult  ·  ! Hazard  ·  · Open
 Units: ★ Active Turn  ·  Green = You/Allies  ·  Red = Hostiles  ·  ◎ Target
 
-Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)  ·  Ammo: 8/10
+Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)  ·  Ammo: 6/10
 Unit Roster
-YOU  Acolyte Vale  6/9  in Open  Ammo: 8/10
-E1  Ash-Preacher  0/12  in Open  Melee  DOWN
+YOU  Acolyte Vale  6/9  in Open  Ammo: 6/10
+E1  Ash-Preacher  0/12  in Low Cover  Melee  DOWN
 E2  Unlight Initiate  0/8  in Open  Melee  DOWN
-A2  Acolyte Bren  11/11  in Open  Ammo: 8/10
+A2  Acolyte Bren  11/11  in Open  Ammo: 10/10
 
 Combat Log
-Round 10: A2 (Acolyte Bren) takes a turn.
-A2 (Acolyte Bren) uses Attack.
+Round 11: YOU (Acolyte Vale) takes a turn.
+YOU (Acolyte Vale) uses Attack.
 E1 (Ash-Preacher) tries to dodge — FAIL.
-A2 (Acolyte Bren) fires at E1 (Ash-Preacher) with Enforcer rifle — HIT to the Right Leg! Rolled 9 damage before soak; soak 3 (Toughness, armour 1 on Right Leg, cover 0); 6 wounds after soak. 0/12 Wounds left.
-A2 (Acolyte Bren) uses Attack.
-A2 (Acolyte Bren) fires at E1 (Ash-Preacher) with Enforcer rifle — MISS — the shot went wide.
+YOU (Acolyte Vale) fires at E1 (Ash-Preacher) with Enforcer rifle — HIT (cover) to the Right Leg! Rolled 9 damage before soak; soak 5 (Toughness, armour 1 on Right Leg, cover 2); 4 wounds after soak. 0/12 Wounds left.
+YOU (Acolyte Vale) uses Attack.
+YOU (Acolyte Vale) fires at E1 (Ash-Preacher) with Enforcer rifle — MISS (cover).
 
 Actions
 1. Return to Case
@@ -1866,7 +1886,7 @@ Tactical Grid
 VICTORY — All hostiles neutralized!
 You break the circle and take whoever is singing. Chalk smears, ash jumps, and the tide carries the first shout out from under the pier. Subtlety fell by 10 after that choice, and is now 20. Steel is drawn, and the talking is over.
 Objective: All hostiles neutralized
-Shrine Under the Pier  ·  Round 10 · Turn Order: YOU -> E1 down -> E2 down -> ★ A2
+Shrine Under the Pier  ·  Round 11 · Turn Order: ★ YOU -> E1 down -> E2 down -> A2
 
 
 #   #   #   #   #   #   #   #   #   #   #   #   #   #   #   #
@@ -1879,25 +1899,25 @@ Shrine Under the Pier  ·  Round 10 · Turn Order: YOU -> E1 down -> E2 down -> 
 #   ·   ·   ·   ·   ·   ·   !   !   ·   ·   ·   ·   ·   ·   #
 #   ·   ·   c   c   ·   ·   ·   ·   ·   ·   c   c   ·   ·   #
 #   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   #
-#   ·   ·   YOU ·   ★A2 ·   ·   ·   ·   ·   ·   ·   ·   ·   #
+#   ·   ·   ★YOU·   A2  ·   ·   ·   ·   ·   ·   ·   ·   ·   #
 #   #   #   #   #   #   #   #   #   #   #   #   #   #   #   #
 Terrain: # Wall  ·  H High Cover  ·  c Low Cover  ·  , Difficult  ·  ! Hazard  ·  · Open
 Units: ★ Active Turn  ·  Green = You/Allies  ·  Red = Hostiles  ·  ◎ Target
 
-Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)  ·  Ammo: 8/10
+Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)  ·  Ammo: 6/10
 Unit Roster
-YOU  Acolyte Vale  6/9  in Open  Ammo: 8/10
-E1  Ash-Preacher  0/12  in Open  Melee  DOWN
+YOU  Acolyte Vale  6/9  in Open  Ammo: 6/10
+E1  Ash-Preacher  0/12  in Low Cover  Melee  DOWN
 E2  Unlight Initiate  0/8  in Open  Melee  DOWN
-A2  Acolyte Bren  11/11  in Open  Ammo: 8/10
+A2  Acolyte Bren  11/11  in Open  Ammo: 10/10
 
 Combat Log
-Round 10: A2 (Acolyte Bren) takes a turn.
-A2 (Acolyte Bren) uses Attack.
+Round 11: YOU (Acolyte Vale) takes a turn.
+YOU (Acolyte Vale) uses Attack.
 E1 (Ash-Preacher) tries to dodge — FAIL.
-A2 (Acolyte Bren) fires at E1 (Ash-Preacher) with Enforcer rifle — HIT to the Right Leg! Rolled 9 damage before soak; soak 3 (Toughness, armour 1 on Right Leg, cover 0); 6 wounds after soak. 0/12 Wounds left.
-A2 (Acolyte Bren) uses Attack.
-A2 (Acolyte Bren) fires at E1 (Ash-Preacher) with Enforcer rifle — MISS — the shot went wide.
+YOU (Acolyte Vale) fires at E1 (Ash-Preacher) with Enforcer rifle — HIT (cover) to the Right Leg! Rolled 9 damage before soak; soak 5 (Toughness, armour 1 on Right Leg, cover 2); 4 wounds after soak. 0/12 Wounds left.
+YOU (Acolyte Vale) uses Attack.
+YOU (Acolyte Vale) fires at E1 (Ash-Preacher) with Enforcer rifle — MISS (cover).
 
 Actions
 1. Return to Case

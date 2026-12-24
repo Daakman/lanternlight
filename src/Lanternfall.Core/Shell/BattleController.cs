@@ -296,8 +296,11 @@ public sealed partial class GameShell
                 if (occupant is not null) _selectedTargetId = occupant.Id;
                 if (_pendingBattleAction is "half_move" or "full_move" or "disengage")
                     return ExecuteBattle(_pendingBattleAction, x, y, null);
-                if (_pendingBattleAction == "attack" && occupant is not null)
-                    return ExecuteBattle("standard_attack", null, null, occupant.Id);
+                if (_pendingBattleAction is "attack" or "semi_burst" or "full_burst" && occupant is not null)
+                {
+                    var shot = _pendingBattleAction == "attack" ? "standard_attack" : _pendingBattleAction;
+                    return ExecuteBattle(shot, null, null, occupant.Id);
+                }
                 return true;
             }
             catch (ShellRuleException ex) { _host.Fail(ex.Message); return false; }
@@ -343,7 +346,29 @@ public sealed partial class GameShell
             return ExecuteBattle("standard_attack", null, null, id);
         }
 
+        public bool SemiBurst(string? targetId = null)
+        {
+            var id = targetId ?? _selectedTargetId ?? NearestEnemyId();
+            if (!TargetIsLivingFoe(id))
+                id = NearestEnemyId();
+            if (!string.IsNullOrEmpty(id))
+                _selectedTargetId = id;
+            return ExecuteBattle("semi_burst", null, null, id);
+        }
+
+        public bool FullBurst(string? targetId = null)
+        {
+            var id = targetId ?? _selectedTargetId ?? NearestEnemyId();
+            if (!TargetIsLivingFoe(id))
+                id = NearestEnemyId();
+            if (!string.IsNullOrEmpty(id))
+                _selectedTargetId = id;
+            return ExecuteBattle("full_burst", null, null, id);
+        }
+
         public bool Reload() => ExecuteBattle("reload", null, null, null);
+
+        public bool ClearJam() => ExecuteBattle("clear_jam", null, null, null);
 
         public bool DefensiveStance() => ExecuteBattle("defensive_stance", null, null, null);
 
@@ -511,7 +536,9 @@ public sealed partial class GameShell
                     var canShoot = dist <= Math.Max(1, actor.WeaponRange) && (dist <= 1 || los);
                     if (canShoot && actor.HalfActionsLeft >= 1)
                     {
-                        if (actor.WeaponSpent && actor.WeaponRange > 1)
+                        if (actor.Jammed && actor.WeaponRange > 1)
+                            ClearJam();
+                        else if (actor.WeaponSpent && actor.WeaponRange > 1)
                             Reload();
                         else
                         {
@@ -519,7 +546,8 @@ public sealed partial class GameShell
                             actor = TacticalLoop.CurrentCombatant(Encounter!);
                             if (actor is not null && Encounter is { Status: "active" } && actor.HalfActionsLeft >= 1 && actor.Alive && actor.Wounds > 0)
                             {
-                                if (actor.WeaponSpent && actor.WeaponRange > 1) Reload();
+                                if (actor.Jammed && actor.WeaponRange > 1) ClearJam();
+                                else if (actor.WeaponSpent && actor.WeaponRange > 1) Reload();
                                 else Attack(enemy);
                             }
                         }
@@ -687,6 +715,10 @@ public sealed partial class GameShell
                 WeaponClip = weapon is { } clipWeapon ? CombatClip(clipWeapon) : 0,
                 Ammo = StartingAmmo(member, weapon),
                 ReloadActions = weapon is { } reloadWeapon ? CombatReloadActions(reloadWeapon) : 2,
+                WeaponRofSingle = weapon is { } rofWeapon ? CombatRof(rofWeapon, "single") : 0,
+                WeaponRofSemi = weapon is { } semiWeapon ? CombatRof(semiWeapon, "semi") : 0,
+                WeaponRofFull = weapon is { } fullWeapon ? CombatRof(fullWeapon, "full") : 0,
+                WeaponTraits = weapon is { } traitWeapon ? CombatTraits(traitWeapon) : [],
                 Talents = [.. snap.Talents],
                 X = spawn.GetProperty("x").GetInt32(),
                 Y = spawn.GetProperty("y").GetInt32(),
@@ -732,6 +764,10 @@ public sealed partial class GameShell
                 WeaponClip = range > 1 ? 8 : 0,
                 Ammo = range > 1 ? 8 : 0,
                 ReloadActions = 2,
+                WeaponRofSingle = range > 1 ? 1 : 0,
+                WeaponRofSemi = 0,
+                WeaponRofFull = 0,
+                WeaponTraits = weapon?.Traits is { Count: > 0 } foeTraits ? [.. foeTraits] : [],
                 AiRole = template.AiRole,
                 TemplateId = template.Id,
                 X = spawn.GetProperty("x").GetInt32(),
@@ -961,7 +997,11 @@ public sealed partial class GameShell
                             return $"{Tag(unitId)} {verb} ({unit.X}, {unit.Y}) [{coverKind}].";
                         }
                     }
-                    var actionLabel = action is "standard_attack" ? "Attack" : Pretty(action);
+                    var actionLabel = action is "standard_attack" ? "Attack"
+                        : action is "semi_burst" ? "Semi-Auto Burst"
+                        : action is "full_burst" ? "Full-Auto Burst"
+                        : action is "clear_jam" ? "Clear Jam"
+                        : Pretty(action);
                     return $"{Tag(unitId)} uses {actionLabel}.";
                 }
                 case "incoming_attack":
@@ -986,6 +1026,8 @@ public sealed partial class GameShell
                     var armour = entry.ContainsKey("location_ap") ? LogInt(entry, "location_ap") : LogInt(entry, "armour");
                     var soak = LogInt(entry, "soak");
                     var why = AttackWhy(entry, hit);
+                    if (LogBool(entry, "jammed"))
+                        return $"{Tag(attacker)} {kind} {Tag(defender)} with {weapon} — JAMMED. Clear Jam before firing again.";
                     if (!hit)
                         return $"{Tag(attacker)} {kind} {Tag(defender)} with {weapon} — MISS{why}.";
                     var raw = LogInt(entry, "damage_roll");
@@ -997,7 +1039,10 @@ public sealed partial class GameShell
                         ? $"armour {armour}"
                         : $"armour {armour} on {locationName}";
                     var mitigation = $" Rolled {raw} damage before soak; soak {soak} (Toughness, {armourBit}, cover {cover}); {damage} wounds after soak.";
-                    return $"{Tag(attacker)} {kind} {Tag(defender)} with {weapon} — HIT{why}{locationBit}!{mitigation} {wounds}/{maxWounds} Wounds left.";
+                    var hits = LogInt(entry, "hits");
+                    var burstBit = hits > 1 ? $" {hits} hits" : "";
+                    var extra = BurstDetailText(entry);
+                    return $"{Tag(attacker)} {kind} {Tag(defender)} with {weapon} — HIT{why}{locationBit}{burstBit}!{mitigation}{extra} {wounds}/{maxWounds} Wounds left.";
                 }
                 case "reaction":
                 {
@@ -1017,6 +1062,11 @@ public sealed partial class GameShell
                     var unitId = Convert.ToString(entry.GetValueOrDefault("unit_id"));
                     var condition = Pretty(Convert.ToString(entry.GetValueOrDefault("condition")) ?? "condition");
                     return $"{Tag(unitId)} suffers {condition}.";
+                }
+                case "clear_jam":
+                {
+                    var unitId = Convert.ToString(entry.GetValueOrDefault("unit_id"));
+                    return $"{Tag(unitId)} clears a weapon jam.";
                 }
                 case "power":
                 {
@@ -1154,20 +1204,40 @@ public sealed partial class GameShell
             var player = view.PlayerTurn && !view.PendingReaction && view.Status == "active";
             ShellBattleAction Make(string id, string label, string cost, int need, string blocked)
             {
-                var emptyClip = id == "attack" && current is { WeaponSpent: true, WeaponRange: > 1 };
-                var enabled = player && halves >= need && !emptyClip;
+                var emptyClip = id is "attack" or "semi_burst" or "full_burst" && current is { WeaponSpent: true, WeaponRange: > 1 };
+                var jammed = id is "attack" or "semi_burst" or "full_burst" && current is { Jammed: true, WeaponRange: > 1 };
+                var noSemi = id == "semi_burst" && current is not null && current.WeaponRofSemi <= 0;
+                var noFull = id == "full_burst" && current is not null && current.WeaponRofFull <= 0;
+                var enabled = player && halves >= need && !emptyClip && !jammed && !noSemi && !noFull
+                    && (id != "clear_jam" || current is { Jammed: true });
+                var reason = enabled ? ""
+                    : !player ? "not your turn"
+                    : jammed ? "weapon jammed — Clear Jam first"
+                    : emptyClip ? blocked
+                    : noSemi || noFull ? "weapon cannot use that firing mode"
+                    : id == "clear_jam" ? "weapon is not jammed"
+                    : halves < need ? blocked : "";
                 return new ShellBattleAction
                 {
                     Id = id,
                     Label = $"{label} [{cost}]",
                     Cost = cost,
                     Enabled = enabled,
-                    Reason = enabled ? "" : (!player ? "not your turn" : emptyClip ? blocked : halves < need ? blocked : ""),
+                    Reason = reason,
                 };
             }
+            var attackLabel = current is { Jammed: true, WeaponRange: > 1 } ? "Attack (clear jam first)"
+                : current is { WeaponSpent: true, WeaponRange: > 1 } ? "Attack (reload first)"
+                : "Attack";
+            var attackBlock = current is { Jammed: true, WeaponRange: > 1 } ? "weapon jammed — Clear Jam first"
+                : current is { WeaponSpent: true, WeaponRange: > 1 } ? "clip empty — Reload first"
+                : "needs 1 Half Action";
             return
             [
-                Make("attack", current is { WeaponSpent: true, WeaponRange: > 1 } ? "Attack (reload first)" : "Attack", "Half", 1, current is { WeaponSpent: true, WeaponRange: > 1 } ? "clip empty — Reload first" : "needs 1 Half Action"),
+                Make("attack", attackLabel, "Half", 1, attackBlock),
+                Make("semi_burst", "Semi-Auto Burst", "Half", 1, attackBlock),
+                Make("full_burst", "Full-Auto Burst", "Full", 2, current is { Jammed: true, WeaponRange: > 1 } ? "weapon jammed — Clear Jam first" : current is { WeaponSpent: true, WeaponRange: > 1 } ? "clip empty — Reload first" : "needs 1 Full Action"),
+                Make("clear_jam", "Clear Jam", "Half", 1, "needs 1 Half Action"),
                 Make("aim", "Aim", "Half", 1, "needs 1 Half Action"),
                 Make("half_move", "Half Move", "Half", 1, "needs 1 Half Action"),
                 Make("full_move", "Full Move", "Full", 2, "needs 1 Full Action"),
@@ -1212,6 +1282,8 @@ public sealed partial class GameShell
             var unit = ammoSource ?? current;
             if (unit is not null && unit.WeaponRange > 1 && unit.WeaponClip > 0)
                 summary += $"  ·  Ammo: {unit.Ammo}/{unit.WeaponClip}";
+            if (unit is { Jammed: true })
+                summary += "  ·  JAMMED";
             return summary;
         }
 
@@ -1246,6 +1318,37 @@ public sealed partial class GameShell
         }
 
         internal static int CombatClip(JsonElement weapon) => weapon.TryGetProperty("clip", out var clip) && clip.ValueKind == JsonValueKind.Number ? clip.GetInt32() : 0;
+
+        internal static int CombatRof(JsonElement weapon, string mode)
+        {
+            if (weapon.TryGetProperty("rof", out var rof) && rof.ValueKind == JsonValueKind.Object
+                && rof.TryGetProperty(mode, out var value) && value.ValueKind == JsonValueKind.Number)
+                return value.GetInt32();
+            return mode == "single" ? 1 : 0;
+        }
+
+        internal static List<string> CombatTraits(JsonElement weapon)
+        {
+            if (!weapon.TryGetProperty("traits", out var traits) || traits.ValueKind != JsonValueKind.Array)
+                return [];
+            return traits.EnumerateArray().Select(v => v.GetString() ?? "").Where(v => v.Length > 0).ToList();
+        }
+
+        internal static string BurstDetailText(Dictionary<string, object?> entry)
+        {
+            if (entry.GetValueOrDefault("hit_details") is not System.Collections.IEnumerable details)
+                return "";
+            var bits = new List<string>();
+            foreach (var item in details)
+            {
+                if (item is Dictionary<string, object?> row)
+                {
+                    var location = Pretty(Convert.ToString(row.GetValueOrDefault("location")) ?? "");
+                    bits.Add($"{location} {LogInt(row, "damage_dealt")}");
+                }
+            }
+            return bits.Count > 1 ? " Hits: " + string.Join("; ", bits) + "." : "";
+        }
 
         internal static int CombatReloadActions(JsonElement weapon) => weapon.TryGetProperty("reload_actions", out var reload) && reload.ValueKind == JsonValueKind.Number
             ? Math.Max(1, reload.GetInt32()) : 2;

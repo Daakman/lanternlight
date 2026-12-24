@@ -57,8 +57,9 @@ class TestTurnOrderData(unittest.TestCase):
         self.assertEqual(
             list(self.catalog["actions"]),
             [
-                "half_move", "full_move", "aim_half", "aim_full", "standard_attack", "charge",
-                "defensive_stance", "reload", "use_power", "disengage", "delay", "end_turn",
+                "half_move", "full_move", "aim_half", "aim_full", "standard_attack",
+                "semi_burst", "full_burst", "charge",
+                "defensive_stance", "reload", "clear_jam", "use_power", "disengage", "delay", "end_turn",
             ],
         )
         self.assertEqual(self.catalog["ai"]["roles"], ["skirmisher", "bruiser", "marksman", "acolyte_caster"])

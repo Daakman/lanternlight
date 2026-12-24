@@ -2,6 +2,50 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-24 — Port burst fire and weapon jams into TacticalLoop (Task 9c)
+- **Firing modes stay data-driven** from `data/combat.json` `firing_modes`
+  and `data/weapons.json` RoF/clip, matching `Combat.cs` immediately
+  before PR #49. Single Shot is +0 BS, 1 hit, 1 round. Semi-Auto Burst
+  is +10 BS, 1 extra hit per 2 degrees of success. Full-Auto Burst is
+  +20 BS, 1 extra hit per degree of success. Extra hits are capped at
+  min(mode RoF, rounds actually fired). A mode whose RoF is 0 is
+  unavailable. Clip 0 never runs dry.
+- **Ammo:** Single Shot spends 1 round. A burst spends the mode RoF, or
+  whatever remains in the clip. Hits cannot exceed rounds spent. An
+  empty clip cannot fire and consumes no dice. Reload still does not
+  clear a jam.
+- **Action costs on the tactical loop:** `standard_attack` (Single Shot)
+  and `semi_burst` cost 1 Half Action. `full_burst` costs 1 Full Action.
+  `clear_jam` costs 1 Half Action. These costs live in
+  `data/turn_order.json`.
+- **Jams:** a natural attack roll at or above the mode jam threshold
+  (single 96, semi/full 94) jams the weapon. Ammo is still spent, no
+  hits land, and the weapon cannot fire until `clear_jam`. A jammed
+  ranged weapon never keeps firing. Melee is unaffected. Jam is checked
+  before hit/miss and before a dodge. `jammed` persists on
+  `LoopCombatant` (default `false`) and round-trips through JSON.
+- **Reliable / Unreliable:** when a combatant's `weapon_traits` include
+  `reliable` or `unreliable`, `data/combat.json` `weapon_qualities`
+  adjusts the jam threshold. Reliable raises the threshold to 100, so
+  only a natural 100 jams. Unreliable lowers the mode threshold by 5.
+  If both traits are present, both adjustments apply in that order.
+  Bestiary weapons already carry `reliable` on some templates; those
+  traits copy onto the foe `LoopCombatant`.
+- **Burst locations:** the first hit uses reversed-digit lookup; later
+  hits follow `burst_location_progression`. Each hit soaks with that
+  location's AP, penetration, Toughness, and ranged cover. The defender
+  dodges or parries once against the whole burst.
+- **Defaults:** a ranged combatant with no RoF fields is Single Shot
+  only (`rof_single` 1, semi/full 0). Melee RoF is 0. BattleController
+  copies player RoF from `data/weapons.json` and foe traits from the
+  bestiary.
+- **AI and auto-fight** clear a jam instead of looping on a blocked
+  shot. They keep firing Single Shot so seeded walks stay comparable
+  except where jam checks change outcomes. Critical injuries stay out
+  of this change (Task 9d). Breaking seeded combat outcomes and
+  regenerating fixtures or the golden transcript is approved
+  pre-release.
+
 ## 2026-12-24 — Port hit locations and per-location armour into TacticalLoop (Task 9b)
 - **Hit locations resolve from the attack d100 by reversing its two digits**
   (roll 01 reads as 10, roll 100 counts as 00 → 100) and looking the result

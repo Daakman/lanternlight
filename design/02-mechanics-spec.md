@@ -154,6 +154,11 @@ after the non-Seer loop is proven. WP is the scaling characteristic.
   the defender dodges once against the whole burst using the same 01/100
   crit rules as every other test; if the dodge succeeds no hit lands,
   otherwise every hit lands (extra hits are not individually dodged).
+  On the tactical loop, Single Shot and Semi-Auto Burst cost 1 Half
+  Action, Full-Auto Burst costs 1 Full Action, and Clear Jam costs 1
+  Half Action. Weapon qualities `reliable` and `unreliable` in
+  `data/combat.json` `weapon_qualities` adjust the jam threshold:
+  Reliable raises it to 100; Unreliable lowers the mode threshold by 5.
 - **Tactical actions** (bonuses in `data/combat.json` under
   `tactical_actions`): *Half Aim* +10 and *Full Aim* +20 to the next
   attack, consumed by that attack. *All-Out Attack* (melee only) +20 WS;

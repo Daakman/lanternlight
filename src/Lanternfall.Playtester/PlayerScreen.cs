@@ -459,8 +459,11 @@ static class PlayerScreen
         return actionId switch
         {
             "attack" => shell.Attack(),
+            "semi_burst" => shell.SemiBurst(),
+            "full_burst" => shell.FullBurst(),
             "aim" => shell.Aim(),
             "reload" => shell.Reload(),
+            "clear_jam" => shell.ClearJam(),
             "stance" => shell.DefensiveStance(),
             "end_turn" => shell.EndTurn(),
             "half_move" => TryMove(shell, "half_move"),

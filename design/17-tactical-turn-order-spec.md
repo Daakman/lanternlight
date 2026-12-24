@@ -48,10 +48,13 @@ Each turn grants **2 Half Actions** (or **1 Full Action**) and the unit's
 | `half_move` | Half | Move up to Agility Bonus MP; leaving melee can trigger opportunity attacks |
 | `full_move` | Full | Move up to twice Agility Bonus MP |
 | `aim_half` / `aim_full` | Half / Full | +10 / +20 on the next attack; consumed by that attack |
-| `standard_attack` | Half | Melee if adjacent, otherwise ranged if in weapon range |
+| `standard_attack` | Half | Melee if adjacent, otherwise Single Shot if in weapon range |
+| `semi_burst` | Half | Semi-Auto Burst. Requires semi RoF > 0, a ranged target, and at least 1 round in the clip |
+| `full_burst` | Full | Full-Auto Burst. Requires full RoF > 0, a ranged target, and at least 1 round in the clip |
 | `charge` | Full | Full move to a tile adjacent to the target, then a melee attack at +20 WS |
 | `defensive_stance` | Full | Incoming attacks suffer −20 until the unit's next turn |
-| `reload` | Half or Full | Refills the weapon clip. Cost follows `reload_actions` on the weapon (1 = Half, otherwise Full). Empty clips cannot fire. |
+| `reload` | Half or Full | Refills the weapon clip. Cost follows `reload_actions` on the weapon (1 = Half, otherwise Full). Empty clips cannot fire. Reload does not clear a jam. |
+| `clear_jam` | Half | Clears a jammed ranged weapon so it can fire again |
 | `use_power` | Half | Willpower test; success deals `1d10` |
 | `disengage` | Half | Half move that does not trigger opportunity attacks |
 | `delay` | Half | Ends the turn and acts after the remaining units this round |
@@ -76,9 +79,14 @@ Threatening enemies resolve opportunity attacks in `unit_id` order.
 Each combatant snapshot stores `id`, `faction`, `agility`, `ws`, `bs`,
 `tgh`, `wounds`, `wounds_max`, `armour`, `armour_by_location`,
 `weapon_damage_sides`, `weapon_bonus`, `weapon_pen`, `weapon_range`,
-`half_actions_left`, `reaction_available`, `aim_bonus`,
-`defensive_stance`, `conditions`, `alive`, and `ai_role`. Position lives
-on the board unit with the same id.
+`weapon_rof_single`, `weapon_rof_semi`, `weapon_rof_full`,
+`weapon_traits`, `jammed`, `half_actions_left`, `reaction_available`,
+`aim_bonus`, `defensive_stance`, `conditions`, `alive`, and `ai_role`.
+Position lives on the board unit with the same id.
+
+`jammed` is a boolean, default `false`. A ranged combatant with no RoF
+fields defaults to Single Shot only (`weapon_rof_single` 1, semi/full 0).
+Melee RoF defaults to 0.
 
 `armour_by_location` holds AP for `head`, `right_arm`, `left_arm`,
 `body`, `right_leg`, and `left_leg`. Acolyte combatants copy
@@ -130,6 +138,29 @@ The attack result and combat log include `hit_location` and
 `location_ap`. Player-facing lines name the location (`Head`, `Body`,
 `Right Arm`).
 
+Ranged fire reads `data/combat.json` `firing_modes`. Single Shot adds
++0 BS and spends 1 round. Semi-Auto Burst adds +10 BS, spends the semi
+RoF (or remaining rounds), and scores 1 hit plus 1 extra hit per 2
+degrees of success. Full-Auto Burst adds +20 BS, spends the full RoF
+(or remaining rounds), and scores 1 hit plus 1 extra hit per degree of
+success. Hits are capped at min(mode RoF, rounds spent). A mode with
+RoF 0 is rejected. An empty clip is rejected and consumes no dice.
+
+A natural attack roll at or above the mode jam threshold (single 96,
+semi/full 94) jams the weapon: ammo is spent, no hits land, and later
+ranged fire is blocked until `clear_jam`. `reliable` raises the
+threshold to 100. `unreliable` lowers it by 5. Qualities and thresholds
+live in `data/combat.json`. Jam is checked before hit/miss and before
+dodge. Melee ignores jam.
+
+On a burst that is not dodged, the first hit uses the reversed-digit
+location and later hits follow `burst_location_progression`. Each hit
+rolls damage and soaks with that location's AP. The defender reacts
+once against the whole burst. The attack result lists `hits`,
+`hit_locations`, `ammo_spent`, `fire_mode`, `jammed`, and per-hit
+`hit_details` (`location`, `location_ap`, `damage_roll`, `soak`,
+`damage_dealt`).
+
 ## 5. Turn-start ticks
 
 If the unit stands on a hazard tile, the map hazard profile applies:
@@ -153,16 +184,19 @@ the role table in `turn_order.json`.
 Intents move deterministically: nearest living enemy by Chebyshev
 distance then `unit_id`; destination tiles by lowest remaining distance,
 then `(y, x)`. Cover seekers prefer reachable `low_cover` tiles.
+If the acting unit's ranged weapon is jammed, the AI spends `clear_jam`
+before trying to fire again.
 
 ## 7. Serialization
 
 The encounter round-trips through JSON, including the board payload from
 `TacticalBoard` and each combatant's `armour_by_location` when that map
-is present. Load rebuilds occupancy and re-validates combatant ids
+is present. `jammed`, RoF fields, and `weapon_traits` round-trip as
+well. Load rebuilds occupancy and re-validates combatant ids
 against board units. A combatant payload that only has scalar `armour`
-still loads.
+still loads. A payload that omits `jammed` loads as `false`.
 
 ## 8. Out of scope
 
-Burst fire, jams, critical injury tables, and the Godot initiative UI
-stay outside this engine.
+Critical injury tables and the Godot initiative UI stay outside this
+engine.

@@ -747,7 +747,10 @@ public sealed partial class GameShell
     public bool Disengage(int x, int y) => _battle.Disengage(x, y);
     public bool Aim() => _battle.Aim();
     public bool Attack(string? targetId = null) => _battle.Attack(targetId);
+    public bool SemiBurst(string? targetId = null) => _battle.SemiBurst(targetId);
+    public bool FullBurst(string? targetId = null) => _battle.FullBurst(targetId);
     public bool Reload() => _battle.Reload();
+    public bool ClearJam() => _battle.ClearJam();
     public bool DefensiveStance() => _battle.DefensiveStance();
     public bool EndTurn() => _battle.EndTurn();
     public string? SelectedTargetId => _battle.SelectedTargetId;
