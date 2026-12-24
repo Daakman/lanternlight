@@ -10,8 +10,9 @@ third-party IP is used (see `design/03-ip-and-naming.md`).
 **Phases 0–3b complete.** The Emberreach campaign is playable in the
 Godot C# shell (`godot/Shell.tscn`). A fresh 2D isometric rebuild lives
 at `godot/Game2D.tscn` and is driven by the same `GameShell` controller.
-"The Silent Bell" remains available through the text CLI and Tkinter GUI.
-See `design/04-roadmap.md` for what's next.
+The old Silent Bell Godot demo (`Main.tscn` and its world/playthrough
+suite) is retired. "The Silent Bell" remains available through the text
+CLI and Tkinter GUI. See `design/04-roadmap.md` for what's next.
 
 ## Decisions locked
 
@@ -31,10 +32,12 @@ data/                 Game definitions (JSON) — the single source of truth
 prototype/            Python reference implementation (rules engine, CLI)
 gui/                  Tkinter front-end over the Python engine
 src/Lanternfall.Core/ C# core (dice, characters, combat, adventure), no Godot deps
+src/Lanternfall.Playtester/ Headless blind-playtester CLI over GameShell
 tests/                C# console test harness + shared parity fixtures
 playtest/             Balance harness (20-seed strategy runs)
-godot/                Godot 4.8 Mono project (UI shell over Lanternfall.Core)
+godot/                Godot 4.8 Mono project (`Shell.tscn` + `Game2D.tscn`)
 design/               Design docs, mechanics spec, IP/naming guide, roadmap
+Lanternfall.sln       Solution for Core, Tests, and Playtester
 ```
 
 ## Running it
@@ -58,11 +61,14 @@ python -m gui.app
 ```
 python -m pytest prototype/tests -q
 # C# (requires .NET 10 SDK):
+dotnet build Lanternfall.sln
 dotnet run --project tests/Lanternfall.Tests
+dotnet build godot/Lanternfall.csproj -warnaserror
 ```
-Both suites run in CI on every push (`.github/workflows/ci.yml`). Run the
-suites rather than relying on a hardcoded count; the numbers change as tests
-are added.
+The Python suite, C# suite (Ubuntu and Windows), Godot C# build, and
+Python/C# differential parity run in CI on every push
+(`.github/workflows/ci.yml`). Run the suites rather than relying on a
+hardcoded count; the numbers change as tests are added.
 
 Exported Godot builds need the repo `data/` folder next to the executable or
 copied to `godot/data` (`res://data`).

@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "1"
+
 jobs:
   python:
     name: Python tests + lint
@@ -22,17 +26,34 @@ jobs:
       - run: python -m pytest prototype/tests -q --cov=prototype --cov-report=term-missing
 
   dotnet:
-    name: C# core tests
+    name: C# core tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          dotnet-version: "10.0.x"
+      - run: dotnet build Lanternfall.sln
+      - run: dotnet run --project tests/Lanternfall.Tests
+      - run: echo "C# suite finished; see ALL N TESTS PASSED above."
+      - run: dotnet build src/Lanternfall.Playtester/Lanternfall.Playtester.csproj -warnaserror
+      - run: dotnet run --project src/Lanternfall.Playtester -- --auto-transcript --seed 42
+
+  godot:
+    name: Godot C# build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
           dotnet-version: "10.0.x"
-      - run: dotnet run --project tests/Lanternfall.Tests
-      - run: echo "C# suite finished; see ALL N TESTS PASSED above."
-      - run: dotnet build src/Lanternfall.Playtester/Lanternfall.Playtester.csproj -warnaserror
-      - run: dotnet run --project src/Lanternfall.Playtester -- --auto-transcript --seed 42
+      # Godot.NET.Sdk and GodotSharp restore from godot/local-feed via
+      # godot/nuget.config. The editor is not required for this compile.
+      - run: dotnet build godot/Lanternfall.csproj -warnaserror
 
   parity:
     name: Python/C# differential parity

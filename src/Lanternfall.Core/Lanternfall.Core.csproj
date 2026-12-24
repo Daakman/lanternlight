@@ -5,5 +5,6 @@
     <Nullable>enable</Nullable>
     <RootNamespace>Lanternfall.Core</RootNamespace>
     <AssemblyName>Lanternfall.Core</AssemblyName>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
 </Project>
