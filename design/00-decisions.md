@@ -2,6 +2,21 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-24 — Shell catches typed domain exceptions
+- **`ShellRuleException` covers expected shell guard-clause rejections**
+  such as a missing campaign, an action with no active encounter, or an
+  incomplete chargen commit. It inherits `InvalidOperationException` so
+  existing callers that catch that base type still see the same failures.
+- **`GameShell` and its extracted controllers catch only the domain
+  exceptions that can occur at each call site** (`PartyException`,
+  `CaseEngineException`, `CampaignException`, `DowntimeException`,
+  `TacticalLoopException`, `TacticalGridException`, `CharGenException`,
+  `BestiaryException`, `SaveLoadException`, `ShellRuleException`). Load
+  restoration also catches `JsonException` at the JSON boundary.
+- **Unexpected programming errors propagate** instead of becoming UI
+  notices. Player-facing wording for legitimate rule errors is unchanged,
+  and `tests/golden/emberreach_seed42_cases3.txt` stays byte-identical.
+
 ## 2026-12-24 — LoadoutController owns loadout shell flow
 - **`LoadoutController` owns** loadout menu state, member selection,
   weapon/armour/gear equip actions, item catalog lookups, field-issue kit,

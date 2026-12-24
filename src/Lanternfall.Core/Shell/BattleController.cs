@@ -99,7 +99,7 @@ public sealed partial class GameShell
 
         public BattleView Battle()
         {
-            var encounter = Encounter ?? throw new InvalidOperationException("no active encounter");
+            var encounter = Encounter ?? throw new ShellRuleException("no_encounter", "no active encounter");
             TacticalLoop.AdvanceIfCurrentDown(encounter, _host._turnOrder, _host._maps);
             var map = TacticalGrid.GetMap(encounter.MapId, _host._maps);
             var current = TacticalLoop.CurrentCombatant(encounter);
@@ -289,7 +289,7 @@ public sealed partial class GameShell
         {
             try
             {
-                var encounter = Encounter ?? throw new InvalidOperationException("no encounter");
+                var encounter = Encounter ?? throw new ShellRuleException("no_encounter", "no encounter");
                 _selectedX = x;
                 _selectedY = y;
                 var occupant = encounter.Board.UnitAt(x, y);
@@ -300,14 +300,17 @@ public sealed partial class GameShell
                     return ExecuteBattle("standard_attack", null, null, occupant.Id);
                 return true;
             }
-            catch (Exception ex) { _host.Fail(ex.Message); return false; }
+            catch (ShellRuleException ex) { _host.Fail(ex.Message); return false; }
+            catch (TacticalLoopException ex) { _host.Fail(ex.Message); return false; }
+            catch (TacticalGridException ex) { _host.Fail(ex.Message); return false; }
+            catch (BestiaryException ex) { _host.Fail(ex.Message); return false; }
         }
 
         public bool SelectTarget(string unitId)
         {
             try
             {
-                var encounter = Encounter ?? throw new InvalidOperationException("no encounter");
+                var encounter = Encounter ?? throw new ShellRuleException("no_encounter", "no encounter");
                 if (!encounter.Combatants.TryGetValue(unitId, out var combatant) || !combatant.Alive || combatant.Wounds <= 0)
                 { _host.Fail("that target is not available"); return false; }
                 _selectedTargetId = unitId;
@@ -318,7 +321,8 @@ public sealed partial class GameShell
                 _host.LastMessage = $"Target selected: {Callsigns(encounter).GetValueOrDefault(unitId, unitId)} ({UnitName(combatant)}).";
                 return true;
             }
-            catch (Exception ex) { _host.Fail(ex.Message); return false; }
+            catch (ShellRuleException ex) { _host.Fail(ex.Message); return false; }
+            catch (TacticalGridException ex) { _host.Fail(ex.Message); return false; }
         }
 
         public bool HalfMove(int x, int y) => ExecuteBattle("half_move", x, y, null);
@@ -405,7 +409,7 @@ public sealed partial class GameShell
         {
             try
             {
-                var encounter = Encounter ?? throw new InvalidOperationException("no encounter");
+                var encounter = Encounter ?? throw new ShellRuleException("no_encounter", "no encounter");
                 StepAiUntilPlayer();
                 if (encounter.Status != "active") return FinishBattleIfOver();
                 if (encounter.PendingReaction is not null) { _host.Fail("resolve the waiting reaction first"); return false; }
@@ -427,14 +431,17 @@ public sealed partial class GameShell
                 _host.Fail("that tile is out of reach");
                 return false;
             }
-            catch (Exception ex) { _host.Fail(ex.Message); return false; }
+            catch (ShellRuleException ex) { _host.Fail(ex.Message); return false; }
+            catch (TacticalLoopException ex) { _host.Fail(ex.Message); return false; }
+            catch (TacticalGridException ex) { _host.Fail(ex.Message); return false; }
+            catch (BestiaryException ex) { _host.Fail(ex.Message); return false; }
         }
 
         public bool StepAi()
         {
             try
             {
-                var encounter = Encounter ?? throw new InvalidOperationException("no encounter");
+                var encounter = Encounter ?? throw new ShellRuleException("no_encounter", "no encounter");
                 if (encounter.Status != "active") return FinishBattleIfOver();
                 TacticalLoop.AdvanceIfCurrentDown(encounter, _host._turnOrder, _host._maps);
                 var current = TacticalLoop.CurrentCombatant(encounter);
@@ -450,7 +457,10 @@ public sealed partial class GameShell
                 if (encounter.PendingReaction is not null) return true;
                 return FinishBattleIfOver() || StepAiUntilPlayer();
             }
-            catch (Exception ex) { _host.Fail(ex.Message); return false; }
+            catch (ShellRuleException ex) { _host.Fail(ex.Message); return false; }
+            catch (TacticalLoopException ex) { _host.Fail(ex.Message); return false; }
+            catch (TacticalGridException ex) { _host.Fail(ex.Message); return false; }
+            catch (BestiaryException ex) { _host.Fail(ex.Message); return false; }
         }
 
         public bool StepAiUntilPlayer()
@@ -567,14 +577,17 @@ public sealed partial class GameShell
                     return false;
                 return true;
             }
-            catch (Exception ex) { _host.Fail(ex.Message); return false; }
+            catch (ShellRuleException ex) { _host.Fail(ex.Message); return false; }
+            catch (TacticalLoopException ex) { _host.Fail(ex.Message); return false; }
+            catch (TacticalGridException ex) { _host.Fail(ex.Message); return false; }
+            catch (BestiaryException ex) { _host.Fail(ex.Message); return false; }
         }
 
         internal bool ExecuteBattle(string actionId, int? x, int? y, string? targetId)
         {
             try
             {
-                var encounter = Encounter ?? throw new InvalidOperationException("no encounter");
+                var encounter = Encounter ?? throw new ShellRuleException("no_encounter", "no encounter");
                 StepAiUntilPlayer();
                 if (encounter.Status != "active") return FinishBattleIfOver();
                 if (encounter.PendingReaction is not null) { _host.Fail("resolve the waiting reaction first"); return false; }
@@ -585,7 +598,10 @@ public sealed partial class GameShell
                 if (actionId == "end_turn") StepAiUntilPlayer();
                 return FinishBattleIfOver() || true;
             }
-            catch (Exception ex) { _host.Fail(ex.Message); return false; }
+            catch (ShellRuleException ex) { _host.Fail(ex.Message); return false; }
+            catch (TacticalLoopException ex) { _host.Fail(ex.Message); return false; }
+            catch (TacticalGridException ex) { _host.Fail(ex.Message); return false; }
+            catch (BestiaryException ex) { _host.Fail(ex.Message); return false; }
         }
 
         internal void StartBattle(string mapId, IReadOnlyList<string> adversaryIds, string returnTo, string intro = "", bool retryPending = false)
@@ -1082,7 +1098,7 @@ public sealed partial class GameShell
         {
             try
             {
-                var encounter = Encounter ?? throw new InvalidOperationException("no encounter");
+                var encounter = Encounter ?? throw new ShellRuleException("no_encounter", "no encounter");
                 if (encounter.PendingReaction is null) { _host.Fail("no reaction is waiting"); return false; }
                 TacticalLoop.ResolvePendingReaction(encounter, choice, _host._turnOrder);
                 _host.LastError = "";
@@ -1090,7 +1106,10 @@ public sealed partial class GameShell
                 StepAiUntilPlayer();
                 return FinishBattleIfOver() || true;
             }
-            catch (Exception ex) { _host.Fail(ex.Message); return false; }
+            catch (ShellRuleException ex) { _host.Fail(ex.Message); return false; }
+            catch (TacticalLoopException ex) { _host.Fail(ex.Message); return false; }
+            catch (TacticalGridException ex) { _host.Fail(ex.Message); return false; }
+            catch (BestiaryException ex) { _host.Fail(ex.Message); return false; }
         }
 
         internal void AutoResolveReaction()

@@ -197,7 +197,7 @@ public sealed partial class GameShell
         var state = RequireCampaign();
         ClearPausedSceneIfCaseChanged();
         if (state.CaseState is null || state.CurrentCaseId is null)
-            throw new InvalidOperationException("no active case");
+            throw new ShellRuleException("no_active_case", "no active case");
         if (!_campaign.Cases[state.CurrentCaseId].GetProperty("scenes").TryGetProperty(state.CaseState.CurrentSceneId, out _))
             state.CaseState.CurrentSceneId = _campaign.Cases[state.CurrentCaseId].GetProperty("start_scene").GetString() ?? state.CaseState.CurrentSceneId;
         var caseDef = _campaign.Cases[state.CurrentCaseId];
@@ -395,7 +395,12 @@ public sealed partial class GameShell
                 "Quick tactical skirmish on Pier Nine. Clear the warehouse floor.");
             LastMessage = "Quick tactical skirmish on Pier Nine.";
         }
-        catch (Exception ex) { Fail(ex.Message); }
+        catch (CharGenException ex) { Fail(ex.Message); }
+        catch (PartyException ex) { Fail(ex.Message); }
+        catch (BestiaryException ex) { Fail(ex.Message); }
+        catch (TacticalGridException ex) { Fail(ex.Message); }
+        catch (TacticalLoopException ex) { Fail(ex.Message); }
+        catch (ShellRuleException ex) { Fail(ex.Message); }
     }
 
     public bool ChooseCase(string choiceId)
@@ -524,7 +529,12 @@ public sealed partial class GameShell
             Screen = ShellScreen.Case;
             return true;
         }
-        catch (Exception ex) { Fail(ex.Message); return false; }
+        catch (CampaignException ex) { Fail(ex.Message); return false; }
+        catch (CaseEngineException ex) { Fail(ex.Message); return false; }
+        catch (ShellRuleException ex) { Fail(ex.Message); return false; }
+        catch (TacticalLoopException ex) { Fail(ex.Message); return false; }
+        catch (TacticalGridException ex) { Fail(ex.Message); return false; }
+        catch (BestiaryException ex) { Fail(ex.Message); return false; }
     }
 
     public bool RerollCase(string choiceId)
@@ -579,7 +589,12 @@ public sealed partial class GameShell
             Screen = ShellScreen.Case;
             return true;
         }
-        catch (Exception ex) { Fail(ex.Message); return false; }
+        catch (CampaignException ex) { Fail(ex.Message); return false; }
+        catch (CaseEngineException ex) { Fail(ex.Message); return false; }
+        catch (ShellRuleException ex) { Fail(ex.Message); return false; }
+        catch (TacticalLoopException ex) { Fail(ex.Message); return false; }
+        catch (TacticalGridException ex) { Fail(ex.Message); return false; }
+        catch (BestiaryException ex) { Fail(ex.Message); return false; }
     }
 
     public void ContinueFromCase()
@@ -603,13 +618,14 @@ public sealed partial class GameShell
         try
         {
             var hub = RequireHub();
-            var next = NextTier(hub.SafehouseTier) ?? throw new InvalidOperationException("safe house is already at the highest tier");
+            var next = NextTier(hub.SafehouseTier) ?? throw new ShellRuleException("safehouse_max_tier", "safe house is already at the highest tier");
             Downtime.UpgradeSafehouse(hub, next.GetProperty("id").GetString()!, _downtime);
             LastMessage = $"Safe house raised to {next.GetProperty("name").GetString()}.";
             LastError = "";
             return true;
         }
-        catch (Exception ex) { Fail(ex.Message); return false; }
+        catch (DowntimeException ex) { Fail(ex.Message); return false; }
+        catch (ShellRuleException ex) { Fail(ex.Message); return false; }
     }
 
     public bool InstallUpgrade(string upgradeId)
@@ -621,7 +637,8 @@ public sealed partial class GameShell
             LastError = "";
             return true;
         }
-        catch (Exception ex) { Fail(ex.Message); return false; }
+        catch (DowntimeException ex) { Fail(ex.Message); return false; }
+        catch (ShellRuleException ex) { Fail(ex.Message); return false; }
     }
 
     public bool AssignDowntime(string memberId, string actionId, string? factionId = null, string? skillId = null)
@@ -637,7 +654,9 @@ public sealed partial class GameShell
             LastError = "";
             return true;
         }
-        catch (Exception ex) { Fail(ex.Message); return false; }
+        catch (CampaignException ex) { Fail(ex.Message); return false; }
+        catch (DowntimeException ex) { Fail(ex.Message); return false; }
+        catch (ShellRuleException ex) { Fail(ex.Message); return false; }
     }
 
     public bool AssignAllDowntime(string actionId = "recuperate")
@@ -653,7 +672,7 @@ public sealed partial class GameShell
             }
             return LastError.Length == 0;
         }
-        catch (Exception ex) { Fail(ex.Message); return false; }
+        catch (ShellRuleException ex) { Fail(ex.Message); return false; }
     }
 
     public bool ResolveDowntime()
@@ -677,7 +696,9 @@ public sealed partial class GameShell
             Screen = state.Phase == "case" ? ShellScreen.Case : Screen;
             return true;
         }
-        catch (Exception ex) { Fail(ex.Message); return false; }
+        catch (CampaignException ex) { Fail(ex.Message); return false; }
+        catch (DowntimeException ex) { Fail(ex.Message); return false; }
+        catch (ShellRuleException ex) { Fail(ex.Message); return false; }
     }
 
     public void LaunchNextCase()
@@ -861,7 +882,7 @@ public sealed partial class GameShell
     CampaignHubState RequireHub() => RequireCampaign().Hub;
 
     CampaignRunState RequireCampaign() =>
-        CampaignState ?? throw new InvalidOperationException("no campaign is active");
+        CampaignState ?? throw new ShellRuleException("no_campaign", "no campaign is active");
 
     JsonElement? NextTier(string currentId)
     {

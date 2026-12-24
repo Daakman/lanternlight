@@ -150,7 +150,7 @@ public sealed partial class GameShell
                     _draft.Characteristics = new Dictionary<string, int>((Dictionary<string, int>)bought["characteristics"]!);
                     _host.LastError = "";
                 }
-                catch (Exception ex) { _host.Fail(ex.Message); }
+                catch (CharGenException ex) { _host.Fail(ex.Message); }
             }
         }
 
@@ -182,7 +182,8 @@ public sealed partial class GameShell
                 _host.LastError = "";
                 return true;
             }
-            catch (Exception ex) { _host.Fail(ex.Message); return false; }
+            catch (CharGenException ex) { _host.Fail(ex.Message); return false; }
+            catch (ShellRuleException ex) { _host.Fail(ex.Message); return false; }
         }
 
         public void BackCharGen()
@@ -229,20 +230,24 @@ public sealed partial class GameShell
                 _host.LastError = "";
                 return true;
             }
-            catch (Exception ex) { _host.Fail(ex.Message); return false; }
+            catch (CharGenException ex) { _host.Fail(ex.Message); return false; }
+            catch (PartyException ex) { _host.Fail(ex.Message); return false; }
+            catch (DowntimeException ex) { _host.Fail(ex.Message); return false; }
+            catch (CampaignException ex) { _host.Fail(ex.Message); return false; }
+            catch (ShellRuleException ex) { _host.Fail(ex.Message); return false; }
         }
 
         internal CellParty BuildParty() => BuildParty(_recruits);
 
         void CommitRecruit()
         {
-            if (string.IsNullOrWhiteSpace(_draft.Name)) throw new InvalidOperationException("name is required");
+            if (string.IsNullOrWhiteSpace(_draft.Name)) throw new ShellRuleException("chargen_incomplete", "name is required");
             if (_draft.HomeworldId is null || _draft.BackgroundId is null || _draft.CareerId is null)
-                throw new InvalidOperationException("homeworld, background, and career are required");
+                throw new ShellRuleException("chargen_incomplete", "homeworld, background, and career are required");
             if (_draft.SkillChoice is null || _draft.TalentChoice is null)
-                throw new InvalidOperationException("skill and talent choices are required");
+                throw new ShellRuleException("chargen_incomplete", "skill and talent choices are required");
             if (string.IsNullOrWhiteSpace(_draft.LoadoutId))
-                throw new InvalidOperationException("starting equipment is required");
+                throw new ShellRuleException("chargen_incomplete", "starting equipment is required");
             if (_draft.StatMode == "rolled" && _draft.Characteristics.Count == 0)
                 RollCharacteristics();
             if (_draft.OmenRoll is null) RollOmenPackage();

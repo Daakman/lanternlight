@@ -93,7 +93,7 @@ public sealed partial class GameShell
                     _host.Screen = _saveReturn;
                 return true;
             }
-            catch (Exception ex) { _host.Fail(ex.Message); return false; }
+            catch (SaveLoadException ex) { _host.Fail(ex.Message); return false; }
         }
 
         public bool LoadGame(string slotName = "emberreach")
@@ -162,7 +162,16 @@ public sealed partial class GameShell
                 _host.LastError = "";
                 return true;
             }
-            catch (Exception ex)
+            catch (SaveLoadException ex) { return FailLoad(ex); }
+            catch (CampaignException ex) { return FailLoad(ex); }
+            catch (CaseEngineException ex) { return FailLoad(ex); }
+            catch (DowntimeException ex) { return FailLoad(ex); }
+            catch (PartyException ex) { return FailLoad(ex); }
+            catch (TacticalLoopException ex) { return FailLoad(ex); }
+            catch (TacticalGridException ex) { return FailLoad(ex); }
+            catch (JsonException ex) { return FailLoad(ex); }
+
+            bool FailLoad(Exception ex)
             {
                 _host.Party = previousParty;
                 _host.CampaignState = previousCampaign;
@@ -203,20 +212,20 @@ public sealed partial class GameShell
                 {
                     if (string.IsNullOrWhiteSpace(itemId)) continue;
                     if (!knownItems.Contains(itemId))
-                        throw new InvalidOperationException($"unknown inventory id '{itemId}'");
+                        throw new SaveLoadException("unknown_inventory", $"unknown inventory id '{itemId}'");
                 }
                 if (!string.IsNullOrEmpty(member.Snapshot.EquippedWeapon) && !knownItems.Contains(member.Snapshot.EquippedWeapon))
-                    throw new InvalidOperationException($"unknown weapon id '{member.Snapshot.EquippedWeapon}'");
+                    throw new SaveLoadException("unknown_weapon", $"unknown weapon id '{member.Snapshot.EquippedWeapon}'");
             }
             if (campaign?.CaseState is { } caseState && !string.IsNullOrEmpty(campaign.CurrentCaseId)
                 && _host._campaign.Cases.TryGetValue(campaign.CurrentCaseId, out var caseDef))
             {
                 if (!caseDef.GetProperty("scenes").TryGetProperty(caseState.CurrentSceneId, out _))
-                    throw new InvalidOperationException($"unknown scene id '{caseState.CurrentSceneId}'");
+                    throw new SaveLoadException("unknown_scene", $"unknown scene id '{caseState.CurrentSceneId}'");
                 var clues = KnownClueIds();
                 foreach (var clueId in caseState.CluesFound)
                     if (!clues.Contains(clueId))
-                        throw new InvalidOperationException($"unknown clue id '{clueId}'");
+                        throw new SaveLoadException("unknown_clue", $"unknown clue id '{clueId}'");
             }
         }
 
@@ -352,7 +361,7 @@ public sealed partial class GameShell
                 var legacy = new CountingRandom(_host.Seed);
                 var calls = SaveLoad.Int(shellBlob, "rng_calls", 0);
                 if (calls < 0 || calls > SaveLoad.MaxRngCalls)
-                    throw new InvalidOperationException($"rng_calls must be 0..{SaveLoad.MaxRngCalls}");
+                    throw new SaveLoadException("invalid_save", $"rng_calls must be 0..{SaveLoad.MaxRngCalls}", "payload.shell.rng_calls");
                 legacy.Skip(calls);
                 _host._rng = legacy;
             }

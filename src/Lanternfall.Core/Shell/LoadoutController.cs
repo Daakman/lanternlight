@@ -30,7 +30,7 @@ public sealed partial class GameShell
 
         public LoadoutView Loadout()
         {
-            if (_host.Party is null) throw new InvalidOperationException("no retinue");
+            if (_host.Party is null) throw new ShellRuleException("no_retinue", "no retinue");
             if (string.IsNullOrEmpty(_loadoutMemberId) || _host.Party.MemberById(_loadoutMemberId) is null)
                 _loadoutMemberId = _host.Party.Members[0].Id;
             var member = _host.Party.MemberById(_loadoutMemberId)!;
@@ -96,7 +96,7 @@ public sealed partial class GameShell
                 _host.LastError = "";
                 return true;
             }
-            catch (Exception ex) { _host.Fail(ex.Message); return false; }
+            catch (ShellRuleException ex) { _host.Fail(ex.Message); return false; }
         }
 
         public bool EquipArmourPiece(string memberId, string armourId)
@@ -115,7 +115,7 @@ public sealed partial class GameShell
                 _host.LastError = "";
                 return true;
             }
-            catch (Exception ex) { _host.Fail(ex.Message); return false; }
+            catch (ShellRuleException ex) { _host.Fail(ex.Message); return false; }
         }
 
         public bool UseConsumable(string memberId, string gearId)
@@ -135,7 +135,7 @@ public sealed partial class GameShell
                 _host.LastError = "";
                 return true;
             }
-            catch (Exception ex) { _host.Fail(ex.Message); return false; }
+            catch (ShellRuleException ex) { _host.Fail(ex.Message); return false; }
         }
 
         internal string LeadLoadoutSummary()
@@ -185,7 +185,7 @@ public sealed partial class GameShell
         }
 
         PartyMember RequireMember(string memberId) =>
-            _host.Party?.MemberById(memberId) ?? throw new InvalidOperationException("unknown member");
+            _host.Party?.MemberById(memberId) ?? throw new ShellRuleException("unknown_member", "unknown member");
 
         static Character CharacterFromSnapshot(MemberSnapshot snap) => new()
         {
