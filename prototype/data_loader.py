@@ -4,11 +4,36 @@ import pathlib
 import re
 
 _DAMAGE_RE = re.compile(r"^(\d+)d(\d+)([+-]\d+)?$")
+_WEAPON_TYPES = {"melee", "ranged"}
+_DAMAGE_TYPES = {"impact", "rending", "energy", "explosive"}
+_HIT_LOCATIONS = {"head", "right_arm", "left_arm", "body", "right_leg", "left_leg"}
+_TALENT_CATEGORIES = {"Combat", "Social", "Lore", "Stealth", "Resilience"}
+_TALENT_REQUIRED = ("id", "name", "category", "tier", "xp_cost", "prerequisites", "repeatable", "effects", "description")
+_ACTION_COSTS = {"half", "full", "reaction"}
+_POWER_REQUIRED = (
+    "id", "name", "discipline", "xp_cost", "min_channel_rating", "action_cost",
+    "range_meters_per_pr", "focus_modifier", "sustained", "damage_scales_with_pr",
+    "effects", "description",
+)
+_CASTING_MODES = {"fettered", "unfettered", "overdriven"}
+_CLUE_CATEGORIES = {"physical", "testimony", "ledger", "hollow_trace"}
+_LEAD_STATUSES = {"uninvestigated", "active", "resolved", "dead_end"}
+_CRITICAL_SEVERITIES = range(1, 11)
 
 
 def load_json(path):
     with open(path, encoding="utf-8") as f:
         return json.load(f)
+
+
+def _is_int(value):
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _require_int(value, message):
+    if not _is_int(value):
+        raise ValueError(message)
+    return value
 
 
 def _entries(payload, key, filename):
@@ -18,16 +43,19 @@ def _entries(payload, key, filename):
     for entry in payload[key]:
         if not isinstance(entry, dict) or "id" not in entry:
             raise ValueError(f"{filename}: entry under {key!r} has no 'id': {entry!r}")
-        if entry["id"] in seen:
-            raise ValueError(f"{filename}: duplicate id {entry['id']!r} under {key!r}")
-        seen.add(entry["id"])
+        entry_id = entry["id"]
+        if not isinstance(entry_id, str) or not entry_id:
+            raise ValueError(f"{filename}: entry under {key!r} needs a non-empty string id")
+        if entry_id in seen:
+            raise ValueError(f"{filename}: duplicate id {entry_id!r} under {key!r}")
+        seen.add(entry_id)
     return payload[key]
 
 
 def validate_data(data, data_dir="data"):
     """Raise ValueError on the first structural problem found in loaded data.
-    Cheap sanity checks only: shapes, unique ids, cross-references that code
-    dereferences unconditionally."""
+    Shape, unique ids, domain values the engine requires, and cross-references.
+    Balance defaults and catalog-size windows live in content-lint tests."""
     chars = _entries(data["characteristics"], "characteristics", "characteristics.json")
     char_ids = {c["id"] for c in chars}
     if not isinstance(data["characteristics"].get("difficulty"), dict) or not data["characteristics"]["difficulty"]:
@@ -51,39 +79,19 @@ def validate_data(data, data_dir="data"):
             if cid not in char_ids:
                 raise ValueError(f"careers.json: {car['id']!r} modifies unknown characteristic {cid!r}")
     for w in _entries(data["weapons"], "weapons", "weapons.json"):
-        if w.get("type") not in ("melee", "ranged"):
+        if w.get("type") not in _WEAPON_TYPES:
             raise ValueError(f"weapons.json: {w['id']!r} has unknown type {w.get('type')!r}")
         if not _DAMAGE_RE.match(str(w.get("damage", ""))):
             raise ValueError(f"weapons.json: {w['id']!r} has bad damage expression {w.get('damage')!r}")
-        if not isinstance(w.get("penetration"), int):
+        if not _is_int(w.get("penetration")):
             raise ValueError(f"weapons.json: {w['id']!r} needs an integer 'penetration'")
-        if w.get("damage_type") not in ("impact", "rending", "energy", "explosive"):
+        if w.get("damage_type") not in _DAMAGE_TYPES:
             raise ValueError(f"weapons.json: {w['id']!r} has unknown damage_type {w.get('damage_type')!r}")
-    criticals = data.get("criticals", {})
-    if not isinstance(criticals, dict) or not isinstance(criticals.get("critical_injuries"), list):
-        raise ValueError("criticals.json: expected a top-level list under key 'critical_injuries'")
-    seen_criticals = set()
-    for entry in criticals["critical_injuries"]:
-        if not isinstance(entry, dict):
-            raise ValueError(f"criticals.json: entry is not an object: {entry!r}")
-        key = (entry.get("damage_type"), entry.get("location"), entry.get("severity"))
-        if (entry.get("damage_type") not in ("impact", "rending", "energy", "explosive")
-                or entry.get("location") not in ("head", "right_arm", "left_arm", "body",
-                                                 "right_leg", "left_leg")
-                or not isinstance(entry.get("severity"), int) or not 1 <= entry["severity"] <= 10
-                or not isinstance(entry.get("description"), str) or not entry["description"]
-                or not isinstance(entry.get("effects"), dict)
-                or not isinstance(entry.get("instant_death"), bool)):
-            raise ValueError(f"criticals.json: malformed entry: {entry!r}")
-        if key in seen_criticals:
-            raise ValueError(f"criticals.json: duplicate entry {key!r}")
-        seen_criticals.add(key)
-    if len(seen_criticals) != 240:
-        raise ValueError(f"criticals.json: expected 240 entries, found {len(seen_criticals)}")
+    _validate_criticals(data)
     combat = data["combat"]
     if not isinstance(combat.get("starting_wounds"), dict) or not isinstance(combat.get("critical_damage"), dict):
         raise ValueError("combat.json: needs 'starting_wounds' and 'critical_damage' objects")
-    if not isinstance(combat["critical_damage"].get("max"), int):
+    if not _is_int(combat["critical_damage"].get("max")):
         raise ValueError("combat.json: critical_damage.max must be an integer")
     _validate_talents(data, char_ids, skill_ids)
     _validate_progression(data, char_ids, skill_ids)
@@ -97,15 +105,40 @@ def validate_data(data, data_dir="data"):
     return data
 
 
-_TALENT_CATEGORIES = {"Combat", "Social", "Lore", "Stealth", "Resilience"}
-_TALENT_REQUIRED = ("id", "name", "category", "tier", "xp_cost", "prerequisites", "repeatable", "effects", "description")
+def _validate_criticals(data):
+    criticals = data.get("criticals", {})
+    if not isinstance(criticals, dict) or not isinstance(criticals.get("critical_injuries"), list):
+        raise ValueError("criticals.json: expected a top-level list under key 'critical_injuries'")
+    seen_criticals = set()
+    for entry in criticals["critical_injuries"]:
+        if not isinstance(entry, dict):
+            raise ValueError(f"criticals.json: entry is not an object: {entry!r}")
+        key = (entry.get("damage_type"), entry.get("location"), entry.get("severity"))
+        if (entry.get("damage_type") not in _DAMAGE_TYPES
+                or entry.get("location") not in _HIT_LOCATIONS
+                or not _is_int(entry.get("severity")) or entry["severity"] not in _CRITICAL_SEVERITIES
+                or not isinstance(entry.get("description"), str) or not entry["description"]
+                or not isinstance(entry.get("effects"), dict)
+                or not isinstance(entry.get("instant_death"), bool)):
+            raise ValueError(f"criticals.json: malformed entry: {entry!r}")
+        if key in seen_criticals:
+            raise ValueError(f"criticals.json: duplicate entry {key!r}")
+        seen_criticals.add(key)
+    expected = {
+        (damage_type, location, severity)
+        for damage_type in _DAMAGE_TYPES
+        for location in _HIT_LOCATIONS
+        for severity in _CRITICAL_SEVERITIES
+    }
+    missing = expected - seen_criticals
+    if missing:
+        sample = next(iter(sorted(missing)))
+        raise ValueError(f"criticals.json: missing injury table entry {sample!r}")
 
 
 def _validate_talents(data, char_ids, skill_ids):
     talents = _entries(data["talents"], "talents", "talents.json")
     talent_ids = {t["id"] for t in talents}
-    if not 18 <= len(talents) <= 24:
-        raise ValueError(f"talents.json: expected 18-24 talents, found {len(talents)}")
     for talent in talents:
         for key in _TALENT_REQUIRED:
             if key not in talent:
@@ -114,7 +147,7 @@ def _validate_talents(data, char_ids, skill_ids):
             raise ValueError(f"talents.json: {talent['id']!r} has unknown category {talent['category']!r}")
         if talent["tier"] not in (1, 2, 3):
             raise ValueError(f"talents.json: {talent['id']!r} tier must be 1-3")
-        if not isinstance(talent["xp_cost"], int) or talent["xp_cost"] <= 0:
+        if not _is_int(talent["xp_cost"]) or talent["xp_cost"] <= 0:
             raise ValueError(f"talents.json: {talent['id']!r} needs a positive integer xp_cost")
         if not isinstance(talent["repeatable"], bool):
             raise ValueError(f"talents.json: {talent['id']!r} repeatable must be a bool")
@@ -134,33 +167,61 @@ def _validate_talents(data, char_ids, skill_ids):
         for req in prereq.get("talents", []):
             if req not in talent_ids:
                 raise ValueError(f"talents.json: {talent['id']!r} requires unknown talent {req!r}")
-        if "min_rank" in prereq and prereq["min_rank"] not in range(1, 9):
-            raise ValueError(f"talents.json: {talent['id']!r} min_rank must be 1-8")
+        if "min_rank" in prereq and (not _is_int(prereq["min_rank"]) or prereq["min_rank"] < 1):
+            raise ValueError(f"talents.json: {talent['id']!r} min_rank must be a positive integer")
 
 
 def _validate_progression(data, char_ids, skill_ids):
     prog = data["progression"]
     ranks = prog.get("career_ranks")
-    if not isinstance(ranks, list) or len(ranks) != 8:
-        raise ValueError("progression.json: career_ranks must list ranks 1-8")
+    if not isinstance(ranks, list) or not ranks:
+        raise ValueError("progression.json: career_ranks must be a non-empty list")
+    previous_max = None
     for i, band in enumerate(ranks, start=1):
-        if band.get("rank") != i or not isinstance(band.get("xp_min"), int):
+        if not isinstance(band, dict) or band.get("rank") != i or not _is_int(band.get("xp_min")):
             raise ValueError(f"progression.json: career_ranks[{i}] is malformed")
-        if i < 8 and not isinstance(band.get("xp_max"), int):
-            raise ValueError(f"progression.json: rank {i} needs integer xp_max")
+        if previous_max is not None and band["xp_min"] != previous_max + 1:
+            raise ValueError(f"progression.json: rank {i} xp_min must follow the previous rank")
+        if i < len(ranks):
+            if not _is_int(band.get("xp_max")) or band["xp_max"] < band["xp_min"]:
+                raise ValueError(f"progression.json: rank {i} needs integer xp_max >= xp_min")
+            previous_max = band["xp_max"]
+        elif band.get("xp_max") is not None:
+            raise ValueError("progression.json: the last career rank must leave xp_max open")
+    rank_count = len(ranks)
     char_adv = prog.get("characteristic_advance")
-    if not isinstance(char_adv, dict) or char_adv.get("max_advances") != 4 or char_adv.get("bonus_per_advance") != 5:
-        raise ValueError("progression.json: characteristic_advance must allow 4 advances of +5")
+    if not isinstance(char_adv, dict):
+        raise ValueError("progression.json: missing characteristic_advance")
+    max_advances = _require_int(char_adv.get("max_advances"), "progression.json: max_advances must be an integer")
+    if max_advances <= 0:
+        raise ValueError("progression.json: max_advances must be positive")
+    _require_int(char_adv.get("bonus_per_advance"), "progression.json: bonus_per_advance must be an integer")
     costs = char_adv.get("costs", {})
+    if not isinstance(costs, dict):
+        raise ValueError("progression.json: characteristic_advance.costs must be an object")
     for aptitude in ("primary", "secondary", "unaligned"):
-        if not isinstance(costs.get(aptitude), list) or len(costs[aptitude]) != 4:
-            raise ValueError(f"progression.json: characteristic costs for {aptitude} must have 4 entries")
+        entries = costs.get(aptitude)
+        if not isinstance(entries, list) or len(entries) != max_advances:
+            raise ValueError(f"progression.json: characteristic costs for {aptitude} must have {max_advances} entries")
+        for cost in entries:
+            if not _is_int(cost) or cost <= 0:
+                raise ValueError(f"progression.json: characteristic costs for {aptitude} must be positive integers")
     skill_train = prog.get("skill_training")
-    if not isinstance(skill_train, dict) or skill_train.get("max_tier") != 3:
-        raise ValueError("progression.json: skill_training.max_tier must be 3")
+    if not isinstance(skill_train, dict):
+        raise ValueError("progression.json: missing skill_training")
+    max_tier = _require_int(skill_train.get("max_tier"), "progression.json: skill_training.max_tier must be an integer")
+    if max_tier <= 0:
+        raise ValueError("progression.json: skill_training.max_tier must be positive")
+    skill_costs = skill_train.get("costs", {})
+    if not isinstance(skill_costs, dict):
+        raise ValueError("progression.json: skill_training.costs must be an object")
     for kind in ("career", "non_career"):
-        if not isinstance(skill_train.get("costs", {}).get(kind), list) or len(skill_train["costs"][kind]) != 3:
-            raise ValueError(f"progression.json: skill costs for {kind} must have 3 entries")
+        entries = skill_costs.get(kind)
+        if not isinstance(entries, list) or len(entries) != max_tier:
+            raise ValueError(f"progression.json: skill costs for {kind} must have {max_tier} entries")
+        for cost in entries:
+            if not _is_int(cost) or cost <= 0:
+                raise ValueError(f"progression.json: skill costs for {kind} must be positive integers")
     career_ids = {c["id"] for c in data["careers"]["careers"]}
     titles = prog.get("rank_titles")
     schemes = prog.get("career_schemes")
@@ -168,8 +229,11 @@ def _validate_progression(data, char_ids, skill_ids):
         raise ValueError("progression.json: needs rank_titles and career_schemes objects")
     talent_ids = {t["id"] for t in data["talents"]["talents"]}
     for career_id in career_ids:
-        if career_id not in titles or len(titles[career_id]) != 8:
-            raise ValueError(f"progression.json: {career_id!r} needs 8 rank titles")
+        title_list = titles.get(career_id)
+        if not isinstance(title_list, list) or len(title_list) != rank_count:
+            raise ValueError(f"progression.json: {career_id!r} needs {rank_count} rank titles")
+        if any(not isinstance(title, str) or not title.strip() for title in title_list):
+            raise ValueError(f"progression.json: {career_id!r} rank titles must be non-empty strings")
         scheme = schemes.get(career_id)
         if not isinstance(scheme, dict):
             raise ValueError(f"progression.json: missing career scheme for {career_id!r}")
@@ -179,7 +243,7 @@ def _validate_progression(data, char_ids, skill_ids):
         ranks_map = scheme.get("ranks")
         if not isinstance(ranks_map, dict):
             raise ValueError(f"progression.json: {career_id!r} needs a ranks object")
-        for rank in range(1, 9):
+        for rank in range(1, rank_count + 1):
             entry = ranks_map.get(str(rank))
             if not isinstance(entry, dict):
                 raise ValueError(f"progression.json: {career_id!r} missing rank {rank} scheme")
@@ -192,6 +256,10 @@ def _validate_progression(data, char_ids, skill_ids):
             for talent_id in entry.get("talents", []):
                 if talent_id not in talent_ids:
                     raise ValueError(f"progression.json: {career_id!r} rank {rank} unknown talent {talent_id!r}")
+    for talent in data["talents"]["talents"]:
+        min_rank = talent.get("prerequisites", {}).get("min_rank")
+        if min_rank is not None and min_rank not in range(1, rank_count + 1):
+            raise ValueError(f"talents.json: {talent['id']!r} min_rank must be 1-{rank_count}")
 
 
 def _validate_d100_table(entries, filename, key, allow_over_100=False):
@@ -207,7 +275,7 @@ def _validate_d100_table(entries, filename, key, allow_over_100=False):
             raise ValueError(f"{filename}: duplicate {key} id {entry['id']!r}")
         seen.add(entry["id"])
         lo, hi = entry.get("min"), entry.get("max")
-        if not isinstance(lo, int) or not isinstance(hi, int) or lo < 1 or hi < lo or hi > ceiling:
+        if not _is_int(lo) or not _is_int(hi) or lo < 1 or hi < lo or hi > ceiling:
             raise ValueError(f"{filename}: {key} {entry['id']!r} has a bad min/max band")
         for n in range(lo, hi + 1):
             if n in covered and n <= 100:
@@ -221,34 +289,65 @@ def _validate_d100_table(entries, filename, key, allow_over_100=False):
         raise ValueError(f"{filename}: {key} must cover 1-100 and may extend above 100")
 
 
-def _validate_stages(payload, filename, expected_ids):
+def _validate_stages(payload, filename):
     stages = payload.get("stages")
-    if not isinstance(stages, list) or [s.get("id") for s in stages] != list(expected_ids):
-        raise ValueError(f"{filename}: stages must be {list(expected_ids)}")
+    if not isinstance(stages, list) or not stages:
+        raise ValueError(f"{filename}: stages must be a non-empty list")
     covered = set()
+    seen = set()
     for stage in stages:
+        if not isinstance(stage, dict):
+            raise ValueError(f"{filename}: stage entries must be objects")
+        stage_id = stage.get("id")
+        if not isinstance(stage_id, str) or not stage_id:
+            raise ValueError(f"{filename}: stage needs a non-empty id")
+        if stage_id in seen:
+            raise ValueError(f"{filename}: duplicate stage id {stage_id!r}")
+        seen.add(stage_id)
         lo, hi = stage.get("min"), stage.get("max")
-        if not isinstance(lo, int) or not isinstance(hi, int) or lo > hi:
-            raise ValueError(f"{filename}: stage {stage.get('id')!r} has a bad range")
+        if not _is_int(lo) or not _is_int(hi) or lo > hi:
+            raise ValueError(f"{filename}: stage {stage_id!r} has a bad range")
         for n in range(lo, hi + 1):
             if n in covered:
                 raise ValueError(f"{filename}: stage ranges overlap at {n}")
             covered.add(n)
         if not isinstance(stage.get("label"), str) or not stage["label"]:
-            raise ValueError(f"{filename}: stage {stage.get('id')!r} needs a label")
-    if covered != set(range(0, 101)):
-        raise ValueError(f"{filename}: stages must cover 0-100")
+            raise ValueError(f"{filename}: stage {stage_id!r} needs a label")
+    meter_min = payload.get("min", 0)
+    meter_max = payload.get("max", 100)
+    if not _is_int(meter_min) or not _is_int(meter_max) or meter_min > meter_max:
+        raise ValueError(f"{filename}: meter min/max must be integers with min <= max")
+    if covered != set(range(meter_min, meter_max + 1)):
+        raise ValueError(f"{filename}: stages must cover {meter_min}-{meter_max}")
+
+
+def _validate_thresholds(payload, filename, terminal_key):
+    thresholds = payload.get("thresholds")
+    if not isinstance(thresholds, list) or not thresholds:
+        raise ValueError(f"{filename}: thresholds must be a non-empty list")
+    previous = None
+    meter_min = payload.get("min", 0)
+    meter_max = payload.get("max", 100)
+    for value in thresholds:
+        if not _is_int(value):
+            raise ValueError(f"{filename}: thresholds must be integers")
+        if previous is not None and value <= previous:
+            raise ValueError(f"{filename}: thresholds must be strictly increasing")
+        if value < meter_min or value > meter_max:
+            raise ValueError(f"{filename}: threshold {value} is outside the meter range")
+        previous = value
+    terminal = payload.get(terminal_key)
+    if not _is_int(terminal) or terminal < meter_min or terminal > meter_max:
+        raise ValueError(f"{filename}: {terminal_key} must be an integer inside the meter range")
 
 
 def _validate_corruption(data):
     payload = data["corruption"]
-    if payload.get("thresholds") != [30, 60, 90] or payload.get("lost_at") != 100:
-        raise ValueError("corruption.json: thresholds must be [30, 60, 90] and lost_at 100")
-    _validate_stages(payload, "corruption.json",
-                     ("untouched", "tainted", "deeply_blighted", "hollow_touched", "lost_to_hollow"))
+    if not isinstance(payload, dict):
+        raise ValueError("corruption.json: root must be an object")
+    _validate_thresholds(payload, "corruption.json", "lost_at")
+    _validate_stages(payload, "corruption.json")
     blights = payload.get("blights")
-    if not isinstance(blights, list) or not 10 <= len(blights) <= 12:
-        raise ValueError("corruption.json: blights must list 10-12 entries")
     _validate_d100_table(blights, "corruption.json", "blights")
     if not isinstance(payload.get("purification"), dict):
         raise ValueError("corruption.json: missing purification rules")
@@ -256,59 +355,52 @@ def _validate_corruption(data):
 
 def _validate_insanity(data):
     payload = data["insanity"]
-    if payload.get("thresholds") != [10, 40, 60, 80] or payload.get("shattered_at") != 100:
-        raise ValueError("insanity.json: thresholds must be [10, 40, 60, 80] and shattered_at 100")
-    _validate_stages(payload, "insanity.json",
-                     ("steady", "unsettled", "disturbed", "unhinged", "deranged", "shattered_mind"))
+    if not isinstance(payload, dict):
+        raise ValueError("insanity.json: root must be an object")
+    _validate_thresholds(payload, "insanity.json", "shattered_at")
+    _validate_stages(payload, "insanity.json")
     disorders = payload.get("disorders")
-    if not isinstance(disorders, list) or not 10 <= len(disorders) <= 12:
-        raise ValueError("insanity.json: disorders must list 10-12 entries")
     _validate_d100_table(disorders, "insanity.json", "disorders")
     _validate_d100_table(payload.get("trauma"), "insanity.json", "trauma")
     _validate_d100_table(payload.get("shock"), "insanity.json", "shock", allow_over_100=True)
     ratings = payload.get("fear_ratings")
-    if not isinstance(ratings, list) or [r.get("rating") for r in ratings] != [1, 2, 3, 4]:
-        raise ValueError("insanity.json: fear_ratings must list ratings 1-4")
-    if [r.get("modifier") for r in ratings] != [0, -10, -20, -30]:
-        raise ValueError("insanity.json: fear rating modifiers must be 0, -10, -20, -30")
+    if not isinstance(ratings, list) or not ratings:
+        raise ValueError("insanity.json: fear_ratings must be a non-empty list")
+    seen_ratings = set()
+    for rating in ratings:
+        if not isinstance(rating, dict) or not _is_int(rating.get("rating")) or not _is_int(rating.get("modifier")):
+            raise ValueError("insanity.json: fear_ratings entries need integer rating and modifier")
+        if rating["rating"] in seen_ratings:
+            raise ValueError(f"insanity.json: duplicate fear rating {rating['rating']}")
+        seen_ratings.add(rating["rating"])
     for disorder in disorders:
         mods = disorder.get("modifiers")
         if not isinstance(mods, dict) or set(mods) != {"minor", "severe", "acute"}:
             raise ValueError(f"insanity.json: {disorder['id']!r} needs minor/severe/acute modifiers")
 
 
-_DISCIPLINES = {"luminance", "resonance", "mending", "veilcraft", "read_the_room"}
-_ACTION_COSTS = {"half", "full", "reaction"}
-_POWER_REQUIRED = (
-    "id", "name", "discipline", "xp_cost", "min_channel_rating", "action_cost",
-    "range_meters_per_pr", "focus_modifier", "sustained", "damage_scales_with_pr",
-    "effects", "description",
-)
-
-
 def _validate_powers(data, char_ids):
     payload = data["powers"]
     disciplines = _entries(payload, "disciplines", "powers.json")
-    if {d["id"] for d in disciplines} != _DISCIPLINES:
-        raise ValueError("powers.json: disciplines must be luminance, resonance, mending, veilcraft, read_the_room")
+    discipline_ids = {d["id"] for d in disciplines}
+    if not discipline_ids:
+        raise ValueError("powers.json: disciplines must be a non-empty list")
     powers = _entries(payload, "powers", "powers.json")
-    if not 15 <= len(powers) <= 20:
-        raise ValueError(f"powers.json: expected 15-20 powers, found {len(powers)}")
     for power in powers:
         for key in _POWER_REQUIRED:
             if key not in power:
                 raise ValueError(f"powers.json: {power['id']!r} missing {key!r}")
-        if power["discipline"] not in _DISCIPLINES:
+        if power["discipline"] not in discipline_ids:
             raise ValueError(f"powers.json: {power['id']!r} has unknown discipline {power['discipline']!r}")
         if power["action_cost"] not in _ACTION_COSTS:
             raise ValueError(f"powers.json: {power['id']!r} has unknown action_cost {power['action_cost']!r}")
         if power["min_channel_rating"] not in range(1, 7):
             raise ValueError(f"powers.json: {power['id']!r} min_channel_rating must be 1-6")
-        if not isinstance(power["xp_cost"], int) or power["xp_cost"] <= 0:
+        if not _is_int(power["xp_cost"]) or power["xp_cost"] <= 0:
             raise ValueError(f"powers.json: {power['id']!r} needs a positive integer xp_cost")
-        if not isinstance(power["range_meters_per_pr"], int) or power["range_meters_per_pr"] < 0:
+        if not _is_int(power["range_meters_per_pr"]) or power["range_meters_per_pr"] < 0:
             raise ValueError(f"powers.json: {power['id']!r} range_meters_per_pr must be an integer >= 0")
-        if not isinstance(power["focus_modifier"], int):
+        if not _is_int(power["focus_modifier"]):
             raise ValueError(f"powers.json: {power['id']!r} focus_modifier must be an integer")
         if not isinstance(power["sustained"], bool) or not isinstance(power["damage_scales_with_pr"], bool):
             raise ValueError(f"powers.json: {power['id']!r} sustained and damage_scales_with_pr must be bools")
@@ -330,57 +422,43 @@ def _validate_powers(data, char_ids):
 def _validate_perils(data):
     payload = data["perils"]
     modes = payload.get("casting_modes")
-    if not isinstance(modes, dict) or set(modes) != {"fettered", "unfettered", "overdriven"}:
+    if not isinstance(modes, dict) or set(modes) != _CASTING_MODES:
         raise ValueError("perils.json: casting_modes must define fettered, unfettered, and overdriven")
-    if modes["fettered"].get("triggers_ripples_on_doubles") is not False:
-        raise ValueError("perils.json: fettered must not trigger Hollow Ripples on doubles")
-    if modes["unfettered"].get("triggers_ripples_on_doubles") is not True:
-        raise ValueError("perils.json: unfettered must trigger Hollow Ripples on doubles")
-    if modes["overdriven"].get("always_triggers_ripples") is not True:
-        raise ValueError("perils.json: overdriven must always trigger Hollow Ripples")
-    if modes["overdriven"].get("overdriven_perils_at") != 75:
-        raise ValueError("perils.json: overdriven must escalate to Perils at 75")
-    if payload.get("doubles") != [11, 22, 33, 44, 55, 66, 77, 88, 99, 100]:
-        raise ValueError("perils.json: doubles must list 11, 22, ..., 99, 100")
+    for mode_id, mode in modes.items():
+        if not isinstance(mode, dict):
+            raise ValueError(f"perils.json: casting mode {mode_id!r} must be an object")
+        for flag in ("triggers_ripples_on_doubles", "always_triggers_ripples"):
+            if flag in mode and not isinstance(mode[flag], bool):
+                raise ValueError(f"perils.json: {mode_id}.{flag} must be a bool")
+        escalate = mode.get("overdriven_perils_at")
+        if escalate is not None and not _is_int(escalate):
+            raise ValueError(f"perils.json: {mode_id}.overdriven_perils_at must be an integer or null")
+    doubles = payload.get("doubles")
+    if not isinstance(doubles, list) or not doubles or any(not _is_int(value) for value in doubles):
+        raise ValueError("perils.json: doubles must be a non-empty list of integers")
     ripples = payload.get("hollow_ripples")
-    if not isinstance(ripples, list) or not 10 <= len(ripples) <= 12:
-        raise ValueError("perils.json: hollow_ripples must list 10-12 entries")
     _validate_d100_table(ripples, "perils.json", "hollow_ripples", allow_over_100=True)
     perils = payload.get("perils_of_the_fall")
-    if not isinstance(perils, list) or not 10 <= len(perils) <= 12:
-        raise ValueError("perils.json: perils_of_the_fall must list 10-12 entries")
     _validate_d100_table(perils, "perils.json", "perils_of_the_fall", allow_over_100=True)
     if not any(entry.get("escalate_to_perils") for entry in ripples):
         raise ValueError("perils.json: hollow_ripples needs at least one escalating band")
 
 
-_FATE_USES = {
-    "reroll_failed_test", "add_bonus_dos", "heal_d5_wounds",
-    "shrug_stun_and_fatigue", "auto_win_initiative",
-}
-_CONDITION_IDS = {
-    "stunned", "bleeding", "blinded", "prone", "deafened", "burning", "fatigued", "unconscious",
-}
-_HIT_LOCATIONS = {"head", "right_arm", "left_arm", "body", "right_leg", "left_leg"}
-
-
 def _validate_fate_gear(data):
     fate = data["fate"]
     uses = _entries(fate, "uses", "fate.json")
-    if {u["id"] for u in uses} != _FATE_USES:
-        raise ValueError("fate.json: uses must list the five Lantern-Spark spend options")
-    if not isinstance(fate.get("burn"), dict) or fate["burn"].get("id") != "burn_fate":
-        raise ValueError("fate.json: burn.id must be burn_fate")
-    if fate.get("starting_fate_max") != 2:
-        raise ValueError("fate.json: starting_fate_max must be 2")
+    if not uses:
+        raise ValueError("fate.json: uses must be a non-empty list")
+    if not isinstance(fate.get("burn"), dict) or not isinstance(fate["burn"].get("id"), str) or not fate["burn"]["id"]:
+        raise ValueError("fate.json: burn needs a non-empty id")
+    if not _is_int(fate.get("starting_fate_max")) or fate["starting_fate_max"] < 0:
+        raise ValueError("fate.json: starting_fate_max must be an integer >= 0")
     conditions = _entries(data["conditions"], "conditions", "conditions.json")
-    if {c["id"] for c in conditions} != _CONDITION_IDS:
-        raise ValueError("conditions.json: must list the eight standard conditions")
+    if not conditions:
+        raise ValueError("conditions.json: conditions must be a non-empty list")
     if not isinstance(data["conditions"].get("fatigue"), dict):
         raise ValueError("conditions.json: missing fatigue rules")
     armour = _entries(data["armour"], "armour", "armour.json")
-    if not 10 <= len(armour) <= 12:
-        raise ValueError(f"armour.json: expected 10-12 pieces, found {len(armour)}")
     locations = set(data["armour"].get("locations") or [])
     if locations != _HIT_LOCATIONS:
         raise ValueError("armour.json: locations must be the six hit locations")
@@ -388,27 +466,24 @@ def _validate_fate_gear(data):
         for key in ("name", "tier", "locations", "ap", "weight_kg", "availability", "cost_crowns"):
             if key not in piece:
                 raise ValueError(f"armour.json: {piece['id']!r} missing {key!r}")
+        if not isinstance(piece["locations"], list) or not piece["locations"]:
+            raise ValueError(f"armour.json: {piece['id']!r} needs a non-empty locations list")
         for location in piece["locations"]:
             if location not in _HIT_LOCATIONS:
                 raise ValueError(f"armour.json: {piece['id']!r} has unknown location {location!r}")
+        if not _is_int(piece["ap"]):
+            raise ValueError(f"armour.json: {piece['id']!r} needs an integer ap")
+        if not isinstance(piece["cost_crowns"], (int, float)) or isinstance(piece["cost_crowns"], bool) or piece["cost_crowns"] < 0:
+            raise ValueError(f"armour.json: {piece['id']!r} needs a non-negative cost_crowns")
     gear = _entries(data["gear"], "gear", "gear.json")
-    if not 12 <= len(gear) <= 15:
-        raise ValueError(f"gear.json: expected 12-15 items, found {len(gear)}")
     if not isinstance(data["gear"].get("encumbrance"), dict):
         raise ValueError("gear.json: missing encumbrance rules")
     for item in gear:
         for key in ("name", "weight_kg", "slot", "skill_bonuses", "cost_crowns"):
             if key not in item:
                 raise ValueError(f"gear.json: {item['id']!r} missing {key!r}")
-
-
-_SUBTLETY_BANDS = ("compromised", "watched", "unnoticed", "ghost_cell", "invisible")
-_AVAILABILITY_IDS = (
-    "ubiquitous", "abundant", "plentiful", "common", "average",
-    "scarce", "rare", "very_rare", "near_unique",
-)
-_CLUE_CATEGORIES = {"physical", "testimony", "ledger", "hollow_trace"}
-_LEAD_STATUSES = {"uninvestigated", "active", "resolved", "dead_end"}
+        if not isinstance(item["skill_bonuses"], dict):
+            raise ValueError(f"gear.json: {item['id']!r} skill_bonuses must be an object")
 
 
 def _validate_investigation(data):
@@ -416,48 +491,57 @@ def _validate_investigation(data):
     subtlety = payload.get("subtlety")
     if not isinstance(subtlety, dict):
         raise ValueError("investigation.json: missing subtlety object")
-    if subtlety.get("min") != 0 or subtlety.get("max") != 100 or subtlety.get("default") != 50:
-        raise ValueError("investigation.json: subtlety must be 0-100 with default 50")
+    lo = _require_int(subtlety.get("min"), "investigation.json: subtlety.min must be an integer")
+    hi = _require_int(subtlety.get("max"), "investigation.json: subtlety.max must be an integer")
+    default = _require_int(subtlety.get("default"), "investigation.json: subtlety.default must be an integer")
+    if lo > hi:
+        raise ValueError("investigation.json: subtlety.min must be <= subtlety.max")
+    if default < lo or default > hi:
+        raise ValueError("investigation.json: subtlety.default must sit inside min-max")
     bands = subtlety.get("bands")
-    if not isinstance(bands, list) or [b.get("id") for b in bands] != list(_SUBTLETY_BANDS):
-        raise ValueError("investigation.json: subtlety bands must be compromised through invisible")
+    if not isinstance(bands, list) or not bands:
+        raise ValueError("investigation.json: subtlety.bands must be a non-empty list")
     covered = set()
-    expected_mods = {"compromised": -20, "watched": -10, "unnoticed": 0, "ghost_cell": 10, "invisible": 20}
+    seen_bands = set()
     for band in bands:
-        lo, hi = band.get("min"), band.get("max")
-        if not isinstance(lo, int) or not isinstance(hi, int) or lo > hi:
-            raise ValueError(f"investigation.json: band {band.get('id')!r} has a bad range")
-        if band.get("covert_modifier") != expected_mods[band["id"]]:
-            raise ValueError(f"investigation.json: band {band['id']!r} has the wrong covert modifier")
-        for n in range(lo, hi + 1):
+        if not isinstance(band, dict):
+            raise ValueError("investigation.json: subtlety bands must be objects")
+        band_id = band.get("id")
+        if not isinstance(band_id, str) or not band_id:
+            raise ValueError("investigation.json: subtlety band needs a non-empty id")
+        if band_id in seen_bands:
+            raise ValueError(f"investigation.json: duplicate subtlety band {band_id!r}")
+        seen_bands.add(band_id)
+        band_lo, band_hi = band.get("min"), band.get("max")
+        if not _is_int(band_lo) or not _is_int(band_hi) or band_lo > band_hi:
+            raise ValueError(f"investigation.json: band {band_id!r} has a bad range")
+        if not _is_int(band.get("covert_modifier")):
+            raise ValueError(f"investigation.json: band {band_id!r} needs an integer covert_modifier")
+        for n in range(band_lo, band_hi + 1):
             if n in covered:
                 raise ValueError(f"investigation.json: subtlety bands overlap at {n}")
             covered.add(n)
-    if covered != set(range(0, 101)):
-        raise ValueError("investigation.json: subtlety bands must cover 0-100")
+    if covered != set(range(lo, hi + 1)):
+        raise ValueError("investigation.json: subtlety bands must cover min-max")
     events = _entries(subtlety, "events", "investigation.json")
-    event_ids = {e["id"] for e in events}
-    for required in ("loud_firefight", "flash_lanternate_seal", "quiet_bribe",
-                     "clean_extraction", "burn_cover", "false_identity_check_pass"):
-        if required not in event_ids:
-            raise ValueError(f"investigation.json: missing subtlety event {required!r}")
-        event = next(e for e in events if e["id"] == required)
-        if not isinstance(event.get("delta"), int):
-            raise ValueError(f"investigation.json: event {required!r} needs an integer delta")
+    for event in events:
+        if not _is_int(event.get("delta")):
+            raise ValueError(f"investigation.json: event {event['id']!r} needs an integer delta")
     mods = payload.get("availability_modifiers")
-    if not isinstance(mods, dict) or set(mods) != set(_AVAILABILITY_IDS):
-        raise ValueError("investigation.json: availability_modifiers must list every rarity tier")
-    expected_avail = {
-        "ubiquitous": 30, "abundant": 20, "plentiful": 10, "common": 0, "average": -10,
-        "scarce": -20, "rare": -30, "very_rare": -40, "near_unique": -60,
-    }
-    if mods != expected_avail:
-        raise ValueError("investigation.json: availability modifiers do not match the requisition table")
+    if not isinstance(mods, dict) or not mods:
+        raise ValueError("investigation.json: availability_modifiers must be a non-empty object")
+    for rarity, modifier in mods.items():
+        if not isinstance(rarity, str) or not rarity or not _is_int(modifier):
+            raise ValueError("investigation.json: availability_modifiers must map rarity ids to integers")
     req = payload.get("requisition")
     if not isinstance(req, dict) or not isinstance(req.get("seal_trade"), dict):
         raise ValueError("investigation.json: missing requisition.seal_trade")
-    if req["seal_trade"].get("subtlety_delta") != -10 or req["seal_trade"].get("influence_bonus") != 10:
-        raise ValueError("investigation.json: seal trade must be -10 Subtlety for +10 Influence")
+    trade = req["seal_trade"]
+    if not _is_int(trade.get("subtlety_delta")) or not _is_int(trade.get("influence_bonus")):
+        raise ValueError("investigation.json: seal_trade needs integer subtlety_delta and influence_bonus")
+    default_availability = req.get("default_availability")
+    if default_availability is not None and default_availability not in mods:
+        raise ValueError(f"investigation.json: default_availability {default_availability!r} is unknown")
     inv = payload.get("investigation")
     if not isinstance(inv, dict):
         raise ValueError("investigation.json: missing investigation object")
@@ -475,8 +559,20 @@ def _validate_investigation(data):
         if lead.get("status") not in _LEAD_STATUSES:
             raise ValueError(f"investigation.json: lead {lead['id']!r} has unknown status")
     influence = payload.get("influence")
-    if not isinstance(influence, dict) or influence.get("default") != 25:
-        raise ValueError("investigation.json: influence.default must be 25")
+    if not isinstance(influence, dict):
+        raise ValueError("investigation.json: missing influence object")
+    inf_default = _require_int(influence.get("default"), "investigation.json: influence.default must be an integer")
+    inf_min = influence.get("min", 0)
+    inf_max = influence.get("max", 100)
+    if not _is_int(inf_min) or not _is_int(inf_max) or inf_min > inf_max:
+        raise ValueError("investigation.json: influence min/max must be integers with min <= max")
+    if inf_default < inf_min or inf_default > inf_max:
+        raise ValueError("investigation.json: influence.default must sit inside min-max")
+    for catalog_name, key in (("armour", "armour"), ("gear", "gear")):
+        for entry in data[catalog_name][key]:
+            rarity = entry.get("availability")
+            if rarity is not None and rarity not in mods:
+                raise ValueError(f"{catalog_name}.json: {entry['id']!r} uses unknown availability {rarity!r}")
 
 
 def _catalog_ids(path, key, filename):

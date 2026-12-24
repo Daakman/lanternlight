@@ -2,6 +2,16 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-24 — Loaders keep structural checks; content lint pins balance
+- **`GameData` and `prototype/data_loader.py` validate shape, types, unique
+  ids, engine domain values, range invariants, and cross-references.**
+- **Balance defaults, exact threshold arrays, and catalog-size windows**
+  such as Subtlety default 50, Hollow-Taint thresholds `[30, 60, 90]`,
+  10–12 armour pieces, and 18–24 talents move into content-lint tests.
+- **A later data-only balance PR can change those numbers** without
+  editing the loaders. Shipped `data/` behaviour stays the same, and
+  `tests/golden/emberreach_seed42_cases3.txt` stays byte-identical.
+
 ## 2026-12-24 — Emberreach meters and Safe House XP use the rules modules
 - **Case close and downtime meter changes** go through `Corruption` and
   `Insanity` (`GainCorruption` / `ReduceCorruption`, `GainInsanity` /
