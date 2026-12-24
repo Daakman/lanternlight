@@ -1,0 +1,378 @@
+using System.Text.Json;
+
+namespace Lanternfall.Core;
+
+public sealed partial class GameShell
+{
+    /// <summary>Owns save slot listing, save/load menu state, v2 payload
+    /// assembly and restoration, RNG restore, and load-time catalog checks
+    /// for <see cref="GameShell"/>.</summary>
+    sealed class SaveLoadController
+    {
+        readonly GameShell _host;
+        ShellScreen _saveReturn = ShellScreen.Hub;
+        string _pendingOverwriteSlot = "";
+
+        public SaveLoadController(GameShell host) => _host = host;
+
+        public void OpenLoad()
+        {
+            _host.Screen = ShellScreen.Load;
+            _host.LastError = "";
+        }
+
+        public void CloseSave()
+        {
+            _host.Screen = _saveReturn is ShellScreen.Save or ShellScreen.Load ? ShellScreen.Hub : _saveReturn;
+            _host.LastError = "";
+        }
+
+        public void OpenSave()
+        {
+            if (_host.Party is null) { _host.Fail("nothing to save"); return; }
+            _saveReturn = _host.Screen is ShellScreen.Save or ShellScreen.Load ? _saveReturn : _host.Screen;
+            _pendingOverwriteSlot = "";
+            _host.Screen = ShellScreen.Save;
+            _host.LastError = "";
+        }
+
+        public bool SaveGame(string slotName = "emberreach", bool overwrite = true)
+        {
+            try
+            {
+                if (_host.Party is null) { _host.Fail("nothing to save"); return false; }
+                if (!overwrite && ListSaveSlots().Contains(slotName))
+                {
+                    _pendingOverwriteSlot = slotName;
+                    _host.Fail($"Slot {slotName} already holds a save. Confirm overwrite to replace it.");
+                    return false;
+                }
+                _pendingOverwriteSlot = "";
+                _host._battle.WriteBattleWounds();
+                _host.SyncPartySeals();
+                var investigation = _host.CampaignState is null
+                    ? SaveLoad.DefaultInvestigationState()
+                    : Downtime.InvestigationPatch(_host.CampaignState.Hub);
+                var campaignBlob = _host.CampaignState is null
+                    ? SaveLoad.DefaultCampaignSection()
+                    : SaveLoad.ParseObject(Campaign.ExportCampaignProgressJson(_host.CampaignState));
+                var shellBlob = new Dictionary<string, object?>
+                {
+                    ["shell_screen"] = _host.Screen.ToString(),
+                    ["seed"] = _host.Seed,
+                    ["battle_return"] = _host._battle.BattleReturn,
+                    ["skirmish_only"] = _host._battle.SkirmishOnly,
+                    ["encounter_json"] = _host.Encounter is null ? null : TacticalLoop.SerializeEncounter(_host.Encounter),
+                    ["paused_scene_id"] = _host._pausedSceneId,
+                    ["paused_case_id"] = _host._pausedCaseId,
+                    ["introduced_members"] = _host._introducedMembers.ToList(),
+                    ["battle_member_ids"] = _host._battle.BattleMemberIds.ToDictionary(pair => pair.Key, pair => (object?)pair.Value),
+                    ["clip_ammo"] = _host._battle.ClipAmmo.ToDictionary(pair => pair.Key, pair => (object?)pair.Value),
+                    ["battle_serial"] = _host._battle.BattleSerial,
+                };
+                if (_host._rng.State is uint rngState)
+                    shellBlob["rng_state"] = (long)rngState;
+                else
+                    shellBlob["rng_calls"] = _host._rng.Calls;
+                var envelope = SaveLoad.SerializeSave(
+                    _host.CampaignState?.CampaignId ?? "skirmish",
+                    slotName,
+                    DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ"),
+                    party: _host.Party,
+                    investigationState: investigation,
+                    worldFlags: _host.CampaignState?.CampaignFlags,
+                    encounterLog: [],
+                    campaign: campaignBlob,
+                    shell: shellBlob);
+                var saved = SaveLoad.SaveSlot(_host.SaveDirectory, slotName, envelope);
+                if (saved.GetValueOrDefault("ok") is not true)
+                { _host.Fail(Convert.ToString(saved.GetValueOrDefault("error")) ?? "save failed"); return false; }
+                _host.LastMessage = $"Saved slot {slotName}.";
+                _host.LastError = "";
+                if (_host.Screen == ShellScreen.Save)
+                    _host.Screen = _saveReturn;
+                return true;
+            }
+            catch (Exception ex) { _host.Fail(ex.Message); return false; }
+        }
+
+        public bool LoadGame(string slotName = "emberreach")
+        {
+            var previousParty = _host.Party;
+            var previousCampaign = _host.CampaignState;
+            var previousEncounter = _host._battle.Encounter;
+            var previousScreen = _host.Screen;
+            var previousSeed = _host.Seed;
+            var previousRng = _host._rng;
+            var previousSerial = _host._battle.BattleSerial;
+            var previousClip = _host._battle.ClipAmmo.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+            var previousMap = _host._battle.BattleMemberIds.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+            var previousIntroduced = _host._introducedMembers.ToHashSet(StringComparer.Ordinal);
+            var previousPaused = _host._pausedSceneId;
+            var previousPausedCase = _host._pausedCaseId;
+            var previousSkirmish = _host._battle.SkirmishOnly;
+            var previousReturn = _host._battle.BattleReturn;
+            try
+            {
+                var loaded = SaveLoad.LoadSlot(_host.SaveDirectory, slotName);
+                if (loaded.GetValueOrDefault("ok") is not true)
+                { _host.Fail(Convert.ToString(loaded.GetValueOrDefault("error")) ?? "load failed"); return false; }
+                var nextParty = (CellParty)loaded["party"]!;
+                foreach (var member in nextParty.Members)
+                    _host.EnsureFieldIssue(member.Snapshot);
+                var payload = (Dictionary<string, object?>)loaded["payload"]!;
+                var progress = payload["campaign"] as Dictionary<string, object?>;
+                if (progress is not null && !progress.ContainsKey("campaign_id"))
+                    progress = null;
+                var shellBlob = payload["shell"] as Dictionary<string, object?>;
+                if (shellBlob is not null && shellBlob.Count == 0)
+                    shellBlob = null;
+                if (progress is null || shellBlob is null)
+                {
+                    var log = payload["encounter_log"] as List<object?> ?? [];
+                    progress ??= log.OfType<Dictionary<string, object?>>().FirstOrDefault(entry => entry.ContainsKey("campaign_id"));
+                    shellBlob ??= log.OfType<Dictionary<string, object?>>().FirstOrDefault(entry => entry.ContainsKey("shell_screen"));
+                }
+                CampaignRunState? nextCampaign = null;
+                if (progress is not null)
+                {
+                    var json = SaveLoad.CanonicalJson(progress);
+                    nextCampaign = Campaign.ImportCampaignProgressJson(json, _host._dataDir);
+                }
+                ValidateLoadedCatalogRefs(nextParty, nextCampaign);
+                _host.Party = nextParty;
+                _host.CampaignState = nextCampaign;
+                if (_host.CampaignState is not null)
+                    _host.CampaignState.Hub.AttachParty(nextParty);
+                _host._battle.ClearEncounter();
+                RestoreRng(shellBlob);
+                _host._battle.RestoreClipAmmo(shellBlob);
+                if (nextCampaign is not null)
+                {
+                    _host.SyncPartySeals();
+                    RestoreLoadedScreen(shellBlob);
+                }
+                else
+                {
+                    RestoreLoadedScreen(shellBlob);
+                    if (_host.Screen is ShellScreen.Title or ShellScreen.Load)
+                        _host.Screen = _host.Encounter is null ? ShellScreen.Title : ShellScreen.Battle;
+                }
+                _host.LastMessage = $"Loaded slot {slotName}.";
+                _host.LastError = "";
+                return true;
+            }
+            catch (Exception ex)
+            {
+                _host.Party = previousParty;
+                _host.CampaignState = previousCampaign;
+                _host._battle.Encounter = previousEncounter;
+                _host.Screen = previousScreen;
+                _host.Seed = previousSeed;
+                _host._rng = previousRng;
+                _host._battle.BattleSerial = previousSerial;
+                _host._battle.ClipAmmo.Clear();
+                foreach (var pair in previousClip) _host._battle.ClipAmmo[pair.Key] = pair.Value;
+                _host._battle.BattleMemberIds.Clear();
+                foreach (var pair in previousMap) _host._battle.BattleMemberIds[pair.Key] = pair.Value;
+                _host._introducedMembers.Clear();
+                foreach (var id in previousIntroduced) _host._introducedMembers.Add(id);
+                _host._pausedSceneId = previousPaused;
+                _host._pausedCaseId = previousPausedCase;
+                _host._battle.SkirmishOnly = previousSkirmish;
+                _host._battle.BattleReturn = previousReturn;
+                _host.Fail(ex.Message);
+                return false;
+            }
+        }
+
+        public List<string> ListSaveSlots()
+        {
+            var listed = SaveLoad.ListSlots(_host.SaveDirectory);
+            if (listed.GetValueOrDefault("slots") is List<object?> slots)
+                return slots.Select(s => Convert.ToString(s) ?? "").Where(s => s.Length > 0).ToList();
+            return [];
+        }
+
+        void ValidateLoadedCatalogRefs(CellParty party, CampaignRunState? campaign)
+        {
+            var knownItems = KnownItemIds();
+            foreach (var member in party.Members)
+            {
+                foreach (var itemId in member.Snapshot.Inventory.Concat(member.Snapshot.Gear).Concat(member.Snapshot.EquippedGear).Concat(member.Snapshot.EquippedArmour))
+                {
+                    if (string.IsNullOrWhiteSpace(itemId)) continue;
+                    if (!knownItems.Contains(itemId))
+                        throw new InvalidOperationException($"unknown inventory id '{itemId}'");
+                }
+                if (!string.IsNullOrEmpty(member.Snapshot.EquippedWeapon) && !knownItems.Contains(member.Snapshot.EquippedWeapon))
+                    throw new InvalidOperationException($"unknown weapon id '{member.Snapshot.EquippedWeapon}'");
+            }
+            if (campaign?.CaseState is { } caseState && !string.IsNullOrEmpty(campaign.CurrentCaseId)
+                && _host._campaign.Cases.TryGetValue(campaign.CurrentCaseId, out var caseDef))
+            {
+                if (!caseDef.GetProperty("scenes").TryGetProperty(caseState.CurrentSceneId, out _))
+                    throw new InvalidOperationException($"unknown scene id '{caseState.CurrentSceneId}'");
+                var clues = KnownClueIds();
+                foreach (var clueId in caseState.CluesFound)
+                    if (!clues.Contains(clueId))
+                        throw new InvalidOperationException($"unknown clue id '{clueId}'");
+            }
+        }
+
+        HashSet<string> KnownClueIds()
+        {
+            var clues = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var loaded in _host._campaign.Cases.Values)
+            {
+                if (loaded.TryGetProperty("clues", out var clueMap) && clueMap.ValueKind == JsonValueKind.Object)
+                    foreach (var clue in clueMap.EnumerateObject())
+                        clues.Add(clue.Name);
+                if (!loaded.TryGetProperty("scenes", out var scenes) || scenes.ValueKind != JsonValueKind.Object) continue;
+                foreach (var scene in scenes.EnumerateObject())
+                {
+                    if (!scene.Value.TryGetProperty("choices", out var choices) || choices.ValueKind != JsonValueKind.Array) continue;
+                    foreach (var choice in choices.EnumerateArray())
+                    {
+                        foreach (var blobName in new[] { "effects", "on_success", "on_failure" })
+                        {
+                            if (!choice.TryGetProperty(blobName, out var blob) || blob.ValueKind != JsonValueKind.Object) continue;
+                            if (!blob.TryGetProperty("add_clues", out var added) || added.ValueKind != JsonValueKind.Array) continue;
+                            foreach (var clue in added.EnumerateArray())
+                                if (clue.ValueKind == JsonValueKind.String) clues.Add(clue.GetString()!);
+                        }
+                    }
+                }
+            }
+            CollectBonusClues(_host._campaign.Root, clues);
+            return clues;
+        }
+
+        static void CollectBonusClues(JsonElement element, HashSet<string> clues)
+        {
+            if (element.ValueKind == JsonValueKind.Object)
+            {
+                if (element.TryGetProperty("bonus_clues", out var bonus) && bonus.ValueKind == JsonValueKind.Array)
+                    foreach (var clue in bonus.EnumerateArray())
+                        if (clue.ValueKind == JsonValueKind.String) clues.Add(clue.GetString()!);
+                foreach (var prop in element.EnumerateObject())
+                    CollectBonusClues(prop.Value, clues);
+            }
+            else if (element.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var item in element.EnumerateArray())
+                    CollectBonusClues(item, clues);
+            }
+        }
+
+        HashSet<string> KnownItemIds()
+        {
+            var ids = new HashSet<string>(StringComparer.Ordinal);
+            void AddArray(JsonElement root, string key)
+            {
+                if (!root.TryGetProperty(key, out var array) || array.ValueKind != JsonValueKind.Array) return;
+                foreach (var entry in array.EnumerateArray())
+                    if (entry.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.String)
+                        ids.Add(id.GetString()!);
+            }
+            AddArray(_host._gameData["weapons"], "weapons");
+            AddArray(_host._gameData["gear"], "gear");
+            AddArray(_host._gameData["armour"], "armour");
+            foreach (var catalog in new[] { "homeworlds", "backgrounds", "careers", "starting_loadouts" })
+            {
+                if (!_host._chargenCatalog.Root.TryGetProperty(catalog, out var rows) || rows.ValueKind != JsonValueKind.Array) continue;
+                foreach (var row in rows.EnumerateArray())
+                {
+                    foreach (var key in new[] { "starting_gear", "gear", "weapons", "armour" })
+                    {
+                        if (!row.TryGetProperty(key, out var list) || list.ValueKind != JsonValueKind.Array) continue;
+                        foreach (var item in list.EnumerateArray())
+                            if (item.ValueKind == JsonValueKind.String) ids.Add(item.GetString()!);
+                    }
+                }
+            }
+            return ids;
+        }
+
+        void RestoreLoadedScreen(Dictionary<string, object?>? shellBlob)
+        {
+            _host._battle.SkirmishOnly = shellBlob is not null && SaveLoad.Bool(shellBlob, "skirmish_only", false);
+            _host._battle.BattleReturn = shellBlob is null ? "case" : SaveLoad.Str(shellBlob, "battle_return", "case");
+            _host._pausedSceneId = shellBlob is null ? _host._pausedSceneId : SaveLoad.Str(shellBlob, "paused_scene_id", _host._pausedSceneId ?? "");
+            _host._pausedCaseId = shellBlob is null ? _host._pausedCaseId : SaveLoad.Str(shellBlob, "paused_case_id", _host._pausedCaseId ?? "");
+            RestoreIntroduced(shellBlob);
+            var encounterJson = shellBlob is null ? "" : SaveLoad.Str(shellBlob, "encounter_json");
+            if (!string.IsNullOrEmpty(encounterJson))
+            {
+                _host._battle.Encounter = TacticalLoop.DeserializeEncounter(encounterJson, _host._turnOrder, _host._maps);
+                _host._battle.RemapBattleMembers(shellBlob);
+                _host.Screen = ShellScreen.Battle;
+                return;
+            }
+            if (_host.CampaignState?.CaseState?.PendingEncounter is not null)
+            {
+                _host.Screen = ShellScreen.Case;
+                return;
+            }
+            var saved = shellBlob is null ? "" : SaveLoad.Str(shellBlob, "shell_screen");
+            if (Enum.TryParse<ShellScreen>(saved, out var screen) && screen is not ShellScreen.Load)
+            {
+                if (screen == ShellScreen.Battle)
+                    screen = _host.CampaignState?.CaseState?.PendingEncounter is not null ? ShellScreen.Case
+                        : _host.CampaignState?.Phase == "downtime" ? ShellScreen.Hub
+                        : _host.CampaignState is null ? ShellScreen.Title
+                        : ShellScreen.Case;
+                if (screen == ShellScreen.Case && (_host.CampaignState?.CaseState is null || _host.CampaignState.CurrentCaseId is null))
+                {
+                    screen = _host.CampaignState is null ? ShellScreen.Title
+                        : _host.CampaignState.Completed || _host.CampaignState.Phase is "epilogue" or "complete" ? ShellScreen.Epilogue
+                        : ShellScreen.Hub;
+                }
+                _host.Screen = screen;
+                _host.ClearPausedSceneIfCaseChanged();
+                return;
+            }
+            if (_host.CampaignState is null) { _host.Screen = ShellScreen.Title; return; }
+            _host.Screen = _host.CampaignState.Completed || _host.CampaignState.Phase is "epilogue" or "complete" ? ShellScreen.Epilogue
+                : _host.CampaignState.Phase == "downtime" ? ShellScreen.Hub
+                : ShellScreen.Case;
+        }
+
+        void RestoreRng(Dictionary<string, object?>? shellBlob)
+        {
+            if (shellBlob is null) return;
+            if (shellBlob.ContainsKey("seed"))
+                _host.Seed = SaveLoad.Int(shellBlob, "seed", _host.Seed);
+            if (shellBlob.ContainsKey("rng_state"))
+            {
+                _host._rng = new ShellLcg(SaveLoad.UInt(shellBlob, "rng_state"));
+            }
+            else
+            {
+                var legacy = new CountingRandom(_host.Seed);
+                var calls = SaveLoad.Int(shellBlob, "rng_calls", 0);
+                if (calls < 0 || calls > SaveLoad.MaxRngCalls)
+                    throw new InvalidOperationException($"rng_calls must be 0..{SaveLoad.MaxRngCalls}");
+                legacy.Skip(calls);
+                _host._rng = legacy;
+            }
+            _host._battle.BattleSerial = SaveLoad.Int(shellBlob, "battle_serial", 0);
+        }
+
+        void RestoreIntroduced(Dictionary<string, object?>? shellBlob)
+        {
+            if (shellBlob?.GetValueOrDefault("introduced_members") is List<object?> introduced)
+            {
+                _host._introducedMembers.Clear();
+                foreach (var item in introduced)
+                    if (Convert.ToString(item) is { Length: > 0 } memberId)
+                        _host._introducedMembers.Add(memberId);
+            }
+            else if (_host.Party is not null && _host._introducedMembers.Count == 0)
+            {
+                foreach (var member in _host.Party.Members)
+                    _host._introducedMembers.Add(member.Id);
+            }
+        }
+    }
+}

@@ -23,6 +23,7 @@ public sealed partial class GameShell
     IShellRandom _rng;
     readonly BattleController _battle;
     readonly CharGenController _charGen;
+    readonly SaveLoadController _saveLoad;
 
     public ShellScreen Screen { get; private set; } = ShellScreen.Title;
     public string LastError { get; private set; } = "";
@@ -42,8 +43,6 @@ public sealed partial class GameShell
     readonly HashSet<string> _introducedMembers = new(StringComparer.Ordinal);
     string _openDialogueNpc = "";
     string _dialogueSceneId = "";
-    ShellScreen _saveReturn = ShellScreen.Hub;
-    string _pendingOverwriteSlot = "";
     public static readonly string[] NamedSaveSlots = ["slot_1", "slot_2", "slot_3"];
 
     public GameShell(string? dataDir = null, int seed = 42, string? saveDirectory = null)
@@ -63,6 +62,7 @@ public sealed partial class GameShell
         _gameData = GameData.LoadFromDirectory(_dataDir);
         _battle = new BattleController(this);
         _charGen = new CharGenController(this);
+        _saveLoad = new SaveLoadController(this);
         Directory.CreateDirectory(SaveDirectory);
     }
 
@@ -365,11 +365,7 @@ public sealed partial class GameShell
         LastMessage = "Magister Ivelle waits on a name.";
     }
 
-    public void OpenLoad()
-    {
-        Screen = ShellScreen.Load;
-        LastError = "";
-    }
+    public void OpenLoad() => _saveLoad.OpenLoad();
 
     public void SetCharGenName(string name) => _charGen.SetCharGenName(name);
     public void SelectHomeworld(string id) => _charGen.SelectHomeworld(id);
@@ -701,178 +697,16 @@ public sealed partial class GameShell
         Screen = ShellScreen.Hub;
     }
 
-    public void CloseSave()
-    {
-        Screen = _saveReturn is ShellScreen.Save or ShellScreen.Load ? ShellScreen.Hub : _saveReturn;
-        LastError = "";
-    }
+    public void CloseSave() => _saveLoad.CloseSave();
 
-    public void OpenSave()
-    {
-        if (Party is null) { Fail("nothing to save"); return; }
-        _saveReturn = Screen is ShellScreen.Save or ShellScreen.Load ? _saveReturn : Screen;
-        _pendingOverwriteSlot = "";
-        Screen = ShellScreen.Save;
-        LastError = "";
-    }
+    public void OpenSave() => _saveLoad.OpenSave();
 
-    public bool SaveGame(string slotName = "emberreach", bool overwrite = true)
-    {
-        try
-        {
-            if (Party is null) { Fail("nothing to save"); return false; }
-            if (!overwrite && ListSaveSlots().Contains(slotName))
-            {
-                _pendingOverwriteSlot = slotName;
-                Fail($"Slot {slotName} already holds a save. Confirm overwrite to replace it.");
-                return false;
-            }
-            _pendingOverwriteSlot = "";
-            _battle.WriteBattleWounds();
-            SyncPartySeals();
-            var investigation = CampaignState is null
-                ? SaveLoad.DefaultInvestigationState()
-                : Downtime.InvestigationPatch(CampaignState.Hub);
-            var campaignBlob = CampaignState is null
-                ? SaveLoad.DefaultCampaignSection()
-                : SaveLoad.ParseObject(Campaign.ExportCampaignProgressJson(CampaignState));
-            var shellBlob = new Dictionary<string, object?>
-            {
-                ["shell_screen"] = Screen.ToString(),
-                ["seed"] = Seed,
-                ["battle_return"] = _battle.BattleReturn,
-                ["skirmish_only"] = _battle.SkirmishOnly,
-                ["encounter_json"] = Encounter is null ? null : TacticalLoop.SerializeEncounter(Encounter),
-                ["paused_scene_id"] = _pausedSceneId,
-                ["paused_case_id"] = _pausedCaseId,
-                ["introduced_members"] = _introducedMembers.ToList(),
-                ["battle_member_ids"] = _battle.BattleMemberIds.ToDictionary(pair => pair.Key, pair => (object?)pair.Value),
-                ["clip_ammo"] = _battle.ClipAmmo.ToDictionary(pair => pair.Key, pair => (object?)pair.Value),
-                ["battle_serial"] = _battle.BattleSerial,
-            };
-            if (_rng.State is uint rngState)
-                shellBlob["rng_state"] = (long)rngState;
-            else
-                shellBlob["rng_calls"] = _rng.Calls;
-            var envelope = SaveLoad.SerializeSave(
-                CampaignState?.CampaignId ?? "skirmish",
-                slotName,
-                DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ"),
-                party: Party,
-                investigationState: investigation,
-                worldFlags: CampaignState?.CampaignFlags,
-                encounterLog: [],
-                campaign: campaignBlob,
-                shell: shellBlob);
-            var saved = SaveLoad.SaveSlot(SaveDirectory, slotName, envelope);
-            if (saved.GetValueOrDefault("ok") is not true)
-            { Fail(Convert.ToString(saved.GetValueOrDefault("error")) ?? "save failed"); return false; }
-            LastMessage = $"Saved slot {slotName}.";
-            LastError = "";
-            if (Screen == ShellScreen.Save)
-                Screen = _saveReturn;
-            return true;
-        }
-        catch (Exception ex) { Fail(ex.Message); return false; }
-    }
+    public bool SaveGame(string slotName = "emberreach", bool overwrite = true) =>
+        _saveLoad.SaveGame(slotName, overwrite);
 
-    public bool LoadGame(string slotName = "emberreach")
-    {
-        var previousParty = Party;
-        var previousCampaign = CampaignState;
-        var previousEncounter = _battle.Encounter;
-        var previousScreen = Screen;
-        var previousSeed = Seed;
-        var previousRng = _rng;
-        var previousSerial = _battle.BattleSerial;
-        var previousClip = _battle.ClipAmmo.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
-        var previousMap = _battle.BattleMemberIds.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
-        var previousIntroduced = _introducedMembers.ToHashSet(StringComparer.Ordinal);
-        var previousPaused = _pausedSceneId;
-        var previousPausedCase = _pausedCaseId;
-        var previousSkirmish = _battle.SkirmishOnly;
-        var previousReturn = _battle.BattleReturn;
-        try
-        {
-            var loaded = SaveLoad.LoadSlot(SaveDirectory, slotName);
-            if (loaded.GetValueOrDefault("ok") is not true)
-            { Fail(Convert.ToString(loaded.GetValueOrDefault("error")) ?? "load failed"); return false; }
-            var nextParty = (CellParty)loaded["party"]!;
-            foreach (var member in nextParty.Members)
-                EnsureFieldIssue(member.Snapshot);
-            var payload = (Dictionary<string, object?>)loaded["payload"]!;
-            var progress = payload["campaign"] as Dictionary<string, object?>;
-            if (progress is not null && !progress.ContainsKey("campaign_id"))
-                progress = null;
-            var shellBlob = payload["shell"] as Dictionary<string, object?>;
-            if (shellBlob is not null && shellBlob.Count == 0)
-                shellBlob = null;
-            if (progress is null || shellBlob is null)
-            {
-                var log = payload["encounter_log"] as List<object?> ?? [];
-                progress ??= log.OfType<Dictionary<string, object?>>().FirstOrDefault(entry => entry.ContainsKey("campaign_id"));
-                shellBlob ??= log.OfType<Dictionary<string, object?>>().FirstOrDefault(entry => entry.ContainsKey("shell_screen"));
-            }
-            CampaignRunState? nextCampaign = null;
-            if (progress is not null)
-            {
-                var json = SaveLoad.CanonicalJson(progress);
-                nextCampaign = Campaign.ImportCampaignProgressJson(json, _dataDir);
-            }
-            ValidateLoadedCatalogRefs(nextParty, nextCampaign);
-            Party = nextParty;
-            CampaignState = nextCampaign;
-            if (CampaignState is not null)
-                CampaignState.Hub.AttachParty(nextParty);
-            _battle.ClearEncounter();
-            RestoreRng(shellBlob);
-            _battle.RestoreClipAmmo(shellBlob);
-            if (nextCampaign is not null)
-            {
-                SyncPartySeals();
-                RestoreLoadedScreen(shellBlob);
-            }
-            else
-            {
-                RestoreLoadedScreen(shellBlob);
-                if (Screen is ShellScreen.Title or ShellScreen.Load)
-                    Screen = Encounter is null ? ShellScreen.Title : ShellScreen.Battle;
-            }
-            LastMessage = $"Loaded slot {slotName}.";
-            LastError = "";
-            return true;
-        }
-        catch (Exception ex)
-        {
-            Party = previousParty;
-            CampaignState = previousCampaign;
-            _battle.Encounter = previousEncounter;
-            Screen = previousScreen;
-            Seed = previousSeed;
-            _rng = previousRng;
-            _battle.BattleSerial = previousSerial;
-            _battle.ClipAmmo.Clear();
-            foreach (var pair in previousClip) _battle.ClipAmmo[pair.Key] = pair.Value;
-            _battle.BattleMemberIds.Clear();
-            foreach (var pair in previousMap) _battle.BattleMemberIds[pair.Key] = pair.Value;
-            _introducedMembers.Clear();
-            foreach (var id in previousIntroduced) _introducedMembers.Add(id);
-            _pausedSceneId = previousPaused;
-            _pausedCaseId = previousPausedCase;
-            _battle.SkirmishOnly = previousSkirmish;
-            _battle.BattleReturn = previousReturn;
-            Fail(ex.Message);
-            return false;
-        }
-    }
+    public bool LoadGame(string slotName = "emberreach") => _saveLoad.LoadGame(slotName);
 
-    public List<string> ListSaveSlots()
-    {
-        var listed = SaveLoad.ListSlots(SaveDirectory);
-        if (listed.GetValueOrDefault("slots") is List<object?> slots)
-            return slots.Select(s => Convert.ToString(s) ?? "").Where(s => s.Length > 0).ToList();
-        return [];
-    }
+    public List<string> ListSaveSlots() => _saveLoad.ListSaveSlots();
 
     public BattleView Battle() => _battle.Battle();
 
@@ -1081,150 +915,6 @@ public sealed partial class GameShell
         // and keep the party seal count as-is.
         if (CampaignState is not null)
             Party.Seals = CampaignState.Seals;
-    }
-
-    void ValidateLoadedCatalogRefs(CellParty party, CampaignRunState? campaign)
-    {
-        var knownItems = KnownItemIds();
-        foreach (var member in party.Members)
-        {
-            foreach (var itemId in member.Snapshot.Inventory.Concat(member.Snapshot.Gear).Concat(member.Snapshot.EquippedGear).Concat(member.Snapshot.EquippedArmour))
-            {
-                if (string.IsNullOrWhiteSpace(itemId)) continue;
-                if (!knownItems.Contains(itemId))
-                    throw new InvalidOperationException($"unknown inventory id '{itemId}'");
-            }
-            if (!string.IsNullOrEmpty(member.Snapshot.EquippedWeapon) && !knownItems.Contains(member.Snapshot.EquippedWeapon))
-                throw new InvalidOperationException($"unknown weapon id '{member.Snapshot.EquippedWeapon}'");
-        }
-        if (campaign?.CaseState is { } caseState && !string.IsNullOrEmpty(campaign.CurrentCaseId)
-            && _campaign.Cases.TryGetValue(campaign.CurrentCaseId, out var caseDef))
-        {
-            if (!caseDef.GetProperty("scenes").TryGetProperty(caseState.CurrentSceneId, out _))
-                throw new InvalidOperationException($"unknown scene id '{caseState.CurrentSceneId}'");
-            var clues = KnownClueIds();
-            foreach (var clueId in caseState.CluesFound)
-                if (!clues.Contains(clueId))
-                    throw new InvalidOperationException($"unknown clue id '{clueId}'");
-        }
-    }
-
-    HashSet<string> KnownClueIds()
-    {
-        var clues = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var loaded in _campaign.Cases.Values)
-        {
-            if (loaded.TryGetProperty("clues", out var clueMap) && clueMap.ValueKind == JsonValueKind.Object)
-                foreach (var clue in clueMap.EnumerateObject())
-                    clues.Add(clue.Name);
-            if (!loaded.TryGetProperty("scenes", out var scenes) || scenes.ValueKind != JsonValueKind.Object) continue;
-            foreach (var scene in scenes.EnumerateObject())
-            {
-                if (!scene.Value.TryGetProperty("choices", out var choices) || choices.ValueKind != JsonValueKind.Array) continue;
-                foreach (var choice in choices.EnumerateArray())
-                {
-                    foreach (var blobName in new[] { "effects", "on_success", "on_failure" })
-                    {
-                        if (!choice.TryGetProperty(blobName, out var blob) || blob.ValueKind != JsonValueKind.Object) continue;
-                        if (!blob.TryGetProperty("add_clues", out var added) || added.ValueKind != JsonValueKind.Array) continue;
-                        foreach (var clue in added.EnumerateArray())
-                            if (clue.ValueKind == JsonValueKind.String) clues.Add(clue.GetString()!);
-                    }
-                }
-            }
-        }
-        CollectBonusClues(_campaign.Root, clues);
-        return clues;
-    }
-
-    static void CollectBonusClues(JsonElement element, HashSet<string> clues)
-    {
-        if (element.ValueKind == JsonValueKind.Object)
-        {
-            if (element.TryGetProperty("bonus_clues", out var bonus) && bonus.ValueKind == JsonValueKind.Array)
-                foreach (var clue in bonus.EnumerateArray())
-                    if (clue.ValueKind == JsonValueKind.String) clues.Add(clue.GetString()!);
-            foreach (var prop in element.EnumerateObject())
-                CollectBonusClues(prop.Value, clues);
-        }
-        else if (element.ValueKind == JsonValueKind.Array)
-        {
-            foreach (var item in element.EnumerateArray())
-                CollectBonusClues(item, clues);
-        }
-    }
-
-    HashSet<string> KnownItemIds()
-    {
-        var ids = new HashSet<string>(StringComparer.Ordinal);
-        void AddArray(JsonElement root, string key)
-        {
-            if (!root.TryGetProperty(key, out var array) || array.ValueKind != JsonValueKind.Array) return;
-            foreach (var entry in array.EnumerateArray())
-                if (entry.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.String)
-                    ids.Add(id.GetString()!);
-        }
-        AddArray(_gameData["weapons"], "weapons");
-        AddArray(_gameData["gear"], "gear");
-        AddArray(_gameData["armour"], "armour");
-        foreach (var catalog in new[] { "homeworlds", "backgrounds", "careers", "starting_loadouts" })
-        {
-            if (!_chargenCatalog.Root.TryGetProperty(catalog, out var rows) || rows.ValueKind != JsonValueKind.Array) continue;
-            foreach (var row in rows.EnumerateArray())
-            {
-                foreach (var key in new[] { "starting_gear", "gear", "weapons", "armour" })
-                {
-                    if (!row.TryGetProperty(key, out var list) || list.ValueKind != JsonValueKind.Array) continue;
-                    foreach (var item in list.EnumerateArray())
-                        if (item.ValueKind == JsonValueKind.String) ids.Add(item.GetString()!);
-                }
-            }
-        }
-        return ids;
-    }
-
-    void RestoreLoadedScreen(Dictionary<string, object?>? shellBlob)
-    {
-        _battle.SkirmishOnly = shellBlob is not null && SaveLoad.Bool(shellBlob, "skirmish_only", false);
-        _battle.BattleReturn = shellBlob is null ? "case" : SaveLoad.Str(shellBlob, "battle_return", "case");
-        _pausedSceneId = shellBlob is null ? _pausedSceneId : SaveLoad.Str(shellBlob, "paused_scene_id", _pausedSceneId ?? "");
-        _pausedCaseId = shellBlob is null ? _pausedCaseId : SaveLoad.Str(shellBlob, "paused_case_id", _pausedCaseId ?? "");
-        RestoreIntroduced(shellBlob);
-        var encounterJson = shellBlob is null ? "" : SaveLoad.Str(shellBlob, "encounter_json");
-        if (!string.IsNullOrEmpty(encounterJson))
-        {
-            _battle.Encounter = TacticalLoop.DeserializeEncounter(encounterJson, _turnOrder, _maps);
-            _battle.RemapBattleMembers(shellBlob);
-            Screen = ShellScreen.Battle;
-            return;
-        }
-        if (CampaignState?.CaseState?.PendingEncounter is not null)
-        {
-            Screen = ShellScreen.Case;
-            return;
-        }
-        var saved = shellBlob is null ? "" : SaveLoad.Str(shellBlob, "shell_screen");
-        if (Enum.TryParse<ShellScreen>(saved, out var screen) && screen is not ShellScreen.Load)
-        {
-            if (screen == ShellScreen.Battle)
-                screen = CampaignState?.CaseState?.PendingEncounter is not null ? ShellScreen.Case
-                    : CampaignState?.Phase == "downtime" ? ShellScreen.Hub
-                    : CampaignState is null ? ShellScreen.Title
-                    : ShellScreen.Case;
-            if (screen == ShellScreen.Case && (CampaignState?.CaseState is null || CampaignState.CurrentCaseId is null))
-            {
-                screen = CampaignState is null ? ShellScreen.Title
-                    : CampaignState.Completed || CampaignState.Phase is "epilogue" or "complete" ? ShellScreen.Epilogue
-                    : ShellScreen.Hub;
-            }
-            Screen = screen;
-            ClearPausedSceneIfCaseChanged();
-            return;
-        }
-        if (CampaignState is null) { Screen = ShellScreen.Title; return; }
-        Screen = CampaignState.Completed || CampaignState.Phase is "epilogue" or "complete" ? ShellScreen.Epilogue
-            : CampaignState.Phase == "downtime" ? ShellScreen.Hub
-            : ShellScreen.Case;
     }
 
     JsonElement? FindWeapon(MemberSnapshot snap)
@@ -1684,43 +1374,6 @@ public sealed partial class GameShell
     {
         try { return Downtime.TierById(_downtime, tierId).GetProperty("rank").GetInt32(); }
         catch { return 0; }
-    }
-
-    void RestoreRng(Dictionary<string, object?>? shellBlob)
-    {
-        if (shellBlob is null) return;
-        if (shellBlob.ContainsKey("seed"))
-            Seed = SaveLoad.Int(shellBlob, "seed", Seed);
-        if (shellBlob.ContainsKey("rng_state"))
-        {
-            _rng = new ShellLcg(SaveLoad.UInt(shellBlob, "rng_state"));
-        }
-        else
-        {
-            var legacy = new CountingRandom(Seed);
-            var calls = SaveLoad.Int(shellBlob, "rng_calls", 0);
-            if (calls < 0 || calls > SaveLoad.MaxRngCalls)
-                throw new InvalidOperationException($"rng_calls must be 0..{SaveLoad.MaxRngCalls}");
-            legacy.Skip(calls);
-            _rng = legacy;
-        }
-        _battle.BattleSerial = SaveLoad.Int(shellBlob, "battle_serial", 0);
-    }
-
-    void RestoreIntroduced(Dictionary<string, object?>? shellBlob)
-    {
-        if (shellBlob?.GetValueOrDefault("introduced_members") is List<object?> introduced)
-        {
-            _introducedMembers.Clear();
-            foreach (var item in introduced)
-                if (Convert.ToString(item) is { Length: > 0 } memberId)
-                    _introducedMembers.Add(memberId);
-        }
-        else if (Party is not null && _introducedMembers.Count == 0)
-        {
-            foreach (var member in Party.Members)
-                _introducedMembers.Add(member.Id);
-        }
     }
 
     string FormatDebrief(CampaignRunState state, CaseDebrief debrief, JsonElement _)

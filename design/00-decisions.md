@@ -2,6 +2,15 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-24 — SaveLoadController owns save/load shell flow
+- **`SaveLoadController` owns** save slot listing, save/load menu state,
+  v2 payload assembly and restoration (`shell` + `campaign` sections,
+  RNG state restore, legacy v1 `rng_calls` handling), overwrite checks,
+  and load-time catalog validation.
+- **`GameShell` keeps the public save/load API** and delegates to
+  `SaveLoadController` so Godot, the Playtester, and tests stay unchanged.
+- **Behaviour is pinned** by `tests/golden/emberreach_seed42_cases3.txt`.
+
 ## 2026-12-24 — CharGenController owns character creation shell flow
 - **`CharGenController` owns** the chargen wizard flow, draft and recruit
   state, option builders, rolling/rerolling/allocation/confirmation
