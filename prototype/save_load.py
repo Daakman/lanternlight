@@ -230,8 +230,11 @@ def _migrate_v1_to_v2(data: dict) -> dict:
 
 
 def _verify_legacy_checksum(data: dict) -> None:
-    if "checksum" not in data:
-        return
+    # Stored v1 saves were always written with a checksum, so a missing or
+    # empty one means the file is damaged. Only an in-memory v0 hop skips this.
+    stored = data.get("checksum")
+    if "checksum" not in data or stored is None or stored == "":
+        raise SaveLoadError("missing_field", "missing required field checksum", "checksum")
     payload = data.get("payload")
     if not isinstance(payload, dict):
         raise SaveLoadError("missing_field", "missing required field payload", "payload")

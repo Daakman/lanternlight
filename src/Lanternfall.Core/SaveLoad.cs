@@ -425,7 +425,10 @@ public static class SaveLoad
 
     static void VerifyLegacyChecksum(Dictionary<string, object?> data)
     {
-        if (!data.ContainsKey("checksum")) return;
+        // Stored v1 saves were always written with a checksum, so a missing or
+        // empty one means the file is damaged. Only an in-memory v0 hop skips this.
+        if (!data.TryGetValue("checksum", out var stored) || stored is null || (stored is string text && text.Length == 0))
+            throw new SaveLoadException("missing_field", "missing required field checksum", "checksum");
         if (!data.TryGetValue("payload", out var payloadObj) || payloadObj is not Dictionary<string, object?> payload)
             throw new SaveLoadException("missing_field", "missing required field payload", "payload");
         var expected = PayloadChecksum(payload);

@@ -205,6 +205,23 @@ class TestSaveLoad(unittest.TestCase):
             migrate_save_data(v1)
         self.assertEqual(migrated.exception.code, "checksum_mismatch")
 
+    def test_stored_v1_without_checksum_is_rejected(self):
+        v1 = dict(FIXTURE["legacy_v1"])
+        del v1["checksum"]
+        for call in (deserialize_save, migrate_save_data):
+            with self.assertRaises(SaveLoadError) as missing:
+                call(v1)
+            self.assertEqual(missing.exception.code, "missing_field")
+        for blank in ("", None):
+            with self.assertRaises(SaveLoadError) as empty:
+                deserialize_save({**v1, "checksum": blank})
+            self.assertEqual(empty.exception.code, "missing_field")
+        with self.assertRaises(SaveLoadError) as forged:
+            deserialize_save({**v1, "checksum": None, "migrated_from": 0})
+        self.assertEqual(forged.exception.code, "missing_field")
+        self.assertEqual(deserialize_save(FIXTURE["legacy_v1"])["schema_version"], 2)
+        self.assertEqual(deserialize_save(FIXTURE["legacy_v0"])["schema_version"], 2)
+
     def test_migration_v0_fixture(self):
         migrated = migrate_save_data(FIXTURE["legacy_v0"])
         expected = FIXTURE["migrated_v2"]

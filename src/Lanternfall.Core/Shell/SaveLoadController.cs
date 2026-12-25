@@ -239,6 +239,8 @@ public sealed partial class GameShell
                 if (!string.IsNullOrEmpty(member.Snapshot.EquippedWeapon) && !knownItems.Contains(member.Snapshot.EquippedWeapon))
                     throw new SaveLoadException("unknown_weapon", $"unknown weapon id '{member.Snapshot.EquippedWeapon}'");
             }
+            if (!string.IsNullOrEmpty(campaign?.CurrentCaseId) && !_host._campaign.Cases.ContainsKey(campaign.CurrentCaseId))
+                throw new SaveLoadException("unknown_case", $"unknown case id '{campaign.CurrentCaseId}'");
             if (campaign?.CaseState is { } caseState && !string.IsNullOrEmpty(campaign.CurrentCaseId)
                 && _host._campaign.Cases.TryGetValue(campaign.CurrentCaseId, out var caseDef))
             {

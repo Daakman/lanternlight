@@ -137,8 +137,9 @@ Structured errors:
 | `invalid_save` | A numeric field is non-integer or outside 32-bit range. |
 
 `migrate_save_data` upgrades schema `0` (or a missing version) to v1,
-then v1 to v2. A v1 file that includes a checksum must match its payload
-before migration; a missing v1 checksum is accepted as a legacy envelope.
+then v1 to v2. A stored v1 file must include a non-empty checksum, and it
+must match its payload before migration; a missing or empty v1 checksum is
+`missing_field`. Schema 0 files still mint a fresh checksum during migration.
 `SaveSlot` recomputes the checksum over the payload it writes. Slot-name
 matching uses end-of-string (`\z` / `\Z`) so a trailing newline is rejected. A legacy flat `characters` array plus `currency` becomes
 `payload.party` with generated member ids, shared seals, and default

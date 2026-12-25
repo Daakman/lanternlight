@@ -499,8 +499,71 @@ static class AuditRegressionTests
             }
         });
 
+        Test("unknown current_case_id fails load and leaves live state untouched", () =>
+        {
+            var saveDir = SaveDir();
+            try
+            {
+                var shell = Fresh(saveDir: saveDir);
+                FinishWizard(shell);
+                True(shell.SaveGame("emberreach"), shell.LastError);
+                var beforeName = shell.Party!.Members[0].Name;
+                var beforeCase = shell.CampaignState!.CurrentCaseId;
+                var beforeScene = shell.CampaignState.CaseState!.CurrentSceneId;
+                var beforeSeed = shell.Seed;
+                var beforeScreen = shell.Screen;
+                True(!string.IsNullOrEmpty(beforeCase), "fixture save has no active case");
+                var path = Path.Combine(saveDir, "emberreach.json");
+                var envelope = SaveLoad.ParseObject(File.ReadAllText(path));
+                var payload = (Dictionary<string, object?>)envelope["payload"]!;
+                var campaign = (Dictionary<string, object?>)payload["campaign"]!;
+                campaign["current_case_id"] = "x";
+                envelope["checksum"] = SaveLoad.PayloadChecksum(payload);
+                File.WriteAllText(path, SaveLoad.CanonicalJson(envelope));
+
+                var loadedOk = true;
+                try { loadedOk = shell.LoadGame("emberreach"); }
+                catch (Exception ex) { throw new InvalidOperationException("LoadGame threw " + ex.GetType().Name); }
+                True(!loadedOk, "unknown current_case_id was accepted");
+                True(shell.LastError.Contains("unknown case id", StringComparison.Ordinal), "error: " + shell.LastError);
+                Eq(beforeName, shell.Party!.Members[0].Name, "party");
+                Eq(beforeCase, shell.CampaignState!.CurrentCaseId, "current case");
+                Eq(beforeScene, shell.CampaignState.CaseState!.CurrentSceneId, "scene");
+                Eq(beforeSeed, shell.Seed, "seed");
+                Eq(beforeScreen, shell.Screen, "screen");
+                _ = shell.Case();
+            }
+            finally
+            {
+                if (Directory.Exists(saveDir)) Directory.Delete(saveDir, true);
+            }
+        });
+
+        Test("stored v1 save without a checksum is rejected", () =>
+        {
+            var fixtures = JsonDocument.Parse(File.ReadAllText(Path.Combine(TestPaths.FindTestsDir(), "party_save_parity_fixtures.json"))).RootElement;
+            var v1 = (Dictionary<string, object?>)SaveLoad.FromJsonElement(fixtures.GetProperty("legacy_v1"))!;
+            True(v1.Remove("checksum"), "legacy_v1 fixture has no checksum");
+            ThrowsSave(() => SaveLoad.DeserializeSave(v1), "missing_field");
+            ThrowsSave(() => SaveLoad.MigrateSaveData(v1), "missing_field");
+            v1["checksum"] = "";
+            ThrowsSave(() => SaveLoad.DeserializeSave(v1), "missing_field");
+            v1["checksum"] = null;
+            ThrowsSave(() => SaveLoad.DeserializeSave(v1), "missing_field");
+            v1["migrated_from"] = 0;
+            ThrowsSave(() => SaveLoad.DeserializeSave(v1), "missing_field");
+
+            var validV1 = SaveLoad.DeserializeSave(Obj(fixtures.GetProperty("legacy_v1")));
+            Eq(2, SaveLoad.Int(validV1, "schema_version"), "checksummed v1");
+            var v0 = SaveLoad.DeserializeSave(Obj(fixtures.GetProperty("legacy_v0")));
+            Eq(2, SaveLoad.Int(v0, "schema_version"), "migrated v0");
+        });
+
         return tests;
     }
+
+    static Dictionary<string, object?> Obj(JsonElement element) =>
+        (Dictionary<string, object?>)SaveLoad.FromJsonElement(element)!;
 
     static void AssertCombatantInjury(TacticalEncounterState encounter, string unitId)
     {
