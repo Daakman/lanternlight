@@ -1064,7 +1064,7 @@ public sealed partial class GameShell
                 case "hazard_tick":
                 {
                     var unitId = Convert.ToString(entry.GetValueOrDefault("unit_id"));
-                    var damage = Convert.ToInt32(entry.GetValueOrDefault("damage") ?? 0);
+                    var damage = LogInt(entry, "damage");
                     return $"{Tag(unitId)} is caught in a hazard for {damage} damage.";
                 }
                 case "condition_tick":
@@ -1083,7 +1083,7 @@ public sealed partial class GameShell
                     var unitId = Convert.ToString(entry.GetValueOrDefault("unit_id"));
                     var targetId = Convert.ToString(entry.GetValueOrDefault("target_id"));
                     var hit = entry.GetValueOrDefault("hit") is true;
-                    var damage = Convert.ToInt32(entry.GetValueOrDefault("damage_dealt") ?? 0);
+                    var damage = LogInt(entry, "damage_dealt");
                     return hit
                         ? $"{Tag(unitId)} lashes {Tag(targetId)} with a power — HIT! {damage} damage."
                         : $"{Tag(unitId)} lashes {Tag(targetId)} with a power — MISS!";

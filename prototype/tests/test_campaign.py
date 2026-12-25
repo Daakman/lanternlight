@@ -334,6 +334,15 @@ class TestCampaignRunner(unittest.TestCase):
         self.assertEqual(restored.hub.influence, expected["hub_influence"])
         self.assertEqual(len(restored.step_log), expected["step_count"])
 
+    def test_current_case_id_must_be_a_string(self):
+        campaign = load_campaign()
+        state = start_campaign(campaign)
+        exported = export_campaign_progress(state)
+        exported["current_case_id"] = {}
+        with self.assertRaises(CampaignError) as bad:
+            import_campaign_progress(exported)
+        self.assertEqual(bad.exception.code, "invalid_progress")
+
     def test_epilogue_requires_three_cases(self):
         campaign = load_campaign()
         state = start_campaign(campaign)

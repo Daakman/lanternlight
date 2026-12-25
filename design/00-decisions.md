@@ -2,6 +2,14 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-25 — Save load rejects corrupt checksums, wraparound integers, and trailing slot newlines
+- **v1 checksums** are verified against the stored payload before migration. A present checksum that does not match is `checksum_mismatch`. Schema 0 files still mint a fresh checksum during migration. A stored `migrated_from` key cannot skip that check; only an in-memory v0 hop may.
+- **SaveSlot** writes the checksum of the exact payload it serializes, including after party canonicalization drops unknown fields.
+- **Integer fields** reject values outside 32-bit range instead of wrapping. Booleans and numeric strings are not coerced to integers.
+- **Encounter `rng_state`** must be in `0..4294967295`. Combat-log numbers outside 32-bit range fail load.
+- **`current_case_id`** must be a string or null.
+- **Slot names** use `\z` so a trailing newline is invalid.
+
 ## 2026-12-24 — Game2D combat intro is keyed to each battle instance
 - **Combat intro confirmation** is keyed to the map id plus a battle serial. Leaving tactical battle clears the key so a later fight on the same map shows the intro again. Killing a hostile mid-battle does not reopen it.
 

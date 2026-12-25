@@ -29,7 +29,7 @@ public static class SaveLoad
     public const int CurrentSchemaVersion = 2;
     public const int MaxRngCalls = 250_000;
     public const uint MaxRngState = uint.MaxValue;
-    static readonly Regex SlotNameRe = new("^[a-zA-Z0-9_-]{1,48}$", RegexOptions.CultureInvariant | RegexOptions.Compiled);
+    static readonly Regex SlotNameRe = new("^[a-zA-Z0-9_-]{1,48}\\z", RegexOptions.CultureInvariant | RegexOptions.Compiled);
     static readonly string[] RequiredEnvelopeFields =
         ["schema_version", "campaign_id", "slot_name", "saved_at_utc", "checksum", "payload"];
     static readonly string[] RequiredPayloadFields =
@@ -44,13 +44,39 @@ public static class SaveLoad
     public static int Int(IDictionary<string, object?> payload, string key, int fallback = 0)
     {
         if (!payload.TryGetValue(key, out var value) || value is null) return fallback;
-        return value switch
+        return ToInt32(value, key);
+    }
+
+    public static int ToInt32(object? value, string key = "value")
+    {
+        if (value is null) throw new SaveLoadException("invalid_save", $"{key} must be an integer", key);
+        try
         {
-            int i => i,
-            long l => (int)l,
-            JsonElement el when el.ValueKind == JsonValueKind.Number => el.GetInt32(),
-            _ => Convert.ToInt32(value),
-        };
+            return value switch
+            {
+                int i => i,
+                long l => l is >= int.MinValue and <= int.MaxValue
+                    ? (int)l
+                    : throw new SaveLoadException("invalid_save", $"{key} is out of range", key),
+                uint u => u <= int.MaxValue
+                    ? (int)u
+                    : throw new SaveLoadException("invalid_save", $"{key} is out of range", key),
+                ulong ul => ul <= (ulong)int.MaxValue
+                    ? (int)ul
+                    : throw new SaveLoadException("invalid_save", $"{key} is out of range", key),
+                short s => s,
+                byte b => b,
+                JsonElement el when el.ValueKind == JsonValueKind.Number => el.TryGetInt32(out var n)
+                    ? n
+                    : throw new SaveLoadException("invalid_save", $"{key} is out of range", key),
+                _ => throw new SaveLoadException("invalid_save", $"{key} must be an integer", key),
+            };
+        }
+        catch (SaveLoadException) { throw; }
+        catch (Exception ex) when (ex is OverflowException or FormatException or InvalidCastException)
+        {
+            throw new SaveLoadException("invalid_save", $"{key} must be an integer", key);
+        }
     }
 
     public static long Long(IDictionary<string, object?> payload, string key, long fallback = 0)
@@ -91,7 +117,7 @@ public static class SaveLoad
         if (!payload.TryGetValue(key, out var value) || value is null) return map;
         if (value is Dictionary<string, object?> dict)
         {
-            foreach (var pair in dict) map[pair.Key] = Convert.ToInt32(pair.Value);
+            foreach (var pair in dict) map[pair.Key] = ToInt32(pair.Value, pair.Key);
         }
         return map;
     }
@@ -397,6 +423,17 @@ public static class SaveLoad
         };
     }
 
+    static void VerifyLegacyChecksum(Dictionary<string, object?> data)
+    {
+        if (!data.ContainsKey("checksum")) return;
+        if (!data.TryGetValue("payload", out var payloadObj) || payloadObj is not Dictionary<string, object?> payload)
+            throw new SaveLoadException("missing_field", "missing required field payload", "payload");
+        var expected = PayloadChecksum(payload);
+        var actual = Str(data, "checksum");
+        if (actual != expected)
+            throw new SaveLoadException("checksum_mismatch", "save checksum does not match payload");
+    }
+
     public static Dictionary<string, object?> MigrateSaveData(object? data)
     {
         if (data is string text) data = ParseObject(text);
@@ -406,12 +443,21 @@ public static class SaveLoad
         if (version > CurrentSchemaVersion)
             throw new SaveLoadException("unsupported_schema", $"schema version {version} is newer than {CurrentSchemaVersion}");
         if (version == CurrentSchemaVersion) return new Dictionary<string, object?>(dict);
+        var wasMigratedFromV0 = false;
         if (version <= 0)
         {
             dict = MigrateV0ToV1(dict);
             version = 1;
+            wasMigratedFromV0 = true;
         }
-        if (version == 1) return MigrateV1ToV2(dict);
+        if (version == 1)
+        {
+            // Only an in-memory v0 hop may skip checksum verification. A stored
+            // migrated_from key on disk is untrusted and cannot bypass it.
+            if (!wasMigratedFromV0)
+                VerifyLegacyChecksum(dict);
+            return MigrateV1ToV2(dict);
+        }
         throw new SaveLoadException("unsupported_schema", $"no migration path from schema version {version}");
     }
 
@@ -623,13 +669,14 @@ public static class SaveLoad
             Directory.CreateDirectory(directory);
             var loaded = DeserializeSave(envelope is string text ? text : envelope);
             var payload = (Dictionary<string, object?>)loaded["payload"]!;
+            var checksum = PayloadChecksum(payload);
             var toWrite = new Dictionary<string, object?>
             {
                 ["schema_version"] = loaded["schema_version"],
                 ["campaign_id"] = loaded["campaign_id"],
                 ["slot_name"] = slotName,
                 ["saved_at_utc"] = loaded["saved_at_utc"],
-                ["checksum"] = loaded["checksum"],
+                ["checksum"] = checksum,
                 ["payload"] = payload,
             };
             var tmp = Path.Combine(directory, $".{slotName}.{Guid.NewGuid():N}.tmp");
@@ -648,7 +695,7 @@ public static class SaveLoad
                 if (File.Exists(tmp)) File.Delete(tmp);
                 throw;
             }
-            return new() { ["ok"] = true, ["slot_name"] = slotName, ["path"] = path, ["checksum"] = loaded["checksum"] };
+            return new() { ["ok"] = true, ["slot_name"] = slotName, ["path"] = path, ["checksum"] = checksum };
         }
         catch (Exception ex) { return Fail(ex); }
     }

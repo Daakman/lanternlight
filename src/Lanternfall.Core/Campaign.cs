@@ -12,10 +12,12 @@ public sealed class CampaignCatalog
 {
     public JsonElement Root { get; }
     public Dictionary<string, JsonElement> Cases { get; }
-    public CampaignCatalog(JsonElement root, Dictionary<string, JsonElement> cases)
+    public string DataDir { get; }
+    public CampaignCatalog(JsonElement root, Dictionary<string, JsonElement> cases, string? dataDir = null)
     {
         Root = root;
         Cases = cases;
+        DataDir = string.IsNullOrWhiteSpace(dataDir) ? Campaign.DefaultDataDir() : dataDir;
     }
 }
 
@@ -271,7 +273,7 @@ public static class Campaign
         }
         Require(fallbacks == 1, "invalid_epilogue", "epilogue_tiers needs exactly one fallback");
         Require(titles.Count >= 4, "invalid_epilogue", "epilogue_tiers needs at least four distinct titles");
-        return new CampaignCatalog(payload.Clone(), loaded);
+        return new CampaignCatalog(payload.Clone(), loaded, root);
     }
 
     public static CampaignCatalog LoadCampaign(string? path = null, string? dataDir = null, BestiaryCatalog? bestiary = null)
@@ -523,20 +525,21 @@ public static class Campaign
         int seals = 0, int seed = 1, int? influence = null, object? party = null, string? campaignId = null,
         string? dataDir = null)
     {
-        var root = dataDir ?? DefaultDataDir();
+        var root = dataDir ?? campaign.DataDir ?? DefaultDataDir();
         var catalog = Bestiary.LoadBestiary(Path.Combine(root, "bestiary.json"));
         campaign = ValidateCampaign(campaign.Root, root, catalog);
+        var downtime = Downtime.LoadDowntime(Path.Combine(root, "downtime.json"));
         seals = Math.Max(SealsMin, seals);
         subtlety = Clamp(subtlety, SubtletyMin, SubtletyMax);
         CampaignHubState resolved;
         if (hub is null)
         {
             resolved = Downtime.CreateHub(party, new Dictionary<string, object?> { ["subtlety"] = subtlety, ["heat"] = 0 },
-                campaignId ?? campaign.Root.GetProperty("id").GetString()!, seed, influence);
+                campaignId ?? campaign.Root.GetProperty("id").GetString()!, seed, influence, downtime);
         }
         else
         {
-            resolved = Downtime.DeserializeHub(Downtime.SerializeHub(hub));
+            resolved = Downtime.DeserializeHub(Downtime.SerializeHub(hub), downtime);
         }
         if (party is CellParty cell)
             resolved.AttachParty(cell);
@@ -609,16 +612,16 @@ public static class Campaign
         {
             foreach (var pair in deltas.EnumerateObject())
             {
-                var result = Downtime.AdjustFactionStanding(state.Hub, pair.Name, pair.Value.GetInt32());
+                var result = Downtime.AdjustFactionStanding(state.Hub, pair.Name, pair.Value.GetInt32(), dataDir: campaign.DataDir);
                 state.FactionStandingDeltas[pair.Name] = state.FactionStandingDeltas.GetValueOrDefault(pair.Name) + Convert.ToInt32(result["delta"]);
             }
         }
         state.CorruptionTotal += caseState.CorruptionDelta;
         state.InsanityTotal += caseState.InsanityDelta;
-        var meters = ApplyCaseMeters(state.Hub, caseState.CorruptionDelta, caseState.InsanityDelta);
+        var meters = ApplyCaseMeters(state.Hub, caseState.CorruptionDelta, caseState.InsanityDelta, campaign.DataDir);
         record["meter_events"] = meters["members"];
         record["meter_summary"] = meters["summary"];
-        AwardCaseXp(state.Hub, debrief.XpReward);
+        AwardCaseXp(state.Hub, debrief.XpReward, campaign.DataDir);
         state.Seals = caseState.Seals;
         state.StepLog.Add(new Dictionary<string, object?>
         {
@@ -682,18 +685,18 @@ public static class Campaign
     }
 
     public static Dictionary<string, object?> AssignCampaignDowntime(CampaignRunState state, string memberId, string actionId,
-        string? factionId = null, string? skillId = null)
+        string? factionId = null, string? skillId = null, string? dataDir = null)
     {
         Require(!state.Completed, "campaign_completed", "campaign is already completed");
         Require(state.Phase == "downtime", "not_downtime_chapter", "current chapter is not downtime");
-        return Downtime.AssignDowntimeAction(state.Hub, memberId, actionId, factionId, skillId);
+        return Downtime.AssignDowntimeAction(state.Hub, memberId, actionId, factionId, skillId, dataDir: dataDir);
     }
 
     public static Dictionary<string, object?> ResolveCampaignDowntime(CampaignCatalog campaign, CampaignRunState state)
     {
         Require(!state.Completed, "campaign_completed", "campaign is already completed");
         Require(state.Phase == "downtime", "not_downtime_chapter", "current chapter is not downtime");
-        var result = Downtime.ResolveDowntimeCycle(state.Hub);
+        var result = Downtime.ResolveDowntimeCycle(state.Hub, dataDir: campaign.DataDir);
         state.StepLog.Add(new Dictionary<string, object?>
         {
             ["event"] = "downtime_resolved",
@@ -878,32 +881,56 @@ public static class Campaign
         var deltas = FactionIds.ToDictionary(id => id, _ => 0);
         if (data.TryGetProperty("faction_standing_deltas", out var deltaEl) && deltaEl.ValueKind == JsonValueKind.Object)
             foreach (var pair in deltaEl.EnumerateObject())
-                deltas[pair.Name] = pair.Value.GetInt32();
+                deltas[pair.Name] = AsInt(pair.Value, "invalid_progress", "faction_standing_deltas values must be integers");
         var flags = new List<string>();
-        if (data.TryGetProperty("campaign_flags", out var flagsEl) && flagsEl.ValueKind == JsonValueKind.Array)
-            flags.AddRange(flagsEl.EnumerateArray().Select(v => v.GetString()!));
+        if (data.TryGetProperty("campaign_flags", out var flagsEl))
+        {
+            Require(flagsEl.ValueKind == JsonValueKind.Array, "invalid_progress", "campaign_flags must be a list of strings");
+            foreach (var item in flagsEl.EnumerateArray())
+            {
+                Require(item.ValueKind == JsonValueKind.String, "invalid_progress", "campaign_flags must be a list of strings");
+                flags.Add(item.GetString() ?? "");
+            }
+        }
         var stepLog = new List<Dictionary<string, object?>>();
         if (data.TryGetProperty("step_log", out var logEl) && logEl.ValueKind == JsonValueKind.Array)
             foreach (var entry in logEl.EnumerateArray())
                 stepLog.Add((Dictionary<string, object?>)SaveLoad.FromJsonElement(entry)!);
+        var corruptionTotal = 0;
+        if (data.TryGetProperty("corruption_total", out var corr))
+            corruptionTotal = AsInt(corr, "invalid_progress", "corruption_total must be an integer");
+        var insanityTotal = 0;
+        if (data.TryGetProperty("insanity_total", out var ins))
+            insanityTotal = AsInt(ins, "invalid_progress", "insanity_total must be an integer");
+        var seals = SealsMin;
+        if (data.TryGetProperty("seals", out var sealsEl))
+            seals = Math.Max(SealsMin, AsInt(sealsEl, "invalid_progress", "seals must be an integer"));
         return new CampaignRunState
         {
             CampaignId = campaignId,
             ChapterIndex = chapterIndex,
             Phase = phase,
-            CurrentCaseId = data.TryGetProperty("current_case_id", out var current) && current.ValueKind == JsonValueKind.String ? current.GetString() : null,
+            CurrentCaseId = ReadCurrentCaseId(data),
             CaseState = caseState,
             CompletedEndings = endings,
             CampaignFlags = flags,
             FactionStandingDeltas = deltas,
             Hub = hub,
-            CorruptionTotal = data.TryGetProperty("corruption_total", out var corr) ? corr.GetInt32() : 0,
-            InsanityTotal = data.TryGetProperty("insanity_total", out var ins) ? ins.GetInt32() : 0,
-            Seals = Math.Max(SealsMin, data.TryGetProperty("seals", out var sealsEl) ? sealsEl.GetInt32() : 0),
+            CorruptionTotal = corruptionTotal,
+            InsanityTotal = insanityTotal,
+            Seals = seals,
             Epilogue = epilogue,
             Completed = data.TryGetProperty("completed", out var done) && done.ValueKind == JsonValueKind.True,
             StepLog = stepLog,
         };
+    }
+
+    static string? ReadCurrentCaseId(JsonElement data)
+    {
+        if (!data.TryGetProperty("current_case_id", out var current) || current.ValueKind == JsonValueKind.Null)
+            return null;
+        Require(current.ValueKind == JsonValueKind.String, "invalid_progress", "current_case_id must be a string");
+        return current.GetString();
     }
 
     public static CampaignRunState ImportCampaignProgressJson(string json, string? dataDir = null)

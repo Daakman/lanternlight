@@ -17,7 +17,7 @@ from .party import CellParty, MemberSnapshot, PartyMember
 CURRENT_SCHEMA_VERSION = 2
 MAX_RNG_CALLS = 250_000
 MAX_RNG_STATE = 0xFFFFFFFF
-SLOT_NAME_RE = re.compile(r"^[a-zA-Z0-9_-]{1,48}$")
+SLOT_NAME_RE = re.compile(r"^[a-zA-Z0-9_-]{1,48}\Z")
 REQUIRED_ENVELOPE_FIELDS = (
     "schema_version",
     "campaign_id",
@@ -229,6 +229,18 @@ def _migrate_v1_to_v2(data: dict) -> dict:
     }
 
 
+def _verify_legacy_checksum(data: dict) -> None:
+    if "checksum" not in data:
+        return
+    payload = data.get("payload")
+    if not isinstance(payload, dict):
+        raise SaveLoadError("missing_field", "missing required field payload", "payload")
+    expected = payload_checksum(payload)
+    actual = str(data.get("checksum") or "")
+    if actual != expected:
+        raise SaveLoadError("checksum_mismatch", "save checksum does not match payload")
+
+
 def migrate_save_data(data) -> dict:
     if isinstance(data, str):
         try:
@@ -246,10 +258,16 @@ def migrate_save_data(data) -> dict:
         raise SaveLoadError("unsupported_schema", f"schema version {version} is newer than {CURRENT_SCHEMA_VERSION}")
     if version == CURRENT_SCHEMA_VERSION:
         return dict(data)
+    was_migrated_from_v0 = False
     if version <= 0:
         data = _migrate_v0_to_v1(data)
         version = 1
+        was_migrated_from_v0 = True
     if version == 1:
+        # Only an in-memory v0 hop may skip checksum verification. A stored
+        # migrated_from key on disk is untrusted and cannot bypass it.
+        if not was_migrated_from_v0:
+            _verify_legacy_checksum(data)
         return _migrate_v1_to_v2(data)
     raise SaveLoadError("unsupported_schema", f"no migration path from schema version {version}")
 
@@ -471,26 +489,16 @@ def save_slot(directory, slot_name: str, envelope) -> dict:
     try:
         path = _slot_path(directory, slot_name)
         Path(directory).mkdir(parents=True, exist_ok=True)
-        if isinstance(envelope, str):
-            loaded = deserialize_save(envelope)
-            text = canonical_json({
-                "schema_version": loaded["schema_version"],
-                "campaign_id": loaded["campaign_id"],
-                "slot_name": slot_name,
-                "saved_at_utc": loaded["saved_at_utc"],
-                "checksum": loaded["checksum"],
-                "payload": loaded["payload"],
-            })
-        else:
-            loaded = deserialize_save(envelope)
-            text = canonical_json({
-                "schema_version": loaded["schema_version"],
-                "campaign_id": loaded["campaign_id"],
-                "slot_name": slot_name,
-                "saved_at_utc": loaded["saved_at_utc"],
-                "checksum": loaded["checksum"],
-                "payload": loaded["payload"],
-            })
+        loaded = deserialize_save(envelope)
+        checksum = payload_checksum(loaded["payload"])
+        text = canonical_json({
+            "schema_version": loaded["schema_version"],
+            "campaign_id": loaded["campaign_id"],
+            "slot_name": slot_name,
+            "saved_at_utc": loaded["saved_at_utc"],
+            "checksum": checksum,
+            "payload": loaded["payload"],
+        })
         fd, tmp_name = tempfile.mkstemp(prefix=f".{slot_name}.", suffix=".tmp", dir=str(Path(directory)))
         try:
             with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
@@ -504,7 +512,7 @@ def save_slot(directory, slot_name: str, envelope) -> dict:
             except OSError:
                 pass
             raise
-        return {"ok": True, "slot_name": slot_name, "path": str(path), "checksum": loaded["checksum"]}
+        return {"ok": True, "slot_name": slot_name, "path": str(path), "checksum": checksum}
     except Exception as exc:
         return _fail(exc)
 

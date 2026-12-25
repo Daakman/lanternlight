@@ -134,9 +134,13 @@ Structured errors:
 | `unsupported_schema` | `schema_version > 2`. |
 | `checksum_mismatch` | Stored checksum does not match the payload. |
 | `invalid_slot` | Slot name fails `^[a-zA-Z0-9_-]{1,48}$`. |
+| `invalid_save` | A numeric field is non-integer or outside 32-bit range. |
 
 `migrate_save_data` upgrades schema `0` (or a missing version) to v1,
-then v1 to v2. A legacy flat `characters` array plus `currency` becomes
+then v1 to v2. A v1 file that includes a checksum must match its payload
+before migration; a missing v1 checksum is accepted as a legacy envelope.
+`SaveSlot` recomputes the checksum over the payload it writes. Slot-name
+matching uses end-of-string (`\z` / `\Z`) so a trailing newline is rejected. A legacy flat `characters` array plus `currency` becomes
 `payload.party` with generated member ids, shared seals, and default
 investigation state. A v1 payload lifts `campaign` and `shell` blobs out
 of `encounter_log` into the top-level sections and strips those stash

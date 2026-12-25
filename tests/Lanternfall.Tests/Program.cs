@@ -795,6 +795,7 @@ tests.AddRange(GoldenTranscriptTests.RunAll());
 tests.AddRange(AuditFixTests.RunAll());
 tests.AddRange(HardeningTests.RunAll());
 tests.AddRange(DefectFixTests.RunAll());
+tests.AddRange(AuditRegressionTests.RunAll());
 
 if (listOnly)
 {

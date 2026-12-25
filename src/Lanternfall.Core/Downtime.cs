@@ -156,9 +156,9 @@ public sealed class CampaignHubState
         };
     }
 
-    public static CampaignHubState FromDict(IDictionary<string, object?>? payload, DowntimeCatalog? data = null)
+    public static CampaignHubState FromDict(IDictionary<string, object?>? payload, DowntimeCatalog? data = null, string? dataDir = null)
     {
-        var catalog = data ?? Downtime.LoadDowntime();
+        var catalog = Downtime.ResolveCatalog(data, dataDir);
         payload ??= new Dictionary<string, object?>();
         var defaults = catalog.Root.GetProperty("hub_defaults");
         var standing = new Dictionary<string, int>();
@@ -294,6 +294,23 @@ public static class Downtime
         var target = path ?? Path.Combine(DefaultDataDir(), "downtime.json");
         using var doc = JsonDocument.Parse(File.ReadAllText(target));
         return ValidateDowntime(doc.RootElement.Clone());
+    }
+
+    public static DowntimeCatalog LoadDowntimeFromDirectory(string dataDir) =>
+        LoadDowntime(Path.Combine(dataDir, "downtime.json"));
+
+    internal static DowntimeCatalog ResolveCatalog(DowntimeCatalog? data, string? dataDir = null)
+    {
+        if (data is not null) return data;
+        if (!string.IsNullOrWhiteSpace(dataDir)) return LoadDowntimeFromDirectory(dataDir);
+        return LoadDowntime();
+    }
+
+    static GameData ResolveRules(GameData? data, string? dataDir = null)
+    {
+        if (data is not null) return data;
+        if (!string.IsNullOrWhiteSpace(dataDir)) return GameData.LoadFromDirectory(dataDir);
+        return GameData.LoadFromDirectory(DefaultDataDir());
     }
 
     public static DowntimeCatalog ValidateDowntime(JsonElement payload)
@@ -454,15 +471,15 @@ public static class Downtime
         return new DowntimeCatalog(payload);
     }
 
-    public static uint Fnv1a32(string text, DowntimeCatalog? data = null)
+    public static uint Fnv1a32(string text, DowntimeCatalog? data = null, string? dataDir = null)
     {
-        _ = data ?? LoadDowntime();
+        _ = ResolveCatalog(data, dataDir);
         return Lcg.Fnv1a32(text);
     }
 
-    public static uint LcgNext(uint state, DowntimeCatalog? data = null)
+    public static uint LcgNext(uint state, DowntimeCatalog? data = null, string? dataDir = null)
     {
-        _ = data ?? LoadDowntime();
+        _ = ResolveCatalog(data, dataDir);
         return Lcg.LcgNext(state);
     }
 
@@ -501,9 +518,9 @@ public static class Downtime
     public static List<string> FactionIds(DowntimeCatalog catalog) =>
         catalog.Root.GetProperty("factions").EnumerateArray().Select(f => f.GetProperty("id").GetString()!).ToList();
 
-    public static Dictionary<string, object?> GetFactionTier(int standing, DowntimeCatalog? data = null)
+    public static Dictionary<string, object?> GetFactionTier(int standing, DowntimeCatalog? data = null, string? dataDir = null)
     {
-        var catalog = data ?? LoadDowntime();
+        var catalog = ResolveCatalog(data, dataDir);
         var reputation = catalog.Root.GetProperty("reputation");
         var score = Clamp(standing, reputation.GetProperty("min").GetInt32(), reputation.GetProperty("max").GetInt32());
         foreach (var tier in reputation.GetProperty("tiers").EnumerateArray())
@@ -579,9 +596,9 @@ public static class Downtime
 
     public static CampaignHubState CreateHub(object? party = null, IDictionary<string, object?>? investigationState = null,
         string campaignId = "campaign", int seed = 1, int? influence = null, DowntimeCatalog? data = null,
-        IDictionary<string, List<string>>? damagedGear = null, string notes = "")
+        IDictionary<string, List<string>>? damagedGear = null, string notes = "", string? dataDir = null)
     {
-        var catalog = data ?? LoadDowntime();
+        var catalog = ResolveCatalog(data, dataDir);
         var defaults = catalog.Root.GetProperty("hub_defaults");
         var investigation = SaveLoad.DefaultInvestigationState();
         if (investigationState is not null)
@@ -628,7 +645,7 @@ public static class Downtime
         return hub;
     }
 
-    public static CampaignHubState HubFromSave(object save, int seed = 1, DowntimeCatalog? data = null, CampaignHubState? existingHub = null)
+    public static CampaignHubState HubFromSave(object save, int seed = 1, DowntimeCatalog? data = null, CampaignHubState? existingHub = null, string? dataDir = null)
     {
         var loaded = SaveLoad.DeserializeSave(save);
         var party = (CellParty)loaded["party"]!;
@@ -636,10 +653,10 @@ public static class Downtime
         var investigation = payload["investigation_state"] as Dictionary<string, object?> ?? SaveLoad.DefaultInvestigationState();
         if (existingHub is null)
         {
-            return CreateHub(party, investigation, SaveLoad.Str(loaded, "campaign_id", "campaign"), seed, data: data);
+            return CreateHub(party, investigation, SaveLoad.Str(loaded, "campaign_id", "campaign"), seed, data: data, dataDir: dataDir);
         }
         existingHub.AttachParty(party);
-        var defaults = (data ?? LoadDowntime()).Root.GetProperty("hub_defaults");
+        var defaults = ResolveCatalog(data, dataDir).Root.GetProperty("hub_defaults");
         existingHub.Subtlety = Clamp(SaveLoad.Int(investigation, "subtlety", existingHub.Subtlety), defaults.GetProperty("subtlety_min").GetInt32(), defaults.GetProperty("subtlety_max").GetInt32());
         existingHub.Heat = Clamp(SaveLoad.Int(investigation, "heat", existingHub.Heat), defaults.GetProperty("heat_min").GetInt32(), defaults.GetProperty("heat_max").GetInt32());
         existingHub.CampaignId = SaveLoad.Str(loaded, "campaign_id", existingHub.CampaignId);
@@ -651,12 +668,12 @@ public static class Downtime
 
     public static Dictionary<string, object?> SerializeHub(CampaignHubState hub) => hub.ToDict();
 
-    public static CampaignHubState DeserializeHub(object payload, DowntimeCatalog? data = null)
+    public static CampaignHubState DeserializeHub(object payload, DowntimeCatalog? data = null, string? dataDir = null)
     {
         if (payload is string text)
             payload = SaveLoad.ParseObject(text);
         if (payload is Dictionary<string, object?> dict)
-            return CampaignHubState.FromDict(dict, data);
+            return CampaignHubState.FromDict(dict, data, dataDir);
         throw new DowntimeException("invalid_payload", "hub payload must be an object");
     }
 
@@ -667,9 +684,9 @@ public static class Downtime
         hub.Influence = Clamp(hub.Influence - amount, defaults.GetProperty("influence_min").GetInt32(), defaults.GetProperty("influence_max").GetInt32());
     }
 
-    public static Dictionary<string, object?> UpgradeSafehouse(CampaignHubState hub, string targetTierId, DowntimeCatalog? data = null)
+    public static Dictionary<string, object?> UpgradeSafehouse(CampaignHubState hub, string targetTierId, DowntimeCatalog? data = null, string? dataDir = null)
     {
-        var catalog = data ?? LoadDowntime();
+        var catalog = ResolveCatalog(data, dataDir);
         var current = TierById(catalog, hub.SafehouseTier);
         var target = TierById(catalog, targetTierId);
         Require(target.GetProperty("rank").GetInt32() == current.GetProperty("rank").GetInt32() + 1, "invalid_upgrade_path",
@@ -686,9 +703,9 @@ public static class Downtime
         };
     }
 
-    public static Dictionary<string, object?> InstallUpgrade(CampaignHubState hub, string upgradeId, DowntimeCatalog? data = null)
+    public static Dictionary<string, object?> InstallUpgrade(CampaignHubState hub, string upgradeId, DowntimeCatalog? data = null, string? dataDir = null)
     {
-        var catalog = data ?? LoadDowntime();
+        var catalog = ResolveCatalog(data, dataDir);
         var upgrade = UpgradeById(catalog, upgradeId);
         Require(!hub.Upgrades.Contains(upgradeId), "duplicate_upgrade", $"{upgradeId} is already installed");
         var current = TierById(catalog, hub.SafehouseTier);
@@ -708,9 +725,9 @@ public static class Downtime
     }
 
     public static Dictionary<string, object?> AssignDowntimeAction(CampaignHubState hub, string memberId, string actionId,
-        string? factionId = null, string? skillId = null, DowntimeCatalog? data = null)
+        string? factionId = null, string? skillId = null, DowntimeCatalog? data = null, string? dataDir = null)
     {
-        var catalog = data ?? LoadDowntime();
+        var catalog = ResolveCatalog(data, dataDir);
         var member = hub.MemberById(memberId) ?? throw new DowntimeException("unknown_member", $"no hub member {memberId}");
         var action = ActionById(catalog, actionId);
         var snapshot = SnapshotOf(member);
@@ -735,9 +752,9 @@ public static class Downtime
         };
     }
 
-    public static Dictionary<string, object?> AdjustFactionStanding(CampaignHubState hub, string factionId, int delta, DowntimeCatalog? data = null)
+    public static Dictionary<string, object?> AdjustFactionStanding(CampaignHubState hub, string factionId, int delta, DowntimeCatalog? data = null, string? dataDir = null)
     {
-        var catalog = data ?? LoadDowntime();
+        var catalog = ResolveCatalog(data, dataDir);
         Require(FactionIds(catalog).Contains(factionId), "invalid_faction", $"unknown faction '{factionId}'");
         var reputation = catalog.Root.GetProperty("reputation");
         var before = hub.FactionStanding.GetValueOrDefault(factionId, reputation.GetProperty("default").GetInt32());
@@ -838,9 +855,9 @@ public static class Downtime
     static bool BoolProp(JsonElement obj, string name, bool fallback = false) =>
         obj.TryGetProperty(name, out var value) && value.ValueKind is JsonValueKind.True or JsonValueKind.False ? value.GetBoolean() : fallback;
 
-    public static Dictionary<string, object?> ResolveDowntimeCycle(CampaignHubState hub, DowntimeCatalog? data = null)
+    public static Dictionary<string, object?> ResolveDowntimeCycle(CampaignHubState hub, DowntimeCatalog? data = null, string? dataDir = null)
     {
-        var catalog = data ?? LoadDowntime();
+        var catalog = ResolveCatalog(data, dataDir);
         var defaults = catalog.Root.GetProperty("hub_defaults");
         var living = LivingActive(hub);
         foreach (var member in living)
@@ -879,7 +896,7 @@ public static class Downtime
         var rng = new LcgRng((int)CycleSeed(hub, catalog), catalog);
         var afflictionSeed = CycleSeed(hub, catalog) ^ Fnv1a32($"{hub.CampaignId}:{hub.Cycle}:affliction", catalog);
         var afflictionRng = new LcgRng((int)afflictionSeed, catalog);
-        var rules = GameData.LoadFromDirectory(DefaultDataDir());
+        var rules = ResolveRules(null, dataDir);
         var overCapacity = living.Count > tier.GetProperty("capacity").GetInt32();
         var layLowSuccesses = 0;
         var memberResults = new List<object?>();
@@ -1209,9 +1226,9 @@ public static class Downtime
         throw new DowntimeException("unknown_member", $"unknown retinue member: {memberId}");
     }
 
-    public static Dictionary<string, object> ListMemberAdvances(CampaignHubState hub, string memberId, GameData? data = null)
+    public static Dictionary<string, object> ListMemberAdvances(CampaignHubState hub, string memberId, GameData? data = null, string? dataDir = null)
     {
-        var rules = data ?? GameData.LoadFromDirectory(DefaultDataDir());
+        var rules = ResolveRules(data, dataDir);
         var member = HubMember(hub, memberId);
         var snapshot = SnapshotOf(member);
         if (string.IsNullOrEmpty(snapshot.CareerId))
@@ -1230,9 +1247,9 @@ public static class Downtime
     }
 
     public static Dictionary<string, object?> SpendMemberXp(CampaignHubState hub, string memberId, string kind, string advanceId,
-        GameData? data = null)
+        GameData? data = null, string? dataDir = null)
     {
-        var rules = data ?? GameData.LoadFromDirectory(DefaultDataDir());
+        var rules = ResolveRules(data, dataDir);
         var member = HubMember(hub, memberId);
         var snapshot = SnapshotOf(member);
         if (string.IsNullOrEmpty(snapshot.CareerId))

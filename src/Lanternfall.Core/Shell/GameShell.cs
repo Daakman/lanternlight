@@ -50,6 +50,7 @@ public sealed partial class GameShell
         if (string.IsNullOrWhiteSpace(saveDirectory))
             throw new ArgumentException("saveDirectory is required and must be a non-empty path.", nameof(saveDirectory));
         _dataDir = dataDir ?? CaseEngine.DefaultDataDir();
+        TacticalLoop.BindDataDirectory(_dataDir);
         Seed = seed;
         _rng = new ShellLcg(seed);
         SaveDirectory = saveDirectory!;
@@ -663,7 +664,7 @@ public sealed partial class GameShell
         {
             var state = RequireCampaign();
             if (state.Phase == "downtime")
-                Campaign.AssignCampaignDowntime(state, memberId, actionId, factionId, skillId);
+                Campaign.AssignCampaignDowntime(state, memberId, actionId, factionId, skillId, _dataDir);
             else
                 Downtime.AssignDowntimeAction(state.Hub, memberId, actionId, factionId, skillId, _downtime);
             LastMessage = $"{memberId} assigned to {Pretty(actionId)}.";
@@ -703,7 +704,7 @@ public sealed partial class GameShell
                 var id = SaveLoad.Str(member, "id");
                 if (snapshot.Dead || !SaveLoad.Bool(member, "active", true)) continue;
                 if (!state.Hub.Assignments.ContainsKey(id))
-                    Campaign.AssignCampaignDowntime(state, id, "recuperate");
+                    Campaign.AssignCampaignDowntime(state, id, "recuperate", dataDir: _dataDir);
             }
             var result = Campaign.ResolveCampaignDowntime(_campaign, state);
             ClearPausedSceneIfCaseChanged();

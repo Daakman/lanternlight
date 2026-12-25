@@ -141,13 +141,27 @@ public sealed partial class GameShell
                     nextCampaign = Campaign.ImportCampaignProgressJson(json, _host._dataDir);
                 }
                 ValidateLoadedCatalogRefs(nextParty, nextCampaign);
+                var nextSeed = _host.Seed;
+                IShellRandom nextRng = _host._rng;
+                var nextSerial = _host._battle.BattleSerial;
+                ParseRng(shellBlob, ref nextSeed, ref nextRng, ref nextSerial);
+                ParseClipAmmo(shellBlob);
+                var encounterJson = shellBlob is null ? "" : SaveLoad.Str(shellBlob, "encounter_json");
+                TacticalEncounterState? nextEncounter = null;
+                if (!string.IsNullOrEmpty(encounterJson))
+                    nextEncounter = TacticalLoop.DeserializeEncounter(encounterJson, _host._turnOrder, _host._maps, _host._dataDir);
+
                 _host.Party = nextParty;
                 _host.CampaignState = nextCampaign;
                 if (_host.CampaignState is not null)
                     _host.CampaignState.Hub.AttachParty(nextParty);
                 _host._battle.ClearEncounter();
-                RestoreRng(shellBlob);
+                _host.Seed = nextSeed;
+                _host._rng = nextRng;
+                _host._battle.BattleSerial = nextSerial;
                 _host._battle.RestoreClipAmmo(shellBlob);
+                if (nextEncounter is not null)
+                    _host._battle.Encounter = nextEncounter;
                 if (nextCampaign is not null)
                 {
                     _host.SyncPartySeals();
@@ -171,6 +185,13 @@ public sealed partial class GameShell
             catch (TacticalLoopException ex) { return FailLoad(ex); }
             catch (TacticalGridException ex) { return FailLoad(ex); }
             catch (JsonException ex) { return FailLoad(ex); }
+            catch (FormatException ex) { return FailLoad(ex); }
+            catch (InvalidCastException ex) { return FailLoad(ex); }
+            catch (OverflowException ex) { return FailLoad(ex); }
+            catch (InvalidOperationException ex) { return FailLoad(ex); }
+            catch (KeyNotFoundException ex) { return FailLoad(ex); }
+            catch (ArgumentException ex) { return FailLoad(ex); }
+            catch (IOException ex) { return FailLoad(ex); }
 
             bool FailLoad(Exception ex)
             {
@@ -314,7 +335,7 @@ public sealed partial class GameShell
             var encounterJson = shellBlob is null ? "" : SaveLoad.Str(shellBlob, "encounter_json");
             if (!string.IsNullOrEmpty(encounterJson))
             {
-                _host._battle.Encounter = TacticalLoop.DeserializeEncounter(encounterJson, _host._turnOrder, _host._maps);
+                _host._battle.Encounter = TacticalLoop.DeserializeEncounter(encounterJson, _host._turnOrder, _host._maps, _host._dataDir);
                 _host._battle.RemapBattleMembers(shellBlob);
                 _host.Screen = ShellScreen.Battle;
                 return;
@@ -353,25 +374,33 @@ public sealed partial class GameShell
                 : ShellScreen.Case;
         }
 
-        void RestoreRng(Dictionary<string, object?>? shellBlob)
+        void ParseRng(Dictionary<string, object?>? shellBlob, ref int seed, ref IShellRandom rng, ref int battleSerial)
         {
             if (shellBlob is null) return;
             if (shellBlob.ContainsKey("seed"))
-                _host.Seed = SaveLoad.Int(shellBlob, "seed", _host.Seed);
+                seed = SaveLoad.Int(shellBlob, "seed", seed);
             if (shellBlob.ContainsKey("rng_state"))
             {
-                _host._rng = new ShellLcg(SaveLoad.UInt(shellBlob, "rng_state"));
+                rng = new ShellLcg(SaveLoad.UInt(shellBlob, "rng_state"));
             }
             else
             {
-                var legacy = new CountingRandom(_host.Seed);
+                var legacy = new CountingRandom(seed);
                 var calls = SaveLoad.Int(shellBlob, "rng_calls", 0);
                 if (calls < 0 || calls > SaveLoad.MaxRngCalls)
                     throw new SaveLoadException("invalid_save", $"rng_calls must be 0..{SaveLoad.MaxRngCalls}", "payload.shell.rng_calls");
                 legacy.Skip(calls);
-                _host._rng = legacy;
+                rng = legacy;
             }
-            _host._battle.BattleSerial = SaveLoad.Int(shellBlob, "battle_serial", 0);
+            if (shellBlob.ContainsKey("battle_serial"))
+                battleSerial = SaveLoad.Int(shellBlob, "battle_serial", 0);
+        }
+
+        static void ParseClipAmmo(Dictionary<string, object?>? shellBlob)
+        {
+            if (shellBlob?.GetValueOrDefault("clip_ammo") is not Dictionary<string, object?> saved) return;
+            foreach (var pair in saved)
+                _ = SaveLoad.ToInt32(pair.Value ?? 0, pair.Key);
         }
 
         void RestoreIntroduced(Dictionary<string, object?>? shellBlob)

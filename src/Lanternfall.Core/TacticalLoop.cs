@@ -237,7 +237,9 @@ public sealed class LoopCombatant
             foreach (var entry in injuries.EnumerateArray())
             {
                 if (entry.ValueKind != JsonValueKind.Object) continue;
-                combatant.CriticalInjuries.Add(JsonSerializer.Deserialize<Dictionary<string, object?>>(entry.GetRawText()) ?? []);
+                var injury = SaveLoad.FromJsonElement(entry) as Dictionary<string, object?> ?? [];
+                TacticalLoop.ValidateInt32Tree(injury, "critical_injuries");
+                combatant.CriticalInjuries.Add(injury);
             }
         }
         return combatant;
@@ -283,10 +285,12 @@ public sealed class TacticalEncounterState
         return payload;
     }
 
-    public static TacticalEncounterState FromJson(JsonElement payload, TurnOrderCatalog? catalog = null, JsonElement? gridCatalog = null)
+    public static TacticalEncounterState FromJson(JsonElement payload, TurnOrderCatalog? catalog = null, JsonElement? gridCatalog = null, string? dataDir = null)
     {
         var data = TacticalLoop.Catalog(catalog);
-        var grid = gridCatalog ?? TacticalGrid.LoadTacticalMaps();
+        var grid = gridCatalog ?? (string.IsNullOrEmpty(dataDir)
+            ? TacticalGrid.LoadTacticalMaps()
+            : TacticalGrid.LoadTacticalMaps(Path.Combine(dataDir, "tactical_maps.json")));
         TacticalLoop.Require(payload.ValueKind == JsonValueKind.Object, "invalid_state", "encounter payload must be an object");
         var board = TacticalBoard.FromJson(payload.GetProperty("board"), grid);
         var combatants = new Dictionary<string, LoopCombatant>(StringComparer.Ordinal);
@@ -306,8 +310,15 @@ public sealed class TacticalEncounterState
         if (payload.TryGetProperty("combat_log", out var logEl) && logEl.ValueKind == JsonValueKind.Array)
         {
             foreach (var entry in logEl.EnumerateArray())
-                log.Add(JsonSerializer.Deserialize<Dictionary<string, object?>>(entry.GetRawText()) ?? []);
+            {
+                var normalized = SaveLoad.FromJsonElement(entry) as Dictionary<string, object?> ?? [];
+                TacticalLoop.ValidateInt32Tree(normalized, "combat_log");
+                log.Add(normalized);
+            }
         }
+        TacticalLoop.Require(payload.TryGetProperty("rng_state", out var rngEl) && rngEl.ValueKind == JsonValueKind.Number && rngEl.TryGetUInt32(out _),
+            "invalid_state", "rng_state must be an integer in 0..4294967295");
+        var rngState = payload.GetProperty("rng_state").GetUInt32();
         return new TacticalEncounterState
         {
             RoundNumber = payload.GetProperty("round_number").GetInt32(),
@@ -317,7 +328,7 @@ public sealed class TacticalEncounterState
             Combatants = combatants,
             CombatLog = log,
             Status = status,
-            RngState = (uint)payload.GetProperty("rng_state").GetInt64(),
+            RngState = rngState,
             TurnBegun = payload.TryGetProperty("turn_begun", out var begun) && begun.GetBoolean(),
             MapId = payload.TryGetProperty("map_id", out var mapId) ? mapId.GetString() ?? board.MapId : board.MapId,
             Seed = payload.TryGetProperty("seed", out var seed) ? seed.GetInt32() : 0,
@@ -369,10 +380,40 @@ public static class TacticalLoop
     private static readonly Regex DamageRe = new(@"^(\d+)d(\d+)([+-]\d+)?$", RegexOptions.Compiled);
     private static TurnOrderCatalog? _cached;
     private static TacticalCombatCatalog? _combatCatalog;
+    private static string? _combatCatalogDir;
+    private static string? _boundDataDir;
 
     public static void Require(bool condition, string code, string message)
     {
         if (!condition) throw new TacticalLoopException(code, message);
+    }
+
+    internal static void ValidateInt32Tree(object? value, string path)
+    {
+        switch (value)
+        {
+            case null:
+            case string:
+            case bool:
+            case int:
+                return;
+            case long l:
+                Require(l >= int.MinValue && l <= int.MaxValue, "invalid_state", $"{path} is out of range");
+                return;
+            case uint u:
+                Require(u <= int.MaxValue, "invalid_state", $"{path} is out of range");
+                return;
+            case Dictionary<string, object?> dict:
+                foreach (var pair in dict)
+                    ValidateInt32Tree(pair.Value, path + "." + pair.Key);
+                return;
+            case List<object?> list:
+                for (var i = 0; i < list.Count; i++)
+                    ValidateInt32Tree(list[i], path);
+                return;
+            default:
+                return;
+        }
     }
 
     public static int AsInt(JsonElement obj, string name, string code, string message)
@@ -423,10 +464,28 @@ public static class TacticalLoop
 
     public static TurnOrderCatalog Catalog(TurnOrderCatalog? catalog) => catalog ?? _cached ?? LoadTurnOrder();
 
-    static TacticalCombatCatalog CombatCatalog()
+    public static void BindDataDirectory(string? dataDir)
     {
-        if (_combatCatalog is { } cached) return cached;
-        _combatCatalog = TacticalCombatCatalog.Load(DefaultDataDir());
+        _boundDataDir = string.IsNullOrWhiteSpace(dataDir) ? null : dataDir;
+        _combatCatalog = null;
+        _combatCatalogDir = null;
+    }
+
+    static string ResolveCombatDataDir(string? dataDir)
+    {
+        if (!string.IsNullOrWhiteSpace(dataDir)) return dataDir;
+        if (!string.IsNullOrWhiteSpace(_boundDataDir) && File.Exists(Path.Combine(_boundDataDir, "combat.json")))
+            return _boundDataDir;
+        return DefaultDataDir();
+    }
+
+    public static TacticalCombatCatalog CombatCatalog(string? dataDir = null)
+    {
+        var root = Path.GetFullPath(ResolveCombatDataDir(dataDir));
+        if (_combatCatalog is { } cached && string.Equals(_combatCatalogDir, root, StringComparison.Ordinal))
+            return cached;
+        _combatCatalog = TacticalCombatCatalog.Load(root);
+        _combatCatalogDir = root;
         return _combatCatalog;
     }
 
@@ -2246,10 +2305,10 @@ public static class TacticalLoop
     public static string SerializeEncounter(TacticalEncounterState state) =>
         JsonSerializer.Serialize(state.ToDictionary());
 
-    public static TacticalEncounterState DeserializeEncounter(string blob, TurnOrderCatalog? catalog = null, JsonElement? gridCatalog = null)
+    public static TacticalEncounterState DeserializeEncounter(string blob, TurnOrderCatalog? catalog = null, JsonElement? gridCatalog = null, string? dataDir = null)
     {
         using var doc = JsonDocument.Parse(blob);
-        return TacticalEncounterState.FromJson(doc.RootElement.Clone(), catalog, gridCatalog);
+        return TacticalEncounterState.FromJson(doc.RootElement.Clone(), catalog, gridCatalog, dataDir);
     }
 
     public static RetreatResult RetreatEncounter(TacticalEncounterState state)

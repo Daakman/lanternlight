@@ -89,6 +89,13 @@ def _as_str(value, code, message):
     return value
 
 
+def _current_case_id(value):
+    if value is None:
+        return None
+    _require(isinstance(value, str), "invalid_progress", "current_case_id must be a string")
+    return value
+
+
 def _as_str_list(value, code, message):
     if value is None:
         return []
@@ -824,7 +831,7 @@ def import_campaign_progress(data: dict, data_dir=None) -> CampaignRunState:
         campaign_id=data["campaign_id"],
         chapter_index=chapter_index,
         phase=phase,
-        current_case_id=data.get("current_case_id"),
+        current_case_id=_current_case_id(data.get("current_case_id")),
         case_state=case_state,
         completed_endings=endings,
         campaign_flags=list(data.get("campaign_flags") or []),

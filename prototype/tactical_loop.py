@@ -89,6 +89,12 @@ def _as_int(value, code, message):
     return value
 
 
+def _as_uint32(value, code, message):
+    number = _as_int(value, code, message)
+    _require(0 <= number <= 0xFFFFFFFF, code, message)
+    return number
+
+
 def _as_bool(value, code, message):
     if not isinstance(value, bool):
         raise TacticalLoopError(code, message)
@@ -755,7 +761,7 @@ class TacticalEncounterState:
             combatants=combatants,
             combat_log=[dict(entry) for entry in log],
             status=status,
-            rng_state=_as_int(payload.get("rng_state"), "invalid_state", "rng_state must be an integer"),
+            rng_state=_as_uint32(payload.get("rng_state"), "invalid_state", "rng_state must be an integer in 0..4294967295"),
             turn_begun=_as_bool(payload.get("turn_begun", False), "invalid_state", "turn_begun must be a boolean"),
             map_id=str(payload.get("map_id") or board.map_id),
             seed=_as_int(payload.get("seed", 0), "invalid_state", "seed must be an integer"),

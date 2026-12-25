@@ -194,6 +194,17 @@ class TestSaveLoad(unittest.TestCase):
             deserialize_save(envelope)
         self.assertEqual(tamper.exception.code, "checksum_mismatch")
 
+    def test_v1_checksum_cannot_be_bypassed_with_migrated_from(self):
+        v1 = dict(FIXTURE["legacy_v1"])
+        v1["checksum"] = "f" * 64
+        v1["migrated_from"] = 1
+        with self.assertRaises(SaveLoadError) as tamper:
+            deserialize_save(v1)
+        self.assertEqual(tamper.exception.code, "checksum_mismatch")
+        with self.assertRaises(SaveLoadError) as migrated:
+            migrate_save_data(v1)
+        self.assertEqual(migrated.exception.code, "checksum_mismatch")
+
     def test_migration_v0_fixture(self):
         migrated = migrate_save_data(FIXTURE["legacy_v0"])
         expected = FIXTURE["migrated_v2"]
