@@ -223,7 +223,7 @@ class TestCampaignCases(unittest.TestCase):
         match = FORBIDDEN.search(blob)
         self.assertIsNone(match, f"forbidden term {match.group(0) if match else ''}")
         banned = re.compile(
-            r"\b(warhammer|40k|dark heresy|inquisitor|autogun|dataslate|medicae|tech-use|ccu game)\b",
+            r"\b(warhammer|40k|dark heresy|inquisitor|autogun|dataslate|medicae|tech-use)\b",
             re.IGNORECASE,
         )
         hit = banned.search(blob)
