@@ -38,9 +38,14 @@ public partial class ExplorationToken2D : Node2D
         DrawPolyline([.. silhouette, silhouette[0]], trim, _hovered ? 2.2f : 1.4f);
         var font = ThemeDB.FallbackFont;
         var tag = string.IsNullOrEmpty(_actor.Callsign) ? _actor.Name : _actor.Callsign;
-        DrawString(font, new Vector2(-28, -20), tag, HorizontalAlignment.Center, 56, 10, new Color("e8dcc8"));
-        DrawString(font, new Vector2(-32, 22), Short(_actor.Name), HorizontalAlignment.Center, 64, 9, _hovered ? new Color("e8dcc8") : new Color("a89880"));
+        DrawFitted(font, tag, -24f, 10, new Color("e8dcc8"));
+        DrawFitted(font, _actor.Name, 30f, 9, _hovered ? new Color("e8dcc8") : new Color("a89880"));
     }
 
-    static string Short(string name) => name.Length <= 16 ? name : name[..14] + "…";
+    void DrawFitted(Font font, string text, float baseline, int size, Color color)
+    {
+        if (string.IsNullOrEmpty(text)) return;
+        var width = Mathf.Max(24f, font.GetStringSize(text, HorizontalAlignment.Left, -1, size).X + 4f);
+        DrawString(font, new Vector2(-width * 0.5f, baseline), text, HorizontalAlignment.Center, width, size, color);
+    }
 }

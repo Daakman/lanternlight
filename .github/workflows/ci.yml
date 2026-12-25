@@ -65,6 +65,29 @@ jobs:
       # godot/nuget.config. The editor is not required for this compile.
       - run: dotnet build godot/Lanternfall.csproj -warnaserror
 
+  godot-real-input:
+    name: Godot real-input playtest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          dotnet-version: "10.0.x"
+      - name: Install Godot 4.8 Mono
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends unzip libfontconfig1 libx11-6 libxcursor1 libxinerama1 libxi6 libxrandr2 libgl1
+          curl -fsSL -o /tmp/godot-mono.zip "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_mono_linux_x86_64.zip"
+          echo "f470bda737ca82c46049b8a94886f56242652b3d65e3dae40606a34a53d60324  /tmp/godot-mono.zip" | sha256sum -c -
+          mkdir -p "$HOME/Godot"
+          unzip -q /tmp/godot-mono.zip -d "$HOME/Godot"
+          echo "GODOT_EXE=$HOME/Godot/Godot_v4.8-stable_mono_linux_x86_64/Godot_v4.8-stable_mono_linux.x86_64" >> "$GITHUB_ENV"
+      - name: Fast headless real-input walkthrough and fuzz
+        run: |
+          chmod +x godot/run_real_input_playtest.sh
+          godot/run_real_input_playtest.sh --mode=all --fuzz-seeds=2 --fuzz-steps=36
+
   parity:
     name: Python/C# differential parity
     runs-on: ubuntu-latest

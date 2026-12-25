@@ -163,11 +163,33 @@ public static class IsoRoomCatalog
             && screenY >= centre.Y - 10f && screenY <= centre.Y + 30f;
     }
 
-    /// <summary>Pick an exploration target. Upright actor, hotspot, prop, and
-    /// exit silhouettes are tested front-to-back before the floor diamond.</summary>
+    /// <summary>Pick an exploration target. A click inside a hotspot, NPC, or
+    /// exit diamond wins first so a neighbouring retinue silhouette cannot
+    /// steal the tile. Upright actor, hotspot, prop, and exit silhouettes
+    /// are then tested front-to-back before the floor diamond.</summary>
     public static IsoRoomPick? PickExplore(float screenX, float screenY, IsoRoomView view)
     {
         if (view.Width <= 0 || view.Height <= 0) return null;
+
+        if (TryPick(screenX, screenY, view, out var diamondX, out var diamondY)
+            && IsoMath.ContainsDiamond(screenX, screenY, diamondX, diamondY))
+        {
+            var diamondItem = view.InteractableAt(diamondX, diamondY);
+            var diamondActor = view.Actors.FirstOrDefault(row => row.X == diamondX && row.Y == diamondY);
+            if (diamondItem is not null || diamondActor is not null)
+            {
+                var diamondProp = view.Props.FirstOrDefault(row => row.X == diamondX && row.Y == diamondY);
+                return new IsoRoomPick
+                {
+                    X = diamondX,
+                    Y = diamondY,
+                    ActorId = diamondActor?.Id,
+                    InteractableId = diamondItem?.Id,
+                    HoverLabel = HoverLabelFor(view, diamondX, diamondY, diamondActor, diamondItem, diamondProp?.Label),
+                    HitUpright = false,
+                };
+            }
+        }
 
         foreach (var actor in view.Actors
             .OrderByDescending(row => IsoMath.Depth(row.X, row.Y))

@@ -16,6 +16,8 @@ echo.
 echo [3/4] Running Godot headless UI playthrough suites (Emberreach Shell + Game2D)...
 call "%~dp0godot\Run Playthrough Test.bat"
 if errorlevel 1 exit /b 1
+call "%~dp0godot\Run Real Input Playtest.bat"
+if errorlevel 1 exit /b 1
 
 echo.
 echo [4/4] Running blind-playtester golden transcript check...

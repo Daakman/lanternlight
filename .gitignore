@@ -19,6 +19,10 @@ htmlcov/
 savegame.json
 *.json.bak
 
+# Real-input playtest screenshots, reports, and runner logs
+playtest-artifacts/
+godot/playtest-artifacts/
+
 # Session/tooling leftovers
 git-installer.exe
 studio_exec_*.py

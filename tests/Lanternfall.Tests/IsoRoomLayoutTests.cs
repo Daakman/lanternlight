@@ -115,6 +115,19 @@ static class IsoRoomLayoutTests
                 True(view.Interactables.Any(item => item.Action == action), "missing safe house action " + action);
         });
 
+        Test("iso explore pick keeps a hotspot diamond ahead of a neighbouring retinue silhouette", () =>
+        {
+            var room = IsoRoomCatalog.Resolve(catalog, null, null, "Safe House", safehouse: true);
+            var view = IsoRoomCatalog.BuildSafehouseView(room, [("lead", "Acolyte Vale", "acolyte")]);
+            var downtime = view.Interactables.First(item => item.Action == "downtime");
+            var centre = IsoRoomCatalog.Project(downtime.X, downtime.Y);
+            var pick = IsoRoomCatalog.PickExplore(centre.X, centre.Y, view);
+            True(pick is not null, "downtime diamond pick missed");
+            Eq(downtime.X, pick!.X);
+            Eq(downtime.Y, pick.Y);
+            Eq(downtime.Id, pick.InteractableId);
+        });
+
         Test("iso rooms loader rejects an out-of-bounds hotspot", () =>
         {
             var node = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(dataDir, "iso_rooms.json")))!;

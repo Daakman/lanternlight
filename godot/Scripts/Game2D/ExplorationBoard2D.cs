@@ -94,20 +94,21 @@ public partial class ExplorationBoard2D : Node2D
 
     public IsoRoomPick? Pick(Vector2 world) => IsoRoomCatalog.PickExplore(world.X, world.Y, _view);
 
+    Vector2 EventWorld(InputEventMouse mouse) =>
+        GetGlobalTransformWithCanvas().AffineInverse() * mouse.Position;
+
     public void ClickTile(int x, int y) => TileClicked?.Invoke(x, y);
 
     public override void _UnhandledInput(InputEvent @event)
     {
         if (!Visible || _view.Width <= 0) return;
-        if (@event is InputEventMouseMotion)
+        if (@event is InputEventMouseMotion motion)
         {
-            var world = GetGlobalMousePosition();
-            SetHoverPick(Pick(world));
+            SetHoverPick(Pick(EventWorld(motion)));
         }
         else if (@event is InputEventMouseButton mouse && mouse.Pressed && mouse.ButtonIndex == MouseButton.Left)
         {
-            var world = GetGlobalMousePosition();
-            var pick = Pick(world);
+            var pick = Pick(EventWorld(mouse));
             if (pick is null) return;
             Picked?.Invoke(pick);
             ClickTile(pick.X, pick.Y);
@@ -128,11 +129,14 @@ public partial class ExplorationBoard2D : Node2D
             var centre = IsoMath.TileToScreen(hover.X, hover.Y);
             var font = ThemeDB.FallbackFont;
             var label = hover.HoverLabel;
-            var width = Math.Max(72, label.Length * 7);
-            var origin = new Vector2(centre.X - width * 0.5f, centre.Y - 42);
-            DrawRect(new Rect2(origin.X - 6, origin.Y - 14, width + 12, 20), new Color("1a1612ee"));
-            DrawRect(new Rect2(origin.X - 6, origin.Y - 14, width + 12, 20), new Color("d4a017"), false, 1f);
-            DrawString(font, origin, label, HorizontalAlignment.Center, width, 12, new Color("e8dcc8"));
+            var width = Math.Clamp(label.Length * 7, 96, 220);
+            var lines = WrapLabel(label, 28);
+            var height = 8 + lines.Count * 14;
+            var origin = new Vector2(centre.X - width * 0.5f, centre.Y - 42 - (lines.Count - 1) * 14);
+            DrawRect(new Rect2(origin.X - 6, origin.Y - 14, width + 12, height), new Color("1a1612ee"));
+            DrawRect(new Rect2(origin.X - 6, origin.Y - 14, width + 12, height), new Color("d4a017"), false, 1f);
+            for (var i = 0; i < lines.Count; i++)
+                DrawString(font, origin + new Vector2(0, i * 14), lines[i], HorizontalAlignment.Center, width, 12, new Color("e8dcc8"));
         }
     }
 
@@ -152,10 +156,13 @@ public partial class ExplorationBoard2D : Node2D
             DrawColoredPolygon(corners, Hover);
             DrawPolyline([.. corners, corners[0]], new Color("d4a017"), 2f);
         }
-        if (!string.IsNullOrEmpty(tile.InteractableLabel) && !tile.Impassable)
+        if (!string.IsNullOrEmpty(tile.InteractableLabel) && !tile.Impassable && tile.InteractableKind is "exit" or "hotspot" or "service")
         {
             var centre = IsoMath.TileToScreen(tile.X, tile.Y);
-            DrawString(ThemeDB.FallbackFont, new Vector2(centre.X - 28, centre.Y + 18), Short(tile.InteractableLabel), HorizontalAlignment.Center, 56, 9, hovered ? new Color("f0d878") : new Color("e8dcc8"));
+            var font = ThemeDB.FallbackFont;
+            var text = Concise(tile.InteractableLabel);
+            var width = Mathf.Max(48f, font.GetStringSize(text, HorizontalAlignment.Left, -1, 9).X + 6f);
+            DrawString(font, new Vector2(centre.X - width * 0.5f, centre.Y + 22), text, HorizontalAlignment.Center, width, 9, hovered ? new Color("f0d878") : new Color("e8dcc8"));
         }
     }
 
@@ -173,7 +180,26 @@ public partial class ExplorationBoard2D : Node2D
         };
     }
 
-    static string Short(string label) => label.Length <= 18 ? label : label[..16] + "…";
+    static string Concise(string label)
+    {
+        var clean = label.Replace("[Travel → ", "").Replace("]", "");
+        return clean;
+    }
+
+    static List<string> WrapLabel(string label, int maxChars)
+    {
+        var lines = new List<string>();
+        var remaining = label.Trim();
+        while (remaining.Length > maxChars)
+        {
+            var cut = remaining.LastIndexOf(' ', maxChars);
+            if (cut < 8) cut = maxChars;
+            lines.Add(remaining[..cut].TrimEnd());
+            remaining = remaining[cut..].TrimStart();
+        }
+        if (remaining.Length > 0) lines.Add(remaining);
+        return lines.Count == 0 ? [label] : lines;
+    }
 
     void ApplyHover()
     {

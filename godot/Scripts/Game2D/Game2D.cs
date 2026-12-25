@@ -50,6 +50,8 @@ public partial class Game2D : Node2D
     bool _exploreSafehouse;
     string _battleIntroKey = "";
     bool _battleIntroConfirmed;
+    bool _wasInBattle;
+    int _battleSerial;
     bool _scrollToDowntime;
     Label? _downtimeAnchor;
     bool _journalOpen;
@@ -59,6 +61,8 @@ public partial class Game2D : Node2D
     string _outcomeKey = "";
     IsoRoomPick? _popupPick;
     Vector2 _popupAnchor;
+    Vector2 _pointerViewport;
+    bool _hasPointer;
 
     public int SeedOverride { get; set; }
     public GameShell Shell => _shell;
@@ -75,6 +79,9 @@ public partial class Game2D : Node2D
     public bool OutcomeDrawerVisible => _exploreHud is { OutcomeVisible: true };
     public bool StationPanelVisible => _exploreHud is { StationVisible: true };
     public bool RerollRecoverVisible => _exploreHud is { RerollRecoverVisible: true };
+    public bool BattleIntroVisible => _hud is { TransitionVisible: true };
+    public bool MenuVisible => _exploreHud is { MenuVisible: true };
+    public string ErrorText => _error?.Text ?? "";
 
     public override void _Ready()
     {
@@ -153,7 +160,7 @@ public partial class Game2D : Node2D
     {
         if (_shell.Screen == ShellScreen.Battle)
         {
-            var world = _board.GetGlobalMousePosition();
+            var world = PointerWorld(_board);
             if (_board.TryPick(world, out var hx, out var hy))
             {
                 if (_hoverX != hx || _hoverY != hy)
@@ -167,7 +174,7 @@ public partial class Game2D : Node2D
         }
         else if (_explore.Visible)
         {
-            var world = _explore.GetGlobalMousePosition();
+            var world = PointerWorld(_explore);
             var pick = _explore.Pick(world);
             if (pick is not null && (_hoverX != pick.X || _hoverY != pick.Y || _explore.HoverText != pick.HoverLabel))
             {
@@ -417,12 +424,23 @@ public partial class Game2D : Node2D
 
         if (inBattle)
         {
+            if (!_wasInBattle)
+            {
+                _battleSerial++;
+                _battleIntroKey = "";
+                _battleIntroConfirmed = false;
+            }
+            _wasInBattle = true;
             _combatArmed = false;
             _exploreHud.HideAllTransient();
             RenderBattle();
             MaybeShowBattleIntro();
             return;
         }
+
+        _wasInBattle = false;
+        _battleIntroKey = "";
+        _battleIntroConfirmed = false;
 
         if (_shell.Screen == ShellScreen.Hub) _exploreSafehouse = true;
         if (_shell.Screen == ShellScreen.Case) _exploreSafehouse = false;
@@ -560,6 +578,7 @@ public partial class Game2D : Node2D
         ClearBox(_exploreHud.JournalBody);
         ClearBox(_exploreHud.ConversationBody);
         ClearBox(_exploreHud.OutcomeBody);
+        ClearBox(_exploreHud.OutcomeActions);
         ClearBox(_exploreHud.StationBody);
         ClearBox(_exploreHud.MenuBody);
 
@@ -641,35 +660,34 @@ public partial class Game2D : Node2D
         _exploreHud.OutcomeBody.AddChild(MakeWrap(outcome));
         if (caseView is { PendingReroll: true })
         {
-            _exploreHud.OutcomeBody.AddChild(MakeWrap("The test failed. Spend a Lantern-Spark to reroll, or choose another action."));
             var reroll = caseView.Choices.FirstOrDefault(choice => choice.IsReroll);
             if (reroll is not null)
             {
                 var id = reroll.Id;
-                _exploreHud.OutcomeBody.AddChild(MakeButton(reroll.Label, () => { _shell.ChooseCase(id); Render(); }, reroll.Enabled));
+                _exploreHud.OutcomeActions.AddChild(MakeButton(reroll.Label, () => { _shell.ChooseCase(id); Render(); }, reroll.Enabled));
             }
         }
         if (caseView is { PendingEncounter: true })
-            _exploreHud.OutcomeBody.AddChild(MakeButton("Enter the confrontation", EnterArmedCombat));
+            _exploreHud.OutcomeActions.AddChild(MakeButton("Enter the confrontation", EnterArmedCombat));
         if (caseView is not null && caseView.Choices.Count == 0 && !caseView.PendingEncounter)
-            _exploreHud.OutcomeBody.AddChild(MakeButton("Continue", () => { _shell.ContinueFromCase(); Render(); }));
-        _exploreHud.OutcomeBody.AddChild(MakeButton("Close", () => { _outcomeDismissed = true; Render(); }));
+            _exploreHud.OutcomeActions.AddChild(MakeButton("Continue", () => { _shell.ContinueFromCase(); Render(); }));
+        _exploreHud.OutcomeActions.AddChild(MakeButton("Close", () => { _outcomeDismissed = true; Render(); }));
     }
 
     void FillMenu()
     {
         if (_shell.Screen == ShellScreen.Case)
-            _exploreHud.MenuBody.AddChild(MakeButton("Safe House", () => { _shell.OpenHub(); Render(); }));
+            _exploreHud.MenuBody.AddChild(MakeButton("Safe House", () => { _menuOpen = false; _shell.OpenHub(); Render(); }));
         if (_shell.Screen == ShellScreen.Hub)
         {
             var hub = _shell.Hub();
-            _exploreHud.MenuBody.AddChild(MakeButton(hub.LeaveLabel, () => { _shell.LeaveSafehouse(); Render(); }, hub.CanLeave));
+            _exploreHud.MenuBody.AddChild(MakeButton(hub.LeaveLabel, () => { _menuOpen = false; _shell.LeaveSafehouse(); Render(); }, hub.CanLeave));
         }
-        _exploreHud.MenuBody.AddChild(MakeButton("Save Game", () => { _shell.OpenSave(); Render(); }));
-        _exploreHud.MenuBody.AddChild(MakeButton("Inspect Loadout", () => { _shell.OpenLoadout(); Render(); }));
+        _exploreHud.MenuBody.AddChild(MakeButton("Save Game", () => { _menuOpen = false; _shell.OpenSave(); Render(); }));
+        _exploreHud.MenuBody.AddChild(MakeButton("Inspect Loadout", () => { _menuOpen = false; _shell.OpenLoadout(); Render(); }));
         if (_shell.Screen == ShellScreen.Hub)
-            _exploreHud.MenuBody.AddChild(MakeButton("Spend Experience", () => { _shell.OpenSpendXp(); Render(); }));
-        _exploreHud.MenuBody.AddChild(MakeButton("Return to Title", () => { _shell.GoTitle(); Render(); }));
+            _exploreHud.MenuBody.AddChild(MakeButton("Spend Experience", () => { _menuOpen = false; _shell.OpenSpendXp(); Render(); }));
+        _exploreHud.MenuBody.AddChild(MakeButton("Return to Title", () => { _menuOpen = false; _shell.GoTitle(); Render(); }));
         _exploreHud.MenuBody.AddChild(MakeButton("Close", () => { _menuOpen = false; Render(); }));
     }
 
@@ -736,9 +754,10 @@ public partial class Game2D : Node2D
     void MaybeShowBattleIntro()
     {
         var view = _shell.Battle();
-        if (_battleIntroKey != view.MapId + view.Objective)
+        var introKey = view.MapId + ":" + _battleSerial;
+        if (_battleIntroKey != introKey)
         {
-            _battleIntroKey = view.MapId + view.Objective;
+            _battleIntroKey = introKey;
             _battleIntroConfirmed = false;
         }
         if (_battleIntroConfirmed)
@@ -903,6 +922,21 @@ public partial class Game2D : Node2D
                 break;
         }
         Render();
+    }
+
+    public override void _Input(InputEvent @event)
+    {
+        if (@event is InputEventMouse mouse)
+        {
+            _pointerViewport = mouse.Position;
+            _hasPointer = true;
+        }
+    }
+
+    Vector2 PointerWorld(Node2D space)
+    {
+        var viewportPoint = _hasPointer ? _pointerViewport : space.GetViewport().GetMousePosition();
+        return space.GetGlobalTransformWithCanvas().AffineInverse() * viewportPoint;
     }
 
     public override void _UnhandledInput(InputEvent @event)
@@ -1095,7 +1129,9 @@ public partial class Game2D : Node2D
     {
         var view = _shell.Hub();
         _body.AddChild(MakeLabel(view.SafehouseName, 18, Gold));
-        _body.AddChild(MakeLabel(view.ResourceLine, 16, Gold));
+        var resources = MakeLabel(view.ResourceLine.Replace("Lantern-Sparks", "Lantern\u2011Sparks"), 16, Gold);
+        resources.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _body.AddChild(resources);
         _body.AddChild(MakeWrap(view.Description));
         _body.AddChild(MakeWrap(view.InfluenceNote));
         _body.AddChild(MakeButton(view.LeaveLabel, () => { _shell.LeaveSafehouse(); Render(); }, view.CanLeave));

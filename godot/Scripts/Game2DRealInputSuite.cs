@@ -1,0 +1,1003 @@
+using Godot;
+using Lanternfall.Core;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+
+/// <summary>
+/// Real-input Game2D playtest: drives Game2D.tscn with viewport mouse and
+/// keyboard events, captures milestone screenshots, writes report.json, and
+/// fuzzes multiple seeds for softlocks and runtime errors.
+/// </summary>
+public partial class Game2DRealInputSuite : Node
+{
+    static readonly Regex OddsLeak = new(
+        @"target\s+\d|\b\d+\s*%|\bodds\b|difficulty\s*[+\-−]?\d",
+        RegexOptions.IgnoreCase);
+
+    public override async void _Ready()
+    {
+        var options = PlaytestOptions.Parse();
+        if (!options.Valid)
+        {
+            GD.Print("GAME2D REAL INPUT FAIL: " + options.Error);
+            GetTree().Quit(2);
+            return;
+        }
+        PrepareArtifactDir(options);
+        Directory.CreateDirectory(options.ArtifactDir);
+        if (!string.IsNullOrWhiteSpace(options.ScreenshotDir))
+            Directory.CreateDirectory(options.ScreenshotDir);
+
+        var report = new PlaytestReport
+        {
+            Mode = options.Mode,
+            Seed = options.Seed,
+            ViewportWidth = options.Width,
+            ViewportHeight = options.Height,
+            Headless = DisplayServer.GetName().Equals("headless", StringComparison.OrdinalIgnoreCase),
+            ScreenshotDir = options.ScreenshotDir,
+        };
+
+        var failures = 0;
+        try
+        {
+            if (options.Mode is "walk" or "all")
+            {
+                foreach (var resolution in options.Resolutions)
+                {
+                    var name = $"walkthrough {resolution.Width}x{resolution.Height}";
+                    var scenario = await RunScenario(name, options, resolution.Width, resolution.Height, options.Seed,
+                        harness => Walkthrough(harness, options, report, true, resolution.Width, resolution.Height));
+                    report.Scenarios.Add(scenario);
+                    if (scenario.Status != "pass") failures++;
+                }
+            }
+
+            if (options.Mode is "fuzz" or "all")
+            {
+                for (var i = 0; i < options.FuzzSeeds; i++)
+                {
+                    var seed = options.Seed + 17 * (i + 1);
+                    var name = $"fuzz seed {seed}";
+                    var fuzz = new FuzzSeedResult { Seed = seed, MaxSteps = options.FuzzSteps };
+                    var scenario = await RunScenario(name, options, options.Width, options.Height, seed,
+                        harness => FuzzWalk(harness, seed, options.FuzzSteps, fuzz));
+                    fuzz.Status = scenario.Status;
+                    fuzz.Error = scenario.Error;
+                    report.Fuzz.Add(fuzz);
+                    report.Scenarios.Add(scenario);
+                    if (scenario.Status != "pass") failures++;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            failures++;
+            report.Errors.Messages.Add(ex.ToString());
+            GD.Print("GAME2D REAL INPUT FAIL: " + ex);
+        }
+
+        report.Errors.Unhandled = report.Scenarios.Count(row => row.Status != "pass" && (row.Error ?? "").Contains("Exception", StringComparison.OrdinalIgnoreCase));
+        report.Errors.Ui = report.Scenarios.Sum(row => row.UiErrors.Count);
+        if (report.Scenarios.Count == 0)
+        {
+            failures++;
+            report.Errors.Messages.Add("no scenarios executed");
+        }
+        report.Status = failures == 0 ? "pass" : "fail";
+        report.ScreenshotsAvailable = report.Screenshots.Count > 0;
+        var reportPath = string.IsNullOrWhiteSpace(options.ReportPath)
+            ? Path.Combine(options.ArtifactDir, "report.json")
+            : options.ReportPath;
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(reportPath)) ?? options.ArtifactDir);
+        File.WriteAllText(reportPath, JsonSerializer.Serialize(report, new JsonSerializerOptions
+        {
+            WriteIndented = true,
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        }));
+        GD.Print("GAME2D REAL INPUT REPORT: " + reportPath);
+
+        if (failures == 0)
+        {
+            GD.Print("GAME2D REAL INPUT ALL PASSED");
+            GetTree().Quit(0);
+        }
+        else
+        {
+            GD.Print($"GAME2D REAL INPUT FAILED: {failures} scenario(s) failed");
+            GetTree().Quit(1);
+        }
+    }
+
+    static void PrepareArtifactDir(PlaytestOptions options)
+    {
+        Directory.CreateDirectory(options.ArtifactDir);
+        var reportPath = string.IsNullOrWhiteSpace(options.ReportPath)
+            ? Path.Combine(options.ArtifactDir, "report.json")
+            : options.ReportPath;
+        if (File.Exists(reportPath))
+            File.Delete(reportPath);
+        if (!string.IsNullOrWhiteSpace(options.ScreenshotDir) && Directory.Exists(options.ScreenshotDir))
+        {
+            foreach (var png in Directory.GetFiles(options.ScreenshotDir, "*.png", SearchOption.AllDirectories))
+                File.Delete(png);
+        }
+    }
+
+    async Task<ScenarioResult> RunScenario(
+        string name,
+        PlaytestOptions options,
+        int width,
+        int height,
+        int seed,
+        Func<Game2DRealInputHarness, Task> run)
+    {
+        var scenario = new ScenarioResult
+        {
+            Name = name,
+            ViewportWidth = width,
+            ViewportHeight = height,
+            Seed = seed,
+        };
+        Game2DRealInputHarness? harness = null;
+        try
+        {
+            harness = await Game2DRealInputHarness.Boot(this, seed, width, height);
+            scenario.ViewportWidth = (int)harness.ViewportSize().X;
+            scenario.ViewportHeight = (int)harness.ViewportSize().Y;
+            await run(harness);
+            scenario.UiErrors.AddRange(harness.Errors);
+            harness.Assert(harness.Errors.Count == 0, "Game2D reported UI errors: " + string.Join(" | ", harness.Errors));
+            scenario.Status = "pass";
+            GD.Print($"GAME2D REAL INPUT OK: {name}");
+        }
+        catch (Exception e)
+        {
+            scenario.Status = "fail";
+            scenario.Error = e.ToString();
+            if (harness is not null) scenario.UiErrors.AddRange(harness.Errors);
+            GD.Print($"GAME2D REAL INPUT FAIL: {name}: {e.Message}");
+        }
+        finally
+        {
+            harness?.Dispose();
+        }
+        return scenario;
+    }
+
+    async Task Walkthrough(Game2DRealInputHarness h, PlaytestOptions options, PlaytestReport report, bool capture, int width, int height)
+    {
+        await Milestone(h, report, capture, "00_title.png", "title", width, height);
+        h.Assert(h.Screen == ShellScreen.Title, "cold start did not open the title screen");
+        h.Assert(h.ButtonLabels().Any(label => label.Contains("Start New Emberreach Campaign")), "New Game missing");
+
+        await h.FinishCharGen();
+        h.Assert(h.Ui.ExploreVisible, "isometric exploration room was not shown");
+        h.Assert(h.Ui.ExplorationSidebarCollapsed, "exploration sidebar stayed open");
+        h.Assert(!h.Ui.ConversationPanelVisible, "conversation panel opened during free exploration");
+        h.Assert(!h.Ui.MapClickBlocked(), "a full-rect Stop control blocked the exploration map: " + h.Ui.FirstBlockingFullRect());
+        await Milestone(h, report, capture, "01_study.png", "study", width, height);
+
+        await h.AssertMenuLayout($"menu {h.ViewportSize().X:0}x{h.ViewportSize().Y:0}");
+        await h.OpenMenuAction("Safe House");
+        h.Assert(h.Screen == ShellScreen.Hub, "Safe House menu action did not open the hub");
+        h.Assert(h.Ui.ExploreVisible, "Safe House isometric room was not shown");
+        h.Assert(h.Ui.ExplorationSidebarCollapsed, "Safe House sidebar stayed open");
+        await Milestone(h, report, capture, "01_safe_house.png", "safe house", width, height);
+
+        var downtime = h.Ui.Explore.View.Interactables.FirstOrDefault(item => item.Action == "downtime");
+        h.Assert(downtime is not null, "Downtime board hotspot missing");
+        await h.ClickExploreTile(downtime!.X, downtime.Y);
+        h.Assert(h.Ui.ActionPopupVisible, "Downtime board click did not open an action popup");
+        await h.ClickButton("Downtime");
+        h.Assert(h.Ui.StationPanelVisible, "Safe House station panel did not open");
+        h.Assert(h.ButtonLabels().Any(label => label == "Close"), "Safe House station Close button missing");
+        await Milestone(h, report, capture, "02_station_panel.png", "station panel", width, height);
+        await h.ClickButton("Close");
+        h.Assert(!h.Ui.StationPanelVisible, "Close did not hide the Safe House station panel");
+        h.Assert(h.Screen == ShellScreen.Hub, "Close left the Safe House");
+        h.Assert(h.Ui.ExplorationSidebarCollapsed, "Safe House sidebar stayed open after Close");
+        h.Assert(!h.Ui.MapClickBlocked(), "a full-rect Stop control blocked the Safe House map after Close: " + h.Ui.FirstBlockingFullRect());
+
+        await h.OpenMenuAction("Leave the Safe House");
+        h.Assert(h.Screen == ShellScreen.Case, "Leave did not return to the case");
+
+        h.Assert(h.Ui.Explore.View.Actors.Any(actor => actor.Name.Contains("Magister Ivelle")),
+            "Magister Ivelle token missing");
+        await h.HoverExploreActor("Magister Ivelle");
+        var hover = h.Ui.Explore.HoverText;
+        h.Assert(hover.Contains("Ivelle", StringComparison.OrdinalIgnoreCase) || hover.Contains("Magister", StringComparison.OrdinalIgnoreCase),
+            "hovering Magister Ivelle did not show hover feedback: " + hover);
+        await h.ClickExploreActor("Magister Ivelle");
+        h.Assert(h.Ui.ActionPopupVisible, "clicking Ivelle's upright body did not open the on-map action popup");
+        h.Assert(h.Ui.ExplorationSidebarCollapsed, "sidebar opened before the conversation started");
+        h.Assert(h.ButtonLabels().Any(label => label.Contains("Speak with Magister Ivelle")),
+            "Speak with Magister Ivelle missing: " + string.Join(" | ", h.ButtonLabels()));
+        await Milestone(h, report, capture, "03_npc_popup.png", "npc popup", width, height);
+
+        var prop = h.Ui.Explore.View.Props.FirstOrDefault();
+        if (prop is not null)
+        {
+            await h.PressKey(Key.Escape);
+            var centre = IsoMath.TileToScreen(prop.X, prop.Y);
+            await h.HoverWorld(h.Ui.Explore, new Vector2(centre.X, centre.Y - 12f));
+            h.Assert(!string.IsNullOrWhiteSpace(h.Ui.Explore.HoverText), "hovering a study prop produced no hover label");
+        }
+
+        if (!h.Ui.ActionPopupVisible)
+            await h.ClickExploreActor("Magister Ivelle");
+        await h.ClickButton("Speak with Magister Ivelle");
+        h.Assert(h.Ui.ConversationPanelVisible, "conversation panel did not open");
+        h.Assert(h.VisibleText().Contains("Conversation with Magister Ivelle"), "dialogue submenu did not open");
+        await Milestone(h, report, capture, "04_conversation_panel.png", "conversation panel", width, height);
+        await h.ClickButton("Ask why Pier Nine matters");
+        h.Assert(h.VisibleText().Contains("Pier Nine"), "Ivelle's answer omitted Pier Nine");
+        foreach (var label in h.ButtonLabels())
+            h.Assert(!OddsLeak.IsMatch(label), "dialogue choice leaked odds: " + label);
+        await h.ClickButton("Finish speaking / Step back");
+        h.Assert(!h.Ui.ConversationPanelVisible, "conversation panel stayed open after step back");
+        h.Assert(h.Ui.ExplorationSidebarCollapsed, "sidebar stayed open after leaving conversation");
+
+        await TravelToPierNine(h);
+        await ClickExploreChoice(h, "plain clothes");
+        await h.DismissOutcome();
+        h.ForceRoll(100);
+        await ClickExploreChoice(h, "Search the pilings");
+        h.Assert(h.Ui.OutcomeDrawerVisible, "failed test did not open the outcome drawer");
+        h.Assert(h.ContinueButtonCount() <= 1, "outcome drawer showed duplicate Continue buttons");
+        h.Assert(h.ButtonLabels().Any(label => label == "Close"), "outcome drawer Close button missing");
+        var failed = h.VisibleText();
+        h.Assert(!OddsLeak.IsMatch(failed), "failed test leaked odds: " + failed);
+        h.Assert(h.Shell.Case().PendingReroll, "failed test did not offer a Lantern-Spark reroll");
+        h.Assert(h.ButtonLabels().Any(label => label.Contains("Lantern-Spark")), "Lantern-Spark reroll button missing");
+        h.AssertOutcomeActionsUnclipped();
+        await Milestone(h, report, capture, "05_outcome_drawer.png", "outcome drawer", width, height);
+        await h.ClickButton("Close");
+        h.Assert(!h.Ui.OutcomeDrawerVisible, "Close did not dismiss the outcome drawer");
+        h.Assert(h.Shell.Case().PendingReroll, "dismissing the drawer spent or cleared the Lantern-Spark reroll");
+        h.Assert(h.Ui.RerollRecoverVisible, "Lantern-Spark Reroll recover control missing after dismissing the drawer");
+        h.Assert(h.ButtonLabels().Any(label => label == "Lantern-Spark Reroll"), "Lantern-Spark Reroll button missing from the exploration HUD");
+        await Milestone(h, report, capture, "06_reroll_hud.png", "reroll hud", width, height);
+        await h.ClickButton("Lantern-Spark Reroll");
+        h.Assert(h.Ui.OutcomeDrawerVisible, "Lantern-Spark Reroll did not reopen the outcome drawer");
+        h.ForceRoll(1);
+        await h.ClickButton("Spend Lantern-Spark");
+        h.Assert(!h.Shell.Case().PendingReroll, "Lantern-Spark reroll stayed pending after it was spent");
+        await h.DismissOutcome();
+
+        var scene = h.Shell.Case().SceneId;
+        var lead = h.Shell.Party!.Members[0].Name;
+        await h.ClickButton("Save Game");
+        h.Assert(h.Screen == ShellScreen.Save, "Save Game did not open from the case");
+        if (h.ButtonLabels().Any(label => label.Contains("Overwrite slot_1")))
+            await h.ClickButton("Overwrite slot_1");
+        else
+            await h.ClickButton("Save to slot_1");
+        h.AssertSaveV2("slot_1");
+        await h.OpenMenuAction("Safe House");
+        await h.OpenMenuAction("Return to Title");
+        h.Assert(h.Screen == ShellScreen.Title, "Return to Title did not leave the Safe House");
+        await h.ClickButton("Load Saved Game");
+        await h.ClickButton("Load slot_1");
+        h.Assert(h.Screen == ShellScreen.Case, "v2 load did not restore the case: " + h.Screen + " " + h.Shell.LastError);
+        h.Assert(h.Shell.Party!.Members[0].Name == lead, "v2 load lost the lead acolyte");
+        h.Assert(h.Shell.Case().SceneId == scene, "v2 load restored the wrong scene: expected " + scene + " got " + h.Shell.Case().SceneId + " screen " + h.Screen);
+
+        await AdvanceToWarehouse(h);
+        await ClickExploreChoice(h, "Kick the warehouse doors");
+        h.Assert(h.Screen == ShellScreen.Battle, "warehouse fight did not open");
+        await Milestone(h, report, capture, "07_combat_intro.png", "combat intro", width, height);
+        h.Assert(h.Ui.BattleIntroVisible, "first warehouse battle did not show the combat intro");
+        await h.ConfirmBattleIntro(required: true);
+        h.Assert(h.Ui.BoardVisible, "isometric board was not shown");
+        h.Assert(!h.Ui.BattleIntroVisible, "combat intro stayed open after confirmation");
+        h.Assert(h.Ui.Hud.HotbarLabels().Any(label => label.Contains("Attack")), "Attack hotbar missing");
+        h.Assert(h.Ui.Hud.HotbarLabels().Any(label => label.Contains("Aim")), "Aim hotbar missing");
+        h.Assert(h.Ui.Hud.HotbarLabels().Any(label => label.Contains("Reload")), "Reload hotbar missing");
+        h.Assert(h.Ui.Hud.HotbarLabels().Any(label => label.Contains("End Turn")), "End Turn hotbar missing");
+        await Milestone(h, report, capture, "07_tactical_combat.png", "tactical combat", width, height);
+        await PlayCombatTurns(h);
+        await FightToEnd(h);
+        h.Assert(h.Screen == ShellScreen.Case, "victory/defeat did not return to the case");
+        h.Assert(h.Ui.ExploreVisible, "exploration room did not return after combat");
+        await Milestone(h, report, capture, "08_after_combat.png", "after combat", width, height);
+
+        await h.OpenMenuAction("Return to Title");
+        h.Assert(h.Screen == ShellScreen.Title, "Return to Title failed after combat");
+        await h.ClickButton("Quick Tactical Skirmish");
+        h.Assert(h.Screen == ShellScreen.Battle, "Quick Tactical Skirmish did not open a second battle");
+        h.Assert(h.Ui.BattleIntroVisible, "second battle on the same map did not show the combat intro");
+        await h.ConfirmBattleIntro(required: true);
+        h.Assert(!h.Ui.BattleIntroVisible, "second-battle intro stayed open after confirmation");
+        await FightToEnd(h);
+    }
+
+    static async Task TravelToPierNine(Game2DRealInputHarness h)
+    {
+        await h.DismissOutcome();
+        var travel = h.Ui.Explore.View.Interactables.FirstOrDefault(item => item.Kind == "exit" || item.Label.Contains("[Travel"));
+        if (travel is not null)
+        {
+            await h.ClickExploreTile(travel.X, travel.Y);
+            if (h.Ui.ActionPopupVisible)
+                await h.ClickButton(travel.Label.Contains("Pier Nine") ? "Pier Nine" : travel.Label);
+        }
+        if (h.Shell.Case().SceneId == "magister_briefing")
+            await ClickExploreChoice(h, "[Travel → Pier Nine]");
+        h.Assert(h.Shell.Case().SceneTitle.Contains("Pier Nine"), "did not reach Pier Nine: " + h.Shell.Case().SceneTitle);
+        await h.DismissOutcome();
+    }
+
+    static async Task AdvanceToWarehouse(Game2DRealInputHarness h)
+    {
+        if (h.Shell.Case().SceneId == "magister_briefing")
+            await TravelToPierNine(h);
+        if (h.Ui.Explore.View.Interactables.Any(item => item.Label.Contains("plain clothes")))
+        {
+            await ClickExploreChoice(h, "plain clothes");
+            await h.DismissOutcome();
+        }
+        if (h.Ui.Explore.View.Interactables.Any(item => item.Label.Contains("Search the pilings")))
+        {
+            h.ForceRoll(1);
+            await ClickExploreChoice(h, "Search the pilings");
+            await h.DismissOutcome();
+        }
+        h.ForceRoll(1);
+        await ClickExploreChoice(h, "Follow the ash-stain");
+        await h.DismissOutcome();
+        h.ForceRoll(1);
+        await ClickExploreChoice(h, "missing tally");
+        await h.DismissOutcome();
+        await ClickExploreChoice(h, "Leave for the cinder warehouse");
+        await h.DismissOutcome();
+    }
+
+    static readonly string[] ChromeButtons = ["Journal", "Inspect Loadout", "Save Game", "Menu", "Lantern-Spark Reroll"];
+
+    static async Task ClickExploreChoice(Game2DRealInputHarness h, string substring)
+    {
+        var interactable = h.Ui.Explore.View.Interactables.FirstOrDefault(item =>
+            item.Label.Equals(substring, StringComparison.OrdinalIgnoreCase)
+            || item.Label.Contains(substring, StringComparison.OrdinalIgnoreCase)
+            || item.ChoiceId.Contains(substring, StringComparison.OrdinalIgnoreCase));
+        if (interactable is not null)
+        {
+            await h.DismissOutcome();
+            await h.ClickExploreTile(interactable.X, interactable.Y);
+            if (h.Ui.ActionPopupVisible)
+            {
+                var popupButtons = h.ButtonLabels()
+                    .Where(label => !ChromeButtons.Contains(label) && label != "Close")
+                    .ToList();
+                var popup = popupButtons.FirstOrDefault(label =>
+                                label.Equals(interactable.Label, StringComparison.OrdinalIgnoreCase)
+                                || label.Contains(substring, StringComparison.OrdinalIgnoreCase)
+                                || interactable.Label.Contains(label, StringComparison.OrdinalIgnoreCase))
+                            ?? popupButtons.FirstOrDefault();
+                h.Assert(popup is not null, "action popup had no choice for " + substring + ". Hover: " + h.Ui.Explore.HoverText);
+                await h.ClickButton(popup!);
+            }
+            return;
+        }
+        await h.ClickButton(substring);
+    }
+
+    static async Task PlayCombatTurns(Game2DRealInputHarness h)
+    {
+        await ReachPlayerTurn(h);
+        if (h.Screen != ShellScreen.Battle || !h.Shell.Battle().PlayerTurn) return;
+
+        var actor = TacticalLoop.CurrentCombatant(h.Shell.Encounter!)!;
+        var beforeX = actor.X;
+        var beforeY = actor.Y;
+        var reachable = h.Shell.ReachableMoveTiles()
+            .Where(tile => h.Shell.Encounter!.Board.UnitAt(tile.X, tile.Y) is null)
+            .ToList();
+        h.Assert(reachable.Count > 0, "no reachable tiles on player turn");
+        var cover = reachable.FirstOrDefault(tile =>
+        {
+            var boardTile = h.Ui.Board.View.TileAt(tile.X, tile.Y);
+            return boardTile is { HalfCover: true } or { FullCover: true };
+        });
+        var dest = reachable.Any(tile => tile.X == cover.X && tile.Y == cover.Y) ? cover : reachable[0];
+        await h.ClickBoardTile(dest.X, dest.Y);
+        actor = h.Shell.Encounter!.Combatants[actor.Id];
+        h.Assert(actor.X != beforeX || actor.Y != beforeY || h.Shell.Battle().PendingReaction,
+            "tile click did not move the active unit");
+
+        if (h.Screen == ShellScreen.Battle && h.Shell.Battle().PendingReaction)
+            await React(h);
+
+        if (h.Screen == ShellScreen.Battle && h.Shell.Battle().PlayerTurn && h.Shell.Battle().HalfActionsLeft > 0)
+        {
+            if (h.ButtonLabels().Any(label => label.Contains("Aim")) && h.Shell.Battle().Actions.Any(action => action.Id == "aim" && action.Enabled))
+                await h.ClickButton("Aim");
+        }
+
+        if (h.Screen == ShellScreen.Battle && h.Shell.Battle().PlayerTurn && h.Shell.Battle().HalfActionsLeft > 0)
+        {
+            var attackable = h.Shell.AttackableEnemyIds();
+            if (attackable.Count > 0)
+            {
+                var foe = h.Shell.Encounter!.Combatants[attackable[0]];
+                await h.ClickBoardTile(foe.X, foe.Y);
+            }
+            else if (h.Shell.Battle().Actions.Any(action => action.Id == "reload" && action.Enabled)
+                     && h.ButtonLabels().Any(label => label.Contains("Reload")))
+            {
+                await h.ClickButton("Reload");
+            }
+        }
+
+        if (h.Screen == ShellScreen.Battle && h.Shell.Battle().PendingReaction)
+            await React(h);
+
+        if (h.ButtonLabels().Any(label => label.Contains("Semi-Auto"))
+            && h.Shell.Battle().Actions.Any(action => action.Id == "semi_burst" && action.Enabled)
+            && h.Shell.Battle().PlayerTurn)
+        {
+            var attackable = h.Shell.AttackableEnemyIds();
+            if (attackable.Count > 0)
+            {
+                await h.ClickButton("Semi-Auto");
+            }
+        }
+
+        if (h.Screen == ShellScreen.Battle && h.Shell.Encounter is { Status: "active" } && h.Shell.Battle().PlayerTurn)
+            await h.ClickButton("End Turn");
+
+        await ReachPlayerTurn(h);
+    }
+
+    static async Task FightToEnd(Game2DRealInputHarness h)
+    {
+        await h.ConfirmBattleIntro();
+        var guard = 0;
+        while (h.Screen == ShellScreen.Battle && h.Shell.Encounter is { Status: "active" } && guard++ < 180)
+        {
+            await h.ConfirmBattleIntro();
+            if (h.Shell.Battle().PendingReaction)
+            {
+                await React(h);
+                continue;
+            }
+            if (h.Shell.Battle().PlayerTurn)
+            {
+                var battle = h.Shell.Battle();
+                var actor = h.Shell.Encounter is null ? null : TacticalLoop.CurrentCombatant(h.Shell.Encounter);
+                var jammed = actor is { Jammed: true, WeaponRange: > 1 };
+                var empty = actor is { WeaponSpent: true, WeaponRange: > 1 } || (actor is { WeaponRange: > 1 } && actor.Ammo <= 0);
+                if (jammed && battle.Actions.Any(a => a.Id == "clear_jam" && a.Enabled) && h.ButtonLabels().Any(label => label.Contains("Clear")))
+                {
+                    await h.ClickButton("Clear");
+                    continue;
+                }
+                if (empty && battle.Actions.Any(a => a.Id == "reload" && a.Enabled))
+                {
+                    await h.ClickButton("Reload");
+                    continue;
+                }
+                var attackable = h.Shell.AttackableEnemyIds();
+                if (attackable.Count > 0 && battle.Actions.Any(a => a.Id == "attack" && a.Enabled))
+                {
+                    var remainingBefore = h.Shell.Battle().EnemiesRemaining;
+                    var foe = h.Shell.Encounter!.Combatants[attackable[0]];
+                    var before = h.ProgressKey();
+                    await h.ClickBoardTile(foe.X, foe.Y);
+                    if (h.Screen == ShellScreen.Battle && h.Shell.Battle().EnemiesRemaining < remainingBefore)
+                        h.Assert(!h.Ui.BattleIntroVisible, "killing a hostile reopened the combat intro");
+                    if (h.ProgressKey() == before)
+                    {
+                        var roster = h.VisibleButtons().FirstOrDefault(button =>
+                            !button.Disabled && button.Text.Contains("E", StringComparison.Ordinal) && button.Text.Contains("/"));
+                        if (roster is not null)
+                            await h.ClickControl(roster, roster.Text);
+                    }
+                    continue;
+                }
+                var reachable = h.Shell.ReachableMoveTiles()
+                    .Where(tile => h.Shell.Encounter!.Board.UnitAt(tile.X, tile.Y) is null)
+                    .ToList();
+                if (reachable.Count > 0)
+                {
+                    await h.ClickBoardTile(reachable[0].X, reachable[0].Y);
+                    continue;
+                }
+                await h.ClickButton("End Turn");
+                continue;
+            }
+            await h.Frames(2);
+        }
+        h.Assert(h.Screen == ShellScreen.Battle, "fight left the board before a banner");
+        var text = h.VisibleText();
+        h.Assert(text.Contains("VICTORY") || text.Contains("DEFEAT"), "missing victory/defeat banner: " + text);
+        await h.ClickButton("Return");
+        h.Assert(h.Screen is ShellScreen.Case or ShellScreen.Hub or ShellScreen.Epilogue or ShellScreen.Title, "fight did not return cleanly");
+    }
+
+    static async Task ReachPlayerTurn(Game2DRealInputHarness h)
+    {
+        var guard = 0;
+        while (h.Screen == ShellScreen.Battle && h.Shell.Encounter is { Status: "active" } && guard++ < 48)
+        {
+            if (h.Shell.Battle().PendingReaction)
+            {
+                await React(h);
+                continue;
+            }
+            if (!h.Shell.Battle().PlayerTurn)
+            {
+                await h.Frames(2);
+                continue;
+            }
+            return;
+        }
+    }
+
+    static async Task React(Game2DRealInputHarness h)
+    {
+        if (h.Shell.Battle().CanParry && h.ButtonLabels().Any(label => label.Contains("Parry")))
+            await h.ClickButton("Parry");
+        else if (h.ButtonLabels().Any(label => label.Contains("Dodge")))
+            await h.ClickButton("Dodge");
+        else
+            await h.ClickButton("Take the Hit");
+    }
+
+    async Task FuzzWalk(Game2DRealInputHarness h, int seed, int maxSteps, FuzzSeedResult fuzz)
+    {
+        var rng = new Random(seed);
+        var coverage = new FuzzCoverage();
+        await h.FinishCharGen();
+        await CoverFuzzMilestones(h, coverage);
+        var lastKey = h.ProgressKey();
+        var stuck = 0;
+        for (var step = 0; step < maxSteps; step++)
+        {
+            fuzz.Steps = step + 1;
+            await RecoverIfNeeded(h);
+            if (h.Screen == ShellScreen.Title)
+            {
+                if (h.ButtonLabels().Any(label => label.Contains("Start New Emberreach Campaign")))
+                    await h.FinishCharGen();
+                else if (h.ButtonLabels().Any(label => label.Contains("Quick Tactical Skirmish")))
+                    await h.ClickButton("Quick Tactical Skirmish");
+                coverage.Exploration++;
+                continue;
+            }
+            if (h.Screen == ShellScreen.Battle)
+            {
+                await FuzzCombatStep(h, rng);
+                coverage.Combat++;
+            }
+            else if (h.Screen is ShellScreen.Case or ShellScreen.Hub)
+            {
+                await FuzzExploreStep(h, rng);
+                coverage.Exploration++;
+                if (h.Ui.ConversationPanelVisible) coverage.Dialogue++;
+                if (h.Ui.StationPanelVisible) coverage.Stations++;
+            }
+            else
+                await FuzzOverlayStep(h, rng);
+
+            var layout = await h.CheckOcclusion($"fuzz-{seed}-{step}");
+            h.Assert(layout.Passed, "fuzz layout failed: " + string.Join(" | ", layout.Issues));
+            var key = h.ProgressKey();
+            if (key == lastKey) stuck++;
+            else stuck = 0;
+            lastKey = key;
+            if (stuck >= 18)
+            {
+                await RecoverIfNeeded(h);
+                if (h.ProgressKey() == lastKey)
+                    throw new InvalidOperationException($"softlock at fuzz step {step}: {key}");
+                stuck = 0;
+            }
+        }
+        h.Assert(coverage.Exploration > 0, "fuzz seed hit 0 exploration interactions");
+        h.Assert(coverage.Dialogue > 0, "fuzz seed hit 0 dialogue interactions");
+        h.Assert(coverage.Stations > 0, "fuzz seed hit 0 station interactions");
+        h.Assert(coverage.Combat > 0, "fuzz seed hit 0 combat interactions");
+        fuzz.FinalScreen = h.Screen.ToString();
+        fuzz.Exploration = coverage.Exploration;
+        fuzz.Dialogue = coverage.Dialogue;
+        fuzz.Stations = coverage.Stations;
+        fuzz.Combat = coverage.Combat;
+    }
+
+    static async Task CoverFuzzMilestones(Game2DRealInputHarness h, FuzzCoverage coverage)
+    {
+        await h.ClickExploreActor("Magister Ivelle");
+        coverage.Exploration++;
+        if (h.Ui.ActionPopupVisible)
+            await h.ClickButton("Speak with Magister Ivelle");
+        h.Assert(h.Ui.ConversationPanelVisible, "fuzz coverage did not open Magister dialogue");
+        coverage.Dialogue++;
+        await h.ClickButton("Finish speaking / Step back");
+
+        await h.OpenMenuAction("Safe House");
+        h.Assert(h.Screen == ShellScreen.Hub, "fuzz coverage did not open the Safe House");
+        var downtime = h.Ui.Explore.View.Interactables.FirstOrDefault(item => item.Action == "downtime");
+        h.Assert(downtime is not null, "fuzz coverage missing Downtime board");
+        await h.ClickExploreTile(downtime!.X, downtime.Y);
+        if (h.Ui.ActionPopupVisible)
+            await h.ClickButton("Downtime");
+        h.Assert(h.Ui.StationPanelVisible, "fuzz coverage did not open the station panel");
+        coverage.Stations++;
+        coverage.Exploration++;
+        await h.ClickButton("Close");
+        await h.OpenMenuAction("Leave the Safe House");
+
+        h.ForceRoll(1);
+        await ClickExploreChoice(h, "[Travel → Pier Nine]");
+        await h.DismissOutcome();
+        await ClickExploreChoice(h, "plain clothes");
+        await h.DismissOutcome();
+        await ClickExploreChoice(h, "Search the pilings");
+        await h.DismissOutcome();
+        await ClickExploreChoice(h, "Follow the ash-stain");
+        await h.DismissOutcome();
+        await ClickExploreChoice(h, "missing tally");
+        await h.DismissOutcome();
+        await ClickExploreChoice(h, "Leave for the cinder warehouse");
+        await h.DismissOutcome();
+        await ClickExploreChoice(h, "Kick the warehouse doors");
+        h.Assert(h.Screen == ShellScreen.Battle, "fuzz coverage did not enter tactical combat");
+        await h.ConfirmBattleIntro(required: true);
+        coverage.Combat++;
+        if (h.Shell.Battle().PlayerTurn)
+        {
+            var reachable = h.Shell.ReachableMoveTiles()
+                .Where(tile => h.Shell.Encounter!.Board.UnitAt(tile.X, tile.Y) is null)
+                .ToList();
+            if (reachable.Count > 0)
+                await h.ClickBoardTile(reachable[0].X, reachable[0].Y);
+        }
+    }
+
+    static async Task RecoverIfNeeded(Game2DRealInputHarness h)
+    {
+        if (h.Ui.ActionPopupVisible && h.ButtonLabels().Any(label => label == "Close"))
+            await h.ClickButton("Close");
+        if (h.Screen == ShellScreen.Battle && h.Shell.Battle().PendingReaction)
+            await React(h);
+        if (h.Screen is ShellScreen.Save or ShellScreen.Load or ShellScreen.Loadout or ShellScreen.SpendXp
+            && h.ButtonLabels().Any(label => label is "Back" or "Return to the Safe House" or "Close"))
+        {
+            if (h.ButtonLabels().Any(label => label == "Back")) await h.ClickButton("Back");
+            else if (h.ButtonLabels().Any(label => label == "Return to the Safe House")) await h.ClickButton("Return to the Safe House");
+        }
+    }
+
+    static async Task FuzzExploreStep(Game2DRealInputHarness h, Random rng)
+    {
+        if (h.Ui.OutcomeDrawerVisible)
+        {
+            if (h.Shell.Case().PendingReroll && rng.Next(2) == 0 && h.ButtonLabels().Any(label => label.Contains("Lantern-Spark")))
+                await h.ClickButton("Lantern-Spark");
+            else if (h.ButtonLabels().Any(label => label == "Close"))
+                await h.ClickButton("Close");
+            return;
+        }
+        if (h.Ui.RerollRecoverVisible && rng.Next(3) == 0)
+        {
+            await h.ClickButton("Lantern-Spark Reroll");
+            return;
+        }
+        if (h.Ui.ConversationPanelVisible)
+        {
+            var choices = h.VisibleButtons().Where(button => !button.Disabled).ToList();
+            if (choices.Count == 0) return;
+            var picked = choices[rng.Next(choices.Count)];
+            await h.ClickControl(picked, picked.Text);
+            return;
+        }
+        if (h.Ui.StationPanelVisible)
+        {
+            if (rng.Next(3) == 0) await h.ClickButton("Close");
+            else await FuzzOverlayStep(h, rng);
+            return;
+        }
+        if (h.Ui.ActionPopupVisible)
+        {
+            var choices = h.VisibleButtons().Where(button => !button.Disabled && button.Text != "Journal").ToList();
+            if (choices.Count == 0) return;
+            var pick = choices[rng.Next(choices.Count)];
+            await h.ClickControl(pick, pick.Text);
+            return;
+        }
+
+        var roll = rng.Next(10);
+        if (roll <= 5 && h.Ui.ExploreVisible)
+        {
+            var spots = h.Ui.Explore.View.Interactables.ToList();
+            var actors = h.Ui.Explore.View.Actors.Where(actor => actor.Kind == "npc").ToList();
+            if (actors.Count > 0 && rng.Next(2) == 0)
+            {
+                var actor = actors[rng.Next(actors.Count)];
+                await h.ClickExploreActor(actor.Name);
+                return;
+            }
+            if (spots.Count > 0)
+            {
+                var spot = spots[rng.Next(spots.Count)];
+                await h.ClickExploreTile(spot.X, spot.Y);
+                return;
+            }
+        }
+        if (roll == 6)
+        {
+            await h.ClickButton("Save Game");
+            return;
+        }
+        if (roll == 7)
+        {
+            await h.OpenMenuAction(h.Screen == ShellScreen.Hub ? "Leave the Safe House" : "Safe House");
+            return;
+        }
+        await FuzzOverlayStep(h, rng);
+    }
+
+    static async Task FuzzCombatStep(Game2DRealInputHarness h, Random rng)
+    {
+        await h.ConfirmBattleIntro();
+        if (h.Shell.Encounter is not { Status: "active" })
+        {
+            if (h.ButtonLabels().Any(label => label.Contains("Return")))
+                await h.ClickButton("Return");
+            return;
+        }
+        if (h.Shell.Battle().PendingReaction)
+        {
+            await React(h);
+            return;
+        }
+        if (!h.Shell.Battle().PlayerTurn)
+        {
+            await h.Frames(2);
+            return;
+        }
+        if (h.Shell.Battle().HalfActionsLeft <= 0)
+        {
+            await h.ClickButton("End Turn");
+            return;
+        }
+        var actions = h.VisibleButtons().Where(button => !button.Disabled && button.Text != "Quit").ToList();
+        var pick = rng.Next(4);
+        if (pick == 0)
+        {
+            var reachable = h.Shell.ReachableMoveTiles()
+                .Where(tile => h.Shell.Encounter!.Board.UnitAt(tile.X, tile.Y) is null)
+                .ToList();
+            if (reachable.Count > 0)
+            {
+                var dest = reachable[rng.Next(reachable.Count)];
+                await h.ClickBoardTile(dest.X, dest.Y);
+                return;
+            }
+        }
+        if (pick == 1)
+        {
+            var attackable = h.Shell.AttackableEnemyIds();
+            if (attackable.Count > 0)
+            {
+                var foe = h.Shell.Encounter!.Combatants[attackable[rng.Next(attackable.Count)]];
+                await h.ClickBoardTile(foe.X, foe.Y);
+                return;
+            }
+        }
+        var usable = actions.Where(button =>
+            button.Text.Contains("End Turn")
+            || button.Text.Contains("Reload")
+            || button.Text.Contains("Attack")
+            || button.Text.Contains("Aim")
+            || button.Text.Contains("E1")
+            || button.Text.Contains("E2")
+            || button.Text.Contains("E3")).ToList();
+        if (usable.Count > 0)
+        {
+            var button = usable[rng.Next(usable.Count)];
+            await h.ClickControl(button, button.Text);
+            return;
+        }
+        if (h.ButtonLabels().Any(label => label.Contains("End Turn")))
+            await h.ClickButton("End Turn");
+    }
+
+    static async Task FuzzOverlayStep(Game2DRealInputHarness h, Random rng)
+    {
+        var buttons = h.VisibleButtons().Where(button => !button.Disabled && button.Text != "Quit").ToList();
+        if (buttons.Count == 0)
+        {
+            await h.PressKey(Key.Escape);
+            return;
+        }
+        var button = buttons[rng.Next(buttons.Count)];
+        await h.ClickControl(button, button.Text);
+    }
+
+    async Task Milestone(Game2DRealInputHarness h, PlaytestReport report, bool capture, string fileName, string milestone, int width, int height)
+    {
+        var layout = await h.CheckOcclusion(milestone);
+        report.LayoutChecks.Add(layout);
+        h.Assert(layout.Passed, milestone + " layout failed: " + string.Join(" | ", layout.Issues));
+        if (!capture) return;
+        var shotDir = Path.Combine(report.ScreenshotDir ?? "", $"{width}x{height}");
+        var path = await h.CaptureScreenshot(shotDir, fileName);
+        if (path is not null)
+            report.Screenshots.Add(path);
+        else if (!report.ScreenshotNotes.Contains("screenshots skipped: viewport texture unavailable"))
+            report.ScreenshotNotes.Add(h.Headless
+                ? "screenshots skipped: headless mode has no viewport texture"
+                : "screenshots skipped: viewport texture unavailable");
+    }
+}
+
+sealed class PlaytestOptions
+{
+    public string Mode { get; set; } = "all";
+    public int Seed { get; set; } = 42;
+    public int Width { get; set; } = 1280;
+    public int Height { get; set; } = 720;
+    public int FuzzSeeds { get; set; } = 2;
+    public int FuzzSteps { get; set; } = 36;
+    public string ArtifactDir { get; set; } = "";
+    public string ScreenshotDir { get; set; } = "";
+    public string ReportPath { get; set; } = "";
+    public List<(int Width, int Height)> Resolutions { get; set; } = [];
+    public bool Valid { get; set; } = true;
+    public string Error { get; set; } = "";
+
+    public static PlaytestOptions Parse()
+    {
+        var options = new PlaytestOptions();
+        options.Width = EnvInt("LANTERNFALL_PLAYTEST_WIDTH", options.Width);
+        options.Height = EnvInt("LANTERNFALL_PLAYTEST_HEIGHT", options.Height);
+        options.Seed = EnvInt("LANTERNFALL_PLAYTEST_SEED", options.Seed);
+        options.FuzzSeeds = EnvInt("LANTERNFALL_FUZZ_SEEDS", options.FuzzSeeds);
+        options.FuzzSteps = EnvInt("LANTERNFALL_FUZZ_STEPS", options.FuzzSteps);
+        options.ScreenshotDir = OS.GetEnvironment("LANTERNFALL_SCREENSHOT_DIR");
+        options.ReportPath = OS.GetEnvironment("LANTERNFALL_REPORT");
+        var resolution = OS.GetEnvironment("LANTERNFALL_PLAYTEST_RESOLUTION");
+        ApplyResolution(options, resolution);
+        var both = false;
+        var deep = false;
+        var screenshotExplicit = !string.IsNullOrWhiteSpace(options.ScreenshotDir);
+        var reportExplicit = !string.IsNullOrWhiteSpace(options.ReportPath);
+        foreach (var arg in OS.GetCmdlineUserArgs())
+        {
+            if (arg.StartsWith("--mode=")) options.Mode = arg["--mode=".Length..];
+            else if (arg.StartsWith("--seed=") && int.TryParse(arg["--seed=".Length..], out var seed)) options.Seed = seed;
+            else if (arg.StartsWith("--width=") && int.TryParse(arg["--width=".Length..], out var width)) options.Width = width;
+            else if (arg.StartsWith("--height=") && int.TryParse(arg["--height=".Length..], out var height)) options.Height = height;
+            else if (arg.StartsWith("--resolution=")) ApplyResolution(options, arg["--resolution=".Length..]);
+            else if (arg.StartsWith("--fuzz-seeds=") && int.TryParse(arg["--fuzz-seeds=".Length..], out var fuzzSeeds)) options.FuzzSeeds = fuzzSeeds;
+            else if (arg.StartsWith("--fuzz-steps=") && int.TryParse(arg["--fuzz-steps=".Length..], out var fuzzSteps)) options.FuzzSteps = fuzzSteps;
+            else if (arg.StartsWith("--screenshot-dir="))
+            {
+                options.ScreenshotDir = arg["--screenshot-dir=".Length..];
+                screenshotExplicit = true;
+            }
+            else if (arg.StartsWith("--report="))
+            {
+                options.ReportPath = arg["--report=".Length..];
+                reportExplicit = true;
+            }
+            else if (arg.StartsWith("--artifact-dir=")) options.ArtifactDir = arg["--artifact-dir=".Length..];
+            else if (arg is "--both-resolutions") both = true;
+            else if (arg is "--deep") deep = true;
+        }
+        if (options.Mode is not ("walk" or "fuzz" or "all"))
+        {
+            options.Valid = false;
+            options.Error = "invalid --mode '" + options.Mode + "'; expected walk, fuzz, or all";
+        }
+        if (options.Mode == "fuzz" && options.FuzzSeeds <= 0)
+        {
+            options.Valid = false;
+            options.Error = "--fuzz-seeds must be at least 1 in fuzz mode";
+        }
+        if (deep)
+        {
+            options.FuzzSeeds = Math.Max(options.FuzzSeeds, 8);
+            options.FuzzSteps = Math.Max(options.FuzzSteps, 160);
+        }
+        if (string.IsNullOrWhiteSpace(options.ArtifactDir))
+            options.ArtifactDir = Path.GetFullPath(Path.Combine(ProjectSettings.GlobalizePath("res://"), "..", "playtest-artifacts"));
+        if (!screenshotExplicit || string.IsNullOrWhiteSpace(options.ScreenshotDir))
+            options.ScreenshotDir = Path.Combine(options.ArtifactDir, "screenshots");
+        if (!reportExplicit || string.IsNullOrWhiteSpace(options.ReportPath))
+            options.ReportPath = Path.Combine(options.ArtifactDir, "report.json");
+        options.Resolutions.Add((options.Width, options.Height));
+        if (both)
+        {
+            if (options.Width != 1920 || options.Height != 1080)
+                options.Resolutions.Add((1920, 1080));
+            if (options.Width != 1280 || options.Height != 720)
+                options.Resolutions.Add((1280, 720));
+        }
+        return options;
+    }
+
+    static void ApplyResolution(PlaytestOptions options, string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return;
+        var parts = value.Split('x', 'X');
+        if (parts.Length == 2 && int.TryParse(parts[0], out var width) && int.TryParse(parts[1], out var height))
+        {
+            options.Width = width;
+            options.Height = height;
+        }
+    }
+
+    static int EnvInt(string name, int fallback)
+    {
+        var raw = OS.GetEnvironment(name);
+        return int.TryParse(raw, out var parsed) ? parsed : fallback;
+    }
+}
+
+sealed class PlaytestReport
+{
+    public string Status { get; set; } = "fail";
+    public string Mode { get; set; } = "";
+    public int Seed { get; set; }
+    public int ViewportWidth { get; set; }
+    public int ViewportHeight { get; set; }
+    public bool Headless { get; set; }
+    public bool ScreenshotsAvailable { get; set; }
+    public string? ScreenshotDir { get; set; }
+    public List<string> Screenshots { get; set; } = [];
+    public List<string> ScreenshotNotes { get; set; } = [];
+    public List<ScenarioResult> Scenarios { get; set; } = [];
+    public List<LayoutCheckResult> LayoutChecks { get; set; } = [];
+    public List<FuzzSeedResult> Fuzz { get; set; } = [];
+    public ErrorCounts Errors { get; set; } = new();
+}
+
+sealed class ScenarioResult
+{
+    public string Name { get; set; } = "";
+    public string Status { get; set; } = "fail";
+    public int Seed { get; set; }
+    public int ViewportWidth { get; set; }
+    public int ViewportHeight { get; set; }
+    public string? Error { get; set; }
+    public List<string> UiErrors { get; set; } = [];
+}
+
+sealed class FuzzSeedResult
+{
+    public int Seed { get; set; }
+    public string Status { get; set; } = "fail";
+    public int Steps { get; set; }
+    public int MaxSteps { get; set; }
+    public string? FinalScreen { get; set; }
+    public string? Error { get; set; }
+    public int Exploration { get; set; }
+    public int Dialogue { get; set; }
+    public int Stations { get; set; }
+    public int Combat { get; set; }
+}
+
+sealed class FuzzCoverage
+{
+    public int Exploration { get; set; }
+    public int Dialogue { get; set; }
+    public int Stations { get; set; }
+    public int Combat { get; set; }
+}
+
+sealed class ErrorCounts
+{
+    public int Unhandled { get; set; }
+    public int Godot { get; set; }
+    public int Ui { get; set; }
+    public List<string> Messages { get; set; } = [];
+}

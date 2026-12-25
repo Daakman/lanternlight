@@ -2,6 +2,27 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-24 — Game2D combat intro is keyed to each battle instance
+- **Combat intro confirmation** is keyed to the map id plus a battle serial. Leaving tactical battle clears the key so a later fight on the same map shows the intro again. Killing a hostile mid-battle does not reopen it.
+
+## 2026-12-24 — Game2D combat intro stays dismissed for the encounter
+- **Combat intro confirmation** is keyed to the map id. Remaining-enemy objective text no longer reopens `Enter the confrontation` after the first hostile falls.
+
+## 2026-12-24 — Game2D hotspot diamonds beat neighbouring retinue silhouettes
+- **Exploration picking** resolves a click inside a hotspot, NPC, or exit floor diamond before oversized neighbouring actor hitboxes. A retinue token standing beside the Safe House Downtime board can no longer steal that click.
+
+## 2026-12-24 — Game2D map picking uses viewport event coordinates
+- **Exploration and tactical picking** convert `InputEventMouse` viewport positions through the canvas transform. Hover and clicks follow the event even when the OS cursor has not moved, which is required for real-input automation and matches a live pointer in play.
+
+## 2026-12-24 — Game2D exploration menu stays on-screen
+- **Exploration Menu** closes after Safe House, Leave, Save, Loadout, Spend Experience, and Return to Title.
+- **Menu panel height** grows with its button count so `Return to Title` and `Close` stay inside a 1280×720 viewport.
+
+## 2026-12-24 — Game2D real-input playtest harness
+- **`Game2DRealInputSuite`** drives `Game2D.tscn` with viewport mouse and keyboard events rather than scene-method clicks, so `MouseFilter` blocking, hover hitboxes, and occluding panels are tested the way a player uses them.
+- **Screenshot and report output** lands in gitignored `playtest-artifacts/`. Headless runs skip PNG writes when the viewport has no texture and still emit `report.json`.
+- **Multi-seed fuzz** walks exploration, dialogue, stations, rerolls, save/load, and combat and fails on exceptions, softlocks, or unclickable visible controls.
+
 ## 2026-12-24 — Game2D QA audit: reroll recover, station Close, drawer Close
 - **Dismissed outcome drawer** keeps a pending Lantern-Spark reroll reachable. The exploration HUD shows `Lantern-Spark Reroll`, which reopens the drawer until the reroll is spent or the outcome changes.
 - **Safe House downtime/station panel** has a header `Close` button that returns to the isometric Safe House map. `Esc` still closes the panel.

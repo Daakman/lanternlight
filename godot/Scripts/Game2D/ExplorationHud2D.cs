@@ -26,6 +26,7 @@ public partial class ExplorationHud2D : CanvasLayer
     VBoxContainer _conversationBody = null!;
     PanelContainer _outcome = null!;
     VBoxContainer _outcomeBody = null!;
+    VBoxContainer _outcomeActions = null!;
     PanelContainer _station = null!;
     VBoxContainer _stationBody = null!;
     PanelContainer _menu = null!;
@@ -35,6 +36,7 @@ public partial class ExplorationHud2D : CanvasLayer
     public VBoxContainer PopupBody => _popupBody;
     public VBoxContainer ConversationBody => _conversationBody;
     public VBoxContainer OutcomeBody => _outcomeBody;
+    public VBoxContainer OutcomeActions => _outcomeActions;
     public VBoxContainer StationBody => _stationBody;
     public VBoxContainer MenuBody => _menuBody;
     public bool JournalVisible => _journal.Visible;
@@ -125,10 +127,14 @@ public partial class ExplorationHud2D : CanvasLayer
         _outcome = MakePanel();
         _outcome.SetAnchorsPreset(Control.LayoutPreset.CenterBottom);
         _root.AddChild(_outcome);
+        var outcomeColumn = new VBoxContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        _outcome.AddChild(outcomeColumn);
         var outcomeScroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        _outcome.AddChild(outcomeScroll);
+        outcomeColumn.AddChild(outcomeScroll);
         _outcomeBody = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         outcomeScroll.AddChild(_outcomeBody);
+        _outcomeActions = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        outcomeColumn.AddChild(_outcomeActions);
 
         _station = MakePanel();
         _station.SetAnchorsPreset(Control.LayoutPreset.RightWide);
@@ -181,7 +187,11 @@ public partial class ExplorationHud2D : CanvasLayer
 
     public void SetStationVisible(bool visible) => SetPanel(_station, visible);
 
-    public void SetMenuVisible(bool visible) => SetPanel(_menu, visible);
+    public void SetMenuVisible(bool visible)
+    {
+        SetPanel(_menu, visible);
+        LayoutChrome();
+    }
 
     public void SetRerollRecoverVisible(bool visible)
     {
@@ -242,14 +252,18 @@ public partial class ExplorationHud2D : CanvasLayer
         _station.OffsetLeft = -panel;
         _station.OffsetTop = 56;
         _station.OffsetRight = -8;
-        _station.OffsetBottom = -52;
+        _station.OffsetBottom = -16;
         _journal.OffsetRight = _conversation.Visible || _station.Visible ? -(panel + 16) : -8;
         _outcome.OffsetLeft = -Mathf.Min(420f, view.X * 0.42f);
         _outcome.OffsetRight = Mathf.Min(420f, view.X * 0.42f);
-        _outcome.OffsetTop = -168;
+        _outcome.OffsetTop = -248;
         _outcome.OffsetBottom = -56;
+        if (_corners.GetChildCount() > 0 && _corners.GetChild(0) is CanvasItem loadoutCorner)
+            loadoutCorner.Visible = !_station.Visible;
+        var menuButtons = Math.Max(4, _menuBody.GetChildCount());
+        var menuHeight = 16f + menuButtons * 34f;
         _menu.OffsetLeft = 8;
-        _menu.OffsetTop = -168;
+        _menu.OffsetTop = -(52f + menuHeight);
         _menu.OffsetRight = 220;
         _menu.OffsetBottom = -48;
         _topBar.OffsetLeft = 8;

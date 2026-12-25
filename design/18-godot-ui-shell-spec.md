@@ -47,7 +47,7 @@ Saves use `SaveLoad.SaveSlot` / `LoadSlot`. The party and investigation patch tr
 
 `tests/Lanternfall.Tests/EmberreachPlaythroughTests.cs` is the automated Emberreach playthrough suite. It runs in CI on every PR through `dotnet run --project tests/Lanternfall.Tests` and walks chargen kits, the Magister dialogue submenu, Safe House return, Loadout, all three cases, and tactical combat.
 
-`godot/EmberreachPlaythroughSuite.tscn` boots the real `Shell.tscn` UI headlessly and clicks the same campaign controls. `godot/Game2DPlaythroughSuite.tscn` boots the default `Game2D.tscn` cold-start path and drives chargen, dialogue, skill tests, Save/Load v2, exploration, and the isometric board. `godot/Run Playthrough Test.bat` runs both suites.
+`godot/EmberreachPlaythroughSuite.tscn` boots the real `Shell.tscn` UI headlessly and clicks the same campaign controls. `godot/Game2DPlaythroughSuite.tscn` boots the default `Game2D.tscn` cold-start path and drives chargen, dialogue, skill tests, Save/Load v2, exploration, and the isometric board. `godot/Game2DRealInputSuite.tscn` repeats the Game2D walk with real viewport mouse and keyboard events, layout checks, screenshot capture, and multi-seed fuzzing (`design/19-game2d-real-input-playtest.md`). `godot/Run Playthrough Test.bat` runs the two method-driven suites.
 
 ## 5.1 Blind-playtester CLI for `@QA Bot`
 

@@ -222,9 +222,11 @@ public partial class CombatHud2D : CanvasLayer
     {
         SetExplorationChrome(false);
         _transition.Visible = false;
-        _objective.Text = $"Objective: {battle.Objective}";
+        _objective.Text = "Objective: " + KeepTogether(battle.Objective);
+        _objective.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _turn.Text = string.IsNullOrEmpty(battle.TurnPrompt) ? battle.TurnOrderStrip : battle.TurnPrompt;
-        _intro.Text = battle.Intro;
+        _intro.Text = _transition.Visible ? "" : battle.Intro;
+        _intro.Visible = !_transition.Visible;
         _budget.Text = FormatBudget(battle);
         _ammo.Text = string.IsNullOrEmpty(battle.LoadoutSummary) ? "" : battle.LoadoutSummary;
         _hover.Text = hoverText;
@@ -313,6 +315,8 @@ public partial class CombatHud2D : CanvasLayer
         LayoutChrome();
         _transition.Visible = true;
         _transition.MouseFilter = Control.MouseFilterEnum.Stop;
+        _intro.Text = "";
+        _intro.Visible = false;
         _reaction.Visible = false;
         _reaction.MouseFilter = Control.MouseFilterEnum.Ignore;
         _transitionBody.Text = string.Join("\n\n", new[]
@@ -330,6 +334,21 @@ public partial class CombatHud2D : CanvasLayer
     {
         _transition.Visible = false;
         _transition.MouseFilter = Control.MouseFilterEnum.Ignore;
+        _intro.Visible = true;
+    }
+
+    static string KeepTogether(string text)
+    {
+        if (string.IsNullOrEmpty(text)) return text;
+        var chars = text.ToCharArray();
+        var depth = 0;
+        for (var i = 0; i < chars.Length; i++)
+        {
+            if (chars[i] == '(') depth++;
+            else if (chars[i] == ')' && depth > 0) depth--;
+            else if (chars[i] == ' ' && depth > 0) chars[i] = '\u00A0';
+        }
+        return new string(chars);
     }
 
     public bool TransitionVisible => _transition.Visible;

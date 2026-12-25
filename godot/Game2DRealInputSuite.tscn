@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://lanternfall_game2d_real"]
+
+[ext_resource type="Script" path="res://Scripts/Game2DRealInputSuite.cs" id="1_suite"]
+
+[node name="Game2DRealInputSuite" type="Node"]
+script = ExtResource("1_suite")

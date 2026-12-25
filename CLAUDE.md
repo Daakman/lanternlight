@@ -33,6 +33,7 @@ Or individually:
 - C# test names: `dotnet run --project tests/Lanternfall.Tests -- --list` (prints every test name, one per line, and exits 0 without running tests)
 - C# filtered tests: `dotnet run --project tests/Lanternfall.Tests -- --filter "d100"` (case-insensitive substring match on test names; `--filter=d100` is also accepted). Prints matched/passed/failed counts. Exits non-zero if any matched test fails, if `--filter` is given with no value, or if zero tests match.
 - Godot headless playthrough: `godot\"Run Playthrough Test.bat"` (Emberreach `Shell.tscn` text-shell + default `Game2D.tscn`)
+- Godot real-input playtest: `godot/run_real_input_playtest.sh` (Linux) or `godot\"Run Real Input Playtest.bat"` (Windows). Add `--visual` / `-Visual` to capture screenshots. Details: `design/19-game2d-real-input-playtest.md`.
 - Blind playtester (interactive): `dotnet run --project src/Lanternfall.Playtester`
 - Blind playtester (auto transcript): `dotnet run --project src/Lanternfall.Playtester -- --auto-transcript --seed 42`
 - Blind playtester (three cases): `dotnet run --project src/Lanternfall.Playtester -- --auto-transcript --seed 42 --cases 3`

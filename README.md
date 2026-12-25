@@ -59,6 +59,8 @@ dotnet run --project tests/Lanternfall.Tests
 dotnet build godot/Lanternfall.csproj -warnaserror
 python tests/check_golden_transcript.py
 python tests/run_differential.py
+# Real-input Game2D playtest (headless; add --visual for screenshots):
+godot/run_real_input_playtest.sh
 ```
 The Python suite, C# suite (Ubuntu and Windows), Godot C# build, and
 Python/C# differential parity run in CI on every push

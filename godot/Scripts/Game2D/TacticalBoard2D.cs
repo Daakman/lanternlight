@@ -57,6 +57,9 @@ public partial class TacticalBoard2D : Node2D
     public bool TryPick(Vector2 world, out int x, out int y) =>
         IsoMath.TryScreenToTile(world.X, world.Y, _view.Width, _view.Height, out x, out y);
 
+    Vector2 EventWorld(InputEventMouse mouse) =>
+        GetGlobalTransformWithCanvas().AffineInverse() * mouse.Position;
+
     public void ClickTile(int x, int y) => TileClicked?.Invoke(x, y);
 
     public override void _UnhandledInput(InputEvent @event)
@@ -64,16 +67,15 @@ public partial class TacticalBoard2D : Node2D
         if (!Visible || _view.Width <= 0) return;
         if (@event is InputEventMouseMotion motion)
         {
-            var world = GetGlobalMousePosition();
+            var world = EventWorld(motion);
             if (TryPick(world, out var x, out var y))
                 SetHover(x, y);
             else
                 SetHover(null, null);
-            _ = motion.Position;
         }
         else if (@event is InputEventMouseButton mouse && mouse.Pressed && mouse.ButtonIndex == MouseButton.Left)
         {
-            var world = GetGlobalMousePosition();
+            var world = EventWorld(mouse);
             if (TryPick(world, out var x, out var y))
                 ClickTile(x, y);
         }
