@@ -35,6 +35,7 @@ public partial class Game2D : Node2D
     Label _error = null!;
     ScrollContainer _bodyScroll = null!;
     VBoxContainer _body = null!;
+    VBoxContainer _footer = null!;
     LineEdit? _nameEdit;
     ShellScreen? _lastScreen;
     int _lastCharGenStep = -1;
@@ -131,8 +132,8 @@ public partial class Game2D : Node2D
         _exploreHud = new ExplorationHud2D { Name = "ExplorationHud2D", Visible = false };
         AddChild(_exploreHud);
         _exploreHud.JournalToggled += () => { _journalOpen = !_journalOpen; Render(); };
-        _exploreHud.LoadoutPressed += () => { _shell.OpenLoadout(); Render(); };
-        _exploreHud.SavePressed += () => { _shell.OpenSave(); Render(); };
+        _exploreHud.LoadoutPressed += () => { _menuOpen = false; _shell.OpenLoadout(); Render(); };
+        _exploreHud.SavePressed += () => { _menuOpen = false; _shell.OpenSave(); Render(); };
         _exploreHud.MenuPressed += () => { _menuOpen = !_menuOpen; Render(); };
         _exploreHud.RerollRecoverPressed += () => { _outcomeDismissed = false; Render(); };
         _exploreHud.StationClosePressed += CloseStationPanel;
@@ -275,18 +276,34 @@ public partial class Game2D : Node2D
     public void ClickTarget(string unitId)
     {
         _shell.SelectTarget(unitId);
-        if (_shell.Screen == ShellScreen.Battle && _shell.Battle().PlayerTurn && !_shell.Battle().PendingReaction)
+        if (_shell.Screen == ShellScreen.Battle && _shell.Battle().PlayerTurn && !_shell.Battle().PendingReaction
+            && _shell.AttackableEnemyIds().Contains(unitId))
             _shell.Attack(unitId);
         Render();
     }
+
+    string? AttackTarget()
+    {
+        var attackable = _shell.AttackableEnemyIds();
+        if (attackable.Count == 0) return null;
+        var selected = _shell.SelectedTargetId;
+        return selected is not null && attackable.Contains(selected) ? selected : attackable[0];
+    }
+
+    bool CanFieldAcolyte() =>
+        _shell.Party?.Members.Any(member => member.Active && member.Snapshot.Wounds > 0 && !member.Snapshot.Incapacitated) == true;
 
     public void PressHotbar(string actionId)
     {
         switch (actionId)
         {
             case "attack":
-                _shell.Attack(_shell.SelectedTargetId);
+            {
+                var target = AttackTarget();
+                if (target is not null)
+                    _shell.Attack(target);
                 break;
+            }
             case "semi_burst":
                 _shell.SemiBurst(_shell.SelectedTargetId);
                 break;
@@ -343,6 +360,8 @@ public partial class Game2D : Node2D
             ClickTarget(foe);
             return;
         }
+        if (battle.PendingAction is "attack" or "semi_burst" or "full_burst")
+            return;
         var reachable = _shell.ReachableMoveTiles();
         if (reachable.Any(t => t.X == x && t.Y == y))
             _shell.TryMoveTo(x, y);
@@ -368,7 +387,7 @@ public partial class Game2D : Node2D
         _root.OffsetLeft = 16;
         _root.OffsetTop = 12;
         _root.OffsetRight = -16;
-        _root.OffsetBottom = -12;
+        _root.OffsetBottom = -4;
         _root.AddThemeConstantOverride("separation", 8);
         _overlay.AddChild(_root);
 
@@ -382,12 +401,27 @@ public partial class Game2D : Node2D
         _body = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Stop };
         _body.AddThemeConstantOverride("separation", 8);
         _bodyScroll.AddChild(_body);
+        _footer = new VBoxContainer { Name = "PinnedFooter", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, Visible = false };
+        _footer.AddThemeConstantOverride("separation", 8);
+        _root.AddChild(_footer);
+    }
+
+    void PinFooter(Control control)
+    {
+        _footer.AddChild(control);
+        _footer.Visible = true;
     }
 
     void Render()
     {
         _nameEdit = null;
         _downtimeAnchor = null;
+        foreach (var child in _footer.GetChildren().ToArray())
+        {
+            _footer.RemoveChild(child);
+            child.QueueFree();
+        }
+        _footer.Visible = false;
         foreach (var child in _body.GetChildren().ToArray())
         {
             _body.RemoveChild(child);
@@ -492,7 +526,7 @@ public partial class Game2D : Node2D
         _root.OffsetLeft = 16;
         _root.OffsetTop = 12;
         _root.OffsetRight = -16;
-        _root.OffsetBottom = -12;
+        _root.OffsetBottom = -4;
         _overlay.MouseFilter = exploring ? Control.MouseFilterEnum.Ignore : Control.MouseFilterEnum.Stop;
         _root.Visible = !exploring;
         _root.MouseFilter = exploring ? Control.MouseFilterEnum.Ignore : Control.MouseFilterEnum.Stop;
@@ -668,7 +702,7 @@ public partial class Game2D : Node2D
             }
         }
         if (caseView is { PendingEncounter: true })
-            _exploreHud.OutcomeActions.AddChild(MakeButton("Enter the confrontation", EnterArmedCombat));
+            _exploreHud.OutcomeActions.AddChild(MakeButton("Enter the confrontation", EnterArmedCombat, CanFieldAcolyte()));
         if (caseView is not null && caseView.Choices.Count == 0 && !caseView.PendingEncounter)
             _exploreHud.OutcomeActions.AddChild(MakeButton("Continue", () => { _shell.ContinueFromCase(); Render(); }));
         _exploreHud.OutcomeActions.AddChild(MakeButton("Close", () => { _outcomeDismissed = true; Render(); }));
@@ -787,6 +821,8 @@ public partial class Game2D : Node2D
         }
         _hud.HideTransition();
         _combatArmed = false;
+        if (!CanFieldAcolyte())
+            return;
         _shell.EnterPendingEncounter();
         Render();
     }
@@ -1014,7 +1050,7 @@ public partial class Game2D : Node2D
             var name = slot;
             _body.AddChild(MakeButton($"Load {name}", () => { _shell.LoadGame(name); Render(); }));
         }
-        _body.AddChild(MakeButton("Back", () => { _shell.GoTitle(); Render(); }));
+        PinFooter(MakeButton("Back", () => { _shell.GoTitle(); Render(); }));
     }
 
     void RenderSave()
@@ -1029,7 +1065,7 @@ public partial class Game2D : Node2D
             else
                 _body.AddChild(MakeButton($"Save to {name}", () => { _shell.SaveGame(name, overwrite: false); Render(); }));
         }
-        _body.AddChild(MakeButton("Back", () => { _shell.CloseSave(); Render(); }));
+        PinFooter(MakeButton("Back", () => { _shell.CloseSave(); Render(); }));
     }
 
     void RenderCharGen()
@@ -1122,7 +1158,7 @@ public partial class Game2D : Node2D
                 _shell.AdvanceCharGen();
                 Render();
             }, view.CanAdvance || view.Step == 6));
-        _body.AddChild(nav);
+        PinFooter(nav);
     }
 
     void RenderHub()
@@ -1272,7 +1308,7 @@ public partial class Game2D : Node2D
         if (view.PendingEncounter)
         {
             _body.AddChild(MakeLabel("A confrontation is waiting on the board.", 14, Gold));
-            _body.AddChild(MakeButton("Enter the confrontation", EnterArmedCombat));
+            _body.AddChild(MakeButton("Enter the confrontation", EnterArmedCombat, CanFieldAcolyte()));
         }
         foreach (var choice in view.Choices)
         {
@@ -1327,7 +1363,7 @@ public partial class Game2D : Node2D
             var id = item.Id;
             _body.AddChild(MakeButton(item.Label, () => { _shell.UseConsumable(view.MemberId, id); Render(); }, item.Enabled));
         }
-        _body.AddChild(MakeButton(view.ReturnLabel, () => { _shell.CloseLoadout(); Render(); }));
+        PinFooter(MakeButton(view.ReturnLabel, () => { _shell.CloseLoadout(); Render(); }));
     }
 
     void RenderSpendXp()
@@ -1365,7 +1401,7 @@ public partial class Game2D : Node2D
             if (!string.IsNullOrEmpty(talent.Detail))
                 _body.AddChild(MakeWrap(talent.Detail));
         }
-        _body.AddChild(MakeButton(view.ReturnLabel, () => { _shell.CloseSpendXp(); Render(); }));
+        PinFooter(MakeButton(view.ReturnLabel, () => { _shell.CloseSpendXp(); Render(); }));
     }
 
     void RenderEpilogue()
@@ -1375,7 +1411,7 @@ public partial class Game2D : Node2D
         _body.AddChild(MakeWrap(view.Summary));
         foreach (var ending in view.Endings)
             _body.AddChild(MakeLabel(ending, 13, Parchment));
-        _body.AddChild(MakeButton("Return to Title", () => { _shell.ReturnFromEpilogue(); Render(); }));
+        PinFooter(MakeButton("Return to Title", () => { _shell.ReturnFromEpilogue(); Render(); }));
     }
 
     void AddOptions(List<ShellOption> options, Action<string> pick, string? selected)

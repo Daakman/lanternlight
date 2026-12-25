@@ -154,6 +154,7 @@ public partial class ExplorationHud2D : CanvasLayer
 
         _menu = MakePanel();
         _menu.SetAnchorsPreset(Control.LayoutPreset.BottomLeft);
+        _menu.GrowVertical = Control.GrowDirection.Begin;
         _root.AddChild(_menu);
         _menuBody = new VBoxContainer();
         _menu.AddChild(_menuBody);
@@ -260,12 +261,16 @@ public partial class ExplorationHud2D : CanvasLayer
         _outcome.OffsetBottom = -56;
         if (_corners.GetChildCount() > 0 && _corners.GetChild(0) is CanvasItem loadoutCorner)
             loadoutCorner.Visible = !_station.Visible;
+        // Sit fully above the bottom corner bar (Inspect Loadout / Save Game / Menu),
+        // sized to the real content so the panel never grows down over those buttons.
         var menuButtons = Math.Max(4, _menuBody.GetChildCount());
-        var menuHeight = 16f + menuButtons * 34f;
+        var menuMin = _menu.GetCombinedMinimumSize();
+        var menuHeight = Math.Max(16f + menuButtons * 34f, menuMin.Y);
+        const float cornerBarTop = 52f;
         _menu.OffsetLeft = 8;
-        _menu.OffsetTop = -(52f + menuHeight);
-        _menu.OffsetRight = 220;
-        _menu.OffsetBottom = -48;
+        _menu.OffsetBottom = -cornerBarTop;
+        _menu.OffsetTop = -(cornerBarTop + menuHeight);
+        _menu.OffsetRight = Math.Max(220f, 8f + menuMin.X);
         _topBar.OffsetLeft = 8;
         _topBar.OffsetTop = 8;
         _topBar.OffsetRight = -8;
