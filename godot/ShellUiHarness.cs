@@ -120,6 +120,7 @@ public sealed class ShellUiHarness : IDisposable
         await Press("Begin the Emberreach Arc");
         Assert(Screen == ShellScreen.Case, "campaign did not open");
         Assert(VisibleText().Contains("Magister"), "did not open in the Magister's Study");
+        _shell.ChooseCase("take_bren_along");
     }
 
     public void ForceRoll(int roll) => _shell.ForcedRoll = roll;

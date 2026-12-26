@@ -185,6 +185,7 @@ static class EmberreachMeterTests
         shell.SelectLoadout("enforcer_kit");
         True(shell.AdvanceCharGen());
         True(shell.FinishCharGen());
+        True(shell.ChooseCase("take_bren_along"), shell.LastError);
     }
 
     static void GameShellSpendXpSaveLoad()

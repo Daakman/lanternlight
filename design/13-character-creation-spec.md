@@ -20,7 +20,7 @@ in `data/skills.json`, `data/talents.json`, and `data/gear.json`. Output
 4. Career / role
 5. Characteristics (`rolled` or `point_buy`)
 6. Talent choice and skill choice
-7. Wounds roll (`1–5`), Lantern-Spark roll (`1–10`), omen roll (`1–100`)
+7. Wounds roll (`1–5`), Lantern-Spark roll (`1–10`), omen roll (`1–100`). Each of those three rolls is taken once and then locks. A new character-creation session resets the lock. Characteristic rolls keep their existing repeat rule.
 8. Starting Equipment (`starting_loadouts` in `data/chargen.json`)
 9. Retinue. The screen says: "The Magister may assign other acolytes to your retinue as deemed necessary."
 

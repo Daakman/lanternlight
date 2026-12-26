@@ -70,6 +70,7 @@ public sealed partial class GameShell
                     ["battle_member_ids"] = _host._battle.BattleMemberIds.ToDictionary(pair => pair.Key, pair => (object?)pair.Value),
                     ["clip_ammo"] = _host._battle.ClipAmmo.ToDictionary(pair => pair.Key, pair => (object?)pair.Value),
                     ["battle_serial"] = _host._battle.BattleSerial,
+                    ["bren_duty_decided"] = _host.BrenDutyDecided,
                 };
                 if (_host._rng.State is uint rngState)
                     shellBlob["rng_state"] = (long)rngState;
@@ -334,6 +335,7 @@ public sealed partial class GameShell
             _host._pausedSceneId = shellBlob is null ? _host._pausedSceneId : SaveLoad.Str(shellBlob, "paused_scene_id", _host._pausedSceneId ?? "");
             _host._pausedCaseId = shellBlob is null ? _host._pausedCaseId : SaveLoad.Str(shellBlob, "paused_case_id", _host._pausedCaseId ?? "");
             RestoreIntroduced(shellBlob);
+            _host.RestoreBrenDutyDecided(shellBlob is null || SaveLoad.Bool(shellBlob, "bren_duty_decided", true));
             var encounterJson = shellBlob is null ? "" : SaveLoad.Str(shellBlob, "encounter_json");
             if (!string.IsNullOrEmpty(encounterJson))
             {

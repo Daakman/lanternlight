@@ -139,6 +139,7 @@ public sealed class CharGenView
     public int? WoundsRoll { get; set; }
     public int? SparksRoll { get; set; }
     public int? OmenRoll { get; set; }
+    public bool CanRollOmenPackage { get; set; } = true;
     public string OmenName { get; set; } = "";
     public string OmenDescription { get; set; } = "";
     public string BaselineGearNote { get; set; } = "";

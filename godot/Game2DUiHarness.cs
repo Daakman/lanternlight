@@ -187,6 +187,7 @@ public sealed class Game2DUiHarness : IDisposable
         await Press("Begin the Emberreach Arc");
         Assert(Screen == ShellScreen.Case, "campaign did not open");
         Assert(VisibleText().Contains("Magister"), "did not open in the Magister's Study");
+        _shell.ChooseCase("take_bren_along");
     }
 
     public void ForceRoll(int roll) => _shell.ForcedRoll = roll;
@@ -213,14 +214,22 @@ public sealed class Game2DUiHarness : IDisposable
     {
         GD.Print($"  explore: {x},{y}");
         _ui.ClickExploreTile(x, y);
-        await Frames(2);
+        await WaitForExploreWalk();
     }
 
     public async Task ClickExploreWorld(float x, float y)
     {
         GD.Print($"  explore-world: {x:0.0},{y:0.0}");
         _ui.ClickExploreWorld(x, y);
+        await WaitForExploreWalk();
+    }
+
+    async Task WaitForExploreWalk()
+    {
+        for (var i = 0; i < 180 && _ui.ExploreWalking; i++)
+            await Frames(1);
         await Frames(2);
+        Assert(!_ui.ExploreWalking, "exploration walk did not finish");
     }
 
     public void AssertEveryChoiceReachable()

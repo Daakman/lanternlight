@@ -37,6 +37,34 @@
           "x": 6,
           "y": 1,
           "label": "Street grate"
+        },
+        {
+          "id": "downtime_desk",
+          "kind": "desk",
+          "x": 3,
+          "y": 4,
+          "label": "Downtime board"
+        },
+        {
+          "id": "xp_ledger",
+          "kind": "shelf",
+          "x": 8,
+          "y": 2,
+          "label": "Experience ledger"
+        },
+        {
+          "id": "save_lockbox",
+          "kind": "crate",
+          "x": 10,
+          "y": 3,
+          "label": "Campaign lockbox"
+        },
+        {
+          "id": "leave_door",
+          "kind": "door",
+          "x": 6,
+          "y": 9,
+          "label": "Safe House door"
         }
       ],
       "npcs": [],
@@ -44,8 +72,8 @@
         {
           "id": "svc_loadout",
           "kind": "service",
-          "x": 3,
-          "y": 3,
+          "x": 9,
+          "y": 6,
           "label": "Inspect Loadout",
           "action": "loadout"
         },
@@ -53,22 +81,22 @@
           "id": "svc_xp",
           "kind": "service",
           "x": 8,
-          "y": 3,
+          "y": 2,
           "label": "Spend Experience",
           "action": "spend_xp"
         },
         {
           "id": "svc_downtime",
           "kind": "service",
-          "x": 4,
-          "y": 6,
+          "x": 3,
+          "y": 4,
           "label": "Downtime board",
           "action": "downtime"
         },
         {
           "id": "svc_save",
           "kind": "service",
-          "x": 9,
+          "x": 10,
           "y": 3,
           "label": "Save Game",
           "action": "save"
@@ -129,6 +157,13 @@
           "x": 9,
           "y": 3,
           "label": "Reading lamp"
+        },
+        {
+          "id": "exit_depart_door",
+          "kind": "door",
+          "x": 6,
+          "y": 9,
+          "label": "Leave the study"
         }
       ],
       "npcs": [
@@ -217,6 +252,20 @@
           "x": 6,
           "y": 2,
           "label": "Harbour lamp"
+        },
+        {
+          "id": "exit_warehouse_door",
+          "kind": "door",
+          "x": 12,
+          "y": 9,
+          "label": "Cinder warehouse"
+        },
+        {
+          "id": "exit_tally_door",
+          "kind": "door",
+          "x": 2,
+          "y": 9,
+          "label": "Tally office"
         }
       ],
       "npcs": [
@@ -238,7 +287,7 @@
           "id": "hs_pilings",
           "kind": "hotspot",
           "x": 3,
-          "y": 5,
+          "y": 4,
           "label": "Search the pilings",
           "choice_id": "search_pilings"
         },
@@ -306,6 +355,13 @@
           "x": 9,
           "y": 2,
           "label": "Clerk's lamp"
+        },
+        {
+          "id": "exit_pier_door",
+          "kind": "door",
+          "x": 6,
+          "y": 9,
+          "label": "Pier Nine"
         }
       ],
       "npcs": [
@@ -396,6 +452,13 @@
           "x": 7,
           "y": 8,
           "label": "Work lamp"
+        },
+        {
+          "id": "exit_shrine_door",
+          "kind": "door",
+          "x": 7,
+          "y": 11,
+          "label": "Shrine under the pier"
         }
       ],
       "npcs": [
@@ -411,7 +474,7 @@
           "id": "hs_stacks",
           "kind": "hotspot",
           "x": 4,
-          "y": 5,
+          "y": 4,
           "label": "Search the stacks",
           "choice_id": "infiltrate_stacks"
         },
@@ -478,6 +541,13 @@
           "x": 6,
           "y": 6,
           "label": "guttering lamp"
+        },
+        {
+          "id": "exit_pier_door",
+          "kind": "door",
+          "x": 6,
+          "y": 9,
+          "label": "Pier Nine"
         }
       ],
       "npcs": [],
@@ -486,7 +556,7 @@
           "id": "hs_rite",
           "kind": "hotspot",
           "x": 6,
-          "y": 4,
+          "y": 3,
           "label": "Read the rite",
           "choice_id": "read_rite"
         },
@@ -554,7 +624,7 @@
           "id": "hs_purge",
           "kind": "hotspot",
           "x": 6,
-          "y": 4,
+          "y": 2,
           "label": "Press the purge",
           "choice_id": "loud_purge"
         }
@@ -606,6 +676,13 @@
           "x": 9,
           "y": 3,
           "label": "Cordon lamp"
+        },
+        {
+          "id": "exit_chapel_door",
+          "kind": "door",
+          "x": 6,
+          "y": 9,
+          "label": "Ash chapel"
         }
       ],
       "npcs": [
@@ -621,7 +698,7 @@
           "id": "hs_seal",
           "kind": "hotspot",
           "x": 6,
-          "y": 3,
+          "y": 2,
           "label": "Inspect the cordon seal",
           "choice_id": "inspect_cordon_seal"
         },
@@ -688,6 +765,13 @@
           "x": 7,
           "y": 8,
           "label": "Nave lamp"
+        },
+        {
+          "id": "exit_loft_door",
+          "kind": "door",
+          "x": 12,
+          "y": 2,
+          "label": "Ash-choir loft"
         }
       ],
       "npcs": [],
@@ -696,7 +780,7 @@
           "id": "hs_pews",
           "kind": "hotspot",
           "x": 4,
-          "y": 7,
+          "y": 6,
           "label": "Search the pews",
           "choice_id": "search_pews"
         },
@@ -756,6 +840,13 @@
           "x": 6,
           "y": 2,
           "label": "Loft lamp"
+        },
+        {
+          "id": "exit_chapel_door",
+          "kind": "door",
+          "x": 6,
+          "y": 9,
+          "label": "Chapel"
         }
       ],
       "npcs": [],
@@ -764,7 +855,7 @@
           "id": "hs_cipher",
           "kind": "hotspot",
           "x": 8,
-          "y": 4,
+          "y": 3,
           "label": "Copy the cipher",
           "choice_id": "copy_cipher"
         },
@@ -824,6 +915,13 @@
           "x": 6,
           "y": 2,
           "label": "Ward lamp"
+        },
+        {
+          "id": "exit_chapel_door",
+          "kind": "door",
+          "x": 6,
+          "y": 9,
+          "label": "Chapel"
         }
       ],
       "npcs": [
@@ -899,6 +997,13 @@
           "x": 9,
           "y": 3,
           "label": "Scriptorium lamp"
+        },
+        {
+          "id": "exit_ossuary_door",
+          "kind": "door",
+          "x": 6,
+          "y": 9,
+          "label": "Ossuary"
         }
       ],
       "npcs": [
@@ -974,6 +1079,13 @@
           "x": 9,
           "y": 5,
           "label": "Ossuary pillar"
+        },
+        {
+          "id": "exit_master_door",
+          "kind": "door",
+          "x": 6,
+          "y": 9,
+          "label": "Choir-Master's chamber"
         }
       ],
       "npcs": [],
@@ -982,7 +1094,7 @@
           "id": "hs_brand",
           "kind": "hotspot",
           "x": 6,
-          "y": 4,
+          "y": 3,
           "label": "Find the ossuary brand",
           "choice_id": "find_ossuary_brand"
         },
@@ -1042,6 +1154,13 @@
           "x": 2,
           "y": 4,
           "label": "Hymn shelves"
+        },
+        {
+          "id": "exit_hymn_door",
+          "kind": "door",
+          "x": 6,
+          "y": 9,
+          "label": "Midnight hymn"
         }
       ],
       "npcs": [
@@ -1125,7 +1244,7 @@
           "id": "hs_silence",
           "kind": "hotspot",
           "x": 6,
-          "y": 4,
+          "y": 3,
           "label": "Press the silence",
           "choice_id": "loud_silence"
         }
@@ -1177,6 +1296,13 @@
           "x": 9,
           "y": 3,
           "label": "Annex lamp"
+        },
+        {
+          "id": "exit_vault_door",
+          "kind": "door",
+          "x": 6,
+          "y": 9,
+          "label": "Vault approach"
         }
       ],
       "npcs": [
@@ -1252,6 +1378,13 @@
           "x": 9,
           "y": 3,
           "label": "Exchange lamp"
+        },
+        {
+          "id": "exit_annex_door",
+          "kind": "door",
+          "x": 6,
+          "y": 9,
+          "label": "Curia annex"
         }
       ],
       "npcs": [
@@ -1327,6 +1460,13 @@
           "x": 9,
           "y": 6,
           "label": "Alms crate"
+        },
+        {
+          "id": "exit_annex_door",
+          "kind": "door",
+          "x": 6,
+          "y": 9,
+          "label": "Annex"
         }
       ],
       "npcs": [
@@ -1402,6 +1542,13 @@
           "x": 9,
           "y": 4,
           "label": "Approach pillar"
+        },
+        {
+          "id": "exit_stacks_door",
+          "kind": "door",
+          "x": 6,
+          "y": 9,
+          "label": "Vault stacks"
         }
       ],
       "npcs": [],
@@ -1410,7 +1557,7 @@
           "id": "hs_lock",
           "kind": "hotspot",
           "x": 6,
-          "y": 3,
+          "y": 2,
           "label": "Read the vault lock",
           "choice_id": "read_vault_lock"
         },
@@ -1470,6 +1617,13 @@
           "x": 7,
           "y": 6,
           "label": "Vault lamp"
+        },
+        {
+          "id": "exit_chamber_door",
+          "kind": "door",
+          "x": 7,
+          "y": 11,
+          "label": "Quiet ledger room"
         }
       ],
       "npcs": [],
@@ -1477,8 +1631,8 @@
         {
           "id": "hs_search",
           "kind": "hotspot",
-          "x": 7,
-          "y": 5,
+          "x": 3,
+          "y": 4,
           "label": "Search the stacks",
           "choice_id": "search_stacks"
         },
@@ -1538,6 +1692,13 @@
           "x": 9,
           "y": 3,
           "label": "Hooded lamp"
+        },
+        {
+          "id": "exit_well_door",
+          "kind": "door",
+          "x": 6,
+          "y": 9,
+          "label": "Unlight well"
         }
       ],
       "npcs": [],
@@ -1546,7 +1707,7 @@
           "id": "hs_ledger",
           "kind": "hotspot",
           "x": 6,
-          "y": 4,
+          "y": 3,
           "label": "Read the conspiracy ledger",
           "choice_id": "read_conspiracy_ledger"
         },
@@ -1606,6 +1767,13 @@
           "x": 9,
           "y": 3,
           "label": "Watcher lamp"
+        },
+        {
+          "id": "exit_stacks_door",
+          "kind": "door",
+          "x": 6,
+          "y": 9,
+          "label": "Stacks"
         }
       ],
       "npcs": [],
@@ -1614,7 +1782,7 @@
           "id": "hs_chart",
           "kind": "hotspot",
           "x": 6,
-          "y": 5,
+          "y": 4,
           "label": "Read the watcher chart",
           "choice_id": "read_watcher_chart"
         },
@@ -1682,7 +1850,7 @@
           "id": "hs_seal",
           "kind": "hotspot",
           "x": 6,
-          "y": 4,
+          "y": 2,
           "label": "Press the last seal",
           "choice_id": "loud_seal"
         }

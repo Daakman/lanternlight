@@ -242,6 +242,7 @@ public sealed class Game2DRealInputHarness : IDisposable
         var centre = IsoMath.TileToScreen(x, y);
         GD.Print($"  explore-tile: {x},{y}");
         await ClickWorld(_ui.Explore, new Vector2(centre.X, centre.Y));
+        await WaitForExploreWalk();
     }
 
     public async Task ClickExploreActor(string actorName)
@@ -250,6 +251,15 @@ public sealed class Game2DRealInputHarness : IDisposable
         Assert(point != Vector2.Zero, "actor upright point missing: " + actorName);
         GD.Print($"  explore-actor: {actorName}");
         await ClickWorld(_ui.Explore, point);
+        await WaitForExploreWalk();
+    }
+
+    async Task WaitForExploreWalk()
+    {
+        for (var i = 0; i < 180 && _ui.ExploreWalking; i++)
+            await Frames(1);
+        await Frames(2);
+        Assert(!_ui.ExploreWalking, "exploration walk did not finish");
     }
 
     public async Task HoverExploreActor(string actorName)
@@ -296,6 +306,7 @@ public sealed class Game2DRealInputHarness : IDisposable
         await ClickButton("Begin the Emberreach Arc");
         Assert(Screen == ShellScreen.Case, "campaign did not open");
         Assert(VisibleText().Contains("Magister"), "did not open in the Magister's Study");
+        _shell.ChooseCase("take_bren_along");
     }
 
     public async Task OpenMenuAction(string substring)

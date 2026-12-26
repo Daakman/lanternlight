@@ -670,3 +670,55 @@ def generate_random_acolyte(data, name, seed) -> dict:
     result["summary"]["seed"] = seed
     result["summary"]["dice"] = dice
     return result
+
+
+class OmenPackageDraft:
+    """Wizard lock for Wounds, Lantern-Sparks, and omen.
+
+    Each of those three values is rolled once. A second roll is rejected
+    until the draft is reset for a fresh character.
+    Characteristic rolls keep their own optional single-reroll rule.
+    """
+
+    def __init__(self):
+        self.wounds_roll = None
+        self.sparks_roll = None
+        self.omen_roll = None
+        self.locked = False
+
+    def reset(self):
+        self.wounds_roll = None
+        self.sparks_roll = None
+        self.omen_roll = None
+        self.locked = False
+
+    def roll(self, data=None, *, seed=None, wounds_roll=None, sparks_roll=None, omen_roll=None):
+        if self.locked:
+            raise CharGenError("omen_locked", "Wounds, Lantern-Sparks, and omen can each be rolled only once.")
+        payload = data if data is not None else load_chargen_data()
+        rules = payload["rules"]
+        if wounds_roll is None or sparks_roll is None or omen_roll is None:
+            if seed is None:
+                raise CharGenError("invalid_roll", "omen package needs a seed or explicit rolls")
+            state = int(seed) & 0xFFFFFFFF
+            if wounds_roll is None:
+                state, wounds_roll = _die(state, rules["wounds_die_sides"], payload)
+            if sparks_roll is None:
+                state, sparks_roll = _die(state, rules["sparks_die_sides"], payload)
+            if omen_roll is None:
+                state, omen_roll = _die(state, rules["omen_die_sides"], payload)
+        wounds_roll = _as_int(wounds_roll, "invalid_roll", "wounds_roll must be an integer")
+        sparks_roll = _as_int(sparks_roll, "invalid_roll", "sparks_roll must be an integer")
+        omen_roll = _as_int(omen_roll, "invalid_roll", "omen_roll must be an integer")
+        _require(1 <= wounds_roll <= rules["wounds_die_sides"], "invalid_roll", "wounds_roll must be 1-5")
+        _require(1 <= sparks_roll <= rules["sparks_die_sides"], "invalid_roll", "sparks_roll must be 1-10")
+        _require(1 <= omen_roll <= rules["omen_die_sides"], "invalid_roll", "omen_roll must be 1-100")
+        self.wounds_roll = wounds_roll
+        self.sparks_roll = sparks_roll
+        self.omen_roll = omen_roll
+        self.locked = True
+        return {
+            "wounds_roll": wounds_roll,
+            "sparks_roll": sparks_roll,
+            "omen_roll": omen_roll,
+        }

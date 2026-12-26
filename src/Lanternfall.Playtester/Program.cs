@@ -121,6 +121,7 @@ static int RunAutoTranscript(GameShell shell, int seed, int caseLimit)
     Pick("Dialogue — ask a question", action => action.Label.StartsWith("Ask "));
     Dump("Dialogue — Ivelle's answer");
     Pick("Dialogue — step back", action => action.Label.Contains("Step back"));
+    Pick("Magister's Study — Acolyte Bren", action => action.Label.Contains("come with you"), "Acolyte Bren");
 
     Pick("Case — open Safe House", action => action.Label == "Safe House");
     Dump("Safe House");

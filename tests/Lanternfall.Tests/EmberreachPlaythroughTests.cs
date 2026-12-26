@@ -85,6 +85,7 @@ static class EmberreachPlaythroughTests
         True(view.RetinueNote.Contains("Magister may assign other acolytes to your retinue"), view.RetinueNote);
         AssertNoCell(view.RetinueNote + view.StepName + view.Summary);
         True(shell.FinishCharGen());
+        True(shell.ChooseCase("take_bren_along"), shell.LastError);
         CheckDrift(shell, "playthrough chargen");
         Eq("magister_briefing", shell.Case().SceneId);
     }
@@ -747,6 +748,7 @@ static class EmberreachPlaythroughTests
     {
         WalkChargenToRetinue(shell, kit);
         True(shell.FinishCharGen());
+        True(shell.ChooseCase("take_bren_along"), shell.LastError);
         CheckDrift(shell, "playthrough chargen");
     }
 

@@ -2,6 +2,13 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-26 — Live playtest: omen lock, Bren duty, exploration walk, object interactions
+- **Wounds, Lantern-Sparks, and omen** roll once per character-creation session and then lock. A new campaign resets the lock. Characteristic rolls keep their existing repeat/single-reroll behaviour.
+- **Acolyte Bren** appears once in the Magister's Study. Magister Ivelle explains that he may stay at the Safe House. Clicking Bren opens come-with-you / stay-behind. Leaving the study or Safe House waits until that choice is made.
+- **Game2D exploration** is click-to-walk. Interactions fire only when the walker is adjacent. A distant click walks to an adjacent tile first.
+- **Gold interaction tiles** are gone. Choices bind to NPCs, props, and doors. The exploration sidebar stays hidden until a conversation or station opens.
+- **People** stand on a visible tile footing. Hovering a person keeps the circle and tooltip and does not highlight the tile behind them.
+
 ## 2026-12-25 — Save load rejects corrupt checksums, wraparound integers, and trailing slot newlines
 - **v1 checksums** are verified against the stored payload before migration. A present checksum that does not match is `checksum_mismatch`. Schema 0 files still mint a fresh checksum during migration. A stored `migrated_from` key cannot skip that check; only an in-memory v0 hop may.
 - **SaveSlot** writes the checksum of the exact payload it serializes, including after party canonicalization drops unknown fields.

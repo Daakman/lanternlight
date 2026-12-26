@@ -1,0 +1,106 @@
+namespace Lanternfall.Core;
+
+/// <summary>Walkability, adjacency, and pathfinding for 2D isometric exploration.
+/// Combat movement stays in <see cref="TacticalGrid"/>; this helper is only for
+/// hub and case rooms.</summary>
+public static class IsoExploreMove
+{
+    static readonly (int Dx, int Dy)[] Neighbors =
+    [
+        (1, 0), (-1, 0), (0, 1), (0, -1),
+        (1, 1), (1, -1), (-1, 1), (-1, -1),
+    ];
+
+    public static int Chebyshev(int x0, int y0, int x1, int y1) =>
+        Math.Max(Math.Abs(x0 - x1), Math.Abs(y0 - y1));
+
+    public static bool IsAdjacent(int x0, int y0, int x1, int y1) =>
+        Chebyshev(x0, y0, x1, y1) <= 1;
+
+    public static bool CanInteract(int playerX, int playerY, int targetX, int targetY) =>
+        IsAdjacent(playerX, playerY, targetX, targetY);
+
+    public static bool IsWalkable(IsoRoomView view, int x, int y, string? walkerId = null)
+    {
+        if (x < 0 || y < 0 || x >= view.Width || y >= view.Height) return false;
+        var tile = view.TileAt(x, y);
+        if (tile is null || tile.Impassable || tile.FullCover || tile.HalfCover) return false;
+        var occupant = view.Actors.FirstOrDefault(actor => actor.X == x && actor.Y == y);
+        if (occupant is null) return true;
+        return walkerId is not null && occupant.Id == walkerId;
+    }
+
+    public static List<(int X, int Y)> FindPath(IsoRoomView view, int startX, int startY, int destX, int destY, string? walkerId = null)
+    {
+        if (startX == destX && startY == destY)
+            return [(startX, startY)];
+        if (!IsWalkable(view, destX, destY, walkerId) && !(destX == startX && destY == startY))
+            return [];
+
+        var start = (X: startX, Y: startY);
+        var goal = (X: destX, Y: destY);
+        var best = new Dictionary<(int X, int Y), int> { [start] = 0 };
+        var parent = new Dictionary<(int X, int Y), (int X, int Y)>();
+        var open = new PriorityQueue<(int X, int Y), (int Cost, int Y, int X)>();
+        open.Enqueue(start, (0, startY, startX));
+        while (open.Count > 0)
+        {
+            open.TryDequeue(out var current, out var priority);
+            if (!best.TryGetValue(current, out var recorded) || priority.Cost != recorded)
+                continue;
+            if (current == goal) break;
+            foreach (var (dx, dy) in Neighbors)
+            {
+                var next = (X: current.X + dx, Y: current.Y + dy);
+                if (!IsWalkable(view, next.X, next.Y, walkerId) && next != goal) continue;
+                if (next == goal && !IsWalkable(view, next.X, next.Y, walkerId)) continue;
+                var cost = priority.Cost + 1;
+                if (!best.TryGetValue(next, out var previous) || cost < previous)
+                {
+                    best[next] = cost;
+                    parent[next] = current;
+                    open.Enqueue(next, (cost, next.Y, next.X));
+                }
+            }
+        }
+        if (!best.ContainsKey(goal)) return [];
+        var path = new List<(int X, int Y)> { goal };
+        var cursor = goal;
+        while (cursor != start)
+        {
+            cursor = parent[cursor];
+            path.Add(cursor);
+        }
+        path.Reverse();
+        return path;
+    }
+
+    public static (int X, int Y)? NearestApproach(IsoRoomView view, int playerX, int playerY, int targetX, int targetY, string? walkerId = null)
+    {
+        if (CanInteract(playerX, playerY, targetX, targetY) && (playerX != targetX || playerY != targetY || IsWalkable(view, targetX, targetY, walkerId)))
+        {
+            if (playerX == targetX && playerY == targetY)
+                return (playerX, playerY);
+            if (CanInteract(playerX, playerY, targetX, targetY))
+                return (playerX, playerY);
+        }
+
+        (int X, int Y)? best = null;
+        var bestLen = int.MaxValue;
+        foreach (var (dx, dy) in Neighbors.Append((0, 0)))
+        {
+            var x = targetX + dx;
+            var y = targetY + dy;
+            if (!IsWalkable(view, x, y, walkerId)) continue;
+            if (!CanInteract(x, y, targetX, targetY)) continue;
+            var path = FindPath(view, playerX, playerY, x, y, walkerId);
+            if (path.Count == 0) continue;
+            if (path.Count < bestLen)
+            {
+                bestLen = path.Count;
+                best = (x, y);
+            }
+        }
+        return best;
+    }
+}

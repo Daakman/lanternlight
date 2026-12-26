@@ -68,6 +68,14 @@
           "dialogue_npc": "Magister Ivelle"
         },
         {
+          "id": "ask_about_acolyte_bren",
+          "label": "Ask whether Acolyte Bren must walk the case",
+          "next_scene": "magister_briefing",
+          "outcome_text": "Ivelle glances at the acolyte by the door. \"Bren is assigned to this retinue. Take him onto the case, or leave him at the Safe House if you want the grate kept and one less coat on the street. Decide with him before you leave.\"",
+          "description": "Ask Magister Ivelle whether Acolyte Bren must accompany the retinue.",
+          "dialogue_npc": "Magister Ivelle"
+        },
+        {
           "id": "depart_for_pier_nine",
           "label": "Depart for Pier Nine",
           "next_scene": "pier_nine",

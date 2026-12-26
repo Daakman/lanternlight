@@ -55,6 +55,7 @@ public sealed partial class GameShell
                 WoundsRoll = _draft.WoundsRoll,
                 SparksRoll = _draft.SparksRoll,
                 OmenRoll = _draft.OmenRoll,
+                CanRollOmenPackage = !_draft.OmenPackageRolled,
                 Homeworlds = Options(_host._chargenCatalog.Root.GetProperty("homeworlds")),
                 Backgrounds = Options(_host._chargenCatalog.Root.GetProperty("backgrounds")),
                 Careers = Options(_host._chargenCatalog.Root.GetProperty("careers")),
@@ -156,9 +157,15 @@ public sealed partial class GameShell
 
         public void RollOmenPackage()
         {
+            if (_draft.OmenPackageRolled)
+            {
+                _host.Fail("Wounds, Lantern-Sparks, and omen can each be rolled only once.");
+                return;
+            }
             _draft.WoundsRoll = _host._rng.Next(1, 6);
             _draft.SparksRoll = _host._rng.Next(1, 11);
             _draft.OmenRoll = _host._rng.Next(1, 101);
+            _draft.OmenPackageRolled = true;
             _host.LastMessage = $"Wounds {_draft.WoundsRoll}, Lantern-Sparks {_draft.SparksRoll}, omen {_draft.OmenRoll}.";
             _host.LastError = "";
         }
@@ -487,6 +494,7 @@ public sealed partial class GameShell
             public int? WoundsRoll { get; set; }
             public int? SparksRoll { get; set; }
             public int? OmenRoll { get; set; }
+            public bool OmenPackageRolled { get; set; }
             public string? LoadoutId { get; set; }
         }
     }

@@ -73,6 +73,14 @@
           "dialogue_npc": "Magister Ivelle"
         },
         {
+          "id": "ask_about_acolyte_bren",
+          "label": "Ask whether Acolyte Bren must walk the case",
+          "next_scene": "magister_briefing",
+          "outcome_text": "Ivelle taps the blank vault key. \"Bren remains the retinue's field acolyte if you brought him from the Safe House. Take him to the annex, or leave him behind. Decide with him before you leave.\"",
+          "description": "Ask Magister Ivelle whether Acolyte Bren must accompany the retinue.",
+          "dialogue_npc": "Magister Ivelle"
+        },
+        {
           "id": "trust_curia_path",
           "label": "Ask the Curia for a quiet annex escort",
           "requires_flags": [

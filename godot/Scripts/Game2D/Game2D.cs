@@ -64,6 +64,13 @@ public partial class Game2D : Node2D
     Vector2 _popupAnchor;
     Vector2 _pointerViewport;
     bool _hasPointer;
+    string _exploreRoomId = "";
+    string _walkerId = "";
+    readonly Dictionary<string, (int X, int Y)> _explorePos = new(StringComparer.Ordinal);
+    readonly List<(int X, int Y)> _walkPath = [];
+    int _walkStep;
+    float _walkT;
+    IsoRoomPick? _pendingInteract;
 
     public int SeedOverride { get; set; }
     public GameShell Shell => _shell;
@@ -79,6 +86,10 @@ public partial class Game2D : Node2D
     public bool ConversationPanelVisible => _exploreHud is { ConversationVisible: true };
     public bool OutcomeDrawerVisible => _exploreHud is { OutcomeVisible: true };
     public bool StationPanelVisible => _exploreHud is { StationVisible: true };
+    public bool ExploreWalking => _walkPath.Count > 0;
+    public string SelectedWalkerId => _walkerId;
+    public (int X, int Y)? WalkerTile =>
+        !string.IsNullOrEmpty(_walkerId) && _explorePos.TryGetValue(_walkerId, out var tile) ? tile : null;
     public bool RerollRecoverVisible => _exploreHud is { RerollRecoverVisible: true };
     public bool BattleIntroVisible => _hud is { TransitionVisible: true };
     public bool MenuVisible => _exploreHud is { MenuVisible: true };
@@ -175,6 +186,7 @@ public partial class Game2D : Node2D
         }
         else if (_explore.Visible)
         {
+            TickExploreWalk((float)delta);
             var world = PointerWorld(_explore);
             var pick = _explore.Pick(world);
             if (pick is not null && (_hoverX != pick.X || _hoverY != pick.Y || _explore.HoverText != pick.HoverLabel))
@@ -578,7 +590,10 @@ public partial class Game2D : Node2D
             var room = IsoRoomCatalog.Resolve(_isoRooms, null, null, "Safe House", safehouse: true);
             view = IsoRoomCatalog.BuildSafehouseView(room, retinue);
         }
+        SyncExploreActors(view);
+        _explore.SelectedActorId = _walkerId;
         _explore.Bind(view);
+        ApplyWalkVisual();
         _explore.SetHover(_hoverX, _hoverY);
         _camera.SetBoard(view.Width, view.Height);
         var focus = view.Actors.FirstOrDefault(actor => actor.Kind == "retinue") ?? view.Actors.FirstOrDefault();
@@ -599,11 +614,15 @@ public partial class Game2D : Node2D
         {
             var hub = _shell.Hub();
             status = hub.ResourceLine;
+            if (!string.IsNullOrEmpty(_shell.LastError))
+                status = string.IsNullOrEmpty(status) ? _shell.LastError : status + "  ·  " + _shell.LastError;
             _exploreHud.BindChrome(hub.SafehouseName, status);
         }
         else if (caseView is not null)
         {
             status = $"Subtlety {caseView.Subtlety}  ·  Lantern-Sparks {caseView.LanternSparks}";
+            if (!string.IsNullOrEmpty(_shell.LastError))
+                status = string.IsNullOrEmpty(status) ? _shell.LastError : status + "  ·  " + _shell.LastError;
             _exploreHud.BindChrome(caseView.SceneTitle, status);
         }
         else
@@ -852,12 +871,151 @@ public partial class Game2D : Node2D
             Render();
             return;
         }
+        if (ExploreWalking)
+            return;
+
+        var view = _explore.View;
+        var walker = WalkerActor(view);
+        if (walker is null) return;
+
+        var clickedActor = view.Actors.FirstOrDefault(actor => actor.Id == pick.ActorId)
+            ?? view.Actors.FirstOrDefault(actor => actor.X == pick.X && actor.Y == pick.Y);
+        if (clickedActor is { Kind: "retinue" })
+        {
+            _walkerId = clickedActor.Id;
+            Render();
+            return;
+        }
+
+        var wantsInteract = ActionsForPick(pick).Count > 0
+            || clickedActor is { Kind: "npc" }
+            || view.Props.Any(prop => prop.X == pick.X && prop.Y == pick.Y)
+            || view.InteractableAt(pick.X, pick.Y) is not null;
+        if (wantsInteract)
+        {
+            if (IsoExploreMove.CanInteract(walker.X, walker.Y, pick.X, pick.Y))
+            {
+                OpenExplorePopup(pick);
+                return;
+            }
+            var approach = IsoExploreMove.NearestApproach(view, walker.X, walker.Y, pick.X, pick.Y, walker.Id);
+            if (approach is null) return;
+            _pendingInteract = pick;
+            BeginWalk(walker, approach.Value.X, approach.Value.Y);
+            return;
+        }
+
+        if (IsoExploreMove.IsWalkable(view, pick.X, pick.Y, walker.Id))
+            BeginWalk(walker, pick.X, pick.Y);
+    }
+
+    void OpenExplorePopup(IsoRoomPick pick)
+    {
         var actions = ActionsForPick(pick);
         if (actions.Count == 0) return;
         _popupPick = pick;
         var centre = IsoMath.TileToScreen(pick.X, pick.Y);
         _popupAnchor = _explore.GetGlobalTransformWithCanvas() * new Vector2(centre.X, centre.Y);
         Render();
+    }
+
+    IsoRoomActor? WalkerActor(IsoRoomView view)
+    {
+        if (!string.IsNullOrEmpty(_walkerId))
+        {
+            var selected = view.Actors.FirstOrDefault(actor => actor.Id == _walkerId);
+            if (selected is not null) return selected;
+        }
+        return view.Actors.FirstOrDefault(actor => actor.Kind == "retinue");
+    }
+
+    void SyncExploreActors(IsoRoomView view)
+    {
+        if (_exploreRoomId != view.RoomId)
+        {
+            _exploreRoomId = view.RoomId;
+            _explorePos.Clear();
+            _walkPath.Clear();
+            _walkStep = 0;
+            _walkT = 0;
+            _pendingInteract = null;
+            _walkerId = "";
+        }
+        foreach (var actor in view.Actors)
+        {
+            if (!_explorePos.ContainsKey(actor.Id))
+                _explorePos[actor.Id] = (actor.X, actor.Y);
+            var pos = _explorePos[actor.Id];
+            actor.X = pos.X;
+            actor.Y = pos.Y;
+            var tile = view.TileAt(pos.X, pos.Y);
+            if (tile is not null)
+            {
+                tile.ActorId = actor.Id;
+                tile.ActorLabel = actor.Name;
+            }
+        }
+        if (string.IsNullOrEmpty(_walkerId) || view.Actors.All(actor => actor.Id != _walkerId))
+            _walkerId = view.Actors.FirstOrDefault(actor => actor.Kind == "retinue")?.Id ?? "";
+    }
+
+    void BeginWalk(IsoRoomActor walker, int destX, int destY)
+    {
+        var path = IsoExploreMove.FindPath(_explore.View, walker.X, walker.Y, destX, destY, walker.Id);
+        if (path.Count <= 1)
+        {
+            if (_pendingInteract is { } pending)
+            {
+                _pendingInteract = null;
+                OpenExplorePopup(pending);
+            }
+            return;
+        }
+        _walkPath.Clear();
+        _walkPath.AddRange(path);
+        _walkStep = 0;
+        _walkT = 0;
+        _walkerId = walker.Id;
+    }
+
+    void TickExploreWalk(float delta)
+    {
+        if (_walkPath.Count == 0 || string.IsNullOrEmpty(_walkerId)) return;
+        _walkT += delta * 6f;
+        while (_walkT >= 1f && _walkStep < _walkPath.Count - 1)
+        {
+            _walkT -= 1f;
+            _walkStep++;
+            var tile = _walkPath[_walkStep];
+            _explorePos[_walkerId] = tile;
+        }
+        if (_walkStep >= _walkPath.Count - 1)
+        {
+            var dest = _walkPath[^1];
+            _explorePos[_walkerId] = dest;
+            _walkPath.Clear();
+            _walkStep = 0;
+            _walkT = 0;
+            var pending = _pendingInteract;
+            _pendingInteract = null;
+            Render();
+            if (pending is not null)
+                OpenExplorePopup(pending);
+            return;
+        }
+        ApplyWalkVisual();
+    }
+
+    void ApplyWalkVisual()
+    {
+        if (_walkPath.Count == 0 || string.IsNullOrEmpty(_walkerId) || _walkStep >= _walkPath.Count - 1)
+            return;
+        var from = _walkPath[_walkStep];
+        var to = _walkPath[_walkStep + 1];
+        var a = IsoMath.TileToScreen(from.X, from.Y);
+        var b = IsoMath.TileToScreen(to.X, to.Y);
+        var t = Mathf.Clamp(_walkT, 0f, 1f);
+        _explore.SetActorScreenPosition(_walkerId, new Vector2(a.X + (b.X - a.X) * t, a.Y + (b.Y - a.Y) * t));
     }
 
     List<(string Label, Action Run, bool Enabled)> ActionsForPick(IsoRoomPick pick)
@@ -897,10 +1055,20 @@ public partial class Game2D : Node2D
                 }
             }
         }
-        if (actions.Count == 0)
+        var actor = _explore.View.Actors.FirstOrDefault(row => row.X == pick.X && row.Y == pick.Y && row.Kind == "npc")
+            ?? _explore.View.Actors.FirstOrDefault(row => row.Id == pick.ActorId && row.Kind == "npc");
+        if (actor is not null && _shell.Screen == ShellScreen.Case)
         {
-            var actor = _explore.View.Actors.FirstOrDefault(row => row.X == pick.X && row.Y == pick.Y && row.Kind == "npc");
-            if (actor is not null && _shell.Screen == ShellScreen.Case)
+            if (actor.Name.Contains("Acolyte Bren", StringComparison.OrdinalIgnoreCase))
+            {
+                foreach (var duty in _shell.Case().Choices.Where(choice =>
+                             choice.Id is "take_bren_along" or "leave_bren_at_safehouse" or "dialogue:open:Acolyte Bren"))
+                {
+                    var id = duty.Id;
+                    actions.Add((duty.Label, () => { _shell.ChooseCase(id); _popupPick = null; Render(); }, duty.Enabled));
+                }
+            }
+            else if (actions.Count == 0)
             {
                 var speak = _shell.Case().Choices.FirstOrDefault(choice =>
                     choice.Label.Contains(actor.Name, StringComparison.OrdinalIgnoreCase)
@@ -1120,7 +1288,10 @@ public partial class Game2D : Node2D
                 AddOptions(view.Talents, id => { _shell.SelectTalent(id); Render(); }, view.TalentChoice);
                 break;
             case 6:
-                _body.AddChild(MakeButton("Roll wounds, Lantern-Sparks, and omen", () => { _shell.RollOmenPackage(); Render(); }));
+                _body.AddChild(MakeButton(
+                    view.CanRollOmenPackage ? "Roll wounds, Lantern-Sparks, and omen" : "Wounds, Lantern-Sparks, and omen rolled",
+                    () => { _shell.RollOmenPackage(); Render(); },
+                    view.CanRollOmenPackage));
                 if (view.OmenRoll is not null)
                     _body.AddChild(MakeWrap(view.Summary));
                 break;

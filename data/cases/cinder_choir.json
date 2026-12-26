@@ -73,6 +73,14 @@
           "dialogue_npc": "Magister Ivelle"
         },
         {
+          "id": "ask_about_acolyte_bren",
+          "label": "Ask whether Acolyte Bren must walk the case",
+          "next_scene": "magister_briefing",
+          "outcome_text": "Ivelle does not look up from the second warrant. \"Bren is still yours to place. Take him to Saint Vael, or leave him at the Safe House. Decide with him before you leave.\"",
+          "description": "Ask Magister Ivelle whether Acolyte Bren must accompany the retinue.",
+          "dialogue_npc": "Magister Ivelle"
+        },
+        {
           "id": "use_pier_nine_mark",
           "label": "Show the Pier Nine buyer mark from the last case",
           "requires_clues": [

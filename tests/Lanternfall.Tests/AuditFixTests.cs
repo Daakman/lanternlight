@@ -35,6 +35,7 @@ static class AuditFixTests
             shell.SelectLoadout("enforcer_kit");
             True(shell.AdvanceCharGen());
             True(shell.FinishCharGen());
+            True(shell.ChooseCase("take_bren_along"), shell.LastError);
         }
 
         void Choose(GameShell shell, string choiceId)

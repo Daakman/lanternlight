@@ -1,11 +1,13 @@
 using Godot;
 using Lanternfall.Core;
 
-/// <summary>Isometric exploration token for a retinue member or NPC.</summary>
+/// <summary>Isometric exploration token for a retinue member or NPC.
+/// Feet sit on a tile-footing diamond so the occupied tile is obvious.</summary>
 public partial class ExplorationToken2D : Node2D
 {
     IsoRoomActor _actor = new();
     bool _hovered;
+    bool _selected;
 
     public string ActorId => _actor.Id;
     public int TileX => _actor.X;
@@ -19,6 +21,8 @@ public partial class ExplorationToken2D : Node2D
         QueueRedraw();
     }
 
+    public void SetScreenPosition(Vector2 screen) => Position = screen;
+
     public void SetHovered(bool hovered)
     {
         if (_hovered == hovered) return;
@@ -26,20 +30,38 @@ public partial class ExplorationToken2D : Node2D
         QueueRedraw();
     }
 
+    public void SetSelected(bool selected)
+    {
+        if (_selected == selected) return;
+        _selected = selected;
+        QueueRedraw();
+    }
+
     public override void _Draw()
     {
         var npc = _actor.Kind == "npc";
         var body = npc ? new Color("6a5430") : new Color("3f6b45");
-        var trim = _hovered ? new Color("f0d878") : npc ? new Color("d4a017") : new Color("e8dcc8");
-        var silhouette = new[] { new Vector2(0, -16), new Vector2(9, -4), new Vector2(7, 12), new Vector2(-7, 12), new Vector2(-9, -4) };
+        var trim = _hovered || _selected ? new Color("f0d878") : npc ? new Color("d4a017") : new Color("e8dcc8");
+        var footing = new[]
+        {
+            new Vector2(0, -10),
+            new Vector2(18, 0),
+            new Vector2(0, 10),
+            new Vector2(-18, 0),
+        };
+        DrawColoredPolygon(footing, new Color("1a161288"));
+        DrawPolyline([.. footing, footing[0]], _selected ? new Color("f0d878") : new Color("d4a017aa"), 1.4f);
+        DrawCircle(new Vector2(0, 2), 7f, new Color("0d0b09aa"));
+
+        var silhouette = new[] { new Vector2(0, -28), new Vector2(9, -16), new Vector2(7, 0), new Vector2(-7, 0), new Vector2(-9, -16) };
         if (_hovered)
-            DrawArc(Vector2.Zero, 20f, 0f, Mathf.Tau, 28, new Color("d4a017"), 2.2f);
+            DrawArc(new Vector2(0, -12), 20f, 0f, Mathf.Tau, 28, new Color("d4a017"), 2.2f);
         DrawColoredPolygon(silhouette, body);
         DrawPolyline([.. silhouette, silhouette[0]], trim, _hovered ? 2.2f : 1.4f);
         var font = ThemeDB.FallbackFont;
         var tag = string.IsNullOrEmpty(_actor.Callsign) ? _actor.Name : _actor.Callsign;
-        DrawFitted(font, tag, -24f, 10, new Color("e8dcc8"));
-        DrawFitted(font, _actor.Name, 30f, 9, _hovered ? new Color("e8dcc8") : new Color("a89880"));
+        DrawFitted(font, tag, -34f, 10, new Color("e8dcc8"));
+        DrawFitted(font, _actor.Name, 22f, 9, _hovered ? new Color("e8dcc8") : new Color("a89880"));
     }
 
     void DrawFitted(Font font, string text, float baseline, int size, Color color)

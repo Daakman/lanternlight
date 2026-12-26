@@ -352,6 +352,7 @@ static class PartyHubDriftTests
         shell.SelectLoadout(kit);
         True(shell.AdvanceCharGen());
         True(shell.FinishCharGen());
+        True(shell.ChooseCase("take_bren_along"), shell.LastError);
     }
 
     static GameShell Fresh(int seed) =>

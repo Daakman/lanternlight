@@ -330,6 +330,7 @@ public static class IsoRoomCatalog
         PlaceRetinueOnSlots(view, retinue, slots ?? room.RetinueSlots);
         foreach (var hotspot in room.Hotspots)
             view.Interactables.Add(ToInteractable(hotspot, hotspot.Action, hotspot.Label));
+        AnchorInteractablesToWorldObjects(view);
         StampInteractables(view);
         return view;
     }
@@ -342,7 +343,7 @@ public static class IsoRoomCatalog
         IReadOnlyList<IsoRoomSlot>? slots = null)
     {
         var view = BaseView(room);
-        PlaceRetinueOnSlots(view, retinue, slots ?? room.RetinueSlots);
+        PlaceRetinueOnSlots(view, VisibleRetinue(room, retinue), slots ?? room.RetinueSlots);
         foreach (var npc in room.Npcs)
         {
             view.Actors.Add(new IsoRoomActor
@@ -409,56 +410,24 @@ public static class IsoRoomCatalog
                 view.Interactables.Add(ToInteractable(hotspot, match.Id, match.Travels ? TravelLabel(match) : match.Label));
         }
 
-        var occupied = new HashSet<(int X, int Y)>();
-        foreach (var item in view.Interactables)
-            occupied.Add((item.X, item.Y));
-        foreach (var actor in view.Actors.Where(row => row.Kind == "retinue"))
-            occupied.Add((actor.X, actor.Y));
-        var floor = OpenFloorTiles(view).Where(tile => !occupied.Contains(tile)).ToList();
         foreach (var choice in choices.Where(item => unused.Contains(item.Id)))
         {
-            var npcActor = view.Actors.FirstOrDefault(actor =>
-                actor.Kind == "npc" && choice.Label.Contains(actor.Name, StringComparison.OrdinalIgnoreCase));
+            var anchor = AnchorForChoice(view, room, choice);
             if (choice.Travels)
             {
-                var exitHotspot = room.Hotspots.FirstOrDefault(hotspot => hotspot.Kind == "exit");
-                var exitItem = view.Interactables.FirstOrDefault(item => item.Kind == "exit");
-                (int X, int Y) exitTile;
-                if (exitHotspot is not null)
-                    exitTile = (exitHotspot.X, exitHotspot.Y);
-                else if (exitItem is not null)
-                    exitTile = (exitItem.X, exitItem.Y);
-                else if (floor.Count > 0)
-                {
-                    exitTile = floor[0];
-                    floor.RemoveAt(0);
-                }
-                else
-                    exitTile = (room.Width / 2, room.Height - 1);
                 view.Interactables.Add(new IsoRoomInteractable
                 {
                     Id = "exit:" + choice.Id,
                     Kind = "exit",
                     ChoiceId = choice.Id,
                     Label = TravelLabel(choice),
-                    X = exitTile.X,
-                    Y = exitTile.Y,
+                    X = anchor.X,
+                    Y = anchor.Y,
                 });
                 continue;
             }
 
-            (int X, int Y) tile;
-            if (npcActor is not null)
-                tile = (npcActor.X, npcActor.Y);
-            else if (floor.Count > 0)
-            {
-                tile = floor[0];
-                floor.RemoveAt(0);
-            }
-            else
-                tile = (room.Width / 2, room.Height / 2);
-
-            var bound = view.Interactables.FirstOrDefault(item => item.X == tile.X && item.Y == tile.Y && string.IsNullOrEmpty(item.ChoiceId));
+            var bound = view.Interactables.FirstOrDefault(item => item.X == anchor.X && item.Y == anchor.Y && string.IsNullOrEmpty(item.ChoiceId));
             if (bound is not null)
             {
                 bound.ChoiceId = choice.Id;
@@ -466,19 +435,114 @@ public static class IsoRoomCatalog
             }
             else
             {
+                var npcHere = view.Actors.FirstOrDefault(actor => actor.Kind == "npc" && actor.X == anchor.X && actor.Y == anchor.Y);
                 view.Interactables.Add(new IsoRoomInteractable
                 {
-                    Id = "hotspot:" + choice.Id,
-                    Kind = npcActor is null ? "hotspot" : "npc",
+                    Id = (npcHere is null ? "hotspot:" : "npc:") + choice.Id,
+                    Kind = npcHere is null ? "hotspot" : "npc",
                     ChoiceId = choice.Id,
                     Label = choice.Label,
-                    X = tile.X,
-                    Y = tile.Y,
+                    X = anchor.X,
+                    Y = anchor.Y,
                 });
             }
         }
+        AnchorInteractablesToWorldObjects(view);
         StampInteractables(view);
         return view;
+    }
+
+    static IReadOnlyList<(string Id, string Name, string Role)> VisibleRetinue(
+        IsoRoomLayout room,
+        IReadOnlyList<(string Id, string Name, string Role)> retinue)
+    {
+        if (room.Npcs.Count == 0 || retinue.Count == 0) return retinue;
+        var npcNames = room.Npcs.Select(npc => npc.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var visible = new List<(string Id, string Name, string Role)>();
+        for (var i = 0; i < retinue.Count; i++)
+        {
+            var member = retinue[i];
+            if (i > 0 && npcNames.Contains(member.Name)) continue;
+            visible.Add(member);
+        }
+        return visible;
+    }
+
+    static (int X, int Y) AnchorForChoice(IsoRoomView view, IsoRoomLayout room, IsoRoomChoice choice)
+    {
+        if (choice.Id is "take_bren_along" or "leave_bren_at_safehouse" || choice.Id == "dialogue:open:Acolyte Bren"
+            || choice.Label.Contains("Acolyte Bren", StringComparison.OrdinalIgnoreCase))
+        {
+            var bren = view.Actors.FirstOrDefault(actor => actor.Name.Contains("Acolyte Bren", StringComparison.OrdinalIgnoreCase));
+            if (bren is not null) return (bren.X, bren.Y);
+        }
+        var npcActor = view.Actors.FirstOrDefault(actor =>
+            actor.Kind == "npc" && (choice.Label.Contains(actor.Name, StringComparison.OrdinalIgnoreCase)
+                || choice.Id.Contains(actor.Name, StringComparison.OrdinalIgnoreCase)));
+        if (npcActor is not null) return (npcActor.X, npcActor.Y);
+        if (choice.Travels)
+        {
+            var exitHotspot = room.Hotspots.FirstOrDefault(hotspot => hotspot.Kind == "exit");
+            var exitItem = view.Interactables.FirstOrDefault(item => item.Kind == "exit");
+            if (exitHotspot is not null) return (exitHotspot.X, exitHotspot.Y);
+            if (exitItem is not null) return (exitItem.X, exitItem.Y);
+        }
+        var prop = BestPropForChoice(view, choice);
+        if (prop is not null) return (prop.X, prop.Y);
+        var anyNpc = view.Actors.FirstOrDefault(actor => actor.Kind == "npc");
+        if (anyNpc is not null) return (anyNpc.X, anyNpc.Y);
+        var anyExit = view.Interactables.FirstOrDefault(item => item.Kind == "exit");
+        if (anyExit is not null) return (anyExit.X, anyExit.Y);
+        var fallbackProp = view.Props.FirstOrDefault();
+        if (fallbackProp is not null) return (fallbackProp.X, fallbackProp.Y);
+        return (Math.Max(1, room.Width / 2), Math.Max(1, room.Height / 2));
+    }
+
+    static IsoRoomProp? BestPropForChoice(IsoRoomView view, IsoRoomChoice choice)
+    {
+        var haystack = (choice.Id + " " + choice.Label + " " + choice.Destination).ToLowerInvariant();
+        IsoRoomProp? best = null;
+        var bestScore = 0;
+        foreach (var prop in view.Props)
+        {
+            var score = 0;
+            foreach (var token in Tokenize(prop.Label + " " + prop.Kind + " " + prop.Id))
+            {
+                if (token.Length < 3) continue;
+                if (haystack.Contains(token, StringComparison.Ordinal)) score += token.Length;
+            }
+            if (score > bestScore)
+            {
+                bestScore = score;
+                best = prop;
+            }
+        }
+        return bestScore > 0 ? best : view.Props.FirstOrDefault();
+    }
+
+    static IEnumerable<string> Tokenize(string text) =>
+        text.ToLowerInvariant().Split([' ', '-', '_', '\'', '"', ',', '.'], StringSplitOptions.RemoveEmptyEntries);
+
+    static void AnchorInteractablesToWorldObjects(IsoRoomView view)
+    {
+        foreach (var item in view.Interactables)
+        {
+            if (item.Kind == "exit") continue;
+            var onNpc = view.Actors.Any(actor => actor.Kind == "npc" && actor.X == item.X && actor.Y == item.Y);
+            var onProp = view.Props.Any(prop => prop.X == item.X && prop.Y == item.Y);
+            if (onNpc || onProp) continue;
+            var claimed = view.Interactables
+                .Where(other => other != item && (view.Props.Any(prop => prop.X == other.X && prop.Y == other.Y)
+                    || view.Actors.Any(actor => actor.Kind == "npc" && actor.X == other.X && actor.Y == other.Y)))
+                .Select(other => (other.X, other.Y))
+                .ToHashSet();
+            var prop = BestPropForChoice(view, new IsoRoomChoice { Id = item.ChoiceId, Label = item.Label });
+            if (prop is null || claimed.Contains((prop.X, prop.Y)))
+                prop = view.Props.FirstOrDefault(candidate => !claimed.Contains((candidate.X, candidate.Y))) ?? prop;
+            if (prop is null) continue;
+            item.X = prop.X;
+            item.Y = prop.Y;
+        }
     }
 
     static void PlaceRetinueOnSlots(IsoRoomView view, IReadOnlyList<(string Id, string Name, string Role)> retinue, IReadOnlyList<IsoRoomSlot> slots)
@@ -493,7 +557,8 @@ public static class IsoRoomCatalog
             var x = slot.X;
             var y = slot.Y;
             var guard = 0;
-            while ((!InBounds(view, x, y) || used.Contains((x, y)) || view.TileAt(x, y)?.Impassable == true) && guard++ < 32)
+            while ((!InBounds(view, x, y) || used.Contains((x, y)) || view.TileAt(x, y)?.Impassable == true
+                    || view.TileAt(x, y)?.HalfCover == true || view.TileAt(x, y)?.FullCover == true) && guard++ < 32)
             {
                 x = 1 + ((x + 1) % Math.Max(1, view.Width - 2));
                 if (x == 1) y = 1 + ((y + 1) % Math.Max(1, view.Height - 2));
