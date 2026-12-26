@@ -16,10 +16,6 @@ public partial class ExplorationBoard2D : Node2D
     static readonly Color Vault = new("22262c");
     static readonly Color Ash = new("322820");
     static readonly Color Hover = new("e8dcc855");
-    static readonly Color Hot = new("d4a01755");
-    static readonly Color Exit = new("3f6b4566");
-    static readonly Color HotHover = new("d4a01799");
-    static readonly Color ExitHover = new("3f6b45aa");
 
     readonly Dictionary<string, ExplorationToken2D> _tokens = new(StringComparer.Ordinal);
     Node2D _sorted = null!;
@@ -33,6 +29,8 @@ public partial class ExplorationBoard2D : Node2D
     public IsoRoomPick? HoverPick => _hoverPick;
     public int TokenCount => _tokens.Count;
     public int InteractableCount => _view.Interactables.Count;
+    public bool HoverHighlightsBackgroundTile { get; private set; }
+    public string? SelectedActorId { get; set; }
     public event Action<int, int>? TileClicked;
     public event Action<IsoRoomPick>? Picked;
 
@@ -67,6 +65,12 @@ public partial class ExplorationBoard2D : Node2D
             : null;
         ApplyHover();
         QueueRedraw();
+    }
+
+    public void SetActorScreenPosition(string actorId, Vector2 screen)
+    {
+        if (_tokens.TryGetValue(actorId, out var token))
+            token.SetScreenPosition(screen);
     }
 
     public void SetHoverPick(IsoRoomPick? pick)
@@ -146,17 +150,13 @@ public partial class ExplorationBoard2D : Node2D
         var fill = tile.Impassable ? new Color("1c1814") : FloorColor(tile);
         DrawColoredPolygon(corners, fill);
         DrawPolyline([.. corners, corners[0]], new Color("1a1612"), 1f);
-        var hovered = _hoverX == tile.X && _hoverY == tile.Y;
-        if (!string.IsNullOrEmpty(tile.InteractableKind))
-            DrawColoredPolygon(corners, hovered
-                ? (tile.InteractableKind == "exit" ? ExitHover : HotHover)
-                : (tile.InteractableKind == "exit" ? Exit : Hot));
+        var hovered = _hoverX == tile.X && _hoverY == tile.Y && HoverHighlightsBackgroundTile;
         if (hovered)
         {
             DrawColoredPolygon(corners, Hover);
             DrawPolyline([.. corners, corners[0]], new Color("d4a017"), 2f);
         }
-        if (!string.IsNullOrEmpty(tile.InteractableLabel) && !tile.Impassable && tile.InteractableKind is "exit" or "hotspot" or "service")
+        if (!string.IsNullOrEmpty(tile.InteractableLabel) && !tile.Impassable && tile.InteractableKind is "exit")
         {
             var centre = IsoMath.TileToScreen(tile.X, tile.Y);
             var font = ThemeDB.FallbackFont;
@@ -204,8 +204,15 @@ public partial class ExplorationBoard2D : Node2D
     void ApplyHover()
     {
         HoverText = _hoverPick?.HoverLabel ?? "";
+        var hoveringPerson = _hoverPick is { } hover
+            && (!string.IsNullOrEmpty(hover.ActorId)
+                || _view.Actors.Any(actor => actor.X == hover.X && actor.Y == hover.Y));
+        HoverHighlightsBackgroundTile = _hoverPick is not null && !hoveringPerson;
         foreach (var token in _tokens.Values)
+        {
             token.SetHovered(_hoverPick is { } pick && token.TileX == pick.X && token.TileY == pick.Y);
+            token.SetSelected(!string.IsNullOrEmpty(SelectedActorId) && token.ActorId == SelectedActorId);
+        }
     }
 
     void RebuildProps()
@@ -246,6 +253,7 @@ public partial class ExplorationBoard2D : Node2D
                 _tokens[actor.Id] = token;
             }
             token.Bind(actor);
+            token.SetSelected(!string.IsNullOrEmpty(SelectedActorId) && token.ActorId == SelectedActorId);
         }
         foreach (var id in _tokens.Keys.ToList())
         {

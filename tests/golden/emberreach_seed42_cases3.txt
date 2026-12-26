@@ -170,6 +170,7 @@ Weapon Skill (WS) 28  Ballistic Skill (BS) 28  Strength (STR) 17  Toughness (TGH
 
 Actions
 1. Roll wounds, Lantern-Sparks, and omen
+   Wounds, Lantern-Sparks, and omen can each be rolled only once.
 2. Back
 ```
 
@@ -233,15 +234,19 @@ What unfolded
 The Emberreach Arc opens in the Magister's Study.
 
 Actions
-1. Leave Acolyte Bren at the Safe House
+1. Speak with Acolyte Bren
+   Ask Acolyte Bren whether he walks with the retinue or stays behind.
+2. Tell Acolyte Bren to come with you
+   Acolyte Bren checks his field kit and accompanies the retinue onto the case.
+3. Tell Acolyte Bren to stay behind
    Acolyte Bren stays at the Safe House and does not walk the case with the retinue.
-2. Speak with Magister Ivelle
+4. Speak with Magister Ivelle
    Open a conversation with Magister Ivelle and choose a question to ask.
-3. [Travel → Pier Nine] Depart for Pier Nine
+5. [Travel → Pier Nine] Depart for Pier Nine
    Take the warrant and leave the study for the harbour.
-4. Inspect Loadout
-5. Safe House
-6. Save Game
+6. Inspect Loadout
+7. Safe House
+8. Save Game
    Choose one of three save slots.
 ```
 
@@ -261,15 +266,19 @@ What unfolded
 The Emberreach Arc opens in the Magister's Study.
 
 Actions
-1. Leave Acolyte Bren at the Safe House
+1. Speak with Acolyte Bren
+   Ask Acolyte Bren whether he walks with the retinue or stays behind.
+2. Tell Acolyte Bren to come with you
+   Acolyte Bren checks his field kit and accompanies the retinue onto the case.
+3. Tell Acolyte Bren to stay behind
    Acolyte Bren stays at the Safe House and does not walk the case with the retinue.
-2. Speak with Magister Ivelle
+4. Speak with Magister Ivelle
    Open a conversation with Magister Ivelle and choose a question to ask.
-3. [Travel → Pier Nine] Depart for Pier Nine
+5. [Travel → Pier Nine] Depart for Pier Nine
    Take the warrant and leave the study for the harbour.
-4. Inspect Loadout
-5. Safe House
-6. Save Game
+6. Inspect Loadout
+7. Safe House
+8. Save Game
    Choose one of three save slots.
 ```
 
@@ -297,11 +306,13 @@ Actions
    Ask Magister Ivelle what presenting the Lanternate Seal can demand.
 3. Ask what happens if the retinue is named
    Ask Magister Ivelle what happens if the retinue is named.
-4. Finish speaking / Step back
+4. Ask whether Acolyte Bren must walk the case
+   Ask Magister Ivelle whether Acolyte Bren must accompany the retinue.
+5. Finish speaking / Step back
    End the conversation with Magister Ivelle and return to the scene's main actions.
-5. Inspect Loadout
-6. Safe House
-7. Save Game
+6. Inspect Loadout
+7. Safe House
+8. Save Game
    Choose one of three save slots.
 ```
 
@@ -330,11 +341,13 @@ Actions
    Ask Magister Ivelle what presenting the Lanternate Seal can demand.
 2. Ask what happens if the retinue is named
    Ask Magister Ivelle what happens if the retinue is named.
-3. Finish speaking / Step back
+3. Ask whether Acolyte Bren must walk the case
+   Ask Magister Ivelle whether Acolyte Bren must accompany the retinue.
+4. Finish speaking / Step back
    End the conversation with Magister Ivelle and return to the scene's main actions.
-4. Inspect Loadout
-5. Safe House
-6. Save Game
+5. Inspect Loadout
+6. Safe House
+7. Save Game
    Choose one of three save slots.
 ```
 
@@ -361,17 +374,19 @@ Actions
    Ask Magister Ivelle what presenting the Lanternate Seal can demand.
 2. Ask what happens if the retinue is named
    Ask Magister Ivelle what happens if the retinue is named.
-3. Finish speaking / Step back
+3. Ask whether Acolyte Bren must walk the case
+   Ask Magister Ivelle whether Acolyte Bren must accompany the retinue.
+4. Finish speaking / Step back
    End the conversation with Magister Ivelle and return to the scene's main actions.
-4. Inspect Loadout
-5. Safe House
-6. Save Game
+5. Inspect Loadout
+6. Safe House
+7. Save Game
    Choose one of three save slots.
 ```
 
 Chosen: Finish speaking / Step back
 
-## Case — open Safe House
+## Magister's Study — Acolyte Bren
 
 ```
 The Ash-Ledger of Pier Nine
@@ -387,15 +402,51 @@ What unfolded
 You finish speaking with Magister Ivelle and step back.
 
 Actions
-1. Leave Acolyte Bren at the Safe House
+1. Speak with Acolyte Bren
+   Ask Acolyte Bren whether he walks with the retinue or stays behind.
+2. Tell Acolyte Bren to come with you
+   Acolyte Bren checks his field kit and accompanies the retinue onto the case.
+3. Tell Acolyte Bren to stay behind
    Acolyte Bren stays at the Safe House and does not walk the case with the retinue.
-2. Speak with Magister Ivelle
+4. Speak with Magister Ivelle
    Open a conversation with Magister Ivelle and choose a question to ask.
-3. [Travel → Pier Nine] Depart for Pier Nine
+5. [Travel → Pier Nine] Depart for Pier Nine
    Take the warrant and leave the study for the harbour.
-4. Inspect Loadout
-5. Safe House
-6. Save Game
+6. Inspect Loadout
+7. Safe House
+8. Save Game
+   Choose one of three save slots.
+```
+
+Chosen: Tell Acolyte Bren to come with you
+
+## Case — open Safe House
+
+```
+The Ash-Ledger of Pier Nine
+The Magister's Study
+
+Rain needles the counting-house roof and ticks in the gutters like a clerk's pen. Magister Ivelle sets a blank warrant on the scarred table and remains standing, because Pier Nine has gone quiet and the ash-ledger left three nights ago. Your Lanternate Seal is a badge of office: present it and harbour drawers open, but every witness spends Subtlety the retinue cannot buy back. Acolyte Bren waits by the door with a field kit, ready to walk the case or keep the Safe House. Ivelle wants the book, the names that signed it, and the Seal kept in a pocket unless the retinue is already burned.
+
+Subtlety 50  ·  Lanternate Seal: badge of office, 1 formal invocation remaining. Presenting it opens doors and spends Subtlety.  ·  Lantern-Sparks 2  ·  Clues: none
+Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+
+What unfolded
+Acolyte Bren checks his field kit and falls in with the retinue.
+
+Actions
+1. Speak with Acolyte Bren
+   Ask Acolyte Bren whether he walks with the retinue or stays behind.
+2. Tell Acolyte Bren to stay behind
+   Acolyte Bren stays at the Safe House and does not walk the case with the retinue.
+3. Speak with Magister Ivelle
+   Open a conversation with Magister Ivelle and choose a question to ask.
+4. [Travel → Pier Nine] Depart for Pier Nine
+   Take the warrant and leave the study for the harbour.
+5. Inspect Loadout
+6. Safe House
+7. Save Game
    Choose one of three save slots.
 ```
 
@@ -1026,18 +1077,20 @@ Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  · 
 Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
 
 What unfolded
-You finish speaking with Magister Ivelle and step back.
+Acolyte Bren checks his field kit and falls in with the retinue.
 
 Actions
-1. Leave Acolyte Bren at the Safe House
+1. Speak with Acolyte Bren
+   Ask Acolyte Bren whether he walks with the retinue or stays behind.
+2. Tell Acolyte Bren to stay behind
    Acolyte Bren stays at the Safe House and does not walk the case with the retinue.
-2. Speak with Magister Ivelle
+3. Speak with Magister Ivelle
    Open a conversation with Magister Ivelle and choose a question to ask.
-3. [Travel → Pier Nine] Depart for Pier Nine
+4. [Travel → Pier Nine] Depart for Pier Nine
    Take the warrant and leave the study for the harbour.
-4. Inspect Loadout
-5. Safe House
-6. Save Game
+5. Inspect Loadout
+6. Safe House
+7. Save Game
    Choose one of three save slots.
 ```
 
@@ -1054,18 +1107,20 @@ Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  · 
 Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
 
 What unfolded
-You finish speaking with Magister Ivelle and step back.
+Acolyte Bren checks his field kit and falls in with the retinue.
 
 Actions
-1. Leave Acolyte Bren at the Safe House
+1. Speak with Acolyte Bren
+   Ask Acolyte Bren whether he walks with the retinue or stays behind.
+2. Tell Acolyte Bren to stay behind
    Acolyte Bren stays at the Safe House and does not walk the case with the retinue.
-2. Speak with Magister Ivelle
+3. Speak with Magister Ivelle
    Open a conversation with Magister Ivelle and choose a question to ask.
-3. [Travel → Pier Nine] Depart for Pier Nine
+4. [Travel → Pier Nine] Depart for Pier Nine
    Take the warrant and leave the study for the harbour.
-4. Inspect Loadout
-5. Safe House
-6. Save Game
+5. Inspect Loadout
+6. Safe House
+7. Save Game
    Choose one of three save slots.
 ```
 
@@ -1136,18 +1191,20 @@ Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  · 
 Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
 
 What unfolded
-You finish speaking with Magister Ivelle and step back.
+Acolyte Bren checks his field kit and falls in with the retinue.
 
 Actions
-1. Leave Acolyte Bren at the Safe House
+1. Speak with Acolyte Bren
+   Ask Acolyte Bren whether he walks with the retinue or stays behind.
+2. Tell Acolyte Bren to stay behind
    Acolyte Bren stays at the Safe House and does not walk the case with the retinue.
-2. Speak with Magister Ivelle
+3. Speak with Magister Ivelle
    Open a conversation with Magister Ivelle and choose a question to ask.
-3. [Travel → Pier Nine] Depart for Pier Nine
+4. [Travel → Pier Nine] Depart for Pier Nine
    Take the warrant and leave the study for the harbour.
-4. Inspect Loadout
-5. Safe House
-6. Save Game
+5. Inspect Loadout
+6. Safe House
+7. Save Game
    Choose one of three save slots.
 ```
 
@@ -2629,15 +2686,17 @@ What unfolded
 Downtime cycle 1 resolved.
 
 Actions
-1. Leave Acolyte Bren at the Safe House
+1. Speak with Acolyte Bren
+   Ask Acolyte Bren whether he walks with the retinue or stays behind.
+2. Tell Acolyte Bren to stay behind
    Acolyte Bren stays at the Safe House and does not walk the case with the retinue.
-2. Speak with Magister Ivelle
+3. Speak with Magister Ivelle
    Open a conversation with Magister Ivelle and choose a question to ask.
-3. [Travel → Cinder Parish Cordon] Depart for the Cinder Parish cordon
+4. [Travel → Cinder Parish Cordon] Depart for the Cinder Parish cordon
    Take the second warrant and leave the study for Saint Vael.
-4. Inspect Loadout
-5. Safe House
-6. Save Game
+5. Inspect Loadout
+6. Safe House
+7. Save Game
    Choose one of three save slots.
 ```
 
@@ -3666,15 +3725,17 @@ What unfolded
 Downtime cycle 2 resolved.
 
 Actions
-1. Leave Acolyte Bren at the Safe House
+1. Speak with Acolyte Bren
+   Ask Acolyte Bren whether he walks with the retinue or stays behind.
+2. Tell Acolyte Bren to stay behind
    Acolyte Bren stays at the Safe House and does not walk the case with the retinue.
-2. Speak with Magister Ivelle
+3. Speak with Magister Ivelle
    Open a conversation with Magister Ivelle and choose a question to ask.
-3. [Travel → Curia Annex] Depart for the Curia annex
+4. [Travel → Curia Annex] Depart for the Curia annex
    Take the last warrant and leave the study for the Curia annex.
-4. Inspect Loadout
-5. Safe House
-6. Save Game
+5. Inspect Loadout
+6. Safe House
+7. Save Game
    Choose one of three save slots.
 ```
 

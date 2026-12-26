@@ -43,6 +43,7 @@ public sealed partial class GameShell
     readonly HashSet<string> _introducedMembers = new(StringComparer.Ordinal);
     string _openDialogueNpc = "";
     string _dialogueSceneId = "";
+    bool _brenDutyDecided;
     public static readonly string[] NamedSaveSlots = ["slot_1", "slot_2", "slot_3"];
 
     public GameShell(string? dataDir = null, int seed = 42, string? saveDirectory = null)
@@ -267,8 +268,15 @@ public sealed partial class GameShell
                 view.LastResult = "";
                 view.OutcomeNarrative = "";
             }
-            foreach (var choice in available.Where(choice => DialogueNpc(choice) == _openDialogueNpc))
-                view.Choices.Add(BuildCaseChoice(choice, state.CaseState.CurrentSceneId, caseDef));
+            if (_openDialogueNpc == "Acolyte Bren")
+            {
+                AddBrenDutyChoices(view);
+            }
+            else
+            {
+                foreach (var choice in available.Where(choice => DialogueNpc(choice) == _openDialogueNpc))
+                    view.Choices.Add(BuildCaseChoice(choice, state.CaseState.CurrentSceneId, caseDef));
+            }
             view.Choices.Add(new ShellCaseChoice
             {
                 Id = "dialogue:close",
@@ -307,21 +315,48 @@ public sealed partial class GameShell
                 IsReroll = true,
             });
         }
-        if (state.CaseState.CurrentSceneId == "magister_briefing" && BrenMember() is { } briefingBren)
+        if (state.CaseState.CurrentSceneId == "magister_briefing" && BrenMember() is not null)
         {
-            var accompanying = briefingBren.Active;
             view.Choices.Insert(0, new ShellCaseChoice
             {
-                Id = accompanying ? "leave_bren_at_safehouse" : "take_bren_along",
-                Label = accompanying
-                    ? "Leave Acolyte Bren at the Safe House"
-                    : "Take Acolyte Bren onto the case as field acolyte",
-                Description = accompanying
-                    ? "Acolyte Bren stays at the Safe House and does not walk the case with the retinue."
-                    : "Acolyte Bren checks his field kit and accompanies the retinue onto the case.",
+                Id = "dialogue:open:Acolyte Bren",
+                Label = "Speak with Acolyte Bren",
+                Description = "Ask Acolyte Bren whether he walks with the retinue or stays behind.",
             });
+            AddBrenDutyChoices(view, insertAt: 1);
         }
         return view;
+    }
+
+    void AddBrenDutyChoices(CaseView view, int insertAt = 0)
+    {
+        if (BrenMember() is not { } bren) return;
+        var accompanying = bren.Active && _brenDutyDecided;
+        var stay = new ShellCaseChoice
+        {
+            Id = "leave_bren_at_safehouse",
+            Label = "Tell Acolyte Bren to stay behind",
+            Description = "Acolyte Bren stays at the Safe House and does not walk the case with the retinue.",
+        };
+        var come = new ShellCaseChoice
+        {
+            Id = "take_bren_along",
+            Label = "Tell Acolyte Bren to come with you",
+            Description = "Acolyte Bren checks his field kit and accompanies the retinue onto the case.",
+        };
+        if (accompanying)
+        {
+            view.Choices.Insert(insertAt, stay);
+        }
+        else if (!bren.Active && _brenDutyDecided)
+        {
+            view.Choices.Insert(insertAt, come);
+        }
+        else
+        {
+            view.Choices.Insert(insertAt, stay);
+            view.Choices.Insert(insertAt, come);
+        }
     }
 
     static string DialogueNpc(JsonElement choice) =>
@@ -374,6 +409,7 @@ public sealed partial class GameShell
         Party = null;
         CampaignState = null;
         _battle.ResetForNewCampaign();
+        _brenDutyDecided = false;
         Screen = ShellScreen.CharGen;
         LastError = "";
         LastMessage = "Magister Ivelle waits on a name.";
@@ -435,6 +471,16 @@ public sealed partial class GameShell
                 return RerollCase(choiceId["reroll:".Length..]);
             if (choiceId is "take_bren_along" or "leave_bren_at_safehouse")
                 return SetBrenAccompanying(choiceId == "take_bren_along");
+            if (choiceId.StartsWith("dialogue:open:Acolyte Bren", StringComparison.Ordinal)
+                || choiceId == "dialogue:open:Acolyte Bren")
+            {
+                _openDialogueNpc = "Acolyte Bren";
+                _dialogueSceneId = state.CaseState.CurrentSceneId;
+                LastMessage = "";
+                LastError = "";
+                Screen = ShellScreen.Case;
+                return true;
+            }
             if (choiceId.StartsWith("dialogue:open:", StringComparison.Ordinal))
             {
                 _openDialogueNpc = choiceId["dialogue:open:".Length..];
@@ -505,6 +551,8 @@ public sealed partial class GameShell
             ForcedRoll = null;
             ForcedTarget = null;
             var cluesBefore = state.CaseState.CluesFound.ToList();
+            if (ChoiceTravels(choice, state.CaseState.CurrentSceneId) && !RequireBrenDutyDecided())
+                return false;
             var askedNpc = DialogueNpc(choice);
             var result = Campaign.ApplyCampaignChoice(_campaign, state, choiceId, roll, target, assistants, LeadSparks(), settleOnComplete: false);
             SyncPartySeals();
@@ -1053,6 +1101,7 @@ public sealed partial class GameShell
         });
         _introducedMembers.Add(CompanionBrenId);
         _introducedMembers.Add(Party.Members.Last().Id);
+        _brenDutyDecided = false;
         LastMessage = "Magister Ivelle assigns Acolyte Bren as the retinue's field acolyte. Choose whether he walks with you or keeps the Safe House.";
     }
 
@@ -1062,12 +1111,24 @@ public sealed partial class GameShell
         var bren = BrenMember();
         if (bren is null) { Fail("Acolyte Bren is not assigned to this retinue"); return false; }
         bren.Active = accompany;
+        _brenDutyDecided = true;
         LastMessage = accompany
             ? "Acolyte Bren checks his field kit and falls in with the retinue."
             : "Acolyte Bren stays at the Safe House to keep the grate and the lamp.";
         LastError = "";
         Screen = ShellScreen.Case;
         return true;
+    }
+
+    public bool BrenDutyDecided => _brenDutyDecided;
+
+    internal void RestoreBrenDutyDecided(bool decided) => _brenDutyDecided = decided;
+
+    bool RequireBrenDutyDecided()
+    {
+        if (BrenMember() is null || _brenDutyDecided) return true;
+        Fail("Decide with Acolyte Bren first: tell him to come with you or stay behind.");
+        return false;
     }
 
     public bool ToggleBrenAccompanying()
@@ -1081,6 +1142,7 @@ public sealed partial class GameShell
     {
         var state = CampaignState;
         if (state is null) { GoTitle(); return; }
+        if (!RequireBrenDutyDecided()) return;
         if (state.Phase == "downtime") { LaunchNextCase(); return; }
         if (state.Phase == "case")
         {

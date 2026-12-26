@@ -70,6 +70,8 @@ public partial class Game2DPlaythroughSuite : Control
         await h.FinishCharGen();
         h.Assert(h.Ui.Explore.View.Actors.Any(actor => actor.Name.Contains("Magister Ivelle")),
             "Magister Ivelle token missing: " + string.Join(" | ", h.Ui.Explore.View.Actors.Select(actor => actor.Name)));
+        h.Assert(h.Ui.Explore.View.Actors.Count(actor => actor.Name == "Acolyte Bren") == 1,
+            "Magister's Study spawned Acolyte Bren more than once: " + string.Join(" | ", h.Ui.Explore.View.Actors.Select(actor => actor.Name)));
         h.Assert(h.Ui.ExplorationSidebarCollapsed, "sidebar was open before speaking");
         var upright = h.Ui.ExploreActorUprightPoint("Magister Ivelle");
         await h.ClickExploreWorld(upright.X, upright.Y);

@@ -35,6 +35,7 @@ static class AuditRegressionTests
             shell.SelectLoadout("enforcer_kit");
             True(shell.AdvanceCharGen());
             True(shell.FinishCharGen(), shell.LastError);
+            True(shell.ChooseCase("take_bren_along"), shell.LastError);
         }
 
         Test("mid-battle combat log reload normalizes JsonElement values and renders reactions", () =>

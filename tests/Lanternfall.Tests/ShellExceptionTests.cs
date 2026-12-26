@@ -38,6 +38,7 @@ static class ShellExceptionTests
             shell.SelectLoadout("enforcer_kit");
             True(shell.AdvanceCharGen());
             True(shell.FinishCharGen());
+            True(shell.ChooseCase("take_bren_along"), shell.LastError);
         }
 
         Test("ShellRuleException is a typed InvalidOperationException", () =>

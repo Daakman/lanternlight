@@ -237,7 +237,10 @@ public partial class Shell : Control
                 AddOptions(view.Talents, id => { _shell.SelectTalent(id); Render(); }, view.TalentChoice);
                 break;
             case 6:
-                _body.AddChild(MakeButton("Roll wounds, Lantern-Sparks, and omen", () => { _shell.RollOmenPackage(); Render(); }));
+                _body.AddChild(MakeButton(
+                    view.CanRollOmenPackage ? "Roll wounds, Lantern-Sparks, and omen" : "Wounds, Lantern-Sparks, and omen rolled",
+                    () => { _shell.RollOmenPackage(); Render(); },
+                    view.CanRollOmenPackage));
                 if (view.OmenRoll is not null)
                     _body.AddChild(MakeWrap(view.Summary));
                 break;

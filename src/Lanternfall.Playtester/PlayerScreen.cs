@@ -154,11 +154,20 @@ static class PlayerScreen
                 }
                 break;
             case 6:
-                Add(actions, "Roll wounds, Lantern-Sparks, and omen", "", () =>
+                if (view.CanRollOmenPackage)
                 {
-                    shell.RollOmenPackage();
-                    return shell.AdvanceCharGen();
-                });
+                    Add(actions, "Roll wounds, Lantern-Sparks, and omen", "Wounds, Lantern-Sparks, and omen can each be rolled only once.", () =>
+                    {
+                        shell.RollOmenPackage();
+                        return shell.AdvanceCharGen();
+                    });
+                }
+                else
+                {
+                    if (!string.IsNullOrEmpty(view.Summary))
+                        text.AppendLine(view.Summary);
+                    Add(actions, "Continue", "Wounds, Lantern-Sparks, and omen are already rolled.", () => shell.AdvanceCharGen());
+                }
                 break;
             case 7:
                 text.AppendLine("Choose starting equipment. Stats are shown under each kit.");
@@ -299,7 +308,7 @@ static class PlayerScreen
         foreach (var upgrade in view.Upgrades)
             text.AppendLine($"- {upgrade.Label}: {upgrade.Detail}");
 
-        Add(actions, view.LeaveLabel, view.LeaveDetail, () => { shell.LeaveSafehouse(); return true; });
+        Add(actions, view.LeaveLabel, view.LeaveDetail, () => { shell.LeaveSafehouse(); return shell.Screen != ShellScreen.Hub || string.IsNullOrEmpty(shell.LastError); });
         Add(actions, "Inspect Loadout", view.InspectLoadoutDetail, () => { shell.OpenLoadout(); return true; });
         Add(actions, "Spend Experience", view.SpendXpDetail, () => { shell.OpenSpendXp(); return true; });
         foreach (var member in view.Party)

@@ -37,6 +37,7 @@ static class DefectFixTests
             shell.SelectLoadout("enforcer_kit");
             True(shell.AdvanceCharGen());
             True(shell.FinishCharGen(), shell.LastError);
+            True(shell.ChooseCase("take_bren_along"), shell.LastError);
         }
 
         Test("StrList reads List of string as well as object lists", () =>

@@ -34,6 +34,7 @@ static class HardeningTests
             shell.SelectLoadout("enforcer_kit");
             True(shell.AdvanceCharGen());
             True(shell.FinishCharGen(), shell.LastError);
+            True(shell.ChooseCase("take_bren_along"), shell.LastError);
         }
 
         Test("chargen finishes from a working directory outside the repo", () =>

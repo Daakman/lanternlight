@@ -5,7 +5,7 @@ import re
 import unittest
 
 from prototype.chargen import (
-    CharGenError, allocate_point_buy, build_character, generate_random_acolyte,
+    CharGenError, OmenPackageDraft, allocate_point_buy, build_character, generate_random_acolyte,
     load_chargen_data, lookup_omen, roll_characteristics, validate_chargen_data,
 )
 from prototype.party import MemberSnapshot
@@ -169,3 +169,19 @@ class TestCharGenMechanics(unittest.TestCase):
                 wounds_roll=3, sparks_roll=8, omen_roll=25,
             )
         self.assertEqual(mode.exception.code, "invalid_stat_mode")
+
+    def test_omen_package_rolls_once_and_resets_for_a_new_draft(self):
+        draft = OmenPackageDraft()
+        first = draft.roll(self.data, wounds_roll=3, sparks_roll=8, omen_roll=25)
+        self.assertEqual(first["wounds_roll"], 3)
+        self.assertTrue(draft.locked)
+        with self.assertRaises(CharGenError) as locked:
+            draft.roll(self.data, wounds_roll=1, sparks_roll=1, omen_roll=1)
+        self.assertEqual(locked.exception.code, "omen_locked")
+        self.assertEqual(draft.wounds_roll, 3)
+        draft.reset()
+        self.assertFalse(draft.locked)
+        second = draft.roll(self.data, seed=42)
+        self.assertIn(second["wounds_roll"], range(1, 6))
+        rolled = roll_characteristics(self.data, "lantern_archive", seed=7, reroll_lowest=True)
+        self.assertTrue(rolled["reroll_lowest"])

@@ -16,7 +16,8 @@
   "dialogue": {
     "default_greeting": "{npc} looks up from the work at hand. \"What do you need to know?\"",
     "greetings": {
-      "Magister Ivelle": "Ivelle does not rise. The warrant stays under her hand. \"Ask what you need. The harbour will not wait on courtesy.\""
+      "Magister Ivelle": "Ivelle does not rise. The warrant stays under her hand. \"Ask what you need. The harbour will not wait on courtesy.\"",
+      "Acolyte Bren": "Bren shifts the field kit on his shoulder. \"Say the word. I can walk the case with the retinue, or keep the Safe House.\""
     }
   },
   "skirmishes": {

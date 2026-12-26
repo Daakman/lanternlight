@@ -35,6 +35,7 @@ static class GameShellTests
             shell.SelectLoadout("enforcer_kit");
             True(shell.AdvanceCharGen());
             True(shell.FinishCharGen());
+            True(shell.ChooseCase("take_bren_along"), shell.LastError);
         }
 
         void PlayChoices(GameShell shell, params string[] choiceIds)
@@ -484,6 +485,7 @@ static class GameShellTests
             shell.SelectLoadout("pistol_kit");
             True(shell.AdvanceCharGen());
             True(shell.FinishCharGen());
+            True(shell.ChooseCase("take_bren_along"), shell.LastError);
             var lead = shell.Party!.Members[0];
             Eq("venom_pistol", lead.Snapshot.EquippedWeapon);
             True(lead.Snapshot.Inventory.Contains("serrated_blade"));

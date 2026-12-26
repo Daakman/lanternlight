@@ -213,6 +213,9 @@ public partial class Game2DRealInputSuite : Node
         var hover = h.Ui.Explore.HoverText;
         h.Assert(hover.Contains("Ivelle", StringComparison.OrdinalIgnoreCase) || hover.Contains("Magister", StringComparison.OrdinalIgnoreCase),
             "hovering Magister Ivelle did not show hover feedback: " + hover);
+        h.Assert(!h.Ui.Explore.HoverHighlightsBackgroundTile, "hovering Magister Ivelle highlighted the tile behind her");
+        h.Assert(h.Ui.Explore.View.Actors.Count(actor => actor.Name == "Acolyte Bren") == 1,
+            "Magister's Study spawned Acolyte Bren more than once");
         await h.ClickExploreActor("Magister Ivelle");
         h.Assert(h.Ui.ActionPopupVisible, "clicking Ivelle's upright body did not open the on-map action popup");
         h.Assert(h.Ui.ExplorationSidebarCollapsed, "sidebar opened before the conversation started");
