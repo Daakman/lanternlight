@@ -289,7 +289,7 @@ public sealed class TacticalEncounterState
     {
         var data = TacticalLoop.Catalog(catalog);
         var grid = gridCatalog ?? (string.IsNullOrEmpty(dataDir)
-            ? TacticalGrid.LoadTacticalMaps()
+            ? TacticalLoop.BoundMaps()
             : TacticalGrid.LoadTacticalMaps(Path.Combine(dataDir, "tactical_maps.json")));
         TacticalLoop.Require(payload.ValueKind == JsonValueKind.Object, "invalid_state", "encounter payload must be an object");
         var board = TacticalBoard.FromJson(payload.GetProperty("board"), grid);
@@ -479,7 +479,7 @@ public static class TacticalLoop
         return DefaultDataDir();
     }
 
-    static JsonElement BoundMaps() =>
+    internal static JsonElement BoundMaps() =>
         TacticalGrid.LoadTacticalMaps(Path.Combine(ResolveCombatDataDir(null), "tactical_maps.json"));
 
     public static TacticalCombatCatalog CombatCatalog(string? dataDir = null)

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Lanternfall.Core;
 
 static class Audit3FixTests
@@ -162,13 +163,87 @@ static class Audit3FixTests
                 True(!decided.BrenDutyDecided, "load did not restore the undecided flag");
 
                 DecideWithBren(decided);
-                File.WriteAllText(Path.Combine(dir, "bren_undecided.json"), "{not a save}");
+                var path = Path.Combine(dir, "bren_undecided.json");
+                var valid = File.ReadAllText(path);
+
+                // A save that cannot be parsed fails before anything is applied.
+                File.WriteAllText(path, "{not a save}");
                 True(!decided.LoadGame("bren_undecided"));
-                True(decided.BrenDutyDecided, "failed load rolled back the Bren decision");
+                True(decided.BrenDutyDecided, "unparsable save changed the Bren decision");
+
+                // A save that parses, carries bren_duty_decided = false, and then
+                // fails later: skirmish_only is read while the loaded screen is
+                // restored, after the saved Bren flag has been applied.
+                File.WriteAllText(path, valid);
+                var envelope = SaveLoad.ParseObject(valid);
+                var payload = (Dictionary<string, object?>)envelope["payload"]!;
+                var shellBlob = (Dictionary<string, object?>)payload["shell"]!;
+                True(shellBlob["bren_duty_decided"] is false, "saved flag should be undecided");
+                shellBlob["skirmish_only"] = new List<object?>();
+                envelope["checksum"] = SaveLoad.PayloadChecksum(payload);
+                File.WriteAllText(path, SaveLoad.CanonicalJson(envelope));
+                True(!decided.LoadGame("bren_undecided"), "tampered save should fail to load");
+                True(decided.BrenDutyDecided, "failed load kept the saved Bren flag instead of rolling back");
             }
             finally
             {
                 if (Directory.Exists(dir)) Directory.Delete(dir, true);
+            }
+        });
+
+
+        Test("FromJson without a data directory uses the bound data directory's maps", () =>
+        {
+            var custom = Path.Combine(Path.GetTempPath(), "lanternfall-bound-maps-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                CopyDirectory(TestPaths.FindDataDir(), custom);
+                List<LoopCombatant> Roster() =>
+                [
+                    new() { Id = "acolyte_1", Faction = "lanternate", Agility = 35, Ws = 35, Bs = 35, Tgh = 35, Wp = 35, Wounds = 10, WoundsMax = 10, X = 3, Y = 10 },
+                    new() { Id = "knife_1", Faction = "opposition", Agility = 30, Ws = 30, Bs = 25, Tgh = 30, Wp = 25, Wounds = 6, WoundsMax = 6, TemplateId = "gutter_knife_pack", AiRole = "skirmisher", X = 8, Y = 1 },
+                ];
+                var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", Roster(), 42);
+                var saved = System.Text.Json.Nodes.JsonNode.Parse(TacticalLoop.SerializeEncounter(state))!.AsObject();
+                var marked = false;
+                foreach (var row in saved["board"]!["tiles"]!.AsArray())
+                {
+                    var cells = row!.AsArray();
+                    for (var x = 0; x < cells.Count && !marked; x++)
+                    {
+                        if (cells[x]!.GetValue<string>() != "open") continue;
+                        cells[x] = "probe_floor";
+                        marked = true;
+                    }
+                    if (marked) break;
+                }
+                True(marked, "no open tile to mark");
+
+                // The custom copy adds a terrain the default maps do not have,
+                // and the saved board uses it.
+                var mapsPath = Path.Combine(custom, "tactical_maps.json");
+                var maps = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(mapsPath))!.AsObject();
+                var terrain = maps["terrain"]!.AsObject();
+                var probe = terrain["open"]!.DeepClone().AsObject();
+                probe["id"] = "probe_floor";
+                terrain["probe_floor"] = probe;
+                File.WriteAllText(mapsPath, maps.ToJsonString());
+
+                using var doc = JsonDocument.Parse(saved.ToJsonString());
+                var payload = doc.RootElement.Clone();
+                TacticalLoop.BindDataDirectory(custom);
+                var restored = TacticalEncounterState.FromJson(payload);
+                True(restored.Board.Tiles.Any(row => row.Contains("probe_floor")), "restored board lost the custom terrain");
+
+                // Unbound again, the same payload is checked against the
+                // default maps, which do not know the custom terrain.
+                TacticalLoop.BindDataDirectory(null);
+                Throws<TacticalGridException>(() => TacticalEncounterState.FromJson(payload));
+            }
+            finally
+            {
+                TacticalLoop.BindDataDirectory(null);
+                if (Directory.Exists(custom)) Directory.Delete(custom, true);
             }
         });
 
