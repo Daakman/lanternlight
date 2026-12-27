@@ -17,8 +17,16 @@ public static class IsoExploreMove
     public static bool IsAdjacent(int x0, int y0, int x1, int y1) =>
         Chebyshev(x0, y0, x1, y1) <= 1;
 
-    public static bool CanInteract(int playerX, int playerY, int targetX, int targetY) =>
-        IsAdjacent(playerX, playerY, targetX, targetY);
+    public static bool CanInteract(IsoRoomView view, int playerX, int playerY, int targetX, int targetY, string? walkerId = null)
+    {
+        if (!IsAdjacent(playerX, playerY, targetX, targetY)) return false;
+        var dx = Math.Sign(targetX - playerX);
+        var dy = Math.Sign(targetY - playerY);
+        if (dx == 0 || dy == 0) return true;
+        // A diagonal interact must not cut across a blocked corner.
+        return IsWalkable(view, playerX + dx, playerY, walkerId)
+            && IsWalkable(view, playerX, playerY + dy, walkerId);
+    }
 
     public static bool IsWalkable(IsoRoomView view, int x, int y, string? walkerId = null)
     {
@@ -52,6 +60,10 @@ public static class IsoExploreMove
             foreach (var (dx, dy) in Neighbors)
             {
                 var next = (X: current.X + dx, Y: current.Y + dy);
+                if (dx != 0 && dy != 0
+                    && (!IsWalkable(view, current.X + dx, current.Y, walkerId)
+                        || !IsWalkable(view, current.X, current.Y + dy, walkerId)))
+                    continue;
                 if (!IsWalkable(view, next.X, next.Y, walkerId) && next != goal) continue;
                 if (next == goal && !IsWalkable(view, next.X, next.Y, walkerId)) continue;
                 var cost = priority.Cost + 1;
@@ -77,11 +89,11 @@ public static class IsoExploreMove
 
     public static (int X, int Y)? NearestApproach(IsoRoomView view, int playerX, int playerY, int targetX, int targetY, string? walkerId = null)
     {
-        if (CanInteract(playerX, playerY, targetX, targetY) && (playerX != targetX || playerY != targetY || IsWalkable(view, targetX, targetY, walkerId)))
+        if (CanInteract(view, playerX, playerY, targetX, targetY, walkerId) && (playerX != targetX || playerY != targetY || IsWalkable(view, targetX, targetY, walkerId)))
         {
             if (playerX == targetX && playerY == targetY)
                 return (playerX, playerY);
-            if (CanInteract(playerX, playerY, targetX, targetY))
+            if (CanInteract(view, playerX, playerY, targetX, targetY, walkerId))
                 return (playerX, playerY);
         }
 
@@ -92,7 +104,7 @@ public static class IsoExploreMove
             var x = targetX + dx;
             var y = targetY + dy;
             if (!IsWalkable(view, x, y, walkerId)) continue;
-            if (!CanInteract(x, y, targetX, targetY)) continue;
+            if (!CanInteract(view, x, y, targetX, targetY, walkerId)) continue;
             var path = FindPath(view, playerX, playerY, x, y, walkerId);
             if (path.Count == 0) continue;
             if (path.Count < bestLen)

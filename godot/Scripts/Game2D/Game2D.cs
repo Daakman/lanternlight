@@ -893,7 +893,7 @@ public partial class Game2D : Node2D
             || view.InteractableAt(pick.X, pick.Y) is not null;
         if (wantsInteract)
         {
-            if (IsoExploreMove.CanInteract(walker.X, walker.Y, pick.X, pick.Y))
+            if (IsoExploreMove.CanInteract(view, walker.X, walker.Y, pick.X, pick.Y, walker.Id))
             {
                 OpenExplorePopup(pick);
                 return;
@@ -953,6 +953,18 @@ public partial class Game2D : Node2D
             {
                 tile.ActorId = actor.Id;
                 tile.ActorLabel = actor.Name;
+            }
+        }
+        // The freshly built view stamps actors at their spawn tiles, so a
+        // walker that has moved still leaves its spawn stamp behind. Clear
+        // any stamp whose actor is no longer standing on that tile.
+        foreach (var tile in view.Tiles)
+        {
+            if (string.IsNullOrEmpty(tile.ActorId)) continue;
+            if (!view.Actors.Any(actor => actor.Id == tile.ActorId && actor.X == tile.X && actor.Y == tile.Y))
+            {
+                tile.ActorId = null;
+                tile.ActorLabel = null;
             }
         }
         if (string.IsNullOrEmpty(_walkerId) || view.Actors.All(actor => actor.Id != _walkerId))

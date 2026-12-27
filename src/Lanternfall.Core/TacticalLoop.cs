@@ -479,6 +479,9 @@ public static class TacticalLoop
         return DefaultDataDir();
     }
 
+    static JsonElement BoundMaps() =>
+        TacticalGrid.LoadTacticalMaps(Path.Combine(ResolveCombatDataDir(null), "tactical_maps.json"));
+
     public static TacticalCombatCatalog CombatCatalog(string? dataDir = null)
     {
         var root = Path.GetFullPath(ResolveCombatDataDir(dataDir));
@@ -997,7 +1000,7 @@ public static class TacticalLoop
         TurnOrderCatalog? catalog = null, JsonElement? gridCatalog = null)
     {
         var data = Catalog(catalog);
-        var grid = gridCatalog ?? TacticalGrid.LoadTacticalMaps();
+        var grid = gridCatalog ?? BoundMaps();
         var parsed = combatants.Select(LoopCombatant.FromJson).ToList();
         return StartTacticalEncounter(mapId, parsed, seed, data, grid);
     }
@@ -1007,7 +1010,7 @@ public static class TacticalLoop
         TurnOrderCatalog? catalog = null, JsonElement? gridCatalog = null)
     {
         var data = Catalog(catalog);
-        var grid = gridCatalog ?? TacticalGrid.LoadTacticalMaps();
+        var grid = gridCatalog ?? BoundMaps();
         Require(combatants.Count > 0, "invalid_roster", "combatants must be a non-empty list");
         var board = TacticalBoard.FromMap(mapId, grid);
         var parsed = new List<LoopCombatant>();
@@ -1144,7 +1147,7 @@ public static class TacticalLoop
     public static BeginTurnOutcome BeginTurn(TacticalEncounterState state, TurnOrderCatalog? catalog = null, JsonElement? gridCatalog = null)
     {
         var data = Catalog(catalog);
-        var grid = gridCatalog ?? TacticalGrid.LoadTacticalMaps();
+        var grid = gridCatalog ?? BoundMaps();
         Require(state.Status == "active", "encounter_over", $"encounter status is {state.Status}");
         var combatant = CurrentCombatant(state);
         Require(combatant is not null, "no_actor", "no current combatant");
@@ -1635,7 +1638,7 @@ public static class TacticalLoop
         TacticalEncounterState state, TurnOrderCatalog? catalog = null, JsonElement? gridCatalog = null)
     {
         var data = Catalog(catalog);
-        var grid = gridCatalog ?? TacticalGrid.LoadTacticalMaps();
+        var grid = gridCatalog ?? BoundMaps();
         if (state.Status != "active" || state.PendingReaction is not null) return null;
         var current = CurrentCombatant(state);
         if (current is null || (current.Alive && current.Wounds > 0)) return null;
@@ -1718,7 +1721,7 @@ public static class TacticalLoop
         int? destX = null, int? destY = null, string? targetId = null, string? reaction = null)
     {
         var data = Catalog(catalog);
-        var grid = gridCatalog ?? TacticalGrid.LoadTacticalMaps();
+        var grid = gridCatalog ?? BoundMaps();
         Require(state.Status == "active", "encounter_over", $"encounter status is {state.Status}");
         Require(state.PendingReaction is null, "pending_reaction", "resolve the waiting reaction first");
         if (!state.TurnBegun)
@@ -1945,7 +1948,7 @@ public static class TacticalLoop
         {
             try
             {
-                bestiary ??= Bestiary.LoadBestiary();
+                bestiary ??= Bestiary.LoadBestiary(Path.Combine(ResolveCombatDataDir(null), "bestiary.json"));
                 var template = Bestiary.GetAdversary(combatant.TemplateId, bestiary);
                 var instance = Bestiary.SpawnAdversary(template, combatant.Id);
                 instance.CurrentWounds = combatant.Wounds;
@@ -2024,7 +2027,7 @@ public static class TacticalLoop
     public static AiTurnResult RunAiTurn(TacticalEncounterState state, TurnOrderCatalog? catalog = null, JsonElement? gridCatalog = null, BestiaryCatalog? bestiary = null)
     {
         var data = Catalog(catalog);
-        var grid = gridCatalog ?? TacticalGrid.LoadTacticalMaps();
+        var grid = gridCatalog ?? BoundMaps();
         Require(state.Status == "active", "encounter_over", $"encounter status is {state.Status}");
         AdvanceIfCurrentDown(state, data, grid);
         if (state.Status != "active")
@@ -2228,7 +2231,7 @@ public static class TacticalLoop
         TacticalEncounterState state, TurnOrderCatalog? catalog = null, JsonElement? gridCatalog = null, string? skippedFrom = null)
     {
         var data = Catalog(catalog);
-        var grid = gridCatalog ?? TacticalGrid.LoadTacticalMaps();
+        var grid = gridCatalog ?? BoundMaps();
         RefreshStatus(state, data);
         if (state.Status != "active")
         {
