@@ -147,6 +147,21 @@ public static class IsoRoomCatalog
             && screenY >= centre.Y - ActorHitTop && screenY <= centre.Y + ActorHitBottom;
     }
 
+    public const float UpperBodyHalfWidth = 12f;
+    public const float UpperBodyTop = 32f;
+
+    /// <summary>True when the point is on a character's upper body, the part
+    /// of the silhouette drawn above the top corner of its own tile. The
+    /// centre of the tile straight behind sits on the top edge and counts as floor.</summary>
+    public static bool OnUpperBody(float screenX, float screenY, int tileX, int tileY)
+    {
+        var centre = IsoMath.TileToScreen(tileX, tileY);
+        var diamondTop = IsoMath.DefaultTileHeight * 0.5f;
+        return Math.Abs(screenX - centre.X) <= UpperBodyHalfWidth
+            && screenY > centre.Y - UpperBodyTop
+            && screenY < centre.Y - diamondTop;
+    }
+
     public static bool ContainsPropHit(float screenX, float screenY, int tileX, int tileY)
     {
         var centre = IsoMath.TileToScreen(tileX, tileY);
@@ -176,6 +191,25 @@ public static class IsoRoomCatalog
         {
             var diamondItem = view.InteractableAt(diamondX, diamondY);
             var diamondActor = view.Actors.FirstOrDefault(row => row.X == diamondX && row.Y == diamondY);
+            // A character drawn in front of this tile can have its upper body
+            // over the tile's lower edge. That click belongs to the character.
+            var frontBody = view.Actors
+                .Where(row => (row.X != diamondX || row.Y != diamondY) && OnUpperBody(screenX, screenY, row.X, row.Y))
+                .OrderByDescending(row => IsoMath.Depth(row.X, row.Y))
+                .FirstOrDefault();
+            if (frontBody is not null && (diamondItem is not null || diamondActor is not null))
+            {
+                var frontItem = view.InteractableAt(frontBody.X, frontBody.Y);
+                return new IsoRoomPick
+                {
+                    X = frontBody.X,
+                    Y = frontBody.Y,
+                    ActorId = frontBody.Id,
+                    InteractableId = frontItem?.Id,
+                    HoverLabel = HoverLabelFor(view, frontBody.X, frontBody.Y, frontBody, frontItem),
+                    HitUpright = true,
+                };
+            }
             if (diamondItem is not null || diamondActor is not null)
             {
                 var diamondProp = view.Props.FirstOrDefault(row => row.X == diamondX && row.Y == diamondY);
@@ -191,12 +225,20 @@ public static class IsoRoomCatalog
             }
         }
 
+        var insideTileDiamond = TryPick(screenX, screenY, view, out var floorX, out var floorY)
+            && IsoMath.ContainsDiamond(screenX, screenY, floorX, floorY);
+
         foreach (var actor in view.Actors
             .OrderByDescending(row => IsoMath.Depth(row.X, row.Y))
             .ThenByDescending(row => row.X)
             .ThenByDescending(row => row.Y))
         {
             if (!ContainsActorHit(screenX, screenY, actor.X, actor.Y)) continue;
+            // A click inside another tile's diamond belongs to that tile,
+            // unless it lands on this character's upper body above its own tile.
+            if (insideTileDiamond && (floorX != actor.X || floorY != actor.Y)
+                && !OnUpperBody(screenX, screenY, actor.X, actor.Y))
+                continue;
             var item = view.InteractableAt(actor.X, actor.Y);
             return new IsoRoomPick
             {
@@ -343,7 +385,8 @@ public static class IsoRoomCatalog
         IReadOnlyList<IsoRoomSlot>? slots = null)
     {
         var view = BaseView(room);
-        PlaceRetinueOnSlots(view, VisibleRetinue(room, retinue), slots ?? room.RetinueSlots);
+        // NPCs are placed before the retinue so a retinue member never
+        // spawns on an NPC's tile.
         foreach (var npc in room.Npcs)
         {
             view.Actors.Add(new IsoRoomActor
@@ -363,6 +406,7 @@ public static class IsoRoomCatalog
                 tile.ActorLabel = npc.Name;
             }
         }
+        PlaceRetinueOnSlots(view, VisibleRetinue(room, retinue), slots ?? room.RetinueSlots);
 
         foreach (var npc in room.Npcs)
         {
@@ -556,12 +600,10 @@ public static class IsoRoomCatalog
             var slot = i < slots.Count ? slots[i] : fallback[i % fallback.Count];
             var x = slot.X;
             var y = slot.Y;
-            var guard = 0;
-            while ((!InBounds(view, x, y) || used.Contains((x, y)) || view.TileAt(x, y)?.Impassable == true
-                    || view.TileAt(x, y)?.HalfCover == true || view.TileAt(x, y)?.FullCover == true) && guard++ < 32)
+            if (!IsFreeSpawn(view, x, y, used))
             {
-                x = 1 + ((x + 1) % Math.Max(1, view.Width - 2));
-                if (x == 1) y = 1 + ((y + 1) % Math.Max(1, view.Height - 2));
+                var free = NearestFreeSpawn(view, slot.X, slot.Y, used);
+                if (free is { } spot) (x, y) = spot;
             }
             used.Add((x, y));
             var member = retinue[i];
@@ -583,6 +625,42 @@ public static class IsoRoomCatalog
                 tile.ActorLabel = member.Name;
             }
         }
+    }
+
+    static bool IsFreeSpawn(IsoRoomView view, int x, int y, HashSet<(int X, int Y)> used)
+    {
+        if (!InBounds(view, x, y) || used.Contains((x, y))) return false;
+        var tile = view.TileAt(x, y);
+        return tile is not null && !tile.Impassable && !tile.HalfCover && !tile.FullCover;
+    }
+
+    /// <summary>Nearest free walkable tile to a blocked spawn slot, searched
+    /// ring by ring. Ties go to the first tile in
+    /// row-major order, so placement stays deterministic.</summary>
+    static (int X, int Y)? NearestFreeSpawn(IsoRoomView view, int slotX, int slotY, HashSet<(int X, int Y)> used)
+    {
+        var maxRing = view.Width + view.Height;
+        for (var ring = 1; ring <= maxRing; ring++)
+        {
+            (int X, int Y)? best = null;
+            var bestDist = int.MaxValue;
+            for (var y = slotY - ring; y <= slotY + ring; y++)
+            {
+                for (var x = slotX - ring; x <= slotX + ring; x++)
+                {
+                    if (Math.Max(Math.Abs(x - slotX), Math.Abs(y - slotY)) != ring) continue;
+                    if (!IsFreeSpawn(view, x, y, used)) continue;
+                    var dist = (x - slotX) * (x - slotX) + (y - slotY) * (y - slotY);
+                    if (dist < bestDist)
+                    {
+                        bestDist = dist;
+                        best = (x, y);
+                    }
+                }
+            }
+            if (best is not null) return best;
+        }
+        return null;
     }
 
     static void StampInteractables(IsoRoomView view)
