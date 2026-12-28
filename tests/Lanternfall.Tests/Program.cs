@@ -798,6 +798,7 @@ tests.AddRange(DefectFixTests.RunAll());
 tests.AddRange(AuditRegressionTests.RunAll());
 tests.AddRange(PlaytestFixTests.RunAll());
 tests.AddRange(Audit3FixTests.RunAll());
+tests.AddRange(WalkFixTests.RunAll());
 
 if (listOnly)
 {

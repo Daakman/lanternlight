@@ -23,9 +23,29 @@ public static class IsoExploreMove
         var dx = Math.Sign(targetX - playerX);
         var dy = Math.Sign(targetY - playerY);
         if (dx == 0 || dy == 0) return true;
-        // A diagonal interact must not cut across a blocked corner.
-        return IsWalkable(view, playerX + dx, playerY, walkerId)
-            && IsWalkable(view, playerX, playerY + dy, walkerId);
+        // A diagonal interact must not cut across a corner blocked by a wall or cover.
+        // Characters block only their own tile. One exception: when a wall or cover
+        // blocks one side of the corner and a character stands on the other side,
+        // the character is treated as stepping aside, so a doorway stays usable
+        // while someone stands just inside it. Movement never uses this exception.
+        var sideAOpen = IsOpenCorner(view, playerX + dx, playerY);
+        var sideBOpen = IsOpenCorner(view, playerX, playerY + dy);
+        if (sideAOpen && sideBOpen) return true;
+        if (!sideAOpen && !sideBOpen) return false;
+        var otherX = sideAOpen ? playerX + dx : playerX;
+        var otherY = sideAOpen ? playerY : playerY + dy;
+        return view.Actors.Any(actor => actor.X == otherX && actor.Y == otherY
+            && (walkerId is null || actor.Id != walkerId));
+    }
+
+    /// <summary>True when a tile's terrain does not block a diagonal corner.
+    /// Unlike <see cref="IsWalkable"/>, a character standing there does not
+    /// block the corner.</summary>
+    public static bool IsOpenCorner(IsoRoomView view, int x, int y)
+    {
+        if (x < 0 || y < 0 || x >= view.Width || y >= view.Height) return false;
+        var tile = view.TileAt(x, y);
+        return tile is not null && !tile.Impassable && !tile.FullCover && !tile.HalfCover;
     }
 
     public static bool IsWalkable(IsoRoomView view, int x, int y, string? walkerId = null)
@@ -61,8 +81,8 @@ public static class IsoExploreMove
             {
                 var next = (X: current.X + dx, Y: current.Y + dy);
                 if (dx != 0 && dy != 0
-                    && (!IsWalkable(view, current.X + dx, current.Y, walkerId)
-                        || !IsWalkable(view, current.X, current.Y + dy, walkerId)))
+                    && (!IsOpenCorner(view, current.X + dx, current.Y)
+                        || !IsOpenCorner(view, current.X, current.Y + dy)))
                     continue;
                 if (!IsWalkable(view, next.X, next.Y, walkerId) && next != goal) continue;
                 if (next == goal && !IsWalkable(view, next.X, next.Y, walkerId)) continue;
