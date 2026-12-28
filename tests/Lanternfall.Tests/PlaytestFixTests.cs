@@ -154,10 +154,10 @@ static class PlaytestFixTests
                 null);
             var lead = view.Actors.First(actor => actor.Kind == "retinue");
             var ivelle = view.Actors.First(actor => actor.Name == "Magister Ivelle");
-            True(!IsoExploreMove.CanInteract(lead.X, lead.Y, ivelle.X, ivelle.Y) || IsoExploreMove.Chebyshev(lead.X, lead.Y, ivelle.X, ivelle.Y) <= 1);
+            True(!IsoExploreMove.CanInteract(view, lead.X, lead.Y, ivelle.X, ivelle.Y, lead.Id) || IsoExploreMove.Chebyshev(lead.X, lead.Y, ivelle.X, ivelle.Y) <= 1);
             var dest = IsoExploreMove.NearestApproach(view, lead.X, lead.Y, ivelle.X, ivelle.Y, lead.Id);
             True(dest is not null, "no approach tile beside Magister Ivelle");
-            True(IsoExploreMove.CanInteract(dest!.Value.X, dest.Value.Y, ivelle.X, ivelle.Y), "approach tile is not adjacent");
+            True(IsoExploreMove.CanInteract(view, dest!.Value.X, dest.Value.Y, ivelle.X, ivelle.Y, lead.Id), "approach tile is not adjacent");
             var path = IsoExploreMove.FindPath(view, lead.X, lead.Y, dest.Value.X, dest.Value.Y, lead.Id);
             True(path.Count >= 1, "path to Ivelle was empty");
             True(path[0] == (lead.X, lead.Y), "path did not start on the walker");

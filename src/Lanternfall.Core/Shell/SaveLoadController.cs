@@ -114,6 +114,7 @@ public sealed partial class GameShell
             var previousPausedCase = _host._pausedCaseId;
             var previousSkirmish = _host._battle.SkirmishOnly;
             var previousReturn = _host._battle.BattleReturn;
+            var previousBrenDutyDecided = _host.BrenDutyDecided;
             try
             {
                 var loaded = SaveLoad.LoadSlot(_host.SaveDirectory, slotName);
@@ -147,6 +148,7 @@ public sealed partial class GameShell
                 var nextSerial = _host._battle.BattleSerial;
                 ParseRng(shellBlob, ref nextSeed, ref nextRng, ref nextSerial);
                 ParseClipAmmo(shellBlob);
+                var nextBrenDutyDecided = shellBlob is null || SaveLoad.Bool(shellBlob, "bren_duty_decided", true);
                 var encounterJson = shellBlob is null ? "" : SaveLoad.Str(shellBlob, "encounter_json");
                 TacticalEncounterState? nextEncounter = null;
                 if (!string.IsNullOrEmpty(encounterJson))
@@ -160,6 +162,7 @@ public sealed partial class GameShell
                 _host.Seed = nextSeed;
                 _host._rng = nextRng;
                 _host._battle.BattleSerial = nextSerial;
+                _host.RestoreBrenDutyDecided(nextBrenDutyDecided);
                 _host._battle.RestoreClipAmmo(shellBlob);
                 if (nextEncounter is not null)
                     _host._battle.Encounter = nextEncounter;
@@ -213,6 +216,7 @@ public sealed partial class GameShell
                 _host._pausedCaseId = previousPausedCase;
                 _host._battle.SkirmishOnly = previousSkirmish;
                 _host._battle.BattleReturn = previousReturn;
+                _host.RestoreBrenDutyDecided(previousBrenDutyDecided);
                 _host.Fail(ex.Message);
                 return false;
             }
@@ -335,7 +339,6 @@ public sealed partial class GameShell
             _host._pausedSceneId = shellBlob is null ? _host._pausedSceneId : SaveLoad.Str(shellBlob, "paused_scene_id", _host._pausedSceneId ?? "");
             _host._pausedCaseId = shellBlob is null ? _host._pausedCaseId : SaveLoad.Str(shellBlob, "paused_case_id", _host._pausedCaseId ?? "");
             RestoreIntroduced(shellBlob);
-            _host.RestoreBrenDutyDecided(shellBlob is null || SaveLoad.Bool(shellBlob, "bren_duty_decided", true));
             var encounterJson = shellBlob is null ? "" : SaveLoad.Str(shellBlob, "encounter_json");
             if (!string.IsNullOrEmpty(encounterJson))
             {
