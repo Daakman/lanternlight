@@ -800,6 +800,7 @@ tests.AddRange(PlaytestFixTests.RunAll());
 tests.AddRange(Audit3FixTests.RunAll());
 tests.AddRange(WalkFixTests.RunAll());
 tests.AddRange(ClickCleanupTests.RunAll());
+tests.AddRange(ExplorePickDecisionTests.RunAll());
 
 if (listOnly)
 {
