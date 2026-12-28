@@ -3,6 +3,7 @@ using Lanternfall.Core;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 
 /// <summary>Isometric exploration room: floor, props, retinue, NPCs,
 /// hotspots, and travel exits driven by <see cref="IsoRoomView"/>.</summary>
@@ -18,13 +19,47 @@ public partial class ExplorationBoard2D : Node2D
     static readonly Color Hover = new("e8dcc855");
 
     readonly Dictionary<string, ExplorationToken2D> _tokens = new(StringComparer.Ordinal);
+    readonly List<DrawnExitLabel> _drawnExitLabels = [];
     Node2D _sorted = null!;
+    ExplorationLabelLayer _labels = null!;
     IsoRoomView _view = new();
     int? _hoverX;
     int? _hoverY;
     IsoRoomPick? _hoverPick;
 
     public IsoRoomView View => _view;
+
+    /// <summary>Read-only debug view of the exit labels last handed to the
+    /// topmost label layer (see <see cref="RefreshLabelLayer"/>).
+    /// <see cref="DrawnExitLabel.Text"/> is the full label
+    /// (wrapped lines rejoined with a space, never ellipsised) and
+    /// <see cref="DrawnExitLabel.ViewportRect"/> is recomputed against the
+    /// current camera transform when this property is read.</summary>
+    public IReadOnlyList<DrawnExitLabel> DrawnExitLabels =>
+        _drawnExitLabels
+            .Select(entry => new DrawnExitLabel
+            {
+                Text = entry.Text,
+                Lines = entry.Lines,
+                LineWidths = entry.LineWidths,
+                X = entry.X,
+                Y = entry.Y,
+                WorldRect = entry.WorldRect,
+                ViewportRect = ToViewportRect(entry.WorldRect),
+            })
+            .ToList();
+
+    Rect2 ToViewportRect(Rect2 worldRect)
+    {
+        if (!IsInsideTree()) return worldRect;
+        var transform = GetGlobalTransformWithCanvas();
+        var a = transform * worldRect.Position;
+        var b = transform * worldRect.End;
+        var topLeft = new Vector2(Math.Min(a.X, b.X), Math.Min(a.Y, b.Y));
+        var bottomRight = new Vector2(Math.Max(a.X, b.X), Math.Max(a.Y, b.Y));
+        return new Rect2(topLeft, bottomRight - topLeft);
+    }
+
     public string HoverText { get; private set; } = "";
     public IsoRoomPick? HoverPick => _hoverPick;
     public int TokenCount => _tokens.Count;
@@ -38,6 +73,12 @@ public partial class ExplorationBoard2D : Node2D
     {
         _sorted = new Node2D { Name = "SortedRoom", YSortEnabled = true };
         AddChild(_sorted);
+        // Label plates must paint after every Y-sorted prop and token: a
+        // parent's _Draw always runs before its children, so plates drawn
+        // here were buried under the front wall prisms (IsoProp2D). The
+        // label layer is the last child, so its _Draw runs last.
+        _labels = new ExplorationLabelLayer { Name = "LabelLayer" };
+        AddChild(_labels);
     }
 
     public void Bind(IsoRoomView view)
@@ -46,7 +87,7 @@ public partial class ExplorationBoard2D : Node2D
         RebuildTokens();
         RebuildProps();
         ApplyHover();
-        QueueRedraw();
+        RefreshLabelLayer();
     }
 
     public void SetHover(int? x, int? y)
@@ -64,7 +105,7 @@ public partial class ExplorationBoard2D : Node2D
             }
             : null;
         ApplyHover();
-        QueueRedraw();
+        RefreshLabelLayer();
     }
 
     public void SetActorScreenPosition(string actorId, Vector2 screen)
@@ -79,7 +120,7 @@ public partial class ExplorationBoard2D : Node2D
         _hoverX = pick?.X;
         _hoverY = pick?.Y;
         ApplyHover();
-        QueueRedraw();
+        RefreshLabelLayer();
     }
 
     public bool TryPick(Vector2 world, out int x, out int y)
@@ -128,20 +169,11 @@ public partial class ExplorationBoard2D : Node2D
             if (tile is null) continue;
             DrawFloor(tile);
         }
-        if (_hoverPick is { } hover && !string.IsNullOrWhiteSpace(hover.HoverLabel))
-        {
-            var centre = IsoMath.TileToScreen(hover.X, hover.Y);
-            var font = ThemeDB.FallbackFont;
-            var label = hover.HoverLabel;
-            var width = Math.Clamp(label.Length * 7, 96, 220);
-            var lines = WrapLabel(label, 28);
-            var height = 8 + lines.Count * 14;
-            var origin = new Vector2(centre.X - width * 0.5f, centre.Y - 42 - (lines.Count - 1) * 14);
-            DrawRect(new Rect2(origin.X - 6, origin.Y - 14, width + 12, height), new Color("1a1612ee"));
-            DrawRect(new Rect2(origin.X - 6, origin.Y - 14, width + 12, height), new Color("d4a017"), false, 1f);
-            for (var i = 0; i < lines.Count; i++)
-                DrawString(font, origin + new Vector2(0, i * 14), lines[i], HorizontalAlignment.Center, width, 12, new Color("e8dcc8"));
-        }
+        // Exit and hover plates are NOT drawn here: this parent _Draw runs
+        // before the Y-sorted SortedRoom children, so any plate painted
+        // here can be covered by a wall or cover prism in front of its
+        // tile. They are computed in RefreshLabelLayer and painted by the
+        // LabelLayer child, which draws after every prop and token.
     }
 
     void DrawFloor(IsoRoomTile tile)
@@ -156,15 +188,146 @@ public partial class ExplorationBoard2D : Node2D
             DrawColoredPolygon(corners, Hover);
             DrawPolyline([.. corners, corners[0]], new Color("d4a017"), 2f);
         }
-        if (!string.IsNullOrEmpty(tile.InteractableLabel) && !tile.Impassable && tile.InteractableKind is "exit")
-        {
-            var centre = IsoMath.TileToScreen(tile.X, tile.Y);
-            var font = ThemeDB.FallbackFont;
-            var text = Concise(tile.InteractableLabel);
-            var width = Mathf.Max(48f, font.GetStringSize(text, HorizontalAlignment.Left, -1, 9).X + 6f);
-            DrawString(font, new Vector2(centre.X - width * 0.5f, centre.Y + 22), text, HorizontalAlignment.Center, width, 9, hovered ? new Color("f0d878") : new Color("e8dcc8"));
-        }
     }
+
+    internal const int LabelFontSize = 12;
+    const float ExitLabelMaxWidth = 200f;
+    const float HoverLabelMaxWidth = 240f;
+    internal const float LabelLineHeight = 14f;
+
+    /// <summary>Compute every label plate (exit plates first, then the
+    /// hover plate) and hand them to the topmost label layer. Exit plates
+    /// sit above their tile centre, in the room interior, instead of
+    /// below it in the front-wall band where the neighbouring wall
+    /// prisms used to paint over them. Lines are wrapped by measured
+    /// pixel width and drawn with no width cap: a capped
+    /// <see cref="CanvasItem.DrawString"/> truncates over-long text with
+    /// an ellipsis. Plates are clamped inside the board bounds so an
+    /// edge tile cannot push them off the visible board. Also records
+    /// exactly what was handed to the layer in
+    /// <see cref="_drawnExitLabels"/>.</summary>
+    void RefreshLabelLayer()
+    {
+        _drawnExitLabels.Clear();
+        var specs = new List<LabelPlateSpec>();
+        if (_labels is not null && _view.Width > 0)
+        {
+            var font = ThemeDB.FallbackFont;
+            foreach (var tile in _view.Tiles)
+            {
+                if (tile.Impassable || tile.InteractableKind is not "exit"
+                    || string.IsNullOrEmpty(tile.InteractableLabel)) continue;
+                var text = Concise(tile.InteractableLabel);
+                if (text.Length == 0) continue;
+                var centre = IsoMath.TileToScreen(tile.X, tile.Y);
+                var hovered = _hoverX == tile.X && _hoverY == tile.Y && HoverHighlightsBackgroundTile;
+                var spec = ComputePlate(font, centre, text, ExitLabelMaxWidth,
+                    hovered ? new Color("f0d878") : new Color("e8dcc8"),
+                    plateHeight => centre.Y - 34f - plateHeight);
+                specs.Add(spec);
+                _drawnExitLabels.Add(new DrawnExitLabel
+                {
+                    Text = string.Join(" ", spec.Lines),
+                    Lines = spec.Lines,
+                    LineWidths = spec.LineWidths,
+                    X = tile.X,
+                    Y = tile.Y,
+                    WorldRect = spec.WorldRect,
+                    ViewportRect = spec.WorldRect,
+                });
+            }
+            if (_hoverPick is { } hover && !string.IsNullOrWhiteSpace(hover.HoverLabel))
+            {
+                var text = Concise(hover.HoverLabel);
+                if (!string.IsNullOrWhiteSpace(text))
+                {
+                    var centre = IsoMath.TileToScreen(hover.X, hover.Y);
+                    specs.Add(ComputePlate(font, centre, text, HoverLabelMaxWidth,
+                        new Color("e8dcc8"), plateHeight => centre.Y - 34f - plateHeight));
+                }
+            }
+        }
+        if (_labels is not null)
+        {
+            _labels.SetSpecs(specs);
+            _labels.QueueRedraw();
+        }
+        QueueRedraw();
+    }
+
+    static LabelPlateSpec ComputePlate(
+        Font font, IsoMath.Point centre, string text, float maxWidth, Color color,
+        Func<float, float> topFor, int boardWidth, int boardHeight)
+    {
+        var lines = WrapLabel(font, text, maxWidth);
+        var lineWidths = lines
+            .Select(line => font.GetStringSize(line, HorizontalAlignment.Left, -1, LabelFontSize).X)
+            .ToArray();
+        var plateWidth = lineWidths.Max() + 12f;
+        var plateHeight = lines.Count * LabelLineHeight + 8f;
+        var bounds = IsoMath.BoardBounds(boardWidth, boardHeight);
+        var left = Math.Clamp(
+            centre.X - plateWidth * 0.5f,
+            bounds.MinX + 2f,
+            Math.Max(bounds.MinX + 2f, bounds.MaxX - plateWidth - 2f));
+        var top = Math.Clamp(
+            topFor(plateHeight),
+            bounds.MinY + 2f,
+            Math.Max(bounds.MinY + 2f, bounds.MaxY - plateHeight - 2f));
+        return new LabelPlateSpec(new Rect2(left, top, plateWidth, plateHeight), lines, lineWidths, color);
+    }
+
+    LabelPlateSpec ComputePlate(
+        Font font, IsoMath.Point centre, string text, float maxWidth, Color color,
+        Func<float, float> topFor) =>
+        ComputePlate(font, centre, text, maxWidth, color, topFor, _view.Width, _view.Height);
+
+    /// <summary>Greedy word wrap against the measured width of each line,
+    /// hard-breaking a single word that is wider than the cap.</summary>
+    static List<string> WrapLabel(Font font, string text, float maxWidth)
+    {
+        var lines = new List<string>();
+        var current = "";
+        foreach (var word in text.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var candidate = string.IsNullOrEmpty(current) ? word : current + " " + word;
+            if (TextWidth(font, candidate) <= maxWidth)
+            {
+                current = candidate;
+                continue;
+            }
+            if (!string.IsNullOrEmpty(current))
+            {
+                lines.Add(current);
+                current = "";
+            }
+            if (TextWidth(font, word) <= maxWidth)
+            {
+                current = word;
+                continue;
+            }
+            var chunk = "";
+            foreach (var ch in word)
+            {
+                var next = chunk + ch;
+                if (chunk.Length > 0 && TextWidth(font, next) > maxWidth)
+                {
+                    lines.Add(chunk);
+                    chunk = next;
+                }
+                else
+                {
+                    chunk = next;
+                }
+            }
+            current = chunk;
+        }
+        if (current.Length > 0) lines.Add(current);
+        return lines.Count == 0 ? [text] : lines;
+    }
+
+    static float TextWidth(Font font, string text) =>
+        font.GetStringSize(text, HorizontalAlignment.Left, -1, LabelFontSize).X;
 
     Color FloorColor(IsoRoomTile tile)
     {
@@ -180,25 +343,44 @@ public partial class ExplorationBoard2D : Node2D
         };
     }
 
+    /// <summary>Strip UI tag segments from a board label. Travel choices
+    /// arrive as "[Travel → Destination] Human label" (see
+    /// GameShell.ChoiceLabel), so the whole leading bracketed segment is
+    /// dropped and the human label kept; a label that is only the tag
+    /// falls back to the destination inside it. Any remaining "[...]"
+    /// segments are dropped too, so no stray bracket can survive: the
+    /// previous version only trimmed a trailing ']', which left the
+    /// mid-string ']' after the destination on screen.</summary>
     static string Concise(string label)
     {
-        var clean = label.Replace("[Travel → ", "").Replace("]", "");
-        return clean;
-    }
-
-    static List<string> WrapLabel(string label, int maxChars)
-    {
-        var lines = new List<string>();
-        var remaining = label.Trim();
-        while (remaining.Length > maxChars)
+        var clean = label.Trim();
+        if (clean.StartsWith('['))
         {
-            var cut = remaining.LastIndexOf(' ', maxChars);
-            if (cut < 8) cut = maxChars;
-            lines.Add(remaining[..cut].TrimEnd());
-            remaining = remaining[cut..].TrimStart();
+            var close = clean.IndexOf(']');
+            if (close > 0)
+            {
+                var inner = clean[1..close].Trim();
+                var rest = clean[(close + 1)..].Trim();
+                if (rest.Length > 0)
+                    clean = rest;
+                else
+                {
+                    var arrow = inner.IndexOf('→');
+                    clean = arrow >= 0 ? inner[(arrow + 1)..].Trim() : "";
+                }
+            }
         }
-        if (remaining.Length > 0) lines.Add(remaining);
-        return lines.Count == 0 ? [label] : lines;
+        var result = new StringBuilder(clean.Length);
+        for (var i = 0; i < clean.Length; i++)
+        {
+            if (clean[i] == '[')
+            {
+                while (i < clean.Length && clean[i] != ']') i++;
+                continue;
+            }
+            result.Append(clean[i]);
+        }
+        return string.Join(" ", result.ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries));
     }
 
     void ApplyHover()
@@ -260,6 +442,68 @@ public partial class ExplorationBoard2D : Node2D
             if (live.Contains(id)) continue;
             _tokens[id].QueueFree();
             _tokens.Remove(id);
+        }
+    }
+}
+
+/// <summary>One exit label as drawn on the board: its full text, the exact
+/// wrapped lines and measured widths passed to the draw call, the tile it
+/// belongs to, and the world and viewport rectangles of its backing
+/// plate.</summary>
+public readonly record struct DrawnExitLabel
+{
+    public string Text { get; init; }
+    public IReadOnlyList<string> Lines { get; init; }
+    public IReadOnlyList<float> LineWidths { get; init; }
+    public int X { get; init; }
+    public int Y { get; init; }
+    public Rect2 WorldRect { get; init; }
+    public Rect2 ViewportRect { get; init; }
+}
+
+/// <summary>One label plate for <see cref="ExplorationLabelLayer"/>:
+/// world-space backing rect, wrapped lines, measured widths, and ink
+/// colour. Computed by <see cref="ExplorationBoard2D"/> so the layer
+/// stays a pure painter.</summary>
+public readonly record struct LabelPlateSpec(
+    Rect2 WorldRect,
+    IReadOnlyList<string> Lines,
+    float[] LineWidths,
+    Color Color);
+
+/// <summary>Topmost child of <see cref="ExplorationBoard2D"/>: paints
+/// exit and hover label plates after every Y-sorted prop and token.
+/// Keeping plates off the board's own _Draw is what makes them visible:
+/// a parent's _Draw always runs before its children, so plates drawn
+/// there were buried under the front wall prisms. Plates are drawn with
+/// a no-width-cap DrawString so long lines are never ellipsised.</summary>
+public partial class ExplorationLabelLayer : Node2D
+{
+    IReadOnlyList<LabelPlateSpec> _specs = [];
+
+    public void SetSpecs(IReadOnlyList<LabelPlateSpec> specs) => _specs = specs;
+
+    public override void _Draw()
+    {
+        var font = ThemeDB.FallbackFont;
+        foreach (var spec in _specs)
+        {
+            var rect = spec.WorldRect;
+            DrawRect(rect, new Color("1a1612ee"));
+            DrawRect(rect, new Color("d4a017"), false, 1f);
+            for (var i = 0; i < spec.Lines.Count; i++)
+            {
+                var lineX = rect.Position.X + (rect.Size.X - spec.LineWidths[i]) * 0.5f;
+                var baseline = rect.Position.Y + 4f + ExplorationBoard2D.LabelLineHeight * i + font.GetAscent(ExplorationBoard2D.LabelFontSize);
+                DrawString(
+                    font,
+                    new Vector2(lineX, baseline),
+                    spec.Lines[i],
+                    HorizontalAlignment.Left,
+                    -1,
+                    ExplorationBoard2D.LabelFontSize,
+                    spec.Color);
+            }
         }
     }
 }

@@ -875,12 +875,6 @@ public partial class Game2D : Node2D
             Render();
             return;
         }
-        if (ExploreWalking)
-        {
-            // A click during a walk retargets it once the current step ends.
-            _queuedPick = pick;
-            return;
-        }
         HandleExplorePick(pick);
     }
 
@@ -888,50 +882,29 @@ public partial class Game2D : Node2D
     {
         var view = _explore.View;
         var walker = WalkerActor(view);
-        if (walker is null) return;
-
-        var clickedActor = view.Actors.FirstOrDefault(actor => actor.Id == pick.ActorId)
-            ?? view.Actors.FirstOrDefault(actor => actor.X == pick.X && actor.Y == pick.Y);
-        // Clicking a retinue member never switches the walker.
-        if (clickedActor is { Kind: "retinue" }
-            && ActionsForPick(pick).Count == 0 && view.InteractableAt(pick.X, pick.Y) is null)
+        var decision = ExplorePickDecider.Decide(view, pick, walker, ActionsForPick(pick).Count > 0, ExploreWalking);
+        switch (decision.Action)
         {
-            if (clickedActor.Id != walker.Id)
-                ShowExploreNotice(clickedActor.Name + " is with the retinue.");
-            return;
-        }
-
-        var wantsInteract = ActionsForPick(pick).Count > 0
-            || clickedActor is { Kind: "npc" }
-            || view.Props.Any(prop => prop.X == pick.X && prop.Y == pick.Y)
-            || view.InteractableAt(pick.X, pick.Y) is not null;
-        if (wantsInteract)
-        {
-            if (IsoExploreMove.CanInteract(view, walker.X, walker.Y, pick.X, pick.Y, walker.Id))
-            {
+            case ExplorePickAction.QueuePick:
+                // A click during a walk retargets it once the current step ends.
+                _queuedPick = pick;
+                break;
+            case ExplorePickAction.ShowNotice when decision.Message is string message:
+                ShowExploreNotice(message);
+                break;
+            case ExplorePickAction.OpenPopup:
                 OpenExplorePopup(pick);
-                return;
-            }
-            var approach = IsoExploreMove.NearestApproach(view, walker.X, walker.Y, pick.X, pick.Y, walker.Id);
-            if (approach is null)
-            {
-                ShowExploreNotice("Can't reach that.");
-                return;
-            }
-            _pendingInteract = pick;
-            BeginWalk(walker, approach.Value.X, approach.Value.Y);
-            return;
+                break;
+            case ExplorePickAction.WalkToInteract when walker is not null && decision.Destination is { } approach:
+                _pendingInteract = pick;
+                BeginWalk(walker, approach.X, approach.Y);
+                break;
+            case ExplorePickAction.WalkTo when walker is not null && decision.Destination is { } target:
+                BeginWalk(walker, target.X, target.Y);
+                break;
+            case ExplorePickAction.None:
+                break;
         }
-
-        if (pick.X == walker.X && pick.Y == walker.Y) return;
-        if (IsoExploreMove.IsWalkable(view, pick.X, pick.Y, walker.Id))
-        {
-            BeginWalk(walker, pick.X, pick.Y);
-            if (_walkPath.Count == 0)
-                ShowExploreNotice("Can't reach that.");
-            return;
-        }
-        ShowExploreNotice("Can't reach that.");
     }
 
     void ShowExploreNotice(string text)
