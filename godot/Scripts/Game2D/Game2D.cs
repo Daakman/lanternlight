@@ -71,6 +71,9 @@ public partial class Game2D : Node2D
     int _walkStep;
     float _walkT;
     IsoRoomPick? _pendingInteract;
+    IsoRoomPick? _queuedPick;
+    double _noticeUntilMs;
+    public string ExploreNotice => _exploreHud.NoticeText;
 
     public int SeedOverride { get; set; }
     public GameShell Shell => _shell;
@@ -187,6 +190,7 @@ public partial class Game2D : Node2D
         else if (_explore.Visible)
         {
             TickExploreWalk((float)delta);
+            TickExploreNotice();
             var world = PointerWorld(_explore);
             var pick = _explore.Pick(world);
             if (pick is not null && (_hoverX != pick.X || _hoverY != pick.Y || _explore.HoverText != pick.HoverLabel))
@@ -872,18 +876,28 @@ public partial class Game2D : Node2D
             return;
         }
         if (ExploreWalking)
+        {
+            // A click during a walk retargets it once the current step ends.
+            _queuedPick = pick;
             return;
+        }
+        HandleExplorePick(pick);
+    }
 
+    void HandleExplorePick(IsoRoomPick pick)
+    {
         var view = _explore.View;
         var walker = WalkerActor(view);
         if (walker is null) return;
 
         var clickedActor = view.Actors.FirstOrDefault(actor => actor.Id == pick.ActorId)
             ?? view.Actors.FirstOrDefault(actor => actor.X == pick.X && actor.Y == pick.Y);
-        if (clickedActor is { Kind: "retinue" })
+        // Clicking a retinue member never switches the walker.
+        if (clickedActor is { Kind: "retinue" }
+            && ActionsForPick(pick).Count == 0 && view.InteractableAt(pick.X, pick.Y) is null)
         {
-            _walkerId = clickedActor.Id;
-            Render();
+            if (clickedActor.Id != walker.Id)
+                ShowExploreNotice(clickedActor.Name + " is with the retinue.");
             return;
         }
 
@@ -899,14 +913,40 @@ public partial class Game2D : Node2D
                 return;
             }
             var approach = IsoExploreMove.NearestApproach(view, walker.X, walker.Y, pick.X, pick.Y, walker.Id);
-            if (approach is null) return;
+            if (approach is null)
+            {
+                ShowExploreNotice("Can't reach that.");
+                return;
+            }
             _pendingInteract = pick;
             BeginWalk(walker, approach.Value.X, approach.Value.Y);
             return;
         }
 
+        if (pick.X == walker.X && pick.Y == walker.Y) return;
         if (IsoExploreMove.IsWalkable(view, pick.X, pick.Y, walker.Id))
+        {
             BeginWalk(walker, pick.X, pick.Y);
+            if (_walkPath.Count == 0)
+                ShowExploreNotice("Can't reach that.");
+            return;
+        }
+        ShowExploreNotice("Can't reach that.");
+    }
+
+    void ShowExploreNotice(string text)
+    {
+        _exploreHud.ShowNotice(text);
+        _noticeUntilMs = Time.GetTicksMsec() + 1600;
+    }
+
+    void TickExploreNotice()
+    {
+        if (_noticeUntilMs > 0 && Time.GetTicksMsec() >= _noticeUntilMs)
+        {
+            _noticeUntilMs = 0;
+            _exploreHud.HideNotice();
+        }
     }
 
     void OpenExplorePopup(IsoRoomPick pick)
@@ -939,6 +979,7 @@ public partial class Game2D : Node2D
             _walkStep = 0;
             _walkT = 0;
             _pendingInteract = null;
+            _queuedPick = null;
             _walkerId = "";
         }
         foreach (var actor in view.Actors)
@@ -1000,6 +1041,18 @@ public partial class Game2D : Node2D
             _walkStep++;
             var tile = _walkPath[_walkStep];
             _explorePos[_walkerId] = tile;
+            if (_queuedPick is not null)
+            {
+                var queued = _queuedPick;
+                _queuedPick = null;
+                _pendingInteract = null;
+                _walkPath.Clear();
+                _walkStep = 0;
+                _walkT = 0;
+                Render();
+                HandleExplorePick(queued);
+                return;
+            }
         }
         if (_walkStep >= _walkPath.Count - 1)
         {

@@ -162,6 +162,13 @@ public static class IsoRoomCatalog
             && screenY < centre.Y - diamondTop;
     }
 
+    /// <summary>True when the point is on the upper body of a character that
+    /// stands on a tile drawn in front of the given floor tile.</summary>
+    static bool OnFrontUpperBody(float screenX, float screenY, IsoRoomView view, int floorX, int floorY) =>
+        view.Actors.Any(actor => (actor.X != floorX || actor.Y != floorY)
+            && IsoMath.Depth(actor.X, actor.Y) > IsoMath.Depth(floorX, floorY)
+            && OnUpperBody(screenX, screenY, actor.X, actor.Y));
+
     public static bool ContainsPropHit(float screenX, float screenY, int tileX, int tileY)
     {
         var centre = IsoMath.TileToScreen(tileX, tileY);
@@ -257,6 +264,11 @@ public static class IsoRoomCatalog
             .ThenByDescending(row => row.Y))
         {
             if (!ContainsInteractableHit(screenX, screenY, item.X, item.Y)) continue;
+            // A click inside another floor tile's diamond belongs to that tile,
+            // unless it is on a character's upper body standing in front of it.
+            if (insideTileDiamond && (floorX != item.X || floorY != item.Y)
+                && !OnFrontUpperBody(screenX, screenY, view, floorX, floorY))
+                continue;
             var actor = view.Actors.FirstOrDefault(row => row.X == item.X && row.Y == item.Y);
             return new IsoRoomPick
             {
@@ -275,6 +287,9 @@ public static class IsoRoomCatalog
             .ThenByDescending(row => row.Y))
         {
             if (!ContainsPropHit(screenX, screenY, prop.X, prop.Y)) continue;
+            if (insideTileDiamond && (floorX != prop.X || floorY != prop.Y)
+                && !OnFrontUpperBody(screenX, screenY, view, floorX, floorY))
+                continue;
             var item = view.InteractableAt(prop.X, prop.Y);
             var actor = view.Actors.FirstOrDefault(row => row.X == prop.X && row.Y == prop.Y);
             if (item is null && actor is null && string.IsNullOrWhiteSpace(prop.Label)) continue;

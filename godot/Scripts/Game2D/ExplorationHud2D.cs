@@ -15,6 +15,7 @@ public partial class ExplorationHud2D : CanvasLayer
     PanelContainer _topBar = null!;
     Label _location = null!;
     Label _status = null!;
+    Label _notice = null!;
     Button _journalToggle = null!;
     Button _rerollRecover = null!;
     PanelContainer _journal = null!;
@@ -80,6 +81,17 @@ public partial class ExplorationHud2D : CanvasLayer
         titles.AddChild(_location);
         _status = MakeLabel("", 12, Muted);
         _status.AutowrapMode = TextServer.AutowrapMode.Off;
+        _notice = MakeLabel("", 14, Gold);
+        _notice.Name = "ExploreNotice";
+        _notice.AutowrapMode = TextServer.AutowrapMode.Off;
+        _notice.HorizontalAlignment = HorizontalAlignment.Center;
+        _notice.SetAnchorsPreset(Control.LayoutPreset.CenterTop);
+        _notice.OffsetLeft = -200;
+        _notice.OffsetRight = 200;
+        _notice.OffsetTop = 64;
+        _notice.OffsetBottom = 88;
+        _notice.Visible = false;
+        _root.AddChild(_notice);
         titles.AddChild(_status);
         _rerollRecover = MakeButton("Lantern-Spark Reroll", () => RerollRecoverPressed?.Invoke());
         _rerollRecover.Visible = false;
@@ -199,6 +211,16 @@ public partial class ExplorationHud2D : CanvasLayer
         _rerollRecover.Visible = visible;
         _rerollRecover.MouseFilter = visible ? Control.MouseFilterEnum.Stop : Control.MouseFilterEnum.Ignore;
     }
+
+    public string NoticeText => _notice.Visible ? _notice.Text : "";
+
+    public void ShowNotice(string text)
+    {
+        _notice.Text = text;
+        _notice.Visible = true;
+    }
+
+    public void HideNotice() => _notice.Visible = false;
 
     public void HidePopup()
     {
