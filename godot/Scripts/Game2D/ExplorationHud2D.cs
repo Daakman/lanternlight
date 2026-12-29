@@ -139,13 +139,22 @@ public partial class ExplorationHud2D : CanvasLayer
         _outcome = MakePanel();
         _outcome.SetAnchorsPreset(Control.LayoutPreset.CenterBottom);
         _root.AddChild(_outcome);
-        var outcomeColumn = new VBoxContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        var outcomeColumn = new VBoxContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Pass };
         _outcome.AddChild(outcomeColumn);
-        var outcomeScroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        // The drawer must never swallow board clicks: its panel, layout
+        // containers, and scroll area let input fall through to the board,
+        // so an exit underneath still opens its popup (which then dismisses
+        // the drawer). Buttons and the scrollbar keep their own handling.
+        var outcomeScroll = new ScrollContainer
+        {
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            MouseFilter = Control.MouseFilterEnum.Pass,
+        };
         outcomeColumn.AddChild(outcomeScroll);
-        _outcomeBody = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        _outcomeBody = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Pass };
         outcomeScroll.AddChild(_outcomeBody);
-        _outcomeActions = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        _outcomeActions = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Pass };
         outcomeColumn.AddChild(_outcomeActions);
 
         _station = MakePanel();
@@ -196,7 +205,17 @@ public partial class ExplorationHud2D : CanvasLayer
 
     public void SetConversationVisible(bool visible) => SetPanel(_conversation, visible);
 
-    public void SetOutcomeVisible(bool visible) => SetPanel(_outcome, visible);
+    public void SetOutcomeVisible(bool visible)
+    {
+        // Unlike the other panels, the drawer stays click-through even
+        // when visible: MouseFilter.Ignore lets board clicks beneath it
+        // reach ExplorationBoard2D._UnhandledInput. The action buttons and
+        // scrollbar still consume their own input.
+        _outcome.Visible = visible;
+        _outcome.MouseFilter = Control.MouseFilterEnum.Ignore;
+    }
+
+    public Rect2 OutcomeRect => _outcome is { Visible: true } ? _outcome.GetGlobalRect() : new Rect2();
 
     public void SetStationVisible(bool visible) => SetPanel(_station, visible);
 

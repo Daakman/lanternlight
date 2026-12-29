@@ -20,6 +20,7 @@ public partial class ExplorationBoard2D : Node2D
 
     readonly Dictionary<string, ExplorationToken2D> _tokens = new(StringComparer.Ordinal);
     readonly List<DrawnExitLabel> _drawnExitLabels = [];
+    readonly List<LabelPlateSpec> _drawnLabelPlates = [];
     Node2D _sorted = null!;
     ExplorationLabelLayer _labels = null!;
     IsoRoomView _view = new();
@@ -48,6 +49,13 @@ public partial class ExplorationBoard2D : Node2D
                 ViewportRect = ToViewportRect(entry.WorldRect),
             })
             .ToList();
+
+    /// <summary>Read-only debug view of every label plate last handed to
+    /// the topmost label layer, exit plates first and the hover plate
+    /// last when one is shown. A hovered exit contributes only its exit
+    /// plate, so hovering an exit yields the same count as
+    /// <see cref="DrawnExitLabels"/>.</summary>
+    public IReadOnlyList<LabelPlateSpec> DrawnLabelPlates => _drawnLabelPlates.ToList();
 
     Rect2 ToViewportRect(Rect2 worldRect)
     {
@@ -196,7 +204,8 @@ public partial class ExplorationBoard2D : Node2D
     internal const float LabelLineHeight = 14f;
 
     /// <summary>Compute every label plate (exit plates first, then the
-    /// hover plate) and hand them to the topmost label layer. Exit plates
+    /// hover plate unless the hovered tile already shows an exit plate)
+    /// and hand them to the topmost label layer. Exit plates
     /// sit above their tile centre, in the room interior, instead of
     /// below it in the front-wall band where the neighbouring wall
     /// prisms used to paint over them. Lines are wrapped by measured
@@ -236,7 +245,12 @@ public partial class ExplorationBoard2D : Node2D
                     ViewportRect = spec.WorldRect,
                 });
             }
-            if (_hoverPick is { } hover && !string.IsNullOrWhiteSpace(hover.HoverLabel))
+            // An exit tile already draws its exit plate above, so a hover
+            // plate on the same tile would overlap it. Keep the (highlighted)
+            // exit plate and suppress the duplicate hover plate; every
+            // other hovered tile, prop, hotspot, and NPC still gets one.
+            if (_hoverPick is { } hover && !string.IsNullOrWhiteSpace(hover.HoverLabel)
+                && !_drawnExitLabels.Any(entry => entry.X == hover.X && entry.Y == hover.Y))
             {
                 var text = Concise(hover.HoverLabel);
                 if (!string.IsNullOrWhiteSpace(text))
@@ -247,6 +261,8 @@ public partial class ExplorationBoard2D : Node2D
                 }
             }
         }
+        _drawnLabelPlates.Clear();
+        _drawnLabelPlates.AddRange(specs);
         if (_labels is not null)
         {
             _labels.SetSpecs(specs);

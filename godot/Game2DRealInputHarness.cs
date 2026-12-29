@@ -256,7 +256,10 @@ public sealed class Game2DRealInputHarness : IDisposable
 
     async Task WaitForExploreWalk()
     {
-        for (var i = 0; i < 180 && _ui.ExploreWalking; i++)
+        // Headless frames run faster than real time, and walking uses elapsed
+        // time, so also give a long walk at least ten seconds to finish.
+        var started = Time.GetTicksMsec();
+        for (var i = 0; (i < 180 || Time.GetTicksMsec() - started < 10000) && _ui.ExploreWalking; i++)
             await Frames(1);
         await Frames(2);
         Assert(!_ui.ExploreWalking, "exploration walk did not finish");
