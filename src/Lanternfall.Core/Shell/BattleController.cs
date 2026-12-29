@@ -647,7 +647,7 @@ public sealed partial class GameShell
             var partyMembers = (_host.Party?.Members ?? []).Where(member => member.Active && member.Snapshot.Wounds > 0 && !member.Snapshot.Incapacitated).ToList();
             if (partyMembers.Count == 0)
             {
-                _host.Fail("No acolyte can take the grid. Recuperate the fallen at the Safe House before the next fight.");
+                _host.Fail("No acolyte can take the grid. Return to the Safe House, where the fallen are patched up enough to stand, before the next fight.");
                 return;
             }
             _battleMemberIds.Clear();
