@@ -240,6 +240,93 @@ static class IsoRoomLayoutTests
             }
         });
 
+        void AssertPerimeterOnlyExitsOpen(IsoRoomLayout layout)
+        {
+            Eq(layout.Width * layout.Height, layout.Tiles.Count, $"room {layout.Id} tile count");
+            var exitPositions = layout.Hotspots
+                .Where(hotspot => hotspot.Kind == "exit")
+                .Select(hotspot => (hotspot.X, hotspot.Y))
+                .ToHashSet();
+            foreach (var tile in layout.Tiles)
+            {
+                var perimeter = tile.X == 0 || tile.Y == 0
+                    || tile.X == layout.Width - 1 || tile.Y == layout.Height - 1;
+                if (!perimeter) continue;
+                if (exitPositions.Contains((tile.X, tile.Y)))
+                {
+                    True(tile.Terrain != "impassable", $"room {layout.Id} exit tile {tile.X},{tile.Y} is impassable");
+                    True(!tile.Impassable, $"room {layout.Id} exit tile {tile.X},{tile.Y} flagged impassable");
+                }
+                else
+                {
+                    Eq("impassable", tile.Terrain, $"room {layout.Id} non-exit perimeter tile {tile.X},{tile.Y} is open");
+                    True(tile.Impassable, $"room {layout.Id} non-exit perimeter tile {tile.X},{tile.Y} not flagged impassable");
+                }
+            }
+            foreach (var (x, y) in exitPositions)
+            {
+                var tile = layout.Tiles.FirstOrDefault(tile => tile.X == x && tile.Y == y);
+                True(tile is not null, $"room {layout.Id} exit tile {x},{y} missing");
+                True(tile!.Terrain != "impassable" && !tile.Impassable, $"room {layout.Id} exit tile {x},{y} is impassable");
+            }
+        }
+
+        Test("iso room perimeters are open only at exit tiles", () =>
+        {
+            var rooms = AllRooms();
+            True(rooms.Count > 0, "no authored rooms loaded");
+            foreach (var (_, layout) in rooms)
+                AssertPerimeterOnlyExitsOpen(layout);
+            // The rooms that used to carry an unused middle doorway: the
+            // middle of the bottom wall stays shut where no exit sits.
+            var pierNine = IsoRoomCatalog.Resolve(catalog, "ash_ledger", "pier_nine", "Pier Nine", safehouse: false);
+            True(pierNine.Tiles.First(tile => tile.X == 7 && tile.Y == 9).Impassable, "Pier Nine middle doorway should be shut");
+            True(!pierNine.Tiles.First(tile => tile.X == 2 && tile.Y == 9).Impassable, "Pier Nine tally exit should be open");
+            True(!pierNine.Tiles.First(tile => tile.X == 12 && tile.Y == 9).Impassable, "Pier Nine warehouse exit should be open");
+            var chapel = IsoRoomCatalog.Resolve(catalog, "cinder_choir", "ash_chapel", "Ash Chapel", safehouse: false);
+            True(chapel.Tiles.First(tile => tile.X == 7 && tile.Y == 11).Impassable, "ash_chapel middle doorway should be shut");
+            foreach (var (_, layout) in rooms.Where(room => !room.Layout.Hotspots.Any(hotspot => hotspot.Kind == "exit")))
+                True(layout.Tiles.All(tile => tile.Impassable
+                    || (tile.X != 0 && tile.Y != 0 && tile.X != layout.Width - 1 && tile.Y != layout.Height - 1)),
+                    $"exit-less room {layout.Id} has an open perimeter tile");
+        });
+
+        Test("iso fallback room perimeters are open only at exit tiles", () =>
+        {
+            foreach (var (caseId, sceneId, title) in new[]
+                     {
+                         ("ash_ledger", "unbound_scene", "An Unbound Chamber"),
+                         ("ash_ledger", "clean_purge", "A Clean Purge"),
+                         ("cinder_choir", "clean_purge", "A Clean Purge"),
+                         ("lantern_vault", "deep_stacks", "Deep Stacks"),
+                         ("lantern_vault", "unbound_scene", "An Unbound Chamber"),
+                     })
+            {
+                var layout = IsoRoomCatalog.GenerateFallback(caseId, sceneId, title);
+                AssertPerimeterOnlyExitsOpen(layout);
+                var exit = layout.Hotspots.Single(hotspot => hotspot.Kind == "exit");
+                Eq(layout.Width / 2, exit.X, "fallback exit x " + layout.Id);
+                Eq(layout.Height - 1, exit.Y, "fallback exit y " + layout.Id);
+            }
+        });
+
+        Test("iso dynamic travel exits on a perimeter sit on authored exit tiles", () =>
+        {
+            foreach (var (_, layout) in AllRooms())
+            {
+                var view = IsoRoomCatalog.BuildCaseView(layout, [("lead", "Acolyte Vale", "acolyte")],
+                    [new IsoRoomChoice { Id = "go_nowhere", Label = "[Travel → Nowhere in particular]", Travels = true, Destination = "Nowhere in particular" }],
+                    null);
+                var exit = view.Interactables.Single(item => item.Kind == "exit");
+                var perimeter = exit.X == 0 || exit.Y == 0 || exit.X == view.Width - 1 || exit.Y == view.Height - 1;
+                if (!perimeter) continue;
+                True(layout.Hotspots.Any(hotspot => hotspot.Kind == "exit" && hotspot.X == exit.X && hotspot.Y == exit.Y),
+                    $"room {layout.Id} dynamic exit on perimeter tile {exit.X},{exit.Y} has no authored exit there");
+                var tile = view.TileAt(exit.X, exit.Y);
+                True(tile is not null && !tile.Impassable, $"room {layout.Id} dynamic exit tile {exit.X},{exit.Y} is impassable");
+            }
+        });
+
         Test("iso rooms loader rejects an out-of-bounds hotspot", () =>
         {
             var node = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(dataDir, "iso_rooms.json")))!;

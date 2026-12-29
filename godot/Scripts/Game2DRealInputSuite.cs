@@ -256,6 +256,7 @@ public partial class Game2DRealInputSuite : Node
 
         await TravelToPierNine(h);
         await CheckExitLabels(h, "Pier Nine");
+        await CheckHoverPlates(h, "Pier Nine");
         await ClickExploreChoice(h, "plain clothes");
         await h.DismissOutcome();
         h.ForceRoll(100);
@@ -997,6 +998,71 @@ public partial class Game2DRealInputSuite : Node
             }
         }
         GD.Print($"  EXIT LABELS {label} [{view.RoomId}]: {exits.Count} exit label(s) checked, pixels={pixels is not null}");
+    }
+
+    // Hover-plate check, headless (no screenshots): a hovered exit must
+    // draw only its exit plate, while a hovered NPC and a hovered
+    // non-exit hotspot must still draw exactly one extra hover plate.
+    async Task CheckHoverPlates(Game2DRealInputHarness h, string label)
+    {
+        await h.DismissOutcome();
+        await h.Frames(4);
+        var board = h.Ui.Explore;
+        var view = board.View;
+        var exit = view.Interactables.FirstOrDefault(item => item.Kind == "exit");
+        h.Assert(exit is not null, $"HOVER PLATES {label}: no exit interactable in {view.RoomId}");
+        var npc = view.Actors.FirstOrDefault(actor => actor.Kind == "npc");
+        h.Assert(npc is not null, $"HOVER PLATES {label}: no NPC actor in {view.RoomId}");
+        var hotspot = view.Interactables.FirstOrDefault(item => item.Kind is "hotspot" or "service");
+        h.Assert(hotspot is not null, $"HOVER PLATES {label}: no non-exit hotspot in {view.RoomId}");
+
+        void AssertNoOverlap(IReadOnlyList<LabelPlateSpec> plates, string what)
+        {
+            for (var i = 0; i < plates.Count; i++)
+            for (var j = i + 1; j < plates.Count; j++)
+                h.Assert(!plates[i].WorldRect.Intersects(plates[j].WorldRect),
+                    $"HOVER PLATES {label} {what}: plates {i} and {j} overlap: {plates[i].WorldRect} vs {plates[j].WorldRect}");
+        }
+
+        foreach (var hoveredExit in view.Interactables.Where(item => item.Kind == "exit").ToList())
+        {
+            var exitCentre = IsoMath.TileToScreen(hoveredExit.X, hoveredExit.Y);
+            await h.HoverWorld(board, new Vector2(exitCentre.X, exitCentre.Y));
+            h.Assert(board.HoverPick is { } exitPick && exitPick.X == hoveredExit.X && exitPick.Y == hoveredExit.Y,
+                $"HOVER PLATES {label}: hovering exit {hoveredExit.X},{hoveredExit.Y} picked {board.HoverPick?.X},{board.HoverPick?.Y} instead");
+            h.Assert(!string.IsNullOrWhiteSpace(board.HoverText),
+                $"HOVER PLATES {label}: hovering exit {hoveredExit.X},{hoveredExit.Y} produced no HoverText");
+            h.Assert(board.DrawnExitLabels.Any(drawn => drawn.X == hoveredExit.X && drawn.Y == hoveredExit.Y),
+                $"HOVER PLATES {label}: exit {hoveredExit.X},{hoveredExit.Y} has no drawn exit label");
+            h.Assert(board.DrawnLabelPlates.Count == board.DrawnExitLabels.Count,
+                $"HOVER PLATES {label}: hovering exit {hoveredExit.X},{hoveredExit.Y} drew {board.DrawnLabelPlates.Count} plates for {board.DrawnExitLabels.Count} exit labels (duplicate hover plate?)");
+            AssertNoOverlap(board.DrawnLabelPlates, $"exit {hoveredExit.X},{hoveredExit.Y}");
+        }
+        foreach (var drawn in board.DrawnExitLabels)
+            h.Assert(board.DrawnLabelPlates.Any(plate => plate.WorldRect == drawn.WorldRect),
+                $"HOVER PLATES {label}: exit plate for {drawn.X},{drawn.Y} missing from drawn plates");
+
+        await h.HoverExploreActor(npc!.Name);
+        h.Assert(board.HoverText.Contains(npc.Name, StringComparison.OrdinalIgnoreCase),
+            $"HOVER PLATES {label}: hovering NPC {npc.Name} produced HoverText '{board.HoverText}'");
+        h.Assert(board.DrawnLabelPlates.Count == board.DrawnExitLabels.Count + 1,
+            $"HOVER PLATES {label}: hovering NPC {npc.Name} drew {board.DrawnLabelPlates.Count} plates, expected {board.DrawnExitLabels.Count + 1} (exit plates plus one hover plate)");
+        h.Assert(board.DrawnLabelPlates.Count(plate => !board.DrawnExitLabels.Any(drawn => drawn.WorldRect == plate.WorldRect)) == 1,
+            $"HOVER PLATES {label}: hovering NPC {npc.Name} did not draw exactly one non-exit plate");
+        AssertNoOverlap(board.DrawnLabelPlates, $"NPC {npc.Name}");
+
+        var hotspotCentre = IsoMath.TileToScreen(hotspot!.X, hotspot.Y);
+        await h.HoverWorld(board, new Vector2(hotspotCentre.X, hotspotCentre.Y));
+        h.Assert(board.HoverPick is { } pick && pick.X == hotspot.X && pick.Y == hotspot.Y,
+            $"HOVER PLATES {label}: hovering hotspot {hotspot.X},{hotspot.Y} picked {board.HoverPick?.X},{board.HoverPick?.Y} instead");
+        h.Assert(!string.IsNullOrWhiteSpace(board.HoverText),
+            $"HOVER PLATES {label}: hovering hotspot {hotspot.X},{hotspot.Y} produced no HoverText");
+        h.Assert(board.DrawnLabelPlates.Count == board.DrawnExitLabels.Count + 1,
+            $"HOVER PLATES {label}: hovering hotspot {hotspot.X},{hotspot.Y} drew {board.DrawnLabelPlates.Count} plates, expected {board.DrawnExitLabels.Count + 1} (exit plates plus one hover plate)");
+        h.Assert(board.DrawnLabelPlates.Count(plate => !board.DrawnExitLabels.Any(drawn => drawn.WorldRect == plate.WorldRect)) == 1,
+            $"HOVER PLATES {label}: hovering hotspot {hotspot.X},{hotspot.Y} did not draw exactly one non-exit plate");
+        AssertNoOverlap(board.DrawnLabelPlates, $"hotspot {hotspot.X},{hotspot.Y}");
+        GD.Print($"  HOVER PLATES {label} [{view.RoomId}]: exit, NPC, and hotspot hover plates checked");
     }
 
     /// <summary>Grab the just-drawn viewport as an image, or null when no

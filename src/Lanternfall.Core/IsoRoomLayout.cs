@@ -762,7 +762,6 @@ public static class IsoRoomCatalog
             for (var x = 0; x < room.Width; x++)
             {
                 var wall = x == 0 || y == 0 || x == room.Width - 1 || y == room.Height - 1;
-                if (wall && y == room.Height - 1 && x == room.Width / 2) wall = false;
                 room.Tiles.Add(new IsoRoomTile
                 {
                     X = x,
