@@ -135,8 +135,7 @@ Every d100 uses the shared tens/units pair (`randint(0, 9)` then
 
 ## 8. Parity
 
-Python (`prototype/corruption.py`, `prototype/insanity.py`) is the
-reference. C# (`src/Lanternfall.Core/Corruption.cs`,
-`src/Lanternfall.Core/Insanity.cs`) must match it on every case in
-`tests/corruption_insanity_parity_fixtures.json`. Combat fixtures stay
+C# (`src/Lanternfall.Core/Corruption.cs`,
+`src/Lanternfall.Core/Insanity.cs`) is the only rules engine. It must
+match every case in `tests/corruption_insanity_parity_fixtures.json`. Combat fixtures stay
 in `tests/parity_fixtures.json`.

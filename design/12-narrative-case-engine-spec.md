@@ -2,9 +2,8 @@
 
 Lanternfall investigations can run as a data-driven case graph. Scenes,
 gating, skill checks, encounters, and debriefs live in
-`data/cases/*.json`. Python (`prototype/case_engine.py`) is the
-reference. C# (`src/Lanternfall.Core/CaseEngine.cs`) must match
-`tests/case_engine_parity_fixtures.json`.
+`data/cases/*.json`. C# (`src/Lanternfall.Core/CaseEngine.cs`) is the
+only rules engine. It must match `tests/case_engine_parity_fixtures.json`.
 
 The loader is self-contained. It does not go through `data_loader.py` or
 `GameData.cs`. Encounter payloads name adversary ids from

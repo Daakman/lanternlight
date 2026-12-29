@@ -177,25 +177,4 @@ if [[ -n "$GODOT_ERRORS" ]]; then
   ERROR_COUNT="$(printf '%s\n' "$GODOT_ERRORS" | grep -c . || true)"
 fi
 
-python3 - "$REPORT" "$ERROR_COUNT" "$STATUS" <<'PY'
-import json, sys
-path, error_count, status = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
-try:
-    with open(path, encoding="utf-8") as handle:
-        report = json.load(handle)
-except FileNotFoundError:
-    report = {"status": "fail", "errors": {"messages": ["report.json missing"]}}
-errors = report.setdefault("errors", {})
-errors["godot"] = error_count
-if error_count:
-    report["status"] = "fail"
-    errors.setdefault("messages", []).append(f"{error_count} Godot error line(s) in the runner log")
-if status != 0:
-    report["status"] = "fail"
-with open(path, "w", encoding="utf-8") as handle:
-    json.dump(report, handle, indent=2)
-    handle.write("\n")
-print(f"Updated {path} (godot errors: {error_count}, exit: {status})")
-if report.get("status") != "pass" or status != 0 or error_count:
-    sys.exit(1)
-PY
+dotnet run "$ROOT/godot/update_real_input_report.cs" -- "$REPORT" "$ERROR_COUNT" "$STATUS"

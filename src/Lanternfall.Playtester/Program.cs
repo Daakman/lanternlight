@@ -4,6 +4,8 @@ using Lanternfall.Playtester;
 
 var seed = 42;
 var auto = false;
+var checkGolden = false;
+var writeGolden = false;
 var caseLimit = 1;
 for (var i = 0; i < args.Length; i++)
 {
@@ -11,6 +13,12 @@ for (var i = 0; i < args.Length; i++)
     {
         case "--auto-transcript":
             auto = true;
+            break;
+        case "--check-golden":
+            checkGolden = true;
+            break;
+        case "--write-golden":
+            writeGolden = true;
             break;
         case "--seed" when i + 1 < args.Length && int.TryParse(args[++i], out var parsed):
             seed = parsed;
@@ -35,7 +43,11 @@ var saveDir = Path.Combine(Path.GetTempPath(), "lanternfall-playtester-" + Guid.
 Directory.CreateDirectory(saveDir);
 try
 {
+    // The golden transcript is always the seed 42 walk, whatever --seed says.
+    if (checkGolden || writeGolden) seed = 42;
     var shell = new GameShell(dataDir, seed, saveDir);
+    if (checkGolden) return RunGoldenCheck(shell);
+    if (writeGolden) return RunWriteGolden(shell);
     return auto ? RunAutoTranscript(shell, seed, caseLimit) : RunInteractive(shell);
 }
 finally
@@ -69,6 +81,94 @@ static int RunInteractive(GameShell shell)
 }
 
 static int RunAutoTranscript(GameShell shell, int seed, int caseLimit)
+{
+    WriteTranscript(BuildAutoTranscript(shell, seed, caseLimit));
+    return 0;
+}
+
+static int RunGoldenCheck(GameShell shell)
+{
+    // The golden transcript is always the seed 42, three-case walk.
+    var actual = TranscriptBytes(BuildAutoTranscript(shell, 42, 3));
+    if (actual.Contains((byte)'\r'))
+    {
+        Console.Error.WriteLine("playtester transcript is not LF-only");
+        return 1;
+    }
+    var goldenPath = GoldenPath();
+    if (!File.Exists(goldenPath))
+    {
+        Console.Error.WriteLine("missing golden transcript: tests/golden/emberreach_seed42_cases3.txt");
+        return 1;
+    }
+    var expected = File.ReadAllBytes(goldenPath);
+    if (expected.Contains((byte)'\r'))
+    {
+        Console.Error.WriteLine("golden transcript contains CR bytes; expected LF-only file");
+        return 1;
+    }
+    if (expected.SequenceEqual(actual))
+    {
+        Console.WriteLine("golden transcript ok");
+        return 0;
+    }
+    Console.Error.WriteLine("golden transcript mismatch");
+    ReportLineDiff(expected, actual);
+    Console.Error.WriteLine("Update tests/golden/emberreach_seed42_cases3.txt only for deliberate gameplay changes, never during a refactor.");
+    return 1;
+}
+
+static int RunWriteGolden(GameShell shell)
+{
+    // The golden transcript is always the seed 42, three-case walk.
+    var actual = TranscriptBytes(BuildAutoTranscript(shell, 42, 3));
+    if (actual.Contains((byte)'\r'))
+    {
+        Console.Error.WriteLine("playtester transcript is not LF-only");
+        return 1;
+    }
+    var goldenPath = GoldenPath();
+    Directory.CreateDirectory(Path.GetDirectoryName(goldenPath)!);
+    File.WriteAllBytes(goldenPath, actual);
+    Console.WriteLine($"wrote tests/golden/emberreach_seed42_cases3.txt ({actual.Length} bytes)");
+    return 0;
+}
+
+static string GoldenPath() =>
+    Path.Combine(FindRepoRoot(), "tests", "golden", "emberreach_seed42_cases3.txt");
+
+static void ReportLineDiff(byte[] expectedBytes, byte[] actualBytes)
+{
+    var expected = SplitLines(Encoding.UTF8.GetString(expectedBytes));
+    var actual = SplitLines(Encoding.UTF8.GetString(actualBytes));
+    var prefix = 0;
+    while (prefix < expected.Count && prefix < actual.Count && expected[prefix] == actual[prefix]) prefix++;
+    var suffix = 0;
+    while (suffix < expected.Count - prefix && suffix < actual.Count - prefix
+           && expected[expected.Count - 1 - suffix] == actual[actual.Count - 1 - suffix]) suffix++;
+    var context = 3;
+    var start = Math.Max(0, prefix - context);
+    var expectedEnd = Math.Min(expected.Count, expected.Count - suffix + context);
+    var actualEnd = Math.Min(actual.Count, actual.Count - suffix + context);
+    Console.Error.WriteLine("--- tests/golden/emberreach_seed42_cases3.txt");
+    Console.Error.WriteLine("+++ playtester transcript");
+    Console.Error.WriteLine($"@@ -{start + 1},{expectedEnd - start} +{start + 1},{actualEnd - start} @@");
+    for (var i = start; i < prefix; i++) Console.Error.WriteLine(" " + expected[i]);
+    for (var i = prefix; i < expected.Count - suffix; i++) Console.Error.WriteLine("-" + expected[i]);
+    for (var i = prefix; i < actual.Count - suffix; i++) Console.Error.WriteLine("+" + actual[i]);
+    for (var i = expected.Count - suffix; i < expectedEnd; i++) Console.Error.WriteLine(" " + expected[i]);
+    if (prefix == expected.Count && prefix == actual.Count)
+        Console.Error.WriteLine("(transcripts differ only in line endings or trailing newline)");
+}
+
+static List<string> SplitLines(string text)
+{
+    var lines = text.Split('\n').ToList();
+    if (lines.Count > 0 && lines[^1].Length == 0) lines.RemoveAt(lines.Count - 1);
+    return lines;
+}
+
+static string BuildAutoTranscript(GameShell shell, int seed, int caseLimit)
 {
     // Golden transcripts must be byte-identical on Linux and Windows:
     // UTF-8 without BOM, LF line endings, and no machine-specific paths.
@@ -155,20 +255,21 @@ static int RunAutoTranscript(GameShell shell, int seed, int caseLimit)
     }
 
     Dump("Final screen");
-    WriteTranscript(transcript.ToString());
-    return 0;
+    return Lf(transcript.ToString());
 }
 
 static string Lf(string text) => text.Replace("\r\n", "\n").Replace('\r', '\n');
 
 static void WriteTranscript(string text)
 {
-    var utf8 = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
-    var bytes = utf8.GetBytes(Lf(text));
+    var bytes = TranscriptBytes(text);
     using var stdout = Console.OpenStandardOutput();
     stdout.Write(bytes, 0, bytes.Length);
     stdout.Flush();
 }
+
+static byte[] TranscriptBytes(string text) =>
+    new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(Lf(text));
 
 static void WalkCase(GameShell shell, StringWriter transcript, Action<string> dump, Func<string, Func<PlayerScreen.ActionItem, bool>, string, bool> pick, bool fight)
 {
@@ -310,26 +411,32 @@ static void PrintHelp()
     Console.WriteLine("  dotnet run --project src/Lanternfall.Playtester");
     Console.WriteLine("  dotnet run --project src/Lanternfall.Playtester -- --auto-transcript --seed 42");
     Console.WriteLine("  dotnet run --project src/Lanternfall.Playtester -- --auto-transcript --seed 42 --cases 3");
+    Console.WriteLine("  dotnet run --project src/Lanternfall.Playtester -- --check-golden");
+    Console.WriteLine("  dotnet run --project src/Lanternfall.Playtester -- --write-golden");
     Console.WriteLine("Interactive mode prints only the player-facing screen and numbered actions.");
     Console.WriteLine("Auto-transcript walks chargen, the Magister's Study, Safe House, Loadout, and up to three Emberreach cases.");
     Console.WriteLine("--cases N selects how many cases to walk (clamped to 1–3). Default is 1.");
+    Console.WriteLine("--check-golden compares the seed 42, three-case transcript byte for byte with tests/golden/emberreach_seed42_cases3.txt.");
+    Console.WriteLine("--write-golden overwrites that golden file with the current transcript (deliberate gameplay changes only).");
 }
 
-static string FindDataDir()
+static string FindRepoRoot()
 {
     var dir = new DirectoryInfo(AppContext.BaseDirectory);
     while (dir is not null)
     {
         if (File.Exists(Path.Combine(dir.FullName, "data", "characteristics.json")))
-            return Path.Combine(dir.FullName, "data");
+            return dir.FullName;
         dir = dir.Parent;
     }
     var cwd = new DirectoryInfo(Directory.GetCurrentDirectory());
     while (cwd is not null)
     {
         if (File.Exists(Path.Combine(cwd.FullName, "data", "characteristics.json")))
-            return Path.Combine(cwd.FullName, "data");
+            return cwd.FullName;
         cwd = cwd.Parent;
     }
     throw new FileNotFoundException("could not locate data/characteristics.json");
 }
+
+static string FindDataDir() => Path.Combine(FindRepoRoot(), "data");

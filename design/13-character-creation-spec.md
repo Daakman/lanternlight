@@ -2,9 +2,8 @@
 
 Lanternfall acolytes can be built through a dedicated wizard. Homeworlds,
 backgrounds, careers, omen bands, and LCG constants live in
-`data/chargen.json`. Python (`prototype/chargen.py`) is the reference.
-C# (`src/Lanternfall.Core/CharGen.cs`) must match
-`tests/chargen_parity_fixtures.json`.
+`data/chargen.json`. C# (`src/Lanternfall.Core/CharGen.cs`) is the only
+rules engine. It must match `tests/chargen_parity_fixtures.json`.
 
 The loader is self-contained. It does not go through `data_loader.py` or
 `GameData.cs`. Skill, talent, and gear ids reuse the existing catalogues

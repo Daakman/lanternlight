@@ -1,9 +1,8 @@
 # Bestiary & Encounter Threat Spec
 
 Lanternfall confrontations draw from an original grimdark bestiary in
-`data/bestiary.json`. Python (`prototype/bestiary.py`) is the reference.
-C# (`src/Lanternfall.Core/Bestiary.cs`) must match
-`tests/bestiary_parity_fixtures.json`.
+`data/bestiary.json`. C# (`src/Lanternfall.Core/Bestiary.cs`) is the
+only rules engine. It must match `tests/bestiary_parity_fixtures.json`.
 
 The loader is self-contained. It does not go through `data_loader.py` or
 `GameData.cs`. Hit-location combat can later read `armour_by_location`

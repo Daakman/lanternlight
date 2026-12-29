@@ -12,11 +12,3 @@ updates:
     directory: /godot
     schedule:
       interval: weekly
-  - package-ecosystem: pip
-    directory: /
-    schedule:
-      interval: weekly
-  - package-ecosystem: uv
-    directory: /
-    schedule:
-      interval: weekly

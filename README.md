@@ -11,7 +11,7 @@ third-party IP is used (see `design/03-ip-and-naming.md`).
 2D isometric rebuild (`godot/Game2D.tscn`), which is the default Godot
 main scene. The text-shell (`godot/Shell.tscn`) remains as the secondary
 Control UI over the same `GameShell` controller.
-The v1 Silent Bell stack is retired from both the C# and Python builds.
+The v1 Silent Bell stack is retired from the C# builds.
 See `design/04-roadmap.md` for what's next.
 
 ## Decisions locked
@@ -22,14 +22,13 @@ See `design/04-roadmap.md` for what's next.
 | Combat | Turn-based tactical, tabletop-style |
 | Mechanics | d100 roll-under, tabletop-inspired, original setting |
 | Platform | PC only |
-| Engine | Godot 4 (.NET) with a BCL-only C# core; Python prototype is the reference implementation |
+| Engine | Godot 4 (.NET) with a BCL-only C# core, the only rules engine |
 
 ## Layout
 
 ```
 data/                 Game definitions (JSON) — the single source of truth
-                      for both engines; cases in data/cases/
-prototype/            Python reference implementation of remaining v2 rules
+                      for the C# core; cases in data/cases/
 src/Lanternfall.Core/ C# core (dice, chargen, party, cases, tactical loop), no Godot deps
 src/Lanternfall.Playtester/ Headless blind-playtester CLI over GameShell
 tests/                C# console test harness + shared parity fixtures
@@ -51,19 +50,16 @@ dotnet run --project src/Lanternfall.Playtester -- --auto-transcript --seed 42
 ## Tests
 
 ```
-python -m pytest prototype/tests -q
-python -m ruff check .
 # C# (requires .NET 10 SDK):
 dotnet build Lanternfall.sln
 dotnet run --project tests/Lanternfall.Tests
 dotnet build godot/Lanternfall.csproj -warnaserror
-python tests/check_golden_transcript.py
-python tests/run_differential.py
+dotnet run --project src/Lanternfall.Playtester -- --check-golden
 # Real-input Game2D playtest (headless; add --visual for screenshots):
 godot/run_real_input_playtest.sh
 ```
-The Python suite, C# suite (Ubuntu and Windows), Godot C# build, and
-Python/C# differential parity run in CI on every push
+The C# suite (Ubuntu and Windows), the Godot C# build, and the Godot
+real-input playtest run in CI on every push
 (`.github/workflows/ci.yml`). Run the suites rather than relying on a
 hardcoded count; the numbers change as tests are added.
 
@@ -73,7 +69,9 @@ copied to `godot/data` (`res://data`).
 ## How to work in this project
 
 1. Read `design/01-design-doc.md` and `design/02-mechanics-spec.md` first.
-2. Change rules in `data/*.json` first; both engines read data, never hard-code stats.
-3. Keep the Python and C# engines in lock-step: shared behaviour gets a
-   parity fixture in `tests/parity_fixtures.json` or a mirrored test.
+2. Change rules in `data/*.json` first; the C# core reads data, never hard-code stats.
+3. Rules live in `data`; behaviour changes get a fixture or test in the C# suite.
 4. Every mechanics change gets a line in `design/00-decisions.md`.
+
+The retired Python prototype is preserved in git history at the tag
+`python-prototype-final`.

@@ -114,6 +114,5 @@ The sample board in `data/investigation.json` is **The Unrung Watch**.
 
 ## 5. Parity
 
-Python (`prototype/investigation.py`) is the reference. C#
-(`Investigation.cs`) must match
+C# (`Investigation.cs`) is the only rules engine. It must match
 `tests/investigation_parity_fixtures.json`.

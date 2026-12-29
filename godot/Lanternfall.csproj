@@ -10,4 +10,9 @@
          into the game assembly; it is referenced as its own assembly. -->
     <ProjectReference Include="..\src\Lanternfall.Core\Lanternfall.Core.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Standalone file-based program run by run_real_input_playtest.sh
+         via `dotnet run`; not part of the game assembly. -->
+    <Compile Remove="update_real_input_report.cs" />
+  </ItemGroup>
 </Project>

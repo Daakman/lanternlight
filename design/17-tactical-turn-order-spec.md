@@ -3,8 +3,8 @@
 Lanternfall confrontations run a data-driven initiative and action loop on
 top of the tactical grid. All initiative numbers, action costs, reaction
 rules, condition ticks, hazard ticks, and AI role maps live in
-`data/turn_order.json`. Python (`prototype/tactical_loop.py`) is the
-reference. C# (`src/Lanternfall.Core/TacticalLoop.cs`) must match
+`data/turn_order.json`. C# (`src/Lanternfall.Core/TacticalLoop.cs`) is
+the only rules engine. It must match
 `tests/tactical_loop_parity_fixtures.json`.
 
 The loader is self-contained. It does not go through `data_loader.py` or

@@ -8,13 +8,6 @@ godot/.nuget-packages/
 bin/
 obj/
 
-# Python
-__pycache__/
-*.pyc
-.pytest_cache/
-.coverage
-htmlcov/
-
 # Local saves and scratch files
 savegame.json
 *.json.bak
@@ -29,5 +22,3 @@ studio_exec_*.py
 winget_git.txt
 pt.txt
 test_out.txt
-
-.venv/

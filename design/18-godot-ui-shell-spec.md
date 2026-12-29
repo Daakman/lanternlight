@@ -1,9 +1,9 @@
 # Godot C# UI Shell Spec
 
 Lanternfall's playable front-end is a Godot 4.8 Mono Control shell over a
-headless C# controller. Rules stay in the existing engines. The shell does
-not duplicate Python and does not change combat, character, or data-loader
-files.
+headless C# controller. Rules stay in the C# core. The shell does not
+duplicate the rules engine and does not change combat, character, or
+data-loader files.
 
 ## 1. Layers
 
@@ -65,4 +65,4 @@ Interactive mode accepts a choice index or `q` to quit. Auto-transcript writes M
 
 ## 6. Out of scope
 
-Hit locations, critical injury tables, Python UI duplication, and edits to locked combat / data files.
+Hit locations, critical injury tables, UI duplication, and edits to locked combat / data files.
