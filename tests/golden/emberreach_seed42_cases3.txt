@@ -1236,8 +1236,8 @@ Actions
    Climb down to the wet pilings and search the grey tide-line for ash that should have washed away.
 5. Question the night haulers  [Interrogation]
    Question the night haulers about the crates and the night's traffic.
-6. Buy the watch-lamp's silence  [Diplomacy]
-   Offer coin under the watch-lamp and ask the watch to look at the river.
+6. Question Harbour watch
+   Open a conversation with Harbour watch and choose a question to ask.
 7. [Travel → Harbour Tally Office] Walk into the tally office without a lead
    Walk into the tally office without a lead and without presenting the Seal.
 8. [Travel → Cinder Warehouse] Search the warehouse row without a trail
@@ -1276,8 +1276,8 @@ Actions
    Climb down to the wet pilings and search the grey tide-line for ash that should have washed away.
 4. Question the night haulers  [Interrogation]
    Question the night haulers about the crates and the night's traffic.
-5. Buy the watch-lamp's silence  [Diplomacy]
-   Offer coin under the watch-lamp and ask the watch to look at the river.
+5. Question Harbour watch
+   Open a conversation with Harbour watch and choose a question to ask.
 6. [Travel → Harbour Tally Office] Walk into the tally office without a lead
    Walk into the tally office without a lead and without presenting the Seal.
 7. [Travel → Cinder Warehouse] Search the warehouse row without a trail
@@ -1314,8 +1314,8 @@ Actions
    Climb down to the wet pilings and search the grey tide-line for ash that should have washed away.
 3. Question the night haulers  [Interrogation]
    Question the night haulers about the crates and the night's traffic.
-4. Buy the watch-lamp's silence  [Diplomacy]
-   Offer coin under the watch-lamp and ask the watch to look at the river.
+4. Question Harbour watch
+   Open a conversation with Harbour watch and choose a question to ask.
 5. [Travel → Harbour Tally Office] Walk the already-presented Seal into the tally office
    Use the authority of the Seal you already presented on the pier. This does not spend another formal invocation.
 6. [Travel → Harbour Tally Office] Walk into the tally office without a lead
@@ -1356,8 +1356,8 @@ Actions
    Climb down to the wet pilings and search the grey tide-line for ash that should have washed away.
 2. Question the night haulers  [Interrogation]
    Question the night haulers about the crates and the night's traffic.
-3. Buy the watch-lamp's silence  [Diplomacy]
-   Offer coin under the watch-lamp and ask the watch to look at the river.
+3. Question Harbour watch
+   Open a conversation with Harbour watch and choose a question to ask.
 4. [Travel → Harbour Tally Office] Walk the already-presented Seal into the tally office
    Use the authority of the Seal you already presented on the pier. This does not spend another formal invocation.
 5. [Travel → Harbour Tally Office] Walk into the tally office without a lead
@@ -1396,8 +1396,8 @@ You hang from the wet timber until the grey tide-line warms under your glove. Th
 Actions
 1. Question the night haulers  [Interrogation]
    Question the night haulers about the crates and the night's traffic.
-2. Buy the watch-lamp's silence  [Diplomacy]
-   Offer coin under the watch-lamp and ask the watch to look at the river.
+2. Question Harbour watch
+   Open a conversation with Harbour watch and choose a question to ask.
 3. [Travel → Harbour Tally Office] Follow the ash-stain off the pilings to the tally office
    Follow the warm grey stain off the pilings to the tally office door.
 4. [Travel → Cinder Warehouse] March the escort to the cinder warehouse
@@ -1432,8 +1432,8 @@ What unfolded
 One night hauler talks because the sealed tins were never enough. The unmarked barge kissed Pier Nine, and the crew was paid to look at the river. A clue settles into the case file: Hauler's Whisper.
 
 Actions
-1. Buy the watch-lamp's silence  [Diplomacy]
-   Offer coin under the watch-lamp and ask the watch to look at the river.
+1. Question Harbour watch
+   Open a conversation with Harbour watch and choose a question to ask.
 2. [Travel → Harbour Tally Office] Follow the ash-stain off the pilings to the tally office
    Follow the warm grey stain off the pilings to the tally office door.
 3. [Travel → Cinder Warehouse] March the escort to the cinder warehouse
@@ -1450,6 +1450,64 @@ Unavailable
   Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.
 ```
 
+Chosen: Question Harbour watch
+
+## Case — Pier Nine
+
+```
+The Ash-Ledger of Pier Nine
+Pier Nine
+
+The pier is a spine of wet timber over black water, and the pilings below wear a grey tide-line that the river has not washed clean. Ash-barges knock against those pilings while night haulers work the crates with their collars up, finding every reason to look at the river instead of you. A watch-lamp swings from the tally-office eave, throwing a thin gold coin of light across the boards, and beyond the lamp the tally office door sits shut. Farther down the warehouse row the cinder warehouse breathes heat through a cracked hatch. You can work the pier in plain clothes without invoking the Lanternate's name, present the Lanternate Seal and demand the harbour rolls, or call a Lawkeeper escort whose boots the whole pier will count.
+
+Subtlety 40  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Ash-Stain on the Pilings, Hauler's Whisper
+Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+
+Conversation with Harbour watch
+The harbour watch keeps one eye on the lamp and one on the water. "Coin, Lanternate, or weather — which is it?"
+
+Actions
+1. Buy the watch-lamp's silence  [Diplomacy]
+   Offer coin under the watch-lamp and ask the watch to look at the river.
+2. Ask what the watch-lamp sees on the pier
+   Ask the harbour watch what the swinging lamp covers and what it misses.
+3. Finish speaking / Step back
+   End the conversation with Harbour watch and return to the scene's main actions.
+4. Inspect Loadout
+5. Safe House
+6. Save Game
+   Choose one of three save slots.
+```
+
+## Dialogue — ask
+
+```
+The Ash-Ledger of Pier Nine
+Pier Nine
+
+The pier is a spine of wet timber over black water, and the pilings below wear a grey tide-line that the river has not washed clean. Ash-barges knock against those pilings while night haulers work the crates with their collars up, finding every reason to look at the river instead of you. A watch-lamp swings from the tally-office eave, throwing a thin gold coin of light across the boards, and beyond the lamp the tally office door sits shut. Farther down the warehouse row the cinder warehouse breathes heat through a cracked hatch. You can work the pier in plain clothes without invoking the Lanternate's name, present the Lanternate Seal and demand the harbour rolls, or call a Lawkeeper escort whose boots the whole pier will count.
+
+Subtlety 40  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Ash-Stain on the Pilings, Hauler's Whisper
+Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+
+Conversation with Harbour watch
+The harbour watch keeps one eye on the lamp and one on the water. "Coin, Lanternate, or weather — which is it?"
+
+Actions
+1. Buy the watch-lamp's silence  [Diplomacy]
+   Offer coin under the watch-lamp and ask the watch to look at the river.
+2. Ask what the watch-lamp sees on the pier
+   Ask the harbour watch what the swinging lamp covers and what it misses.
+3. Finish speaking / Step back
+   End the conversation with Harbour watch and return to the scene's main actions.
+4. Inspect Loadout
+5. Safe House
+6. Save Game
+   Choose one of three save slots.
+```
+
 Chosen: Buy the watch-lamp's silence  [Diplomacy]
 
 ## Case — Pier Nine
@@ -1464,8 +1522,124 @@ Subtlety 45  ·  Lanternate Seal: badge of office. Formal invocations are spent;
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
 Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
 
+Conversation with Harbour watch
+The harbour watch keeps one eye on the lamp and one on the water. "Coin, Lanternate, or weather — which is it?"
+
 What unfolded
 Coin changes hands under the watch-lamp. The wick is turned down, and for an hour the pier agrees not to see you. Subtlety rose by 5 after that choice, and is now 45.
+
+Actions
+1. Ask what the watch-lamp sees on the pier
+   Ask the harbour watch what the swinging lamp covers and what it misses.
+2. Finish speaking / Step back
+   End the conversation with Harbour watch and return to the scene's main actions.
+3. Inspect Loadout
+4. Safe House
+5. Save Game
+   Choose one of three save slots.
+```
+
+## Dialogue — ask
+
+```
+The Ash-Ledger of Pier Nine
+Pier Nine
+
+The pier is a spine of wet timber over black water, and the pilings below wear a grey tide-line that the river has not washed clean. Ash-barges knock against those pilings while night haulers work the crates with their collars up, finding every reason to look at the river instead of you. A watch-lamp swings from the tally-office eave, throwing a thin gold coin of light across the boards, and beyond the lamp the tally office door sits shut. Farther down the warehouse row the cinder warehouse breathes heat through a cracked hatch. You can work the pier in plain clothes without invoking the Lanternate's name, present the Lanternate Seal and demand the harbour rolls, or call a Lawkeeper escort whose boots the whole pier will count.
+
+Subtlety 45  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Ash-Stain on the Pilings, Hauler's Whisper
+Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+
+Conversation with Harbour watch
+The harbour watch keeps one eye on the lamp and one on the water. "Coin, Lanternate, or weather — which is it?"
+
+What unfolded
+Coin changes hands under the watch-lamp. The wick is turned down, and for an hour the pier agrees not to see you. Subtlety rose by 5 after that choice, and is now 45.
+
+Actions
+1. Ask what the watch-lamp sees on the pier
+   Ask the harbour watch what the swinging lamp covers and what it misses.
+2. Finish speaking / Step back
+   End the conversation with Harbour watch and return to the scene's main actions.
+3. Inspect Loadout
+4. Safe House
+5. Save Game
+   Choose one of three save slots.
+```
+
+Chosen: Ask what the watch-lamp sees on the pier
+
+## Case — Pier Nine
+
+```
+The Ash-Ledger of Pier Nine
+Pier Nine
+
+The pier is a spine of wet timber over black water, and the pilings below wear a grey tide-line that the river has not washed clean. Ash-barges knock against those pilings while night haulers work the crates with their collars up, finding every reason to look at the river instead of you. A watch-lamp swings from the tally-office eave, throwing a thin gold coin of light across the boards, and beyond the lamp the tally office door sits shut. Farther down the warehouse row the cinder warehouse breathes heat through a cracked hatch. You can work the pier in plain clothes without invoking the Lanternate's name, present the Lanternate Seal and demand the harbour rolls, or call a Lawkeeper escort whose boots the whole pier will count.
+
+Subtlety 45  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Ash-Stain on the Pilings, Hauler's Whisper
+Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+
+Conversation with Harbour watch
+The harbour watch keeps one eye on the lamp and one on the water. "Coin, Lanternate, or weather — which is it?"
+
+What unfolded
+The watch points with his chin at the pilings. "Ash should wash off the timber by now. That grey line stays, and it smells of hot metal. I log it, and the ink floats." He does not ask why you want to know.
+
+Actions
+1. Finish speaking / Step back
+   End the conversation with Harbour watch and return to the scene's main actions.
+2. Inspect Loadout
+3. Safe House
+4. Save Game
+   Choose one of three save slots.
+```
+
+## Dialogue — step back
+
+```
+The Ash-Ledger of Pier Nine
+Pier Nine
+
+The pier is a spine of wet timber over black water, and the pilings below wear a grey tide-line that the river has not washed clean. Ash-barges knock against those pilings while night haulers work the crates with their collars up, finding every reason to look at the river instead of you. A watch-lamp swings from the tally-office eave, throwing a thin gold coin of light across the boards, and beyond the lamp the tally office door sits shut. Farther down the warehouse row the cinder warehouse breathes heat through a cracked hatch. You can work the pier in plain clothes without invoking the Lanternate's name, present the Lanternate Seal and demand the harbour rolls, or call a Lawkeeper escort whose boots the whole pier will count.
+
+Subtlety 45  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Ash-Stain on the Pilings, Hauler's Whisper
+Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+
+Conversation with Harbour watch
+The harbour watch keeps one eye on the lamp and one on the water. "Coin, Lanternate, or weather — which is it?"
+
+What unfolded
+The watch points with his chin at the pilings. "Ash should wash off the timber by now. That grey line stays, and it smells of hot metal. I log it, and the ink floats." He does not ask why you want to know.
+
+Actions
+1. Finish speaking / Step back
+   End the conversation with Harbour watch and return to the scene's main actions.
+2. Inspect Loadout
+3. Safe House
+4. Save Game
+   Choose one of three save slots.
+```
+
+Chosen: Finish speaking / Step back
+
+## Case — Pier Nine
+
+```
+The Ash-Ledger of Pier Nine
+Pier Nine
+
+The pier is a spine of wet timber over black water, and the pilings below wear a grey tide-line that the river has not washed clean. Ash-barges knock against those pilings while night haulers work the crates with their collars up, finding every reason to look at the river instead of you. A watch-lamp swings from the tally-office eave, throwing a thin gold coin of light across the boards, and beyond the lamp the tally office door sits shut. Farther down the warehouse row the cinder warehouse breathes heat through a cracked hatch. You can work the pier in plain clothes without invoking the Lanternate's name, present the Lanternate Seal and demand the harbour rolls, or call a Lawkeeper escort whose boots the whole pier will count.
+
+Subtlety 45  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Ash-Stain on the Pilings, Hauler's Whisper
+Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+
+What unfolded
+You finish speaking with Harbour watch and step back.
 
 Actions
 1. [Travel → Harbour Tally Office] Follow the ash-stain off the pilings to the tally office
@@ -1504,8 +1678,8 @@ You follow the warm grey line off the pilings and up the boards to the tally off
 Actions
 1. Reconstruct the missing tally from carbon ghosts  [Lore: The Fall]
    Rake a lamp across the tally desk and reconstruct the missing page from carbon ghosts.
-2. Press the clerk until the second book is named  [Intimidation]
-   Press the tally clerk until the second book is named.
+2. Question Clerk Holm
+   Open a conversation with Clerk Holm and choose a question to ask.
 3. [Travel → Cinder Warehouse] Leave for the cinder warehouse
    Leave the tally office for the cinder warehouse.
 4. [Travel → Pier Nine] Return to Pier Nine
@@ -1540,8 +1714,8 @@ What unfolded
 The carbon ghosts rise under a raking lamp: cinder lots, false weights, and a buyer mark shaped like a shuttered lantern. The missing page is a page again. A clue settles into the case file: Ash-Ledger Page.
 
 Actions
-1. Press the clerk until the second book is named  [Intimidation]
-   Press the tally clerk until the second book is named.
+1. Question Clerk Holm
+   Open a conversation with Clerk Holm and choose a question to ask.
 2. [Travel → Cinder Warehouse] Leave for the cinder warehouse
    Leave the tally office for the cinder warehouse.
 3. [Travel → Shrine Under the Pier] Take the ledger page under the pier
@@ -1560,6 +1734,64 @@ Unavailable
   Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.
 ```
 
+Chosen: Question Clerk Holm
+
+## Case — Harbour Tally Office
+
+```
+The Ash-Ledger of Pier Nine
+Harbour Tally Office
+
+Ink, damp paper, and a stove that never quite heats the harbour tally office. The ledger shelf has a clean gap where a book should sit, and carbon ghosts of the missing tally still ghost the blotter if you tilt it to the lamp. A clerk keeps one hand under the desk and will not look at the second book he swears does not exist. Through the rain-streaked window you can see Pier Nine, the warehouse row, and the black gap under the boards where the tide goes out. Presenting the Lanternate Seal on the desk would compel a certified copy; without that badge of office, the clerk's silence is the only lock on the room.
+
+Subtlety 45  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Ash-Stain on the Pilings, Hauler's Whisper, Ash-Ledger Page
+Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+
+Conversation with Clerk Holm
+Clerk Holm keeps one hand under the desk and the other on the blotter. "Ask, then. The tally office answers slow, and only in ink."
+
+Actions
+1. Press the clerk until the second book is named  [Intimidation]
+   Press the tally clerk until the second book is named.
+2. Ask whether there is a second book
+   Ask the tally clerk whether there is a second book.
+3. Finish speaking / Step back
+   End the conversation with Clerk Holm and return to the scene's main actions.
+4. Inspect Loadout
+5. Safe House
+6. Save Game
+   Choose one of three save slots.
+```
+
+## Dialogue — ask
+
+```
+The Ash-Ledger of Pier Nine
+Harbour Tally Office
+
+Ink, damp paper, and a stove that never quite heats the harbour tally office. The ledger shelf has a clean gap where a book should sit, and carbon ghosts of the missing tally still ghost the blotter if you tilt it to the lamp. A clerk keeps one hand under the desk and will not look at the second book he swears does not exist. Through the rain-streaked window you can see Pier Nine, the warehouse row, and the black gap under the boards where the tide goes out. Presenting the Lanternate Seal on the desk would compel a certified copy; without that badge of office, the clerk's silence is the only lock on the room.
+
+Subtlety 45  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Ash-Stain on the Pilings, Hauler's Whisper, Ash-Ledger Page
+Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+
+Conversation with Clerk Holm
+Clerk Holm keeps one hand under the desk and the other on the blotter. "Ask, then. The tally office answers slow, and only in ink."
+
+Actions
+1. Press the clerk until the second book is named  [Intimidation]
+   Press the tally clerk until the second book is named.
+2. Ask whether there is a second book
+   Ask the tally clerk whether there is a second book.
+3. Finish speaking / Step back
+   End the conversation with Clerk Holm and return to the scene's main actions.
+4. Inspect Loadout
+5. Safe House
+6. Save Game
+   Choose one of three save slots.
+```
+
 Chosen: Press the clerk until the second book is named  [Intimidation]
 
 ## Case — Harbour Tally Office
@@ -1574,8 +1806,124 @@ Subtlety 45  ·  Lanternate Seal: badge of office. Formal invocations are spent;
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
 Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
 
+Conversation with Clerk Holm
+Clerk Holm keeps one hand under the desk and the other on the blotter. "Ask, then. The tally office answers slow, and only in ink."
+
 What unfolded
 The clerk's hand comes out from under the desk empty. He names Broker Sallow and the second book kept under the cinder warehouse. A clue settles into the case file: Clerk's Confession.
+
+Actions
+1. Ask whether there is a second book
+   Ask the tally clerk whether there is a second book.
+2. Finish speaking / Step back
+   End the conversation with Clerk Holm and return to the scene's main actions.
+3. Inspect Loadout
+4. Safe House
+5. Save Game
+   Choose one of three save slots.
+```
+
+## Dialogue — ask
+
+```
+The Ash-Ledger of Pier Nine
+Harbour Tally Office
+
+Ink, damp paper, and a stove that never quite heats the harbour tally office. The ledger shelf has a clean gap where a book should sit, and carbon ghosts of the missing tally still ghost the blotter if you tilt it to the lamp. A clerk keeps one hand under the desk and will not look at the second book he swears does not exist. Through the rain-streaked window you can see Pier Nine, the warehouse row, and the black gap under the boards where the tide goes out. Presenting the Lanternate Seal on the desk would compel a certified copy; without that badge of office, the clerk's silence is the only lock on the room.
+
+Subtlety 45  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Ash-Stain on the Pilings, Hauler's Whisper, Ash-Ledger Page, Clerk's Confession
+Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+
+Conversation with Clerk Holm
+Clerk Holm keeps one hand under the desk and the other on the blotter. "Ask, then. The tally office answers slow, and only in ink."
+
+What unfolded
+The clerk's hand comes out from under the desk empty. He names Broker Sallow and the second book kept under the cinder warehouse. A clue settles into the case file: Clerk's Confession.
+
+Actions
+1. Ask whether there is a second book
+   Ask the tally clerk whether there is a second book.
+2. Finish speaking / Step back
+   End the conversation with Clerk Holm and return to the scene's main actions.
+3. Inspect Loadout
+4. Safe House
+5. Save Game
+   Choose one of three save slots.
+```
+
+Chosen: Ask whether there is a second book
+
+## Case — Harbour Tally Office
+
+```
+The Ash-Ledger of Pier Nine
+Harbour Tally Office
+
+Ink, damp paper, and a stove that never quite heats the harbour tally office. The ledger shelf has a clean gap where a book should sit, and carbon ghosts of the missing tally still ghost the blotter if you tilt it to the lamp. A clerk keeps one hand under the desk and will not look at the second book he swears does not exist. Through the rain-streaked window you can see Pier Nine, the warehouse row, and the black gap under the boards where the tide goes out. Presenting the Lanternate Seal on the desk would compel a certified copy; without that badge of office, the clerk's silence is the only lock on the room.
+
+Subtlety 45  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Ash-Stain on the Pilings, Hauler's Whisper, Ash-Ledger Page, Clerk's Confession
+Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+
+Conversation with Clerk Holm
+Clerk Holm keeps one hand under the desk and the other on the blotter. "Ask, then. The tally office answers slow, and only in ink."
+
+What unfolded
+Holm answers with the hand that is not under the desk. "One ledger. One blotter. The harbour keeps what the harbour keeps." The carbon ghosts still shine on the blotter, and the shelf still gapes where a book should sit.
+
+Actions
+1. Finish speaking / Step back
+   End the conversation with Clerk Holm and return to the scene's main actions.
+2. Inspect Loadout
+3. Safe House
+4. Save Game
+   Choose one of three save slots.
+```
+
+## Dialogue — step back
+
+```
+The Ash-Ledger of Pier Nine
+Harbour Tally Office
+
+Ink, damp paper, and a stove that never quite heats the harbour tally office. The ledger shelf has a clean gap where a book should sit, and carbon ghosts of the missing tally still ghost the blotter if you tilt it to the lamp. A clerk keeps one hand under the desk and will not look at the second book he swears does not exist. Through the rain-streaked window you can see Pier Nine, the warehouse row, and the black gap under the boards where the tide goes out. Presenting the Lanternate Seal on the desk would compel a certified copy; without that badge of office, the clerk's silence is the only lock on the room.
+
+Subtlety 45  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Ash-Stain on the Pilings, Hauler's Whisper, Ash-Ledger Page, Clerk's Confession
+Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+
+Conversation with Clerk Holm
+Clerk Holm keeps one hand under the desk and the other on the blotter. "Ask, then. The tally office answers slow, and only in ink."
+
+What unfolded
+Holm answers with the hand that is not under the desk. "One ledger. One blotter. The harbour keeps what the harbour keeps." The carbon ghosts still shine on the blotter, and the shelf still gapes where a book should sit.
+
+Actions
+1. Finish speaking / Step back
+   End the conversation with Clerk Holm and return to the scene's main actions.
+2. Inspect Loadout
+3. Safe House
+4. Save Game
+   Choose one of three save slots.
+```
+
+Chosen: Finish speaking / Step back
+
+## Case — Harbour Tally Office
+
+```
+The Ash-Ledger of Pier Nine
+Harbour Tally Office
+
+Ink, damp paper, and a stove that never quite heats the harbour tally office. The ledger shelf has a clean gap where a book should sit, and carbon ghosts of the missing tally still ghost the blotter if you tilt it to the lamp. A clerk keeps one hand under the desk and will not look at the second book he swears does not exist. Through the rain-streaked window you can see Pier Nine, the warehouse row, and the black gap under the boards where the tide goes out. Presenting the Lanternate Seal on the desk would compel a certified copy; without that badge of office, the clerk's silence is the only lock on the room.
+
+Subtlety 45  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Ash-Stain on the Pilings, Hauler's Whisper, Ash-Ledger Page, Clerk's Confession
+Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+
+What unfolded
+You finish speaking with Clerk Holm and step back.
 
 Actions
 1. [Travel → Cinder Warehouse] Leave for the cinder warehouse
@@ -1618,13 +1966,15 @@ Actions
    Slip between the ash-sacks and try to lift the branding iron.
 2. Kick the warehouse doors and take the floor
    Kick the warehouse doors and take the floor.
-3. [Travel → Harbour Tally Office] Return to the tally office
+3. Question Broker Sallow
+   Open a conversation with Broker Sallow and choose a question to ask.
+4. [Travel → Harbour Tally Office] Return to the tally office
    Leave the warehouse row for the tally office.
-4. [Travel → The Purge at Pier Nine] Call the purge from the warehouse floor
+5. [Travel → The Purge at Pier Nine] Call the purge from the warehouse floor
    Call the purge from the warehouse floor.
-5. Inspect Loadout
-6. Safe House
-7. Save Game
+6. Inspect Loadout
+7. Safe House
+8. Save Game
    Choose one of three save slots.
 ```
 
@@ -1861,13 +2211,15 @@ VICTORY — All hostiles neutralized!
 Actions
 1. Take the branding iron from the emptied floor
    Take the branding iron from the emptied warehouse floor.
-2. [Travel → Harbour Tally Office] Return to the tally office
+2. Question Broker Sallow
+   Open a conversation with Broker Sallow and choose a question to ask.
+3. [Travel → Harbour Tally Office] Return to the tally office
    Leave the warehouse row for the tally office.
-3. [Travel → The Purge at Pier Nine] Call the purge from the warehouse floor
+4. [Travel → The Purge at Pier Nine] Call the purge from the warehouse floor
    Call the purge from the warehouse floor.
-4. Inspect Loadout
-5. Safe House
-6. Save Game
+5. Inspect Loadout
+6. Safe House
+7. Save Game
    Choose one of three save slots.
 ```
 
@@ -1887,6 +2239,148 @@ Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Spec
 
 What unfolded
 The floor is emptied of knives. You take the branding iron from the crate where it cooled, prayer-cord still wrapped around the handle. A clue settles into the case file: Cinder Brand.
+
+Actions
+1. Question Broker Sallow
+   Open a conversation with Broker Sallow and choose a question to ask.
+2. [Travel → Shrine Under the Pier] Follow the brand-mark under the pier
+   Follow the brand-mark under the pier.
+3. [Travel → Harbour Tally Office] Return to the tally office
+   Leave the warehouse row for the tally office.
+4. [Travel → The Purge at Pier Nine] Call the purge from the warehouse floor
+   Call the purge from the warehouse floor.
+5. Inspect Loadout
+6. Safe House
+7. Save Game
+   Choose one of three save slots.
+```
+
+Chosen: Question Broker Sallow
+
+## Case — Cinder Warehouse
+
+```
+The Ash-Ledger of Pier Nine
+Cinder Warehouse
+
+The warehouse floor is emptied of knives. Ash still hangs in the air, and the branding iron ticks as it cools on a crate where the runner left it. The stacks no longer hide a living watch. From here the tally office is a short walk back through the rain.
+
+Subtlety 30  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Ash-Stain on the Pilings, Hauler's Whisper, Ash-Ledger Page, Clerk's Confession, Cinder Brand
+Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+
+Conversation with Broker Sallow
+The ash-broker runner sets his tally slate down with too much care. "Talking costs. The stacks hear everything, and I hear the stacks."
+
+Actions
+1. Ask the runner what moves through the stacks
+   Ask the ash-broker runner what the stacks hold and who moves them.
+2. Finish speaking / Step back
+   End the conversation with Broker Sallow and return to the scene's main actions.
+3. Inspect Loadout
+4. Safe House
+5. Save Game
+   Choose one of three save slots.
+```
+
+## Dialogue — ask
+
+```
+The Ash-Ledger of Pier Nine
+Cinder Warehouse
+
+The warehouse floor is emptied of knives. Ash still hangs in the air, and the branding iron ticks as it cools on a crate where the runner left it. The stacks no longer hide a living watch. From here the tally office is a short walk back through the rain.
+
+Subtlety 30  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Ash-Stain on the Pilings, Hauler's Whisper, Ash-Ledger Page, Clerk's Confession, Cinder Brand
+Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+
+Conversation with Broker Sallow
+The ash-broker runner sets his tally slate down with too much care. "Talking costs. The stacks hear everything, and I hear the stacks."
+
+Actions
+1. Ask the runner what moves through the stacks
+   Ask the ash-broker runner what the stacks hold and who moves them.
+2. Finish speaking / Step back
+   End the conversation with Broker Sallow and return to the scene's main actions.
+3. Inspect Loadout
+4. Safe House
+5. Save Game
+   Choose one of three save slots.
+```
+
+Chosen: Ask the runner what moves through the stacks
+
+## Case — Cinder Warehouse
+
+```
+The Ash-Ledger of Pier Nine
+Cinder Warehouse
+
+The warehouse floor is emptied of knives. Ash still hangs in the air, and the branding iron ticks as it cools on a crate where the runner left it. The stacks no longer hide a living watch. From here the tally office is a short walk back through the rain.
+
+Subtlety 30  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Ash-Stain on the Pilings, Hauler's Whisper, Ash-Ledger Page, Clerk's Confession, Cinder Brand
+Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+
+Conversation with Broker Sallow
+The ash-broker runner sets his tally slate down with too much care. "Talking costs. The stacks hear everything, and I hear the stacks."
+
+What unfolded
+The runner's tally slate taps twice against his palm. "Ash, cinder, and anything the harbour will not stamp." His eye flicks to the brand-iron cooling on the crate, then back to you, and the knife at his hip clears its twine.
+
+Actions
+1. Finish speaking / Step back
+   End the conversation with Broker Sallow and return to the scene's main actions.
+2. Inspect Loadout
+3. Safe House
+4. Save Game
+   Choose one of three save slots.
+```
+
+## Dialogue — step back
+
+```
+The Ash-Ledger of Pier Nine
+Cinder Warehouse
+
+The warehouse floor is emptied of knives. Ash still hangs in the air, and the branding iron ticks as it cools on a crate where the runner left it. The stacks no longer hide a living watch. From here the tally office is a short walk back through the rain.
+
+Subtlety 30  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Ash-Stain on the Pilings, Hauler's Whisper, Ash-Ledger Page, Clerk's Confession, Cinder Brand
+Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+
+Conversation with Broker Sallow
+The ash-broker runner sets his tally slate down with too much care. "Talking costs. The stacks hear everything, and I hear the stacks."
+
+What unfolded
+The runner's tally slate taps twice against his palm. "Ash, cinder, and anything the harbour will not stamp." His eye flicks to the brand-iron cooling on the crate, then back to you, and the knife at his hip clears its twine.
+
+Actions
+1. Finish speaking / Step back
+   End the conversation with Broker Sallow and return to the scene's main actions.
+2. Inspect Loadout
+3. Safe House
+4. Save Game
+   Choose one of three save slots.
+```
+
+Chosen: Finish speaking / Step back
+
+## Case — Cinder Warehouse
+
+```
+The Ash-Ledger of Pier Nine
+Cinder Warehouse
+
+The warehouse floor is emptied of knives. Ash still hangs in the air, and the branding iron ticks as it cools on a crate where the runner left it. The stacks no longer hide a living watch. From here the tally office is a short walk back through the rain.
+
+Subtlety 30  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Ash-Stain on the Pilings, Hauler's Whisper, Ash-Ledger Page, Clerk's Confession, Cinder Brand
+Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Ash-Warden. Currently accompanying the retinue.
+
+What unfolded
+You finish speaking with Broker Sallow and step back.
 
 Actions
 1. [Travel → Shrine Under the Pier] Follow the brand-mark under the pier
@@ -3911,8 +4405,8 @@ What unfolded
 The broker's name is enough. You leave the annex for the exchange, where a shuttered lantern sign hangs over a second book.
 
 Actions
-1. Press the broker until the Curia clerk is named  [Intimidation]
-   Press the broker until the Curia clerk is named.
+1. Question Ash broker
+   Open a conversation with Ash broker and choose a question to ask.
 2. Offer the brokers a quiet Curia leak for the second book  [Diplomacy]
    Offer the brokers a quiet Curia leak for the second book.
 3. Kick the exchange doors and take the floor
@@ -3922,6 +4416,64 @@ Actions
 5. Inspect Loadout
 6. Safe House
 7. Save Game
+   Choose one of three save slots.
+```
+
+Chosen: Question Ash broker
+
+## Case — Ash-Broker Exchange
+
+```
+The Sealed Lantern Vault
+Ash-Broker Exchange
+
+A counting-house behind a shuttered lantern sign keeps tins of grey ash in ranks along the wall. A broker keeps one hand under the desk and the other on a second book. The exchange doors are oak and loud if kicked. A quiet hour could lift the second book; a harder bargain could buy it with a Curia leak. The Curia annex is two alleys west, and the vault stair is wherever that second book says it is.
+
+Subtlety 5  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Curia Docket, Broker Pact
+Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Oath Speaker. Currently accompanying the retinue.
+
+Conversation with Ash broker
+The broker does not look up from the tins. "Customers buy ash. The Lanternate buys names. I sell neither at this hour."
+
+Actions
+1. Press the broker until the Curia clerk is named  [Intimidation]
+   Press the broker until the Curia clerk is named.
+2. Ask what the tins of ash are for
+   Ask the broker what the ranked tins hold and who buys them.
+3. Finish speaking / Step back
+   End the conversation with Ash broker and return to the scene's main actions.
+4. Inspect Loadout
+5. Safe House
+6. Save Game
+   Choose one of three save slots.
+```
+
+## Dialogue — ask
+
+```
+The Sealed Lantern Vault
+Ash-Broker Exchange
+
+A counting-house behind a shuttered lantern sign keeps tins of grey ash in ranks along the wall. A broker keeps one hand under the desk and the other on a second book. The exchange doors are oak and loud if kicked. A quiet hour could lift the second book; a harder bargain could buy it with a Curia leak. The Curia annex is two alleys west, and the vault stair is wherever that second book says it is.
+
+Subtlety 5  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Curia Docket, Broker Pact
+Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Oath Speaker. Currently accompanying the retinue.
+
+Conversation with Ash broker
+The broker does not look up from the tins. "Customers buy ash. The Lanternate buys names. I sell neither at this hour."
+
+Actions
+1. Press the broker until the Curia clerk is named  [Intimidation]
+   Press the broker until the Curia clerk is named.
+2. Ask what the tins of ash are for
+   Ask the broker what the ranked tins hold and who buys them.
+3. Finish speaking / Step back
+   End the conversation with Ash broker and return to the scene's main actions.
+4. Inspect Loadout
+5. Safe House
+6. Save Game
    Choose one of three save slots.
 ```
 
@@ -3939,8 +4491,124 @@ Subtlety 5  ·  Lanternate Seal: badge of office. Formal invocations are spent; 
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
 Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Oath Speaker. Currently accompanying the retinue.
 
+Conversation with Ash broker
+The broker does not look up from the tins. "Customers buy ash. The Lanternate buys names. I sell neither at this hour."
+
 What unfolded
 The broker breaks and names the Curia clerk who paid in sealed tins. The second book stays under his hand, but the name is yours.
+
+Actions
+1. Ask what the tins of ash are for
+   Ask the broker what the ranked tins hold and who buys them.
+2. Finish speaking / Step back
+   End the conversation with Ash broker and return to the scene's main actions.
+3. Inspect Loadout
+4. Safe House
+5. Save Game
+   Choose one of three save slots.
+```
+
+## Dialogue — ask
+
+```
+The Sealed Lantern Vault
+Ash-Broker Exchange
+
+A counting-house behind a shuttered lantern sign keeps tins of grey ash in ranks along the wall. A broker keeps one hand under the desk and the other on a second book. The exchange doors are oak and loud if kicked. A quiet hour could lift the second book; a harder bargain could buy it with a Curia leak. The Curia annex is two alleys west, and the vault stair is wherever that second book says it is.
+
+Subtlety 5  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Curia Docket, Broker Pact
+Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Oath Speaker. Currently accompanying the retinue.
+
+Conversation with Ash broker
+The broker does not look up from the tins. "Customers buy ash. The Lanternate buys names. I sell neither at this hour."
+
+What unfolded
+The broker breaks and names the Curia clerk who paid in sealed tins. The second book stays under his hand, but the name is yours.
+
+Actions
+1. Ask what the tins of ash are for
+   Ask the broker what the ranked tins hold and who buys them.
+2. Finish speaking / Step back
+   End the conversation with Ash broker and return to the scene's main actions.
+3. Inspect Loadout
+4. Safe House
+5. Save Game
+   Choose one of three save slots.
+```
+
+Chosen: Ask what the tins of ash are for
+
+## Case — Ash-Broker Exchange
+
+```
+The Sealed Lantern Vault
+Ash-Broker Exchange
+
+A counting-house behind a shuttered lantern sign keeps tins of grey ash in ranks along the wall. A broker keeps one hand under the desk and the other on a second book. The exchange doors are oak and loud if kicked. A quiet hour could lift the second book; a harder bargain could buy it with a Curia leak. The Curia annex is two alleys west, and the vault stair is wherever that second book says it is.
+
+Subtlety 5  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Curia Docket, Broker Pact
+Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Oath Speaker. Currently accompanying the retinue.
+
+Conversation with Ash broker
+The broker does not look up from the tins. "Customers buy ash. The Lanternate buys names. I sell neither at this hour."
+
+What unfolded
+The broker counts the tins with his eyes, his hand never leaving the second book. "Grey ash. Sealed. The Curia pays in silence." The shuttered lantern ticks above the door, and the desk between you feels longer than it is.
+
+Actions
+1. Finish speaking / Step back
+   End the conversation with Ash broker and return to the scene's main actions.
+2. Inspect Loadout
+3. Safe House
+4. Save Game
+   Choose one of three save slots.
+```
+
+## Dialogue — step back
+
+```
+The Sealed Lantern Vault
+Ash-Broker Exchange
+
+A counting-house behind a shuttered lantern sign keeps tins of grey ash in ranks along the wall. A broker keeps one hand under the desk and the other on a second book. The exchange doors are oak and loud if kicked. A quiet hour could lift the second book; a harder bargain could buy it with a Curia leak. The Curia annex is two alleys west, and the vault stair is wherever that second book says it is.
+
+Subtlety 5  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Curia Docket, Broker Pact
+Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Oath Speaker. Currently accompanying the retinue.
+
+Conversation with Ash broker
+The broker does not look up from the tins. "Customers buy ash. The Lanternate buys names. I sell neither at this hour."
+
+What unfolded
+The broker counts the tins with his eyes, his hand never leaving the second book. "Grey ash. Sealed. The Curia pays in silence." The shuttered lantern ticks above the door, and the desk between you feels longer than it is.
+
+Actions
+1. Finish speaking / Step back
+   End the conversation with Ash broker and return to the scene's main actions.
+2. Inspect Loadout
+3. Safe House
+4. Save Game
+   Choose one of three save slots.
+```
+
+Chosen: Finish speaking / Step back
+
+## Case — Ash-Broker Exchange
+
+```
+The Sealed Lantern Vault
+Ash-Broker Exchange
+
+A counting-house behind a shuttered lantern sign keeps tins of grey ash in ranks along the wall. A broker keeps one hand under the desk and the other on a second book. The exchange doors are oak and loud if kicked. A quiet hour could lift the second book; a harder bargain could buy it with a Curia leak. The Curia annex is two alleys west, and the vault stair is wherever that second book says it is.
+
+Subtlety 5  ·  Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut.  ·  Lantern-Sparks 2  ·  Clues: Curia Docket, Broker Pact
+Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
+Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Oath Speaker. Currently accompanying the retinue.
+
+What unfolded
+You finish speaking with Ash broker and step back.
 
 Actions
 1. Offer the brokers a quiet Curia leak for the second book  [Diplomacy]

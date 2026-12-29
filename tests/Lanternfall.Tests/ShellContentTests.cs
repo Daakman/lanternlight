@@ -25,7 +25,11 @@ static class ShellContentTests
             Eq("shrine_under_pier", content.MapForEncounter("ash_ledger", new CaseEncounter { MapId = "shrine_under_pier", ConflictId = "unlight_shrine" }));
             Eq("pier_nine_warehouse", content.MapForEncounter("ash_ledger", new CaseEncounter { ConflictId = "cinder_warehouse" }));
             True(content.DialogueGreeting("Magister Ivelle").Contains("Ivelle does not rise"), content.DialogueGreeting("Magister Ivelle"));
-            Eq("Clerk Holm looks up from the work at hand. \"What do you need to know?\"", content.DialogueGreeting("Clerk Holm"));
+            Eq("Clerk Holm keeps one hand under the desk and the other on the blotter. \"Ask, then. The tally office answers slow, and only in ink.\"", content.DialogueGreeting("Clerk Holm"));
+            Eq("The harbour watch keeps one eye on the lamp and one on the water. \"Coin, Lanternate, or weather — which is it?\"", content.DialogueGreeting("Harbour watch"));
+            Eq("The ash-broker runner sets his tally slate down with too much care. \"Talking costs. The stacks hear everything, and I hear the stacks.\"", content.DialogueGreeting("Broker Sallow"));
+            Eq("The broker does not look up from the tins. \"Customers buy ash. The Lanternate buys names. I sell neither at this hour.\"", content.DialogueGreeting("Ash broker"));
+            Eq("Night haulers looks up from the work at hand. \"What do you need to know?\"", content.DialogueGreeting("Night haulers"));
             Eq("pier_nine_warehouse", content.SkirmishMapId("title"));
             True(content.SkirmishEnemyIds("title").SequenceEqual(new[] { "gutter_knife_pack", "ash_broker_runner" }));
             Eq("Quick tactical skirmish on Pier Nine. Clear the warehouse floor.", content.SkirmishBriefing("title"));

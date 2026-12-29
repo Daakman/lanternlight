@@ -17,7 +17,11 @@
     "default_greeting": "{npc} looks up from the work at hand. \"What do you need to know?\"",
     "greetings": {
       "Magister Ivelle": "Ivelle does not rise. The warrant stays under her hand. \"Ask what you need. The harbour will not wait on courtesy.\"",
-      "Acolyte Bren": "Bren shifts the field kit on his shoulder. \"Say the word. I can walk the case with the retinue, or keep the Safe House.\""
+      "Acolyte Bren": "Bren shifts the field kit on his shoulder. \"Say the word. I can walk the case with the retinue, or keep the Safe House.\"",
+      "Harbour watch": "The harbour watch keeps one eye on the lamp and one on the water. \"Coin, Lanternate, or weather — which is it?\"",
+      "Clerk Holm": "Clerk Holm keeps one hand under the desk and the other on the blotter. \"Ask, then. The tally office answers slow, and only in ink.\"",
+      "Broker Sallow": "The ash-broker runner sets his tally slate down with too much care. \"Talking costs. The stacks hear everything, and I hear the stacks.\"",
+      "Ash broker": "The broker does not look up from the tins. \"Customers buy ash. The Lanternate buys names. I sell neither at this hour.\""
     }
   },
   "skirmishes": {

@@ -2,6 +2,10 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-28 — Every named NPC opens a dialogue menu; four menus added
+- **All named NPCs in `data/iso_rooms.json` open a `Question <npc>` dialogue menu when clicked.** The existing related investigation choices move into that NPC's dialogue via `"dialogue_npc"` (Harbour watch: `bribe_watch`; Clerk Holm: `intimidate_clerk`; Broker Sallow: `question_broker`; Ash broker: `press_broker`), each with a per-NPC greeting in `data/shell_content.json` and one no-effect flavor question that resolves and disappears. No clue, flag, or outcome changed; `question_broker` keeps its `infiltrated` gate inside Broker Sallow's menu, so at scene start his menu is flavor only.
+- **Why:** probing the board showed those four NPCs (none marked ambient) opened no menu, and the tally-office hotspot was already labelled "Question Clerk Holm". `NpcDialogueMenuTests` now mirrors `Game2D.ActionsForPick` over every bound room so a data change that strands an NPC fails the suite instead of the board.
+
 ## 2026-12-26 — Live playtest: omen lock, Bren duty, exploration walk, object interactions
 - **Wounds, Lantern-Sparks, and omen** roll once per character-creation session and then lock. A new campaign resets the lock. Characteristic rolls keep their existing repeat/single-reroll behaviour.
 - **Acolyte Bren** appears once in the Magister's Study. Magister Ivelle explains that he may stay at the Safe House. Clicking Bren opens come-with-you / stay-behind. Leaving the study or Safe House waits until that choice is made.
