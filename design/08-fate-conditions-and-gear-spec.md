@@ -99,6 +99,5 @@ from `data/gear.json`.
 
 ## 6. Parity
 
-Python (`prototype/fate.py`, `conditions.py`, `equipment.py`) is the
-reference. C# (`Fate.cs`, `Conditions.cs`, `Equipment.cs`) must match
-`tests/fate_gear_parity_fixtures.json`.
+C# (`Fate.cs`, `Conditions.cs`, `Equipment.cs`) is the only rules
+engine. It must match `tests/fate_gear_parity_fixtures.json`.

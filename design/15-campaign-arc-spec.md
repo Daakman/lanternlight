@@ -2,9 +2,9 @@
 
 Lanternfall campaigns can chain complete case graphs with between-case
 downtime. Case files stay in `data/cases/*.json`. The arc lives in
-`data/campaigns/emberreach_arc.json`. Python (`prototype/campaign.py`) is
-the reference. C# (`src/Lanternfall.Core/Campaign.cs`) must match
-`tests/campaign_parity_fixtures.json`.
+`data/campaigns/emberreach_arc.json`. C#
+(`src/Lanternfall.Core/Campaign.cs`) is the only rules engine. It must
+match `tests/campaign_parity_fixtures.json`.
 
 The loader is self-contained. It does not go through `data_loader.py` or
 `GameData.cs`. Case play uses the existing CaseEngine public APIs.

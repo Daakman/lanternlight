@@ -117,7 +117,7 @@
 - [x] Tactical turn order and encounter loop (`design/17-tactical-turn-order-spec.md`)
 - [x] Godot C# UI shell over `GameShell` (`design/18-godot-ui-shell-spec.md`)
 - [x] Hit locations, burst progression, and critical-injury tables
-- Python and C# suites run in CI. Run the suites rather than relying on
+- The C# suite runs in CI. Run the suites rather than relying on
   a hardcoded count; the numbers change as tests are added.
 
 ## Phase 4 — Depth

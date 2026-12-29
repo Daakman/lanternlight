@@ -118,7 +118,6 @@ Focus order:
 
 ## 8. Parity
 
-Python (`prototype/powers.py`) is the reference. C#
-(`src/Lanternfall.Core/Powers.cs`) must match it on every case in
-`tests/powers_parity_fixtures.json`. Combat fixtures stay in
+C# (`src/Lanternfall.Core/Powers.cs`) is the only rules engine. It must
+match every case in `tests/powers_parity_fixtures.json`. Combat fixtures stay in
 `tests/parity_fixtures.json`.

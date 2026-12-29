@@ -2,8 +2,8 @@ using System.Text;
 
 /// <summary>
 /// Fast invariants for the committed GameShell golden transcript.
-/// The full Playtester diff lives in CI and
-/// <c>python tests/check_golden_transcript.py</c>.
+/// The full Playtester diff lives in CI and in the Playtester's
+/// <c>--check-golden</c> mode.
 /// </summary>
 static class GoldenTranscriptTests
 {

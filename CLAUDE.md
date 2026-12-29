@@ -4,9 +4,8 @@ PC turn-based tactical RPG (d100 roll-under, original grimdark investigation set
 All names, factions, and text must stay 100% original (see `design/03-ip-and-naming.md`).
 
 ## Architecture
-- `data/*.json` — Single source of truth for both engines. Cases live in `data/cases/`; the Emberreach arc in `data/campaigns/`; GameShell maps, dialogue, skirmishes, and companions live in `data/shell_content.json`. Change rules/stats here first, never hard-code them.
-- `prototype/` — Python reference rules engine for remaining v2 Emberreach systems.
-- `src/Lanternfall.Core/` — BCL-only C# core (no Godot deps). Keep in lock-step with `prototype/`. Includes `Shell/GameShell.cs`, the headless campaign controller, `Shell/BattleController.cs`, the tactical battle subsystem it owns, `Shell/CharGenController.cs`, the character-creation subsystem it owns, `Shell/SaveLoadController.cs`, the save/load subsystem it owns, `Shell/LoadoutController.cs`, the loadout subsystem it owns, and `Shell/ShellRuleException.cs` for expected shell guard-clause rejections.
+- `data/*.json` — Single source of truth for the C# core. Cases live in `data/cases/`; the Emberreach arc in `data/campaigns/`; GameShell maps, dialogue, skirmishes, and companions live in `data/shell_content.json`. Change rules/stats here first, never hard-code them.
+- `src/Lanternfall.Core/` — BCL-only C# core (no Godot deps), the only rules engine. Includes `Shell/GameShell.cs`, the headless campaign controller, `Shell/BattleController.cs`, the tactical battle subsystem it owns, `Shell/CharGenController.cs`, the character-creation subsystem it owns, `Shell/SaveLoadController.cs`, the save/load subsystem it owns, `Shell/LoadoutController.cs`, the loadout subsystem it owns, and `Shell/ShellRuleException.cs` for expected shell guard-clause rejections. The retired Python prototype is preserved in git history at the tag `python-prototype-final`.
 - `src/Lanternfall.Playtester/` — Headless blind-playtester CLI over `GameShell` for `@QA Bot` UX/prose audits.
 - `tests/` — C# console test harness + shared parity fixtures, including the Emberreach playthrough suite. `tests/golden/` holds the committed GameShell auto-transcript used to pin shell behaviour.
 - `godot/` — Godot 4.8 Mono project. `Game2D.tscn` is the default main scene: the 2D isometric rebuild over `GameShell`. `Shell.tscn` / `Scripts/Shell.cs` remain the secondary text-shell. `EmberreachPlaythroughSuite.tscn` drives the Shell UI headlessly; `Game2DPlaythroughSuite.tscn` drives the isometric board.
@@ -18,7 +17,7 @@ Dice and member state; chargen; progression and talents; corruption, insanity, p
 ## Working Rules
 1. Read `design/01-design-doc.md`, `design/02-mechanics-spec.md`, and `design/04-roadmap.md` before changing mechanics.
 2. Put game data changes in `data/*.json` first.
-3. Keep Python (`prototype/`) and C# (`src/Lanternfall.Core/`) in parity; add or update `tests/parity_fixtures.json` or mirrored tests for shared rules.
+3. Rules live in `data`; behaviour changes get a fixture or test in the C# suite. The `tests/*parity_fixtures.json` files stay as expected values for the C# tests.
 4. Record every mechanics decision in `design/00-decisions.md`.
 5. Keep diffs small and focused; always run the test suite before finishing a change.
 
@@ -27,8 +26,6 @@ Run all checks at once:
 - `.\Run All Checks.bat`
 
 Or individually:
-- Python tests: `uv run --with pytest pytest prototype/tests -q`
-- Python lint: `uv run --with ruff ruff check .`
 - C# tests: `dotnet run --project tests/Lanternfall.Tests`
 - C# test names: `dotnet run --project tests/Lanternfall.Tests -- --list` (prints every test name, one per line, and exits 0 without running tests)
 - C# filtered tests: `dotnet run --project tests/Lanternfall.Tests -- --filter "d100"` (case-insensitive substring match on test names; `--filter=d100` is also accepted). Prints matched/passed/failed counts. Exits non-zero if any matched test fails, if `--filter` is given with no value, or if zero tests match.
@@ -37,17 +34,17 @@ Or individually:
 - Blind playtester (interactive): `dotnet run --project src/Lanternfall.Playtester`
 - Blind playtester (auto transcript): `dotnet run --project src/Lanternfall.Playtester -- --auto-transcript --seed 42`
 - Blind playtester (three cases): `dotnet run --project src/Lanternfall.Playtester -- --auto-transcript --seed 42 --cases 3`
-- Golden transcript check: `python tests/check_golden_transcript.py`
+- Golden transcript check: `dotnet run --project src/Lanternfall.Playtester -- --check-golden`
 
 `@QA Bot` runs the blind-playtester CLI on any PR to audit player-facing prose, HUD, choices, Safe House, Loadout, and the tactical grid without opening Godot. Interactive mode prints only what a first-time player sees and accepts a numbered choice. `--auto-transcript --seed <N>` writes a Markdown transcript of an Emberreach walk. `--cases <N>` chooses how many cases to walk (1–3; default 1).
 
 ### Golden GameShell transcript
-`tests/golden/emberreach_seed42_cases3.txt` pins `GameShell` player-facing behaviour. CI runs the Playtester with `--auto-transcript --seed 42 --cases 3` on Ubuntu and Windows and fails if stdout differs from that file. The transcript is UTF-8 without BOM and LF-only; `.gitattributes` keeps `tests/golden/*.txt` on LF so a Windows checkout does not rewrite line endings. The Playtester writes the transcript as raw UTF-8 bytes so redirected stdout stays comparable across platforms.
+`tests/golden/emberreach_seed42_cases3.txt` pins `GameShell` player-facing behaviour. CI runs the Playtester with `--auto-transcript --seed 42 --cases 3` on Ubuntu and Windows and fails if stdout differs from that file. The Playtester also has a `--check-golden` mode that compares the same transcript in memory, byte for byte. The transcript is UTF-8 without BOM and LF-only; `.gitattributes` keeps `tests/golden/*.txt` on LF so a Windows checkout does not rewrite line endings. The Playtester writes the transcript as raw UTF-8 bytes so redirected stdout stays comparable across platforms.
 
 Regenerate the golden file only when gameplay, prose, or other player-facing behaviour changes on purpose:
 
 ```
-python tests/check_golden_transcript.py --write
+dotnet run --project src/Lanternfall.Playtester -- --write-golden
 ```
 
 Do not refresh the golden transcript during a refactor. A refactor that splits or rewrites `GameShell` must keep this file byte-identical.
@@ -55,4 +52,4 @@ Do not refresh the golden transcript during a refactor. A refactor that splits o
 Run the suites rather than relying on a hardcoded count; the numbers change as tests are added.
 
 ## Current Milestone
-Phases 0–3b are complete, including the tactical grid, turn-order loop, Emberreach campaign arc, and the Godot C# UI shell (`design/18-godot-ui-shell-spec.md`). The v1 Silent Bell stack is retired from both builds. Later depth work is listed under Phase 4 on `design/04-roadmap.md`.
+Phases 0–3b are complete, including the tactical grid, turn-order loop, Emberreach campaign arc, and the Godot C# UI shell (`design/18-godot-ui-shell-spec.md`). The v1 Silent Bell stack is retired from the C# builds. Later depth work is listed under Phase 4 on `design/04-roadmap.md`.

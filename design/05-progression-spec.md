@@ -152,7 +152,6 @@ bonuses. Missing talent counts treat each listed talent as rank 1.
 
 ## 9. Parity
 
-Python (`prototype/progression.py`) is the reference. C#
-(`src/Lanternfall.Core/Progression.cs`) must match it on every case in
-`tests/progression_parity_fixtures.json`. Combat fixtures stay in
+C# (`src/Lanternfall.Core/Progression.cs`) is the only rules engine. It
+must match every case in `tests/progression_parity_fixtures.json`. Combat fixtures stay in
 `tests/parity_fixtures.json`.

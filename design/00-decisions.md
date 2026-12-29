@@ -2,6 +2,12 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-29 — Python prototype retired
+- **The Python prototype is removed:** `prototype/` and its tests, the Python lint config (`pyproject.toml`, `uv.lock`), the Python CI jobs, the Python/C# differential parity job, and the Python golden-transcript script (`tests/check_golden_transcript.py`, `tests/run_differential.py`) are deleted. The C# Core is the only rules engine.
+- **The protections that still matter stay in C#:** the golden transcript check is now a Playtester mode (`--check-golden` / `--write-golden`), and the differential dump is pinned by the "differential dump is stable json" C# test. The `tests/*parity_fixtures.json` files stay as expected values for the C# tests.
+- **The prototype is preserved** in git history at the tag `python-prototype-final`.
+- **This supersedes Owner Decision D2** (Python remains in CI, 2026-12-24).
+
 ## 2026-12-28 — Exit tiles on walls open as doorways; outcome drawer passes clicks to the board
 - **Layout rule: opening a wall tile for an authored exit.** Exit hotspots (e.g. Pier Nine's side doors at (2,9) and (12,9)) may sit on a perimeter wall tile. `IsoRoomCatalog.OpenExitTiles` flips such tiles to `open` after hotspots are read, so the exit is drawable and can be approached. The door prop on the tile still makes it low cover, so exits are reached by adjacency, not walked onto. No data change: every other room's exits were already on open tiles.
 - **Outcome drawer:** clicks on the text area of the "What unfolded" drawer reach the board beneath it, so covered exits remain usable. The drawer's buttons and scrolling keep working, and opening a choice popup closes the drawer.

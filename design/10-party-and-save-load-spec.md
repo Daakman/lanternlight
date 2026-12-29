@@ -1,9 +1,9 @@
 # Party, Squad Management & Versioned Save/Load Spec
 
 Lanternfall cells keep a shared roster, seals, and stash, then write that
-state through a versioned save envelope. Python (`prototype/party.py`,
-`prototype/save_load.py`) is the reference. C# (`Party.cs`, `SaveLoad.cs`)
-must match `tests/party_save_parity_fixtures.json`.
+state through a versioned save envelope. C# (`Party.cs`, `SaveLoad.cs`)
+is the only rules engine. It must match
+`tests/party_save_parity_fixtures.json`.
 
 Character objects stay in `character.py` / `Character.cs`. Serialized
 member state lives in self-contained `MemberSnapshot` records. Adapters

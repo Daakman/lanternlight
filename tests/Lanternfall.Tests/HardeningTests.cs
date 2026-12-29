@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Lanternfall.Core;
 
 static class HardeningTests
@@ -302,9 +303,12 @@ static class HardeningTests
 
         Test("differential dump is stable json", () =>
         {
-            var dump = DifferentialDump.Run();
-            True(dump.Contains("fate_heal"));
-            True(dump.Contains("save_load"));
+            const string expected = """{"fate_heal":{"fate_current":1,"heal_roll":3,"healed":3,"ok":true,"rng_used":1,"wounds":7},"incapacitation":{"incapacitated":true,"wounds":0},"save_load":{"checksum":"c5b22c855e43caf9db8d2956f801103ccd6b9e4ab5683f0b7dc8b8d515ee2e2f","leader_id":"lead","ok":true,"wounds":9,"xp_total":40},"tactical_hit_location":{"cover_ap":2,"damage_dealt":0,"defender_wounds":40,"hit":true,"hit_location":"body","location_ap":8,"mapping":{"1":"right_arm","10":"head","100":"left_leg","11":"right_arm","20":"head","21":"right_arm","30":"head","31":"right_arm","70":"right_arm","71":"right_arm","85":"body","86":"right_leg"},"roll":93,"soak":8},"xp":{"career_rank":1,"xp":40,"xp_total":40}}""";
+            var actual = DifferentialDump.Run();
+            using var expectedDoc = JsonDocument.Parse(expected);
+            using var actualDoc = JsonDocument.Parse(actual);
+            if (!JsonValuesEqual(expectedDoc.RootElement, actualDoc.RootElement))
+                throw new InvalidOperationException($"differential dump mismatch\nexpected: {expected}\nactual:   {actual}");
         });
 
         return tests;
@@ -317,6 +321,36 @@ static class HardeningTests
             Directory.CreateDirectory(dir.Replace(source, dest));
         foreach (var file in Directory.GetFiles(source, "*", SearchOption.AllDirectories))
             File.Copy(file, file.Replace(source, dest), overwrite: true);
+    }
+
+    static bool JsonValuesEqual(JsonElement expected, JsonElement actual)
+    {
+        if (expected.ValueKind != actual.ValueKind) return false;
+        switch (expected.ValueKind)
+        {
+            case JsonValueKind.Object:
+            {
+                var expectedProps = expected.EnumerateObject().ToDictionary(p => p.Name, p => p.Value, StringComparer.Ordinal);
+                var actualProps = actual.EnumerateObject().ToDictionary(p => p.Name, p => p.Value, StringComparer.Ordinal);
+                if (expectedProps.Count != actualProps.Count) return false;
+                return expectedProps.All(pair => actualProps.TryGetValue(pair.Key, out var other)
+                    && JsonValuesEqual(pair.Value, other));
+            }
+            case JsonValueKind.Array:
+            {
+                var expectedItems = expected.EnumerateArray().ToList();
+                var actualItems = actual.EnumerateArray().ToList();
+                return expectedItems.Count == actualItems.Count
+                    && expectedItems.Zip(actualItems).All(pair => JsonValuesEqual(pair.First, pair.Second));
+            }
+            case JsonValueKind.Number:
+                try { return expected.GetDecimal() == actual.GetDecimal(); }
+                catch (FormatException) { return expected.GetRawText() == actual.GetRawText(); }
+            case JsonValueKind.String:
+                return expected.GetString() == actual.GetString();
+            default:
+                return true;
+        }
     }
 
     static void Eq<T>(T expected, T actual, string what = "")
