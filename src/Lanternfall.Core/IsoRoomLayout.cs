@@ -125,7 +125,26 @@ public static class IsoRoomCatalog
             Y = height - 1,
             Label = "Way out",
         });
+        OpenExitTiles(room);
         return room;
+    }
+
+    /// <summary>Exit hotspots may sit on a wall tile (a door in the
+    /// perimeter, e.g. Pier Nine's side doors). Open those tiles so the
+    /// exit is drawable and approachable; the door prop on the tile still
+    /// turns it into low cover in <see cref="BaseView"/>, so exits are
+    /// reached by adjacency like every other room, not walked onto.</summary>
+    static void OpenExitTiles(IsoRoomLayout room)
+    {
+        foreach (var hotspot in room.Hotspots.Where(hotspot => hotspot.Kind == "exit"))
+        {
+            var tile = room.Tiles.FirstOrDefault(tile => tile.X == hotspot.X && tile.Y == hotspot.Y);
+            if (tile is not null && tile.Terrain == "impassable")
+            {
+                tile.Terrain = "open";
+                tile.Impassable = false;
+            }
+        }
     }
 
     public static IsoMath.Point Project(int tileX, int tileY) => IsoMath.TileToScreen(tileX, tileY);
@@ -839,6 +858,7 @@ public static class IsoRoomCatalog
             NpcName = entry.TryGetProperty("npc_name", out var npc) ? npc.GetString() ?? "" : "",
             Action = entry.TryGetProperty("action", out var action) ? action.GetString() ?? "" : "",
         });
+        OpenExitTiles(layout);
         ReadList(room, "retinue_slots", layout.RetinueSlots, entry => new IsoRoomSlot
         {
             X = entry.GetProperty("x").GetInt32(),

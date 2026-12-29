@@ -344,6 +344,9 @@ public partial class CombatHud2D : CanvasLayer
         _banner.Text = "";
     }
 
+    public bool LeaveVisible => _leave.Visible;
+    public bool LeaveIgnoresMouse => _leave.MouseFilter == Control.MouseFilterEnum.Ignore;
+
     static string KeepTogether(string text)
     {
         if (string.IsNullOrEmpty(text)) return text;

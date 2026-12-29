@@ -55,6 +55,12 @@ public partial class Game2DRealInputSuite : Node
                         harness => Walkthrough(harness, options, report, true, resolution.Width, resolution.Height));
                     report.Scenarios.Add(scenario);
                     if (scenario.Status != "pass") failures++;
+
+                    var defeatName = $"defeat retry window {resolution.Width}x{resolution.Height}";
+                    var defeat = await RunScenario(defeatName, options, resolution.Width, resolution.Height, options.Seed,
+                        harness => CheckDefeatClearsLeave(harness));
+                    report.Scenarios.Add(defeat);
+                    if (defeat.Status != "pass") failures++;
                 }
             }
 
@@ -263,6 +269,7 @@ public partial class Game2DRealInputSuite : Node
         h.Assert(h.ButtonLabels().Any(label => label.Contains("Lantern-Spark")), "Lantern-Spark reroll button missing");
         h.AssertOutcomeActionsUnclipped();
         await Milestone(h, report, capture, "05_outcome_drawer.png", "outcome drawer", width, height);
+        await CheckDrawerClickThrough(h);
         await h.ClickButton("Close");
         h.Assert(!h.Ui.OutcomeDrawerVisible, "Close did not dismiss the outcome drawer");
         h.Assert(h.Shell.Case().PendingReroll, "dismissing the drawer spent or cleared the Lantern-Spark reroll");
@@ -322,6 +329,72 @@ public partial class Game2DRealInputSuite : Node
         await h.ConfirmBattleIntro(required: true);
         h.Assert(!h.Ui.BattleIntroVisible, "second-battle intro stayed open after confirmation");
         await FightToEnd(h);
+    }
+
+    // With the outcome drawer open, clicking the Cinder Warehouse exit
+    // must reach the board and open its popup (the drawer is click-through
+    // except for its buttons and scrollbar). The drawer then dismisses
+    // itself, so restore it via the Lantern-Spark Reroll recover control
+    // to keep the walkthrough's Close flow intact.
+    async Task CheckDrawerClickThrough(Game2DRealInputHarness h)
+    {
+        h.Assert(h.Ui.OutcomeDrawerVisible, "drawer click-through: outcome drawer is not open");
+        var exit = h.Ui.Explore.View.Interactables.FirstOrDefault(item =>
+            item.Kind == "exit" && item.Label.Contains("warehouse", StringComparison.OrdinalIgnoreCase));
+        h.Assert(exit is not null, "drawer click-through: Cinder Warehouse exit missing from the Pier Nine view");
+        var centre = IsoMath.TileToScreen(exit!.X, exit.Y);
+        var point = h.Ui.Explore.GetGlobalTransformWithCanvas() * new Vector2(centre.X, centre.Y);
+        var underDrawer = h.Ui.OutcomeDrawerRect.HasPoint(point);
+        if (h.ViewportSize() == new Vector2(1280, 720))
+            h.Assert(underDrawer, $"drawer click-through: the Cinder Warehouse exit at {point} should be under the drawer at 1280x720");
+        await h.ClickExploreTile(exit.X, exit.Y);
+        h.Assert(h.Ui.ActionPopupVisible,
+            $"drawer click-through: clicking the Cinder Warehouse exit at {point} under the open drawer did not open its popup (underDrawer={underDrawer})");
+        h.Assert(!h.Ui.OutcomeDrawerVisible, "drawer click-through: opening a popup should dismiss the drawer");
+        if (underDrawer)
+            GD.Print($"  DRAWER CLICK-THROUGH: exit click at {point} passed through the drawer");
+        await h.PressKey(Key.Escape);
+        h.Assert(!h.Ui.ActionPopupVisible, "drawer click-through: Escape did not dismiss the action popup");
+        await h.ClickButton("Lantern-Spark Reroll");
+        h.Assert(h.Ui.OutcomeDrawerVisible, "drawer click-through: Lantern-Spark Reroll did not reopen the drawer");
+    }
+
+    // After a defeat, the stale "Return to Case" button must be hidden and
+    // mouse-ignored while the retry window shows (ClearBattleResult, run
+    // from ShowCombatTransition). Forces the defeat the same way the C#
+    // wipe-recovery tests do, then drives Return with a real click.
+    async Task CheckDefeatClearsLeave(Game2DRealInputHarness h)
+    {
+        await h.FinishCharGen();
+        await AdvanceToWarehouse(h);
+        await ClickExploreChoice(h, "Kick the warehouse doors");
+        h.Assert(h.Screen == ShellScreen.Battle, "defeat check: warehouse fight did not open");
+        await h.ConfirmBattleIntro(required: true);
+        h.Assert(h.Shell.Encounter is { Status: "active" }, "defeat check: battle is not active");
+        foreach (var unit in h.Shell.Encounter!.Combatants.Values.Where(c => TacticalLoop.IsPlayerFaction(c.Faction)))
+        {
+            unit.Wounds = 0;
+            unit.Alive = false;
+        }
+        h.Assert(TacticalLoop.RefreshStatus(h.Shell.Encounter) == "defeat",
+            "defeat check: forcing every player combatant down did not set defeat");
+        // A hover change makes _Process re-render the DEFEAT banner and
+        // the leave button, the way a player moving the mouse would.
+        var board = h.Ui.Board;
+        var first = IsoMath.TileToScreen(0, 0);
+        var last = IsoMath.TileToScreen(board.View.Width - 1, board.View.Height - 1);
+        await h.MoveMouse(board.GetGlobalTransformWithCanvas() * new Vector2(first.X, first.Y));
+        await h.MoveMouse(board.GetGlobalTransformWithCanvas() * new Vector2(last.X, last.Y));
+        await h.Frames(4);
+        h.Assert(h.VisibleText().Contains("DEFEAT"), "defeat check: DEFEAT banner did not show");
+        h.Assert(h.Ui.Hud.LeaveVisible, "defeat check: Return to Case should show before leaving the battle");
+        await h.ClickButton("Return");
+        h.Assert(h.Screen == ShellScreen.Case, "defeat check: Return did not return to the case");
+        h.Assert(h.Ui.BattleIntroVisible, "defeat check: retry window did not show after defeat");
+        h.Assert(h.ButtonLabels().Any(label => label.Contains("Enter the confrontation")),
+            "defeat check: retry window has no Enter the confrontation button");
+        h.Assert(!h.Ui.Hud.LeaveVisible, "defeat check: stale Return to Case stayed visible under the retry window");
+        h.Assert(h.Ui.Hud.LeaveIgnoresMouse, "defeat check: stale Return to Case still intercepts the mouse");
     }
 
     static async Task TravelToPierNine(Game2DRealInputHarness h)
@@ -865,14 +938,18 @@ public partial class Game2DRealInputSuite : Node
         h.Assert(children.Count > 0 && children[^1] is ExplorationLabelLayer layer && layer.Visible,
             $"EXIT LABELS {label}: topmost board child is not a visible ExplorationLabelLayer: {(children.Count == 0 ? "<none>" : children[^1].GetType().Name)}");
         var drawn = board.DrawnExitLabels;
-        var exits = view.Tiles
-            .Where(t => t.InteractableKind == "exit" && !t.Impassable && !string.IsNullOrEmpty(t.InteractableLabel))
+        var exitTiles = view.Tiles
+            .Where(t => t.InteractableKind == "exit" && !string.IsNullOrEmpty(t.InteractableLabel))
             .ToList();
-        if (exits.Count == 0)
+        var impassable = exitTiles.Where(t => t.Impassable).ToList();
+        h.Assert(impassable.Count == 0,
+            $"EXIT LABELS {label}: {impassable.Count} exit tile(s) on impassable ground in {view.RoomId}: {string.Join(", ", impassable.Select(t => $"{t.X},{t.Y}"))}");
+        if (exitTiles.Count == 0)
         {
-            GD.Print($"  EXIT LABELS {label}: no drawable exit tiles in {view.RoomId}");
+            GD.Print($"  EXIT LABELS {label}: no exit tiles in {view.RoomId}");
             return;
         }
+        var exits = exitTiles;
         h.Assert(drawn.Count == exits.Count,
             $"EXIT LABELS {label}: drawn {drawn.Count} labels for {exits.Count} exit tiles in {view.RoomId}");
         var pixels = await CaptureViewportImage(h);

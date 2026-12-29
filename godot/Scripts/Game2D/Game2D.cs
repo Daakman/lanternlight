@@ -88,6 +88,7 @@ public partial class Game2D : Node2D
     public bool ActionPopupVisible => _exploreHud is { PopupVisible: true };
     public bool ConversationPanelVisible => _exploreHud is { ConversationVisible: true };
     public bool OutcomeDrawerVisible => _exploreHud is { OutcomeVisible: true };
+    public Rect2 OutcomeDrawerRect => _exploreHud is { OutcomeVisible: true } ? _exploreHud.OutcomeRect : new Rect2();
     public bool StationPanelVisible => _exploreHud is { StationVisible: true };
     public bool ExploreWalking => _walkPath.Count > 0;
     public string SelectedWalkerId => _walkerId;

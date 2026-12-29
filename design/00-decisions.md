@@ -2,6 +2,11 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-28 — Exit tiles on walls open as doorways; outcome drawer passes clicks to the board
+- **Layout rule: opening a wall tile for an authored exit.** Exit hotspots (e.g. Pier Nine's side doors at (2,9) and (12,9)) may sit on a perimeter wall tile. `IsoRoomCatalog.OpenExitTiles` flips such tiles to `open` after hotspots are read, so the exit is drawable and can be approached. The door prop on the tile still makes it low cover, so exits are reached by adjacency, not walked onto. No data change: every other room's exits were already on open tiles.
+- **Outcome drawer:** clicks on the text area of the "What unfolded" drawer reach the board beneath it, so covered exits remain usable. The drawer's buttons and scrolling keep working, and opening a choice popup closes the drawer.
+- **Why:** Pier Nine's exits were on wall tiles away from the bottom-centre doorway, so their labels were not drawn, and at 1280x720 the drawer covered the Cinder Warehouse exit and blocked clicks on it.
+
 ## 2026-12-28 — Every named NPC opens a dialogue menu; four menus added
 - **All named NPCs in `data/iso_rooms.json` open a `Question <npc>` dialogue menu when clicked.** The existing related investigation choices move into that NPC's dialogue via `"dialogue_npc"` (Harbour watch: `bribe_watch`; Clerk Holm: `intimidate_clerk`; Broker Sallow: `question_broker`; Ash broker: `press_broker`), each with a per-NPC greeting in `data/shell_content.json` and one no-effect flavor question that resolves and disappears. No clue, flag, or outcome changed; `question_broker` keeps its `infiltrated` gate inside Broker Sallow's menu, so at scene start his menu is flavor only.
 - **Why:** probing the board showed those four NPCs (none marked ambient) opened no menu, and the tally-office hotspot was already labelled "Question Clerk Holm". `NpcDialogueMenuTests` now mirrors `Game2D.ActionsForPick` over every bound room so a data change that strands an NPC fails the suite instead of the board.

@@ -128,6 +128,118 @@ static class IsoRoomLayoutTests
             Eq(downtime.Id, pick.InteractableId);
         });
 
+        // Resolve every authored room through its real binding (or the
+        // safe-house path), so no room escapes the exit audit below.
+        List<(string Id, IsoRoomLayout Layout)> AllRooms()
+        {
+            var safehouseId = catalog.GetProperty("safehouse_id").GetString()!;
+            var bindings = new Dictionary<string, (string CaseId, string SceneId)>(StringComparer.Ordinal);
+            foreach (var binding in catalog.GetProperty("bindings").EnumerateArray())
+                bindings[binding.GetProperty("room_id").GetString()!] = (
+                    binding.GetProperty("case_id").GetString()!,
+                    binding.GetProperty("scene_id").GetString()!);
+            var result = new List<(string Id, IsoRoomLayout Layout)>();
+            foreach (var roomElement in catalog.GetProperty("rooms").EnumerateArray())
+            {
+                var id = roomElement.GetProperty("id").GetString()!;
+                if (id == safehouseId)
+                    result.Add((id, IsoRoomCatalog.Resolve(catalog, null, null, "Safe House", safehouse: true)));
+                else
+                {
+                    True(bindings.TryGetValue(id, out var binding), $"room {id} has no binding");
+                    result.Add((id, IsoRoomCatalog.Resolve(catalog, binding.CaseId, binding.SceneId, id, safehouse: false)));
+                }
+            }
+            return result;
+        }
+
+        // Build a case view that exposes every authored exit hotspot as an
+        // interactable, the way a scene with all its travel choices would.
+        IsoRoomView ViewWithAllHotspots(IsoRoomLayout room)
+        {
+            var choices = room.Hotspots.Select(hotspot =>
+                    hotspot.Kind == "exit" && !string.IsNullOrEmpty(hotspot.Destination)
+                        ? new IsoRoomChoice
+                        {
+                            Id = "go_" + hotspot.Id,
+                            Label = "[Travel → " + hotspot.Destination + "]",
+                            Travels = true,
+                            Destination = hotspot.Destination,
+                        }
+                        : new IsoRoomChoice { Id = hotspot.ChoiceId, Label = hotspot.Label })
+                .Where(choice => !string.IsNullOrEmpty(choice.Id))
+                .ToList();
+            return IsoRoomCatalog.BuildCaseView(room, [("lead", "Acolyte Vale", "acolyte")], choices, null);
+        }
+
+        void AssertExitReachable(IsoRoomView view, IsoRoomInteractable exit)
+        {
+            var tile = view.TileAt(exit.X, exit.Y);
+            True(tile is not null, $"exit {exit.Id} tile missing in {view.RoomId}");
+            True(!tile!.Impassable, $"exit {exit.Id} at {exit.X},{exit.Y} in {view.RoomId} is impassable");
+            Eq("exit", tile.InteractableKind, $"exit {exit.Id} tile kind in {view.RoomId}");
+            True(!string.IsNullOrEmpty(tile.InteractableLabel), $"exit {exit.Id} tile has no label in {view.RoomId}");
+            var lead = view.Actors.First(actor => actor.Id == "lead");
+            var approach = IsoExploreMove.NearestApproach(view, lead.X, lead.Y, exit.X, exit.Y, "lead");
+            True(approach is not null, $"exit {exit.Id} at {exit.X},{exit.Y} in {view.RoomId} has no approach tile");
+            True(IsoExploreMove.FindPath(view, lead.X, lead.Y, approach!.Value.X, approach.Value.Y, "lead").Count > 0,
+                $"exit {exit.Id} at {exit.X},{exit.Y} in {view.RoomId} has no walk path to its approach");
+        }
+
+        Test("iso room exits sit on drawable tiles reachable by a walk path", () =>
+        {
+            foreach (var (_, layout) in AllRooms())
+            {
+                IsoRoomView view = layout.Id == IsoRoomCatalog.SafehouseRoomId
+                    ? IsoRoomCatalog.BuildSafehouseView(layout, [("lead", "Acolyte Vale", "acolyte")])
+                    : ViewWithAllHotspots(layout);
+                var expected = layout.Hotspots.Where(hotspot => hotspot.Kind == "exit").ToList();
+                var exits = view.Interactables.Where(item => item.Kind == "exit").ToList();
+                Eq(expected.Count, exits.Count, $"room {layout.Id} exit interactable count");
+                foreach (var exit in exits)
+                    AssertExitReachable(view, exit);
+            }
+        });
+
+        Test("iso Pier Nine side doors are drawable exits reachable by a walk path", () =>
+        {
+            var room = IsoRoomCatalog.Resolve(catalog, "ash_ledger", "pier_nine", "Pier Nine", safehouse: false);
+            var view = ViewWithAllHotspots(room);
+            var exits = view.Interactables.Where(item => item.Kind == "exit").ToList();
+            Eq(2, exits.Count, "Pier Nine exit count");
+            True(exits.Any(exit => exit.X == 12 && exit.Y == 9), "warehouse door missing");
+            True(exits.Any(exit => exit.X == 2 && exit.Y == 9), "tally door missing");
+            foreach (var exit in exits)
+                AssertExitReachable(view, exit);
+        });
+
+        Test("iso dynamically anchored travel exits sit on drawable reachable tiles", () =>
+        {
+            foreach (var (_, layout) in AllRooms())
+            {
+                var view = IsoRoomCatalog.BuildCaseView(layout, [("lead", "Acolyte Vale", "acolyte")],
+                    [new IsoRoomChoice { Id = "go_nowhere", Label = "[Travel → Nowhere in particular]", Travels = true, Destination = "Nowhere in particular" }],
+                    null);
+                var exits = view.Interactables.Where(item => item.Kind == "exit").ToList();
+                Eq(1, exits.Count, $"room {layout.Id} dynamic travel exit count");
+                AssertExitReachable(view, exits[0]);
+            }
+        });
+
+        Test("iso fallback exits sit on drawable tiles reachable by a walk path", () =>
+        {
+            foreach (var (caseId, sceneId) in new[] { ("ash_ledger", "unbound_scene"), ("cinder_choir", "clean_purge"), ("lantern_vault", "deep_stacks") })
+            {
+                var layout = IsoRoomCatalog.GenerateFallback(caseId, sceneId, "An Unbound Chamber");
+                var view = IsoRoomCatalog.BuildCaseView(layout, [("lead", "Acolyte Vale", "acolyte")],
+                    [new IsoRoomChoice { Id = "go_out", Label = "[Travel → The way out]", Travels = true, Destination = "The way out" }],
+                    null);
+                var exits = view.Interactables.Where(item => item.Kind == "exit").ToList();
+                Eq(1, exits.Count, "fallback exit count " + layout.Id);
+                AssertExitReachable(view, exits[0]);
+            }
+        });
+
         Test("iso rooms loader rejects an out-of-bounds hotspot", () =>
         {
             var node = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(dataDir, "iso_rooms.json")))!;
