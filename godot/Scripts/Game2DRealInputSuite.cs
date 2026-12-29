@@ -182,6 +182,7 @@ public partial class Game2DRealInputSuite : Node
         h.Assert(!h.Ui.ConversationPanelVisible, "conversation panel opened during free exploration");
         h.Assert(!h.Ui.MapClickBlocked(), "a full-rect Stop control blocked the exploration map: " + h.Ui.FirstBlockingFullRect());
         await Milestone(h, report, capture, "01_study.png", "study", width, height);
+        await CheckExitLabels(h, "Magister's Study");
 
         await h.AssertMenuLayout($"menu {h.ViewportSize().X:0}x{h.ViewportSize().Y:0}");
         await h.OpenMenuAction("Safe House");
@@ -189,6 +190,7 @@ public partial class Game2DRealInputSuite : Node
         h.Assert(h.Ui.ExploreVisible, "Safe House isometric room was not shown");
         h.Assert(h.Ui.ExplorationSidebarCollapsed, "Safe House sidebar stayed open");
         await Milestone(h, report, capture, "01_safe_house.png", "safe house", width, height);
+        await CheckExitLabels(h, "Safe House");
 
         var downtime = h.Ui.Explore.View.Interactables.FirstOrDefault(item => item.Action == "downtime");
         h.Assert(downtime is not null, "Downtime board hotspot missing");
@@ -247,6 +249,7 @@ public partial class Game2DRealInputSuite : Node
         h.Assert(h.Ui.ExplorationSidebarCollapsed, "sidebar stayed open after leaving conversation");
 
         await TravelToPierNine(h);
+        await CheckExitLabels(h, "Pier Nine");
         await ClickExploreChoice(h, "plain clothes");
         await h.DismissOutcome();
         h.ForceRoll(100);
@@ -309,6 +312,7 @@ public partial class Game2DRealInputSuite : Node
         h.Assert(h.Screen == ShellScreen.Case, "victory/defeat did not return to the case");
         h.Assert(h.Ui.ExploreVisible, "exploration room did not return after combat");
         await Milestone(h, report, capture, "08_after_combat.png", "after combat", width, height);
+        await CheckExitLabels(h, "Cinder Warehouse (after combat)");
 
         await h.OpenMenuAction("Return to Title");
         h.Assert(h.Screen == ShellScreen.Title, "Return to Title failed after combat");
@@ -336,7 +340,7 @@ public partial class Game2DRealInputSuite : Node
         await h.DismissOutcome();
     }
 
-    static async Task AdvanceToWarehouse(Game2DRealInputHarness h)
+    async Task AdvanceToWarehouse(Game2DRealInputHarness h)
     {
         if (h.Shell.Case().SceneId == "magister_briefing")
             await TravelToPierNine(h);
@@ -354,11 +358,13 @@ public partial class Game2DRealInputSuite : Node
         h.ForceRoll(1);
         await ClickExploreChoice(h, "Follow the ash-stain");
         await h.DismissOutcome();
+        await CheckExitLabels(h, "Harbour Tally Office");
         h.ForceRoll(1);
         await ClickExploreChoice(h, "missing tally");
         await h.DismissOutcome();
         await ClickExploreChoice(h, "Leave for the cinder warehouse");
         await h.DismissOutcome();
+        await CheckExitLabels(h, "Cinder Warehouse");
     }
 
     static readonly string[] ChromeButtons = ["Journal", "Inspect Loadout", "Save Game", "Menu", "Lantern-Spark Reroll"];
@@ -839,6 +845,228 @@ public partial class Game2DRealInputSuite : Node
             report.ScreenshotNotes.Add(h.Headless
                 ? "screenshots skipped: headless mode has no viewport texture"
                 : "screenshots skipped: viewport texture unavailable");
+    }
+
+    // Exit-label checks, ported from the local vc89 LabelsDriver. The
+    // non-pixel guard runs headless: every drawn exit label's rendered
+    // lines must fit inside its plate, the text must not be truncated,
+    // bracketed, or ellipsised, the plate must sit inside the viewport,
+    // and plates must be painted by the board's topmost label layer. The
+    // pixel check needs a viewport texture, so it runs only when
+    // screenshots are available (the --visual playtest) and skips
+    // cleanly in headless runs, which cannot read pixels.
+    async Task CheckExitLabels(Game2DRealInputHarness h, string label)
+    {
+        await h.DismissOutcome();
+        await h.Frames(4);
+        var board = h.Ui.Explore;
+        var view = board.View;
+        var children = board.GetChildren();
+        h.Assert(children.Count > 0 && children[^1] is ExplorationLabelLayer layer && layer.Visible,
+            $"EXIT LABELS {label}: topmost board child is not a visible ExplorationLabelLayer: {(children.Count == 0 ? "<none>" : children[^1].GetType().Name)}");
+        var drawn = board.DrawnExitLabels;
+        var exits = view.Tiles
+            .Where(t => t.InteractableKind == "exit" && !t.Impassable && !string.IsNullOrEmpty(t.InteractableLabel))
+            .ToList();
+        if (exits.Count == 0)
+        {
+            GD.Print($"  EXIT LABELS {label}: no drawable exit tiles in {view.RoomId}");
+            return;
+        }
+        h.Assert(drawn.Count == exits.Count,
+            $"EXIT LABELS {label}: drawn {drawn.Count} labels for {exits.Count} exit tiles in {view.RoomId}");
+        var pixels = await CaptureViewportImage(h);
+        var vp = h.ViewportSize();
+        foreach (var tile in exits)
+        {
+            var entry = drawn.FirstOrDefault(d => d.X == tile.X && d.Y == tile.Y);
+            var expected = Concise(tile.InteractableLabel!);
+            h.Assert(entry.Text.Length > 0,
+                $"EXIT LABEL {label} [{view.RoomId}] {tile.X},{tile.Y}: no drawn label for exit tile, expected='{expected}'");
+            var inside = entry.ViewportRect.Position.X >= -0.5f && entry.ViewportRect.Position.Y >= -0.5f
+                && entry.ViewportRect.End.X <= vp.X + 0.5f && entry.ViewportRect.End.Y <= vp.Y + 0.5f;
+            // Assert on what was actually drawn (the lines passed to the
+            // draw call), not just the rejoined Text: every line must be
+            // present in full, bracket-free, and ellipsis-free, and the
+            // lines must rejoin to the full expected label.
+            var linesOk = entry.Lines.Count >= 1 && entry.Lines.Count <= 3
+                && entry.Lines.All(line => line.Length > 0)
+                && entry.Lines.All(line => !line.Contains(']') && !line.Contains('[')
+                    && !line.Contains("...") && !line.Contains('…'))
+                && string.Join(" ", entry.Lines) == expected
+                && entry.Text == expected
+                && !entry.Text.Contains(']') && !entry.Text.Contains('[')
+                && !entry.Text.Contains("...") && !entry.Text.Contains('…');
+            // Each rendered line must fit inside its backing plate, and the
+            // plate must be wide enough for the longest line (6px padding
+            // each side). Widths are world units, so compare against the
+            // world rect, not the zoom-scaled viewport rect.
+            var fitsPlate = entry.Lines.Count > 0 && entry.Lines.Count == entry.LineWidths.Count
+                && entry.LineWidths.All(width => width <= entry.WorldRect.Size.X - 12f + 0.5f)
+                && entry.LineWidths.Max() >= entry.WorldRect.Size.X - 12f - 0.5f;
+            h.Assert(linesOk && fitsPlate && inside,
+                $"EXIT LABEL {label} [{view.RoomId}] {tile.X},{tile.Y}: drawn='{entry.Text}' lines=[{string.Join(" | ", entry.Lines)}] widths=[{string.Join(",", entry.LineWidths.Select(w => w.ToString("0.#")))}] expected='{expected}' world={entry.WorldRect} viewport={entry.ViewportRect} inside={inside} linesOk={linesOk} fitsPlate={fitsPlate}");
+            // Recorded-rect checks cannot see a plate painted over by a
+            // Y-sorted wall prism: the parent _Draw runs before its
+            // children, so the rect was right while the screen was wrong.
+            // Verify the actual viewport pixels instead: all four plate
+            // borders present, and light ink across the full width of
+            // every rendered line (interior colours are not trusted: the
+            // plate fill is semi-transparent).
+            if (pixels is not null)
+            {
+                var (pixelOk, detail) = CheckExitLabelPixels(label, entry, pixels);
+                h.Assert(pixelOk, $"EXIT LABEL PIXELS {label} [{view.RoomId}] {tile.X},{tile.Y}: {detail}");
+            }
+        }
+        GD.Print($"  EXIT LABELS {label} [{view.RoomId}]: {exits.Count} exit label(s) checked, pixels={pixels is not null}");
+    }
+
+    /// <summary>Grab the just-drawn viewport as an image, or null when no
+    /// viewport texture is available (headless runs skip the pixel
+    /// check, as they skip screenshots).</summary>
+    async Task<Image?> CaptureViewportImage(Game2DRealInputHarness h)
+    {
+        if (!h.ScreenshotsAvailable)
+        {
+            GD.Print("  EXIT LABEL PIXELS: viewport texture unavailable, pixel check skipped");
+            return null;
+        }
+        await GetTree().ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+        var image = h.Ui.GetViewport().GetTexture()?.GetImage();
+        if (image is null || image.IsEmpty()) return null;
+        // Convert is a no-op when the texture is already RGB8.
+        image.Convert(Image.Format.Rgb8);
+        return image;
+    }
+
+    static bool IsGold(Color c) => c.R > 0.45f && c.G > 0.30f && c.B < 0.35f && c.R > c.G && c.G > c.B;
+    static bool IsLightInk(Color c) => c.R > 0.70f && c.G > 0.65f && c.B > 0.50f;
+
+    /// <summary>Pixel-level exit-label check against the drawn viewport.
+    /// The plate fill "1a1612ee" is semi-transparent, so floor and wall
+    /// colours blend through the interior and interior colours cannot be
+    /// trusted. Gate instead on what translucency cannot fake: every edge
+    /// of the backing plate must show its gold border (sampled in a 3px
+    /// band so half-pixel rasterisation does not matter), and every
+    /// rendered line must show light ink across its full measured width.
+    /// A plate hidden behind a wall prism fails here even when its
+    /// recorded rectangle is perfect.</summary>
+    static (bool Ok, string Detail) CheckExitLabelPixels(string label, DrawnExitLabel entry, Image image)
+    {
+        var r = entry.ViewportRect;
+        var x0 = Math.Max(0, (int)MathF.Floor(r.Position.X));
+        var y0 = Math.Max(0, (int)MathF.Floor(r.Position.Y));
+        var x1 = Math.Min(image.GetWidth() - 1, (int)MathF.Ceiling(r.End.X) - 1);
+        var y1 = Math.Min(image.GetHeight() - 1, (int)MathF.Ceiling(r.End.Y) - 1);
+        if (x1 - x0 < 4 || y1 - y0 < 4)
+            return (false, $"plate viewport rect {r} does not fit in {image.GetWidth()}x{image.GetHeight()}");
+        bool GoldAt(int x, int y)
+        {
+            for (var dy = -1; dy <= 1; dy++)
+            {
+                var yy = y + dy;
+                if (yy >= 0 && yy < image.GetHeight() && IsGold(image.GetPixel(x, yy))) return true;
+            }
+            return false;
+        }
+        bool GoldAtH(int x, int y)
+        {
+            for (var dx = -1; dx <= 1; dx++)
+            {
+                var xx = x + dx;
+                if (xx >= 0 && xx < image.GetWidth() && IsGold(image.GetPixel(xx, y))) return true;
+            }
+            return false;
+        }
+        float Fraction(IEnumerable<bool> samples) =>
+            samples.Count() == 0 ? 0f : (float)samples.Count(s => s) / samples.Count();
+        var top = Fraction(Enumerable.Range(x0 + 1, x1 - x0 - 1).Select(x => GoldAt(x, y0)));
+        var bottom = Fraction(Enumerable.Range(x0 + 1, x1 - x0 - 1).Select(x => GoldAt(x, y1)));
+        var left = Fraction(Enumerable.Range(y0 + 1, y1 - y0 - 1).Select(y => GoldAtH(x0, y)));
+        var right = Fraction(Enumerable.Range(y0 + 1, y1 - y0 - 1).Select(y => GoldAtH(x1, y)));
+        var bordersOk = top >= 0.9f && bottom >= 0.9f && left >= 0.9f && right >= 0.9f;
+        // Lines are drawn centred in the plate (see ExplorationLabelLayer),
+        // so each line's expected ink interval in viewport pixels follows
+        // from its measured world width and the rect's scale. Require light
+        // ink in every segment of that interval: a line covered on one
+        // side by a wall prism fails even if ink survives on the other.
+        var scale = entry.WorldRect.Size.X > 0f ? r.Size.X / entry.WorldRect.Size.X : 1f;
+        var lineInk = new List<int>();
+        var lineSegs = new List<string>();
+        var inkOk = entry.Lines.Count >= 1 && entry.Lines.Count == entry.LineWidths.Count;
+        for (var i = 0; i < entry.Lines.Count && inkOk; i++)
+        {
+            var bandTop = (int)MathF.Floor(r.Position.Y) + 2 + i * (int)ExplorationBoard2D.LabelLineHeight;
+            var bandBottom = Math.Min(y1 - 2, bandTop + 13);
+            var inkWidth = entry.LineWidths[i] * scale;
+            var inkX0 = r.Position.X + (r.Size.X - inkWidth) * 0.5f;
+            var inkX1 = r.Position.X + (r.Size.X + inkWidth) * 0.5f;
+            // Glyph side bearings keep ink a couple of pixels inside the
+            // measured string width; inset before segmenting.
+            var span0 = Math.Max(x0 + 3, (int)MathF.Ceiling(inkX0 + 3f));
+            var span1 = Math.Min(x1 - 3, (int)MathF.Floor(inkX1 - 3f));
+            var segments = span1 > span0 ? Math.Clamp((int)((span1 - span0) / 24f), 1, 4) : 0;
+            var count = 0;
+            var covered = 0;
+            if (segments > 0)
+            {
+                for (var s = 0; s < segments; s++)
+                {
+                    var segX0 = span0 + (int)((long)(span1 - span0 + 1) * s / segments);
+                    var segX1 = span0 + (int)((long)(span1 - span0 + 1) * (s + 1) / segments) - 1;
+                    var segCount = 0;
+                    for (var y = bandTop; y <= bandBottom; y++)
+                        for (var x = segX0; x <= segX1; x++)
+                            if (IsLightInk(image.GetPixel(x, y))) segCount++;
+                    count += segCount;
+                    if (segCount > 0) covered++;
+                }
+            }
+            lineInk.Add(count);
+            lineSegs.Add($"{covered}/{segments}");
+            if (segments == 0 || covered != segments || count < 6) inkOk = false;
+        }
+        var ok = bordersOk && inkOk;
+        return (ok, $"borders top={top:0.00} bottom={bottom:0.00} left={left:0.00} right={right:0.00} lineInk=[{string.Join(",", lineInk)}] lineSegs=[{string.Join(",", lineSegs)}] lines={entry.Lines.Count} viewport={r}");
+    }
+
+    // Mirror of ExplorationBoard2D.Concise: drop the whole leading
+    // "[Travel → Destination]" segment (keeping the human label, or the
+    // destination when there is no human label), then drop any remaining
+    // "[...]" segments. The old version only TrimEnd(']')ed, so the
+    // mid-string ']' after the destination survived on screen while this
+    // check's expectation carried the same bug and the check passed.
+    static string Concise(string label)
+    {
+        var clean = label.Trim();
+        if (clean.StartsWith('['))
+        {
+            var close = clean.IndexOf(']');
+            if (close > 0)
+            {
+                var inner = clean[1..close].Trim();
+                var rest = clean[(close + 1)..].Trim();
+                if (rest.Length > 0)
+                    clean = rest;
+                else
+                {
+                    var arrow = inner.IndexOf('→');
+                    clean = arrow >= 0 ? inner[(arrow + 1)..].Trim() : "";
+                }
+            }
+        }
+        var result = new System.Text.StringBuilder(clean.Length);
+        for (var i = 0; i < clean.Length; i++)
+        {
+            if (clean[i] == '[')
+            {
+                while (i < clean.Length && clean[i] != ']') i++;
+                continue;
+            }
+            result.Append(clean[i]);
+        }
+        return string.Join(" ", result.ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries));
     }
 }
 

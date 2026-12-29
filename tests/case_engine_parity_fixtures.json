@@ -88,6 +88,7 @@
         "search_pilings",
         "question_haulers",
         "bribe_watch",
+        "ask_watch_lamp",
         "press_tally_anyway",
         "go_warehouse_blind",
         "abandon_case"
@@ -109,6 +110,7 @@
         "search_pilings",
         "question_haulers",
         "bribe_watch",
+        "ask_watch_lamp",
         "press_tally_anyway",
         "go_warehouse_blind",
         "abandon_case"

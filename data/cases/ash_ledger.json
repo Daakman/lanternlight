@@ -210,7 +210,16 @@
             "subtlety_delta": -10,
             "text": "The watch takes the coin and the insult. The lamp flares, a whistle cuts the rain, and the tally office door finds a bar."
           },
-          "description": "Offer coin under the watch-lamp and ask the watch to look at the river."
+          "description": "Offer coin under the watch-lamp and ask the watch to look at the river.",
+          "dialogue_npc": "Harbour watch"
+        },
+        {
+          "id": "ask_watch_lamp",
+          "label": "Ask what the watch-lamp sees on the pier",
+          "next_scene": "pier_nine",
+          "outcome_text": "The watch points with his chin at the pilings. \"Ash should wash off the timber by now. That grey line stays, and it smells of hot metal. I log it, and the ink floats.\" He does not ask why you want to know.",
+          "description": "Ask the harbour watch what the swinging lamp covers and what it misses.",
+          "dialogue_npc": "Harbour watch"
         },
         {
           "id": "follow_ash_stain",
@@ -395,7 +404,16 @@
             "subtlety_delta": -5,
             "text": "The clerk swallows the name and finds a louder silence. A drawer slams. Someone on the pier will hear that you asked."
           },
-          "description": "Press the tally clerk until the second book is named."
+          "description": "Press the tally clerk until the second book is named.",
+          "dialogue_npc": "Clerk Holm"
+        },
+        {
+          "id": "ask_clerk_second_book",
+          "label": "Ask whether there is a second book",
+          "next_scene": "tally_office",
+          "outcome_text": "Holm answers with the hand that is not under the desk. \"One ledger. One blotter. The harbour keeps what the harbour keeps.\" The carbon ghosts still shine on the blotter, and the shelf still gapes where a book should sit.",
+          "description": "Ask the tally clerk whether there is a second book.",
+          "dialogue_npc": "Clerk Holm"
         },
         {
           "id": "tally_to_warehouse",
@@ -566,7 +584,16 @@
             },
             "text": "The runner smiles with too many teeth and too little fear. A needle-adept steps from behind the sacks, and the warehouse remembers how to fight."
           },
-          "description": "Question the ash-broker runner about the second book."
+          "description": "Question the ash-broker runner about the second book.",
+          "dialogue_npc": "Broker Sallow"
+        },
+        {
+          "id": "ask_runner_stacks",
+          "label": "Ask the runner what moves through the stacks",
+          "next_scene": "cinder_warehouse",
+          "outcome_text": "The runner's tally slate taps twice against his palm. \"Ash, cinder, and anything the harbour will not stamp.\" His eye flicks to the brand-iron cooling on the crate, then back to you, and the knife at his hip clears its twine.",
+          "description": "Ask the ash-broker runner what the stacks hold and who moves them.",
+          "dialogue_npc": "Broker Sallow"
         },
         {
           "id": "warehouse_to_shrine",

@@ -231,7 +231,19 @@ static void WalkCase(GameShell shell, StringWriter transcript, Action<string> du
         }
         if (view.InDialogue)
         {
-            pick("Dialogue — step back", action => action.Label.Contains("Step back"), "Step back");
+            PlayerScreen.Render(shell, out var dialogueActions);
+            var question = dialogueActions.FirstOrDefault(action =>
+                !action.Label.Contains("Step back")
+                && action.Label is not "Inspect Loadout" and not "Safe House" and not "Save Game");
+            if (question is null)
+            {
+                pick("Dialogue — step back", action => action.Label.Contains("Step back"), "Step back");
+            }
+            else
+            {
+                shell.ForcedRoll = 1;
+                pick("Dialogue — ask", action => action.Label == question.Label, question.Label);
+            }
             continue;
         }
         if (view.Completed)
