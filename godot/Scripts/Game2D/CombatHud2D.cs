@@ -337,6 +337,13 @@ public partial class CombatHud2D : CanvasLayer
         _intro.Visible = true;
     }
 
+    public void ClearBattleResult()
+    {
+        _leave.Visible = false;
+        _leave.MouseFilter = Control.MouseFilterEnum.Ignore;
+        _banner.Text = "";
+    }
+
     static string KeepTogether(string text)
     {
         if (string.IsNullOrEmpty(text)) return text;

@@ -799,6 +799,7 @@ public partial class Game2D : Node2D
         var narrative = string.IsNullOrEmpty(battleReady.OutcomeNarrative) ? battleReady.Prose : battleReady.OutcomeNarrative;
         _hud.Visible = true;
         _hud.SetExplorationChrome(true);
+        _hud.ClearBattleResult();
         _hud.ShowTransition(
             narrative,
             "Defeat all hostile combatants",
@@ -926,6 +927,7 @@ public partial class Game2D : Node2D
     {
         var actions = ActionsForPick(pick);
         if (actions.Count == 0) return;
+        _outcomeDismissed = true;
         _popupPick = pick;
         var centre = IsoMath.TileToScreen(pick.X, pick.Y);
         _popupAnchor = _explore.GetGlobalTransformWithCanvas() * new Vector2(centre.X, centre.Y);

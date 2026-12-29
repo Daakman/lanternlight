@@ -784,6 +784,29 @@ public sealed partial class GameShell
         _pausedSceneId = CampaignState.CaseState?.CurrentSceneId;
         _pausedCaseId = CampaignState.CurrentCaseId;
         Screen = ShellScreen.Hub;
+        RecoverWipedRetinue();
+    }
+
+    /// <summary>After a mid-case defeat the pending encounter stays open but
+    /// downtime cannot be resolved until the case closes, so a wiped retinue
+    /// would be stuck. Returning to the Safe House patches the fallen up
+    /// barely enough to stand (exactly one wound left, critical damage
+    /// cleared) so the encounter can be retried. Only acts while a case
+    /// encounter is pending and every active, living member is down; dead
+    /// members stay dead and members left at the Safe House are untouched.</summary>
+    void RecoverWipedRetinue()
+    {
+        if (CampaignState?.CaseState?.PendingEncounter is null || Party is null) return;
+        var active = Party.Members.Where(member => member.Active && !member.Snapshot.Dead).ToList();
+        if (active.Count == 0) return;
+        if (active.Any(member => member.Snapshot.Wounds > 0 && !member.Snapshot.Incapacitated)) return;
+        foreach (var member in active)
+        {
+            if (member.Snapshot.Wounds > 0 && !member.Snapshot.Incapacitated) continue;
+            member.Snapshot.Wounds = 1;
+            member.Snapshot.CriticalDamage = 0;
+        }
+        LastMessage = "The fallen are patched up enough to stand.";
     }
 
     public void CloseSave() => _saveLoad.CloseSave();
@@ -1116,7 +1139,8 @@ public sealed partial class GameShell
             ? "Acolyte Bren checks his field kit and falls in with the retinue."
             : "Acolyte Bren stays at the Safe House to keep the grate and the lamp.";
         LastError = "";
-        Screen = ShellScreen.Case;
+        if (CampaignState?.Phase == "case" && CampaignState.CaseState is not null)
+            Screen = ShellScreen.Case;
         return true;
     }
 
