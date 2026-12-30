@@ -165,6 +165,13 @@ public static class Equipment
         if (uses <= 0)
             return new ConsumableUseResult(false, "no_uses", gearId, 0, 0, character.Wounds, [], character.Fatigue,
                 new Dictionary<string, int>(character.Conditions));
+        var healAmount = 0;
+        if (spec.TryGetProperty("effect", out var preview) && preview.ValueKind == JsonValueKind.Object)
+            healAmount = JsonHelpers.IntOr(preview, "heal_wounds", 0);
+        if (healAmount != 0 && character.Dead)
+            return FailUse("cannot heal the dead", gearId, character);
+        if (healAmount != 0 && character.Wounds >= character.MaxWounds)
+            return FailUse("already at full wounds", gearId, character);
         uses -= 1;
         character.ConsumableUses[gearId] = uses;
         var cleared = new List<string>();

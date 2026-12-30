@@ -365,11 +365,60 @@ static class CombatAuditFixTests
             combatant.Dead = true;
             combatant.Alive = false;
             combatant.Wounds = 0;
-            combatant.CriticalDamage = 0;
+            combatant.CriticalDamage = combatant.MaxCriticalDamage;
             lead.Snapshot.Wounds = 0;
-            True(shell.UseConsumable(lead.Id, "field_apothecary_kit"), shell.LastError);
+            lead.Snapshot.CriticalDamage = lead.Snapshot.MaxCriticalDamage;
+            var uses = lead.Snapshot.ConsumableUses.GetValueOrDefault("field_apothecary_kit", 3);
+            True(!shell.UseConsumable(lead.Id, "field_apothecary_kit"));
+            Eq("cannot heal the dead", shell.LastError);
+            Eq(uses, lead.Snapshot.ConsumableUses.GetValueOrDefault("field_apothecary_kit", 3));
             True(combatant.Dead, "explicit Dead must stay sticky");
             True(!combatant.Alive);
+            Eq(0, combatant.Wounds);
+        });
+
+        Test("a kit or dressing is refused at full wounds in and out of battle", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell);
+            var lead = shell.Party!.Members[0];
+            lead.Snapshot.Wounds = lead.Snapshot.MaxWounds;
+            if (!lead.Snapshot.Inventory.Contains("field_dressing") && !lead.Snapshot.Gear.Contains("field_dressing"))
+                lead.Snapshot.Inventory.Add("field_dressing");
+            lead.Snapshot.ConsumableUses["field_dressing"] = 1;
+            var kitUses = lead.Snapshot.ConsumableUses.GetValueOrDefault("field_apothecary_kit", 3);
+            True(!shell.UseConsumable(lead.Id, "field_apothecary_kit"));
+            Eq("already at full wounds", shell.LastError);
+            Eq(kitUses, lead.Snapshot.ConsumableUses.GetValueOrDefault("field_apothecary_kit", 3));
+            True(!shell.UseConsumable(lead.Id, "field_dressing"));
+            Eq("already at full wounds", shell.LastError);
+            Eq(1, lead.Snapshot.ConsumableUses.GetValueOrDefault("field_dressing"));
+
+            shell.QuickSkirmish();
+            True(shell.Encounter is not null, shell.LastError);
+            foreach (var combatant in shell.Encounter!.Combatants.Values.Where(c => TacticalLoop.IsPlayerFaction(c.Faction)))
+                combatant.Wounds = combatant.WoundsMax;
+            kitUses = lead.Snapshot.ConsumableUses.GetValueOrDefault("field_apothecary_kit", 3);
+            True(!shell.UseConsumable(lead.Id, "field_apothecary_kit"));
+            Eq("already at full wounds", shell.LastError);
+            Eq(kitUses, lead.Snapshot.ConsumableUses.GetValueOrDefault("field_apothecary_kit", 3));
+            True(!shell.UseConsumable(lead.Id, "field_dressing"));
+            Eq("already at full wounds", shell.LastError);
+            Eq(1, lead.Snapshot.ConsumableUses.GetValueOrDefault("field_dressing"));
+        });
+
+        Test("a dead unit cannot be healed out of battle", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell);
+            var lead = shell.Party!.Members[0];
+            lead.Snapshot.Wounds = 0;
+            lead.Snapshot.CriticalDamage = lead.Snapshot.MaxCriticalDamage;
+            var uses = lead.Snapshot.ConsumableUses.GetValueOrDefault("field_apothecary_kit", 3);
+            True(!shell.UseConsumable(lead.Id, "field_apothecary_kit"));
+            Eq("cannot heal the dead", shell.LastError);
+            Eq(uses, lead.Snapshot.ConsumableUses.GetValueOrDefault("field_apothecary_kit", 3));
+            Eq(0, lead.Snapshot.Wounds);
         });
 
         Test("a jammed AI rifle clears the jam and does not keep picking a rejected attack", () =>

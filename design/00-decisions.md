@@ -17,6 +17,7 @@ Record every locked decision here, newest first. Format: date — decision — w
 - **Dead** stays sticky. Refreshing life never clears an explicit Dead flag.
 - **A jammed AI rifle** clears the jam before it tries to fire.
 - **Clear Jam** with no Half Actions left reports that no actions remain, and Game2D keeps the disabled button visible.
+- **Heal consumables** refuse a Dead unit with `cannot heal the dead` and a unit already at max wounds with `already at full wounds`. The item is kept.
 
 ## 2026-12-30 — Defeat screen notice, opaque Confrontation panel
 - **A pending confrontation** hides the notice strip so the defeat line is not repeated under the header.

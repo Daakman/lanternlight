@@ -98,6 +98,14 @@ public sealed partial class GameShell
             var member = _host.Party.MemberById(memberId);
             if (member is null) return;
             member.Snapshot.Wounds = Math.Max(0, combatant.Wounds);
+            member.Snapshot.CriticalDamage = Math.Max(0, combatant.CriticalDamage);
+        }
+
+        internal bool MemberIsDeadInBattle(string memberId)
+        {
+            if (Encounter is null) return false;
+            if (BattleMemberIds.FirstOrDefault(kv => kv.Value == memberId).Key is not { } unitId) return false;
+            return Encounter.Combatants.TryGetValue(unitId, out var combatant) && combatant.Dead;
         }
 
         internal void ApplyConsumableWounds(string memberId, int wounds)
