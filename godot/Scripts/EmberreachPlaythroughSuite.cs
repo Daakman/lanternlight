@@ -254,6 +254,7 @@ public partial class EmberreachPlaythroughSuite : Control
 
     public override async void _Ready()
     {
+        Shell.ForcedSeed = 42;
         var strategies = new List<(string Name, Func<ShellUiHarness, Task> Run)>
         {
             ("chargen kit and retinue", ChargenKits),

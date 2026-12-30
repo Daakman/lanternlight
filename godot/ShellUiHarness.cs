@@ -27,7 +27,6 @@ public sealed class ShellUiHarness : IDisposable
 
     public static async Task<ShellUiHarness> Boot(Node parent)
     {
-        Shell.ForcedSeed = 42;
         var ui = GD.Load<PackedScene>("res://Shell.tscn").Instantiate<Shell>();
         parent.AddChild(ui);
         var harness = new ShellUiHarness(parent, ui);
@@ -137,7 +136,7 @@ public sealed class ShellUiHarness : IDisposable
     public async Task FightToEnd()
     {
         var guard = 0;
-        while (Screen == ShellScreen.Battle && _shell.Encounter is { Status: "active" } && guard++ < 80)
+        while (Screen == ShellScreen.Battle && _shell.Encounter is { Status: "active" } && guard++ < 160)
         {
             if (_shell.Battle().PendingReaction)
             {
