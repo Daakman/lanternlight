@@ -1,0 +1,82 @@
+namespace Lanternfall.Core;
+
+/// <summary>Axis-aligned screen rect used to keep exit plates off token labels.</summary>
+public readonly record struct IsoScreenRect(float X, float Y, float Width, float Height)
+{
+    public float Right => X + Width;
+    public float Bottom => Y + Height;
+
+    public bool Intersects(IsoScreenRect other) =>
+        X < other.Right && Right > other.X && Y < other.Bottom && Bottom > other.Y;
+}
+
+/// <summary>Shared exploration label geometry. Godot draws with measured
+/// font widths; tests use the same placement with a conservative estimate.</summary>
+public static class IsoLabelLayout
+{
+    public const float CallsignBaseline = -34f;
+    public const float NameBaseline = 22f;
+    public const int CallsignSize = 10;
+    public const int NameSize = 9;
+    public const float ExitPlateLift = 58f;
+    public const float LabelLineHeight = 14f;
+    public const int ExitFontSize = 12;
+
+    public static float EstimateTextWidth(string text, int size) =>
+        Math.Max(24f, text.Length * size * 0.62f + 4f);
+
+    public static IsoScreenRect TokenTagRect(IsoRoomActor actor, string text, int size, float baseline, float textWidth)
+    {
+        var centre = IsoMath.TileToScreen(actor.X, actor.Y);
+        var width = Math.Max(24f, textWidth);
+        var height = size + 4f;
+        return new IsoScreenRect(centre.X - width * 0.5f, centre.Y + baseline - size, width, height);
+    }
+
+    public static IReadOnlyList<IsoScreenRect> TokenLabelRects(IsoRoomActor actor, Func<string, int, float>? measure = null)
+    {
+        measure ??= EstimateTextWidth;
+        var tag = string.IsNullOrEmpty(actor.Callsign) ? actor.Name : actor.Callsign;
+        return
+        [
+            TokenTagRect(actor, tag, CallsignSize, CallsignBaseline, measure(tag, CallsignSize)),
+            TokenTagRect(actor, actor.Name, NameSize, NameBaseline, measure(actor.Name, NameSize)),
+        ];
+    }
+
+    public static IsoScreenRect PlaceExitPlate(
+        int tileX, int tileY, float plateWidth, float plateHeight,
+        int boardWidth, int boardHeight, IReadOnlyList<IsoScreenRect> avoid)
+    {
+        var centre = IsoMath.TileToScreen(tileX, tileY);
+        var bounds = IsoMath.BoardBounds(boardWidth, boardHeight);
+        var candidates = new List<IsoScreenRect>
+        {
+            PlateAt(centre.X, centre.Y - ExitPlateLift - plateHeight, plateWidth, plateHeight, bounds),
+            PlateAt(centre.X, centre.Y + 18f, plateWidth, plateHeight, bounds),
+            PlateAt(centre.X - plateWidth - 8f, centre.Y - plateHeight * 0.5f, plateWidth, plateHeight, bounds),
+            PlateAt(centre.X + 8f, centre.Y - plateHeight * 0.5f, plateWidth, plateHeight, bounds),
+        };
+        foreach (var candidate in candidates)
+        {
+            if (avoid.All(label => !candidate.Intersects(label)))
+                return candidate;
+        }
+        return candidates[0];
+    }
+
+    static IsoScreenRect PlateAt(
+        float centreX, float top, float plateWidth, float plateHeight,
+        (float MinX, float MinY, float MaxX, float MaxY) bounds)
+    {
+        var left = Math.Clamp(
+            centreX - plateWidth * 0.5f,
+            bounds.MinX + 2f,
+            Math.Max(bounds.MinX + 2f, bounds.MaxX - plateWidth - 2f));
+        var clampedTop = Math.Clamp(
+            top,
+            bounds.MinY + 2f,
+            Math.Max(bounds.MinY + 2f, bounds.MaxY - plateHeight - 2f));
+        return new IsoScreenRect(left, clampedTop, plateWidth, plateHeight);
+    }
+}

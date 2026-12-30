@@ -803,6 +803,8 @@ tests.AddRange(ClickCleanupTests.RunAll());
 tests.AddRange(ExplorePickDecisionTests.RunAll());
 tests.AddRange(NpcDialogueMenuTests.RunAll());
 tests.AddRange(WipeRecoveryTests.RunAll());
+tests.AddRange(TransitionGuardTests.RunAll());
+tests.AddRange(QaPlaytestFixTests.RunAll());
 
 if (listOnly)
 {

@@ -17,8 +17,9 @@ public sealed partial class GameShell
 
         public void OpenLoadout(string? memberId = null)
         {
+            if (_host.Party is null) { _host.Fail("no retinue"); return; }
             _loadoutReturn = _host.Screen is ShellScreen.Loadout ? _loadoutReturn : _host.Screen;
-            _loadoutMemberId = memberId ?? _host.Party?.Members.FirstOrDefault()?.Id ?? "";
+            _loadoutMemberId = memberId ?? _host.Party.Members.FirstOrDefault()?.Id ?? "";
             _host.Screen = ShellScreen.Loadout;
             _host.LastError = "";
         }

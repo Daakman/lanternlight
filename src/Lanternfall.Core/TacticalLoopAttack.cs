@@ -1,0 +1,291 @@
+using System.Text.Json;
+using System.Text.RegularExpressions;
+
+namespace Lanternfall.Core;
+
+public static partial class TacticalLoop
+{
+    public static int ArmourFor(LoopCombatant defender, string location)
+        => defender.ArmourByLocation.TryGetValue(location, out var rating) ? rating : defender.Armour;
+
+    public static AttackResult ResolveAttack(
+        TacticalEncounterState state, string attackerId, string defenderId, TurnOrderRng rng,
+        TurnOrderCatalog catalog, JsonElement grid, bool? melee = null, int wsBonus = 0,
+        string? reaction = null, bool opportunity = false, string fireMode = "single")
+    {
+        var attacker = state.Combatants[attackerId];
+        var defender = state.Combatants[defenderId];
+        Require(attacker.Alive && !defender.Dead, "unit_dead", "attacker and defender must be alive");
+        var attackerUnit = state.Board.GetUnit(attackerId);
+        var defenderUnit = state.Board.GetUnit(defenderId);
+        var distance = TacticalGrid.ChebyshevDistance(attackerUnit.X, attackerUnit.Y, defenderUnit.X, defenderUnit.Y);
+        var meleeRange = catalog.Rules.Combat.MeleeRange;
+        var useMelee = melee ?? distance <= meleeRange;
+        var mode = useMelee ? "single" : (string.IsNullOrWhiteSpace(fireMode) ? "single" : fireMode.ToLowerInvariant());
+        Require(mode is "single" or "semi" or "full", "invalid_fire_mode", $"unknown firing mode {fireMode}");
+        var ammoSpent = 0;
+        var hits = 1;
+        var degrees = 0;
+        if (!useMelee)
+        {
+            ReadyWeapon(attacker);
+            Require(!attacker.Jammed, "weapon_jammed", $"{attackerId} must clear a jam before firing again");
+            Require(!attacker.WeaponSpent, "weapon_spent", $"{attackerId} must reload before firing again");
+            if (mode != "single")
+                Require(distance > meleeRange, "burst_requires_ranged", $"{attackerId} cannot burst while engaged in melee");
+            var rof = WeaponRof(attacker, mode);
+            Require(rof > 0, "fire_mode_unavailable", $"{attackerId} cannot use firing mode {mode}");
+            if (attacker.WeaponClip > 0)
+                Require(attacker.Ammo > 0, "weapon_spent", $"{attackerId} must reload before firing again");
+        }
+        var coverAp = 0;
+        var gangBonus = 0;
+        string? rangeBand = null;
+        var totalBs = 0;
+        int target;
+        string attackKind;
+        if (useMelee)
+        {
+            var context = TacticalGrid.EvaluateMeleeEngagement(state.Board, attackerId, defenderId, grid);
+            Require(context.Ok, context.Reason ?? "not_adjacent", $"{attackerId} cannot melee {defenderId}");
+            gangBonus = context.GangBonus;
+            target = attacker.Ws + gangBonus + wsBonus + attacker.AimBonus;
+            attackKind = "melee";
+        }
+        else
+        {
+            Require(distance <= attacker.WeaponRange, "out_of_range", $"{defenderId} is beyond {attackerId} weapon range");
+            var context = TacticalGrid.EvaluateRangedShot(state.Board, attackerId, defenderId, grid);
+            Require(context.Ok, context.Reason ?? "no_los", $"{attackerId} cannot shoot {defenderId}");
+            target = attacker.Bs + context.TotalBsModifier + attacker.AimBonus + FiringModeConfig(mode).Modifier;
+            coverAp = catalog.Rules.Combat.CoverAddsArmour ? context.CoverAp : 0;
+            rangeBand = context.RangeBand;
+            totalBs = context.TotalBsModifier;
+            attackKind = "ranged";
+        }
+        target += AttackModifierFromConditions(attacker, catalog);
+        if (defender.DefensiveStance)
+            target += catalog.Rules.Action("defensive_stance").IncomingModifier ?? 0;
+        if (attackKind == "ranged")
+        {
+            var wanted = mode == "single" ? 1 : WeaponRof(attacker, mode);
+            ammoSpent = SpendAmmo(attacker, wanted);
+        }
+        var roll = rng.D100();
+        var test = Dice.ResolveTest(roll, target);
+        var hit = test.Success;
+        degrees = test.DegreesOfSuccess;
+        var jammedNow = false;
+        if (attackKind == "ranged" && roll >= JamThresholdFor(attacker, mode))
+        {
+            attacker.Jammed = true;
+            jammedNow = true;
+            hit = false;
+        }
+        else if (hit && attackKind == "ranged" && mode != "single")
+        {
+            var per = FiringModeConfig(mode).DosPerExtraHit;
+            var rof = WeaponRof(attacker, mode);
+            hits = per <= 0 ? 1 : Math.Min(rof, Math.Min(ammoSpent, 1 + degrees / per));
+        }
+        var aimUsed = attacker.AimBonus;
+        if (catalog.Rules.Action("standard_attack").ConsumesAim)
+            attacker.AimBonus = 0;
+        if (hit && !opportunity && ShouldPausePlayerReaction(state, attacker, defender, reaction, catalog))
+        {
+            state.PendingReaction = new PendingReactionState
+            {
+                AttackerId = attackerId,
+                DefenderId = defenderId,
+                Kind = attackKind,
+                Melee = useMelee,
+                WsBonus = wsBonus,
+                Opportunity = opportunity,
+                Roll = roll,
+                Target = target,
+                CoverAp = coverAp,
+                RangeBand = rangeBand,
+                TotalBsModifier = totalBs,
+                GangBonus = gangBonus,
+                Distance = distance,
+                FireMode = mode,
+                Hits = hits,
+                AmmoSpent = ammoSpent,
+                DegreesOfSuccess = degrees,
+            };
+            Log(state, new Dictionary<string, object?>
+            {
+                ["type"] = "incoming_attack",
+                ["attacker_id"] = attackerId,
+                ["defender_id"] = defenderId,
+                ["kind"] = attackKind,
+                ["hit"] = true,
+                ["cover_ap"] = coverAp,
+            });
+            return new AttackResult
+            {
+                Ok = true,
+                PendingReaction = true,
+                AttackerId = attackerId,
+                DefenderId = defenderId,
+                Kind = attackKind,
+                Opportunity = opportunity,
+                Hit = true,
+                Roll = roll,
+                Target = target,
+                DamageRoll = 0,
+                DamageDealt = 0,
+                DefenderWounds = defender.Wounds,
+                DefenderAlive = defender.Alive,
+                CoverAp = coverAp,
+                RangeBand = rangeBand,
+                TotalBsModifier = totalBs,
+                GangBonus = gangBonus,
+                Reaction = null,
+                Distance = distance,
+                FireMode = mode,
+                Hits = hits,
+                AmmoSpent = ammoSpent,
+                Jammed = false,
+            };
+        }
+        return FinishAttack(state, attacker, defender, rng, catalog, attackKind, opportunity, hit, roll, target,
+            coverAp, rangeBand, totalBs, gangBonus, distance, reaction, aimUsed, mode, hit ? hits : 0, ammoSpent, jammedNow, degrees);
+    }
+
+    static AttackResult FinishAttack(
+        TacticalEncounterState state, LoopCombatant attacker, LoopCombatant defender, TurnOrderRng rng,
+        TurnOrderCatalog catalog, string attackKind, bool opportunity, bool hit, int roll, int target,
+        int coverAp, string? rangeBand, int totalBs, int gangBonus, int distance, string? reaction, int aimUsed = 0,
+        string fireMode = "single", int hits = 1, int ammoSpent = 0, bool jammed = false, int degreesOfSuccess = 0)
+    {
+        ReactionResult? reactionResult = null;
+        if (hit)
+        {
+            reactionResult = MaybeReact(state, defender, attackKind, reaction, rng, catalog);
+            if (reactionResult is not null && reactionResult.Success) hit = false;
+        }
+        var damageRoll = 0;
+        var damageDealt = 0;
+        var soak = 0;
+        var hitLocation = "";
+        var locationAp = 0;
+        var hitLocations = new List<string>();
+        var hitDetails = new List<HitDetail>();
+        var resolvedHits = 0;
+        var injuries = new List<CriticalInjuryResult>();
+        var criticalGained = 0;
+        if (hit)
+        {
+            hitLocation = HitLocation(roll);
+            var count = Math.Max(1, hits);
+            var planned = attackKind == "ranged" ? BurstHitLocations(hitLocation, count) : Enumerable.Repeat(hitLocation, count).ToList();
+            foreach (var location in planned)
+            {
+                locationAp = ArmourFor(defender, location);
+                var oneRoll = rng.Die(attacker.WeaponDamageSides) + attacker.WeaponBonus;
+                var oneSoak = CharacteristicBonus(defender.Tgh) + Math.Max(0, locationAp + coverAp - attacker.WeaponPen);
+                var oneDamage = Math.Max(catalog.Rules.Combat.MinimumDamage, oneRoll - oneSoak);
+                var outcome = ApplyWounds(state, defender, oneDamage, catalog);
+                var injury = ResolveCriticalHit(state, attacker, defender, location, outcome, catalog);
+                damageRoll += oneRoll;
+                soak += oneSoak;
+                damageDealt += oneDamage;
+                resolvedHits++;
+                criticalGained += outcome.CriticalGained;
+                hitLocations.Add(location);
+                if (injury is not null) injuries.Add(injury);
+                hitDetails.Add(new HitDetail
+                {
+                    Location = location,
+                    LocationAp = locationAp,
+                    DamageRoll = oneRoll,
+                    Soak = oneSoak,
+                    DamageDealt = oneDamage,
+                    CriticalGained = outcome.CriticalGained,
+                    CriticalDamage = defender.CriticalDamage,
+                    CriticalInjury = injury,
+                });
+                if (defender.Wounds <= 0 || defender.Dead) break;
+            }
+            locationAp = hitDetails[0].LocationAp;
+            if (hitDetails.Count == 1)
+                soak = hitDetails[0].Soak;
+        }
+        var result = new AttackResult
+        {
+            Ok = true,
+            AttackerId = attacker.Id,
+            DefenderId = defender.Id,
+            Kind = attackKind,
+            Opportunity = opportunity,
+            Hit = hit,
+            Roll = roll,
+            Target = target,
+            DamageRoll = damageRoll,
+            DamageDealt = damageDealt,
+            DefenderWounds = defender.Wounds,
+            DefenderAlive = defender.Alive,
+            DefenderDead = defender.Dead,
+            DefenderCriticalDamage = defender.CriticalDamage,
+            CriticalGained = criticalGained,
+            CriticalDamage = defender.CriticalDamage,
+            CriticalInjuries = injuries,
+            CoverAp = coverAp,
+            Soak = soak,
+            Armour = hit ? locationAp : ArmourFor(defender, "body"),
+            HitLocation = hitLocation,
+            LocationAp = hit ? locationAp : 0,
+            ToughnessBonus = CharacteristicBonus(defender.Tgh),
+            RangeBand = rangeBand,
+            TotalBsModifier = totalBs,
+            GangBonus = gangBonus,
+            Reaction = reactionResult,
+            Distance = distance,
+            FireMode = fireMode,
+            Hits = resolvedHits,
+            HitLocations = hitLocations,
+            HitDetails = hitDetails,
+            AmmoSpent = ammoSpent,
+            Jammed = jammed || attacker.Jammed,
+            DegreesOfSuccess = degreesOfSuccess,
+            Ammo = attacker.Ammo,
+            WeaponClip = attacker.WeaponClip,
+        };
+        Log(state, new Dictionary<string, object?>
+        {
+            ["type"] = opportunity ? "opportunity_attack" : "attack",
+            ["attacker_id"] = attacker.Id,
+            ["defender_id"] = defender.Id,
+            ["kind"] = attackKind,
+            ["hit"] = hit,
+            ["roll"] = roll,
+            ["target"] = target,
+            ["damage_dealt"] = damageDealt,
+            ["defender_wounds"] = defender.Wounds,
+            ["range_band"] = rangeBand,
+            ["cover_ap"] = coverAp,
+            ["soak"] = soak,
+            ["armour"] = hit ? locationAp : ArmourFor(defender, "body"),
+            ["hit_location"] = hitLocation,
+            ["location_ap"] = hit ? locationAp : 0,
+            ["toughness_bonus"] = CharacteristicBonus(defender.Tgh),
+            ["aim_bonus"] = aimUsed,
+            ["ammo"] = attacker.Ammo,
+            ["weapon_clip"] = attacker.WeaponClip,
+            ["fire_mode"] = fireMode,
+            ["hits"] = resolvedHits,
+            ["hit_locations"] = hitLocations,
+            ["hit_details"] = hitDetails.Select(item => item.ToDictionary()).ToList(),
+            ["ammo_spent"] = ammoSpent,
+            ["jammed"] = jammed || attacker.Jammed,
+            ["critical_gained"] = criticalGained,
+            ["critical_damage"] = defender.CriticalDamage,
+            ["critical_injuries"] = injuries.Select(item => item.ToDictionary()).ToList(),
+            ["defender_dead"] = defender.Dead,
+            ["dodged"] = reactionResult is not null && reactionResult.Success && reactionResult.Reaction == "dodge",
+            ["parried"] = reactionResult is not null && reactionResult.Success && reactionResult.Reaction == "parry",
+        });
+        return result;
+    }
+}

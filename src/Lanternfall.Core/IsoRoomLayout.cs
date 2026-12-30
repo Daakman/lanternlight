@@ -623,6 +623,16 @@ public static class IsoRoomCatalog
         }
     }
 
+    /// <summary>Lead acolyte is tagged YOU. Companions use a short name
+    /// such as Bren, never a lone roster index.</summary>
+    public static string ExplorationCallsign(int index, string name)
+    {
+        if (index == 0) return "YOU";
+        if (string.IsNullOrWhiteSpace(name)) return "Ally";
+        var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length == 0 ? name.Trim() : parts[^1];
+    }
+
     static void PlaceRetinueOnSlots(IsoRoomView view, IReadOnlyList<(string Id, string Name, string Role)> retinue, IReadOnlyList<IsoRoomSlot> slots)
     {
         var fallback = DefaultRetinueSlots(view.Width, view.Height);
@@ -650,7 +660,7 @@ public static class IsoRoomCatalog
                 X = x,
                 Y = y,
                 Label = member.Name,
-                Callsign = i == 0 ? "YOU" : i.ToString(),
+                Callsign = ExplorationCallsign(i, member.Name),
             });
             var tile = view.TileAt(x, y);
             if (tile is not null)

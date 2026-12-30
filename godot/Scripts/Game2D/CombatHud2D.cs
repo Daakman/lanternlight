@@ -310,7 +310,7 @@ public partial class CombatHud2D : CanvasLayer
         Clear(_hotbarB);
     }
 
-    public void ShowTransition(string narrative, string objective, string callsigns, string legend, string roster)
+    public void ShowTransition(string narrative, string objective, string callsigns, string legend, string roster, string enterLabel = "Enter the confrontation", bool enterEnabled = true)
     {
         LayoutChrome();
         _transition.Visible = true;
@@ -319,6 +319,8 @@ public partial class CombatHud2D : CanvasLayer
         _intro.Visible = false;
         _reaction.Visible = false;
         _reaction.MouseFilter = Control.MouseFilterEnum.Ignore;
+        _transitionEnter.Text = enterLabel;
+        _transitionEnter.Disabled = !enterEnabled;
         _transitionBody.Text = string.Join("\n\n", new[]
         {
             narrative,

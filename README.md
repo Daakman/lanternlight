@@ -29,7 +29,7 @@ See `design/04-roadmap.md` for what's next.
 ```
 data/                 Game definitions (JSON) — the single source of truth
                       for the C# core; cases in data/cases/
-src/Lanternfall.Core/ C# core (dice, chargen, party, cases, tactical loop), no Godot deps
+src/Lanternfall.Core/ C# core (dice, chargen, party, cases, tactical loop, shell transitions), no Godot deps
 src/Lanternfall.Playtester/ Headless blind-playtester CLI over GameShell
 tests/                C# console test harness + shared parity fixtures
 godot/                Godot 4.8 Mono project (`Game2D.tscn` default; `Shell.tscn` text-shell)
