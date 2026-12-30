@@ -17,7 +17,7 @@ from `data/conditions.json`.
 ## 1. Initiative
 
 Each combatant rolls `1d10 + Agility Bonus`. Optional talent modifiers
-(for example `wick_reflex` +2) and a surprise modifier (−10) come
+(for example `wick_reflex` +3) and a surprise modifier (−10) come
 from the data file.
 
 Dice use the shared 32-bit LCG:

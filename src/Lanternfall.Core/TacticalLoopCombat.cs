@@ -195,6 +195,13 @@ public static partial class TacticalLoop
         var woundsLost = Math.Min(dealt, Math.Max(combatant.Wounds, 0));
         var excess = dealt - woundsLost;
         combatant.Wounds = Math.Max(0, combatant.Wounds - woundsLost);
+        if (combatant.Wounds <= 0
+            && TalentRules.CombatEffectFlag(combatant.Talents, "survive_on_zero_wounds")
+            && !combatant.Conditions.Contains("last_wick_spent"))
+        {
+            combatant.Wounds = 1;
+            combatant.Conditions.Add("last_wick_spent");
+        }
         var gained = Math.Min(excess, Math.Max(combatant.MaxCriticalDamage - combatant.CriticalDamage, 0));
         combatant.CriticalDamage += gained;
         RefreshLife(state, combatant);
@@ -251,7 +258,12 @@ public static partial class TacticalLoop
         var recorded = injury.Clone();
         combatant.CriticalInjuries.Add(recorded.ToDictionary());
         var effects = recorded.Effects;
-        if (effects.StunnedRounds > 0) AddCondition(combatant, "stunned", catalog, effects.StunnedRounds);
+        if (effects.StunnedRounds > 0)
+        {
+            var resist = TalentRules.CombatEffectInt(combatant.Talents, "stun_resist_bonus");
+            var rounds = resist >= 10 ? Math.Max(0, effects.StunnedRounds - 1) : effects.StunnedRounds;
+            if (rounds > 0) AddCondition(combatant, "stunned", catalog, rounds);
+        }
         if (effects.Bleeding) AddCondition(combatant, "bleeding", catalog);
         if (effects.Fatigue > 0)
         {

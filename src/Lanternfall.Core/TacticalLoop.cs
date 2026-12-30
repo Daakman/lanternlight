@@ -364,8 +364,22 @@ public static partial class TacticalLoop
         if (catalog.Rules.Initiative.UseAgilityBonus)
             score += CharacteristicBonus(combatant.Agility);
         foreach (var talentId in combatant.Talents)
+        {
             if (catalog.Rules.Initiative.TalentModifiers.TryGetValue(talentId, out var bonus))
                 score += bonus;
+            else
+            {
+                var norm = TalentRules.Norm(talentId);
+                foreach (var pair in catalog.Rules.Initiative.TalentModifiers)
+                {
+                    if (TalentRules.Norm(pair.Key) == norm)
+                    {
+                        score += pair.Value;
+                        break;
+                    }
+                }
+            }
+        }
         if (combatant.Surprised)
             score += catalog.Rules.Initiative.SurpriseModifier;
         return score;

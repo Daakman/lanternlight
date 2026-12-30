@@ -25,7 +25,8 @@ static class TurnOrderRulesTests
             Eq(10, rules.Initiative.DieSides);
             True(rules.Initiative.UseAgilityBonus);
             Eq(-10, rules.Initiative.SurpriseModifier);
-            Eq(2, rules.Initiative.TalentModifiers["wick_reflex"]);
+            Eq(3, rules.Initiative.TalentModifiers["wick_reflex"]);
+            Eq(2, rules.Initiative.TalentModifiers["snap_draw"]);
             True(rules.Initiative.TieBreak.SequenceEqual(["initiative", "agility", "player_faction_first", "unit_id"]));
             Eq(2, rules.ActionEconomy.HalfActionsPerTurn);
             Eq(2, rules.ActionEconomy.FullActionHalfCost);

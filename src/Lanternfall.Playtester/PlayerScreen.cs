@@ -322,6 +322,26 @@ static class PlayerScreen
         Add(actions, view.LeaveLabel, view.LeaveDetail, () => { shell.LeaveSafehouse(); return shell.Screen != ShellScreen.Hub || string.IsNullOrEmpty(shell.LastError); });
         Add(actions, "Inspect Loadout", view.InspectLoadoutDetail, () => { shell.OpenLoadout(); return true; });
         Add(actions, "Spend Experience", view.SpendXpDetail, () => { shell.OpenSpendXp(); return true; });
+        foreach (var item in shell.RequisitionChoices())
+        {
+            var itemId = item.Id;
+            Add(actions, "Requisition " + item.Label, item.Detail, () => shell.RequisitionItem(itemId));
+        }
+        foreach (var power in shell.LearnablePowerChoices())
+        {
+            var powerId = power.Id;
+            Add(actions, "Learn " + power.Label, power.Detail, () => shell.LearnPower(powerId));
+        }
+        foreach (var power in shell.KnownPowerChoices())
+        {
+            var powerId = power.Id;
+            Add(actions, "Focus " + power.Label, power.Detail, () => shell.FocusPower(powerId));
+        }
+        foreach (var lead in shell.HubLeadChoices())
+        {
+            var leadId = lead.Id;
+            Add(actions, "Follow " + lead.Label, lead.Detail, () => shell.FollowLead(leadId));
+        }
         foreach (var member in view.Party)
         {
             var memberId = member.Id;
@@ -535,6 +555,7 @@ static class PlayerScreen
             "half_move" => TryMove(shell, "half_move"),
             "full_move" => TryMove(shell, "full_move"),
             "disengage" => TryMove(shell, "disengage"),
+            "use_power" => shell.UsePower(),
             _ => false,
         };
     }

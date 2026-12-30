@@ -2,6 +2,17 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-30 — Unconnected systems wired into play
+- **Skill tests** add the trained bonus from `data/skills.json` when a skill is trained at +0, and apply the untrained penalty when the skill is not owned.
+- **Gear `skill_bonuses`** and starting talent skill bonuses add to the matching tests. Purchased talent skill bonuses stay on the snapshot so they are not counted twice.
+- **Wick Reflex** adds +3 Initiative, matching `data/talents.json`. Snap Draw adds +2.
+- **Wick-Listener powers** can be learned and focused in exploration and combat. Perils apply stun and fatigue to the channeler.
+- **Requisition** rolls Influence against availability and, on success, adds the item to inventory and gear.
+- **Prepared downtime bonuses** apply to the next matching skill test and are then spent. Rumour leads can be followed during a case.
+- **Cases** copy retinue Heat and apply the Heat band modifiers from `data/investigation.json`.
+- **Burning a Lantern-Spark** survives death or a wipe, spends `fate_max`, and leaves the acolyte at 1 wound.
+- **Loading a save** unequips unowned gear, strips that gear from a live combatant, and does not grant the default starter kit on a later load.
+
 ## 2026-12-30 — Dialogue rerolls, session reset, and battle carry-over
 - **A failed dialogue skill check** offers the Lantern-Spark reroll inside the conversation. Picking another choice declines the pending reroll first, then handles a spawned encounter or case ending before the next choice runs.
 - **A rejected case choice** is validated before any d100 roll. Forced rolls and the RNG stay unchanged.

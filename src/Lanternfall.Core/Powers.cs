@@ -405,6 +405,10 @@ public static class Powers
         }
         var stun = EffectInt(effects, "stun_rounds");
         var fatigue = EffectInt(effects, "fatigue");
+        if (stun > 0)
+            Conditions.ApplyCondition(character, "stunned", data, stun);
+        if (fatigue > 0)
+            Conditions.AddFatigue(character, fatigue, data);
         CorruptionResult? corruptionResult = null;
         var corruptionGained = 0;
         var corr = EffectInt(effects, "corruption");

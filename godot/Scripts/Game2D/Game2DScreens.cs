@@ -172,6 +172,26 @@ public partial class Game2D : Node2D
         _body.AddChild(MakeButton("Spend Experience", () => { _shell.OpenSpendXp(); Render(); }));
         if (!string.IsNullOrEmpty(view.SpendXpDetail))
             _body.AddChild(MakeWrap(view.SpendXpDetail));
+        foreach (var item in _shell.RequisitionChoices())
+        {
+            var itemId = item.Id;
+            _body.AddChild(MakeButton("Requisition " + item.Label, () => { _shell.RequisitionItem(itemId); Render(); }, item.Enabled));
+        }
+        foreach (var power in _shell.LearnablePowerChoices())
+        {
+            var powerId = power.Id;
+            _body.AddChild(MakeButton("Learn " + power.Label, () => { _shell.LearnPower(powerId); Render(); }, power.Enabled));
+        }
+        foreach (var power in _shell.KnownPowerChoices())
+        {
+            var powerId = power.Id;
+            _body.AddChild(MakeButton("Focus " + power.Label, () => { _shell.FocusPower(powerId); Render(); }, power.Enabled));
+        }
+        foreach (var lead in _shell.HubLeadChoices())
+        {
+            var leadId = lead.Id;
+            _body.AddChild(MakeButton("Follow " + lead.Label, () => { _shell.FollowLead(leadId); Render(); }, lead.Enabled));
+        }
         if (!string.IsNullOrEmpty(view.CompanionNote))
             _body.AddChild(MakeWrap(view.CompanionNote));
         foreach (var faction in view.Factions)

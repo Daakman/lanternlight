@@ -84,6 +84,9 @@ public partial class Game2D : Node2D
             case "disengage":
                 _shell.BeginPendingAction("disengage");
                 break;
+            case "use_power":
+                _shell.UsePower();
+                break;
             case "end_turn":
                 _shell.EndTurn();
                 break;

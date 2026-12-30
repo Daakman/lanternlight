@@ -217,6 +217,7 @@ public sealed partial class GameShell
         ClearPausedSceneIfCaseChanged();
         if (state.CaseState is null || state.CurrentCaseId is null)
             throw new ShellRuleException("no_active_case", "no active case");
+        state.CaseState.Heat = state.Hub.Heat;
         if (!_campaign.Cases[state.CurrentCaseId].GetProperty("scenes").TryGetProperty(state.CaseState.CurrentSceneId, out _))
             state.CaseState.CurrentSceneId = _campaign.Cases[state.CurrentCaseId].GetProperty("start_scene").GetString() ?? state.CaseState.CurrentSceneId;
         var caseDef = _campaign.Cases[state.CurrentCaseId];
@@ -324,6 +325,33 @@ public sealed partial class GameShell
             view.Choices.Add(BuildCaseChoice(choice, state.CaseState.CurrentSceneId, caseDef));
         }
         AddUnavailableSealChoices(view, caseDef, state.CaseState);
+        if (CampaignState?.Hub.Leads is { Count: > 0 } leads)
+        {
+            foreach (var lead in leads)
+            {
+                var leadId = Convert.ToString(lead.GetValueOrDefault("id")) ?? "";
+                var title = Convert.ToString(lead.GetValueOrDefault("title")) ?? "a rumour";
+                if (leadId.Length == 0) continue;
+                view.Choices.Add(new ShellCaseChoice
+                {
+                    Id = "follow_lead:" + leadId,
+                    Label = "Follow the rumour: " + title,
+                    Description = Convert.ToString(lead.GetValueOrDefault("hook")) ?? "Chase the rumour before it cools.",
+                    NeedsTest = true,
+                });
+            }
+        }
+        var leadSnap = LeadSnapshot();
+        foreach (var power in KnownPowerOptions(leadSnap))
+        {
+            view.Choices.Add(new ShellCaseChoice
+            {
+                Id = "focus_power:" + power.Id,
+                Label = "Focus " + power.Label,
+                Description = power.Detail,
+                NeedsTest = true,
+            });
+        }
         if (state.CaseState.PendingReroll is { } pending && LeadSparks() >= 1)
         {
             var sparks = LeadSparks();
@@ -497,6 +525,10 @@ public sealed partial class GameShell
             if (Screen != ShellScreen.Case && !brenDutyFromHub)
             { Fail("case choices are only available on the case screen"); return false; }
             var caseDef = _campaign.Cases[state.CurrentCaseId];
+            if (choiceId.StartsWith("follow_lead:", StringComparison.Ordinal))
+                return FollowLead(choiceId["follow_lead:".Length..]);
+            if (choiceId.StartsWith("focus_power:", StringComparison.Ordinal))
+                return FocusPower(choiceId["focus_power:".Length..]);
             if (choiceId == "continue_from_ending")
             {
                 LastError = "";
@@ -847,6 +879,11 @@ public sealed partial class GameShell
         {
             var member = Party.MemberById(memberId);
             if (member is null) continue;
+            if (member.Snapshot.Dead && TryBurnFateToSurvive(member))
+            {
+                ClearRoundDamageConditions(member.Snapshot);
+                continue;
+            }
             member.Snapshot.Wounds = Math.Max(member.Snapshot.Wounds, 1);
             member.Snapshot.CriticalDamage = Math.Min(member.Snapshot.CriticalDamage, Math.Max(0, member.Snapshot.MaxCriticalDamage - 1));
             ClearRoundDamageConditions(member.Snapshot);
@@ -906,6 +943,7 @@ public sealed partial class GameShell
     public bool ClearJam() => _battle.ClearJam();
     public bool DefensiveStance() => _battle.DefensiveStance();
     public bool EndTurn() => _battle.EndTurn();
+    public bool UsePower(string? powerId = null) => _battle.UsePower(powerId);
     public string? SelectedTargetId => _battle.SelectedTargetId;
 
     public List<(int X, int Y)> ReachableMoveTiles() => _battle.ReachableMoveTiles();
@@ -938,7 +976,8 @@ public sealed partial class GameShell
     int LeadTarget(string characteristic, string skillId)
     {
         var lead = LeadSnapshot();
-        return lead.Characteristics.GetValueOrDefault(characteristic) + lead.Skills.GetValueOrDefault(skillId);
+        var covert = CampaignState?.CaseState?.Flags.Contains("loud_arrival") != true;
+        return SkillTarget(lead, characteristic, skillId, covert: covert);
     }
 
     string SkillLabel(string skillId, string characteristic)

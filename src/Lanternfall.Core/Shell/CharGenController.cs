@@ -274,6 +274,7 @@ public sealed partial class GameShell
                 allocations, seed: _draft.RollSeed ?? (_host.Seed + _recruits.Count), talentChoice: _draft.TalentChoice, skillChoice: _draft.SkillChoice,
                 woundsRoll: _draft.WoundsRoll, sparksRoll: _draft.SparksRoll, omenRoll: _draft.OmenRoll,
                 loadoutId: _draft.LoadoutId);
+            TalentRules.ApplyStartingTalentEffects(built.Member, _host._gameData);
             if (_recruits.Count > 0 && _draft.Step >= 7)
                 _recruits[^1] = built;
             else

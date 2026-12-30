@@ -456,6 +456,134 @@ public sealed partial class GameShell
 
         public bool EndTurn() => ExecuteBattle("end_turn", null, null, null);
 
+        public bool UsePower(string? powerId = null)
+        {
+            try
+            {
+                var encounter = Encounter ?? throw new ShellRuleException("no_encounter", "no encounter");
+                StepAiUntilPlayer();
+                if (encounter.Status != "active") return FinishBattleIfOver();
+                if (encounter.PendingReaction is not null) { _host.Fail("resolve the waiting reaction first"); return false; }
+                var current = TacticalLoop.CurrentCombatant(encounter) ?? throw new ShellRuleException("no_actor", "no current combatant");
+                if (!TacticalLoop.IsPlayerFaction(current.Faction, _host._turnOrder))
+                { _host.Fail("not your turn"); return false; }
+                if (!_battleMemberIds.TryGetValue(current.Id, out var memberId) || _host.Party?.MemberById(memberId) is not { } member)
+                { _host.Fail("no channeler is acting"); return false; }
+                var chosen = string.IsNullOrWhiteSpace(powerId) ? member.Snapshot.KnownPowers.FirstOrDefault() : powerId;
+                if (string.IsNullOrWhiteSpace(chosen))
+                { _host.Fail("no known power to focus"); return false; }
+                if (!TryPower(chosen, out var power))
+                { _host.Fail("unknown power"); return false; }
+                var cost = power.GetProperty("action_cost").GetString() == "full" ? 2 : 1;
+                if (current.HalfActionsLeft < cost)
+                { _host.Fail(cost == 2 ? "needs 1 Full Action" : "needs 1 Half Action"); return false; }
+                var targetId = _selectedTargetId ?? NearestEnemyId();
+                LoopCombatant? foe = null;
+                if (!string.IsNullOrEmpty(targetId))
+                    encounter.Combatants.TryGetValue(targetId, out foe);
+                MemberSnapshot? foeSnap = null;
+                var result = Powers.FocusPower(_host.MakeShellRng(), member.Snapshot, chosen, _host._gameData, "unfettered", target: foeSnap);
+                if (!result.Ok)
+                { _host.Fail(string.IsNullOrWhiteSpace(result.Reason) ? "that power cannot be focused" : result.Reason); return false; }
+                current.HalfActionsLeft -= cost;
+                current.Wounds = member.Snapshot.Wounds;
+                current.Fatigue = member.Snapshot.Fatigue;
+                current.Conditions = member.Snapshot.Conditions.Keys.Where(id => id != "downed").Distinct(StringComparer.Ordinal).ToList();
+                foreach (var pair in member.Snapshot.Conditions)
+                    current.ConditionRounds[pair.Key] = Math.Max(1, pair.Value);
+                if (result.Success && result.Damage > 0 && foe is not null && !foe.Dead)
+                {
+                    foe.Wounds = Math.Max(0, foe.Wounds - result.Damage);
+                    if (foe.Wounds <= 0)
+                    {
+                        foe.Alive = false;
+                        if (!foe.Conditions.Contains("downed")) foe.Conditions.Add("downed");
+                    }
+                }
+                if (result.Success && result.Healing > 0)
+                    current.Wounds = member.Snapshot.Wounds;
+                if (current.Wounds <= 0)
+                {
+                    current.Alive = false;
+                    if (!current.Conditions.Contains("downed")) current.Conditions.Add("downed");
+                }
+                TacticalLoop.RefreshStatus(encounter, _host._turnOrder);
+                WriteBattleWounds();
+                _host.LastError = "";
+                _host.LastMessage = result.Success
+                    ? $"{member.Name} focuses {power.GetProperty("name").GetString()}."
+                    : $"{member.Name} fails to focus {power.GetProperty("name").GetString()}.";
+                if (result.Peril is not null)
+                    _host.LastMessage += " The Hollow answers.";
+                return FinishBattleIfOver() || true;
+            }
+            catch (ShellRuleException ex) { _host.Fail(ex.Message); return false; }
+            catch (TacticalLoopException ex) { _host.Fail(ex.Message); return false; }
+        }
+
+        bool TryPower(string powerId, out JsonElement power)
+        {
+            foreach (var item in _host._gameData["powers"].GetProperty("powers").EnumerateArray())
+            {
+                if (item.GetProperty("id").GetString() == powerId)
+                {
+                    power = item;
+                    return true;
+                }
+            }
+            power = default;
+            return false;
+        }
+
+        internal void RestoreBurnedMember(string memberId)
+        {
+            if (Encounter is null || _host.Party?.MemberById(memberId) is not { } member) return;
+            foreach (var pair in _battleMemberIds)
+            {
+                if (pair.Value != memberId) continue;
+                if (!Encounter.Combatants.TryGetValue(pair.Key, out var combatant)) continue;
+                combatant.Wounds = Math.Max(1, member.Snapshot.Wounds);
+                combatant.Dead = false;
+                combatant.Alive = true;
+                combatant.CriticalDamage = member.Snapshot.CriticalDamage;
+                combatant.Conditions.Remove("downed");
+            }
+            TacticalLoop.RefreshStatus(Encounter, _host._turnOrder);
+        }
+
+        internal void SyncCombatantGearFromParty()
+        {
+            if (Encounter is null || _host.Party is null) return;
+            foreach (var pair in _battleMemberIds)
+            {
+                var member = _host.Party.MemberById(pair.Value);
+                if (member is null || !Encounter.Combatants.TryGetValue(pair.Key, out var combatant)) continue;
+                var rebuilt = PlayerCombatant(
+                    JsonSerializer.SerializeToElement(new Dictionary<string, object?>
+                    {
+                        ["id"] = combatant.Id,
+                        ["x"] = combatant.X,
+                        ["y"] = combatant.Y,
+                    }),
+                    member,
+                    0);
+                combatant.Armour = rebuilt.Armour;
+                combatant.ArmourByLocation = rebuilt.ArmourByLocation;
+                combatant.WeaponDamageCount = rebuilt.WeaponDamageCount;
+                combatant.WeaponDamageSides = rebuilt.WeaponDamageSides;
+                combatant.WeaponBonus = rebuilt.WeaponBonus;
+                combatant.WeaponPen = rebuilt.WeaponPen;
+                combatant.WeaponDamageType = rebuilt.WeaponDamageType;
+                combatant.WeaponRange = rebuilt.WeaponRange;
+                combatant.WeaponClip = rebuilt.WeaponClip;
+                combatant.ReloadActions = rebuilt.ReloadActions;
+                combatant.WeaponRofSingle = rebuilt.WeaponRofSingle;
+                combatant.WeaponRofSemi = rebuilt.WeaponRofSemi;
+                combatant.WeaponRofFull = rebuilt.WeaponRofFull;
+                combatant.WeaponTraits = rebuilt.WeaponTraits;
+            }
+        }
+
         public string? SelectedTargetId => _selectedTargetId;
 
         public List<(int X, int Y)> ReachableMoveTiles()
@@ -832,7 +960,9 @@ public sealed partial class GameShell
                 WeaponRange = RangeForBand(rangeBand),
                 WeaponClip = weapon is { } clipWeapon ? CombatClip(clipWeapon) : 0,
                 Ammo = StartingAmmo(member, weapon),
-                ReloadActions = weapon is { } reloadWeapon ? CombatReloadActions(reloadWeapon) : 2,
+                ReloadActions = TalentRules.Owns(snap, _host._gameData, "swift_chamber")
+                    ? Math.Max(1, TalentRules.EffectInt(snap, _host._gameData, "reload_actions"))
+                    : weapon is { } reloadWeapon ? CombatReloadActions(reloadWeapon) : 2,
                 WeaponRofSingle = weapon is { } rofWeapon ? CombatRof(rofWeapon, "single") : 0,
                 WeaponRofSemi = weapon is { } semiWeapon ? CombatRof(semiWeapon, "semi") : 0,
                 WeaponRofFull = weapon is { } fullWeapon ? CombatRof(fullWeapon, "full") : 0,
@@ -1370,6 +1500,23 @@ public sealed partial class GameShell
             var attackBlock = current is { Jammed: true, WeaponRange: > 1 } ? "weapon jammed — Clear Jam first"
                 : current is { WeaponSpent: true, WeaponRange: > 1 } ? "clip empty — Reload first"
                 : "needs 1 Half Action";
+            IEnumerable<ShellBattleAction> PowerActions(LoopCombatant? actor, bool playerTurn, int halfActions)
+            {
+                if (actor is null || !_battleMemberIds.TryGetValue(actor.Id, out var memberId))
+                    yield break;
+                var member = _host.Party?.MemberById(memberId);
+                if (member is null || member.Snapshot.KnownPowers.Count == 0)
+                    yield break;
+                var enabled = playerTurn && halfActions >= 1;
+                yield return new ShellBattleAction
+                {
+                    Id = "use_power",
+                    Label = "Focus Power [Half]",
+                    Cost = "Half",
+                    Enabled = enabled,
+                    Reason = enabled ? "" : !playerTurn ? "not your turn" : "needs 1 Half Action",
+                };
+            }
             return
             [
                 Make("attack", attackLabel, "Half", 1, attackBlock),
@@ -1382,6 +1529,7 @@ public sealed partial class GameShell
                 Make("reload", "Reload", current is not null && TacticalLoop.ReloadCost(current) == 1 ? "Half" : "Full", current is not null ? TacticalLoop.ReloadCost(current) : 2, current is not null && TacticalLoop.ReloadCost(current) == 1 ? "needs 1 Half Action" : "needs 1 Full Action"),
                 Make("stance", "Stance", "Full", 2, "needs 1 Full Action"),
                 Make("disengage", "Disengage", "Half", 1, "needs 1 Half Action"),
+                ..PowerActions(current, player, halves),
                 Make("end_turn", "End Turn", "Free", 0, ""),
             ];
         }

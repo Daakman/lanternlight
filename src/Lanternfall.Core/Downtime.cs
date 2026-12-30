@@ -816,7 +816,8 @@ public static class Downtime
 
     static Dictionary<string, object?> ResolveMemberTest(IRng rng, MemberSnapshot snapshot, string characteristic, string skillId, int modifier)
     {
-        var target = CharValue(snapshot, characteristic) + SkillValue(snapshot, skillId) + modifier;
+        var data = ResolveRules(null);
+        var target = SkillTests.Target(snapshot, characteristic, skillId, data, modifier);
         var roll = RollD100(rng);
         var result = Dice.ResolveTest(roll, target);
         return new Dictionary<string, object?>
