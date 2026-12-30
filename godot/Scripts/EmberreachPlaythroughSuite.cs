@@ -158,10 +158,29 @@ public partial class EmberreachPlaythroughSuite : Control
         }
         var attackable = h.Shell.AttackableEnemyIds();
         h.Assert(attackable.Count > 0, "warehouse fight had no attackable foes");
-        var attackableRows = h.Shell.Battle().Roster.Where(row => row.IsFoe && row.Alive && attackable.Contains(row.UnitId)).ToList();
-        var chosen = attackableRows.FirstOrDefault(row => row.UnitId != h.Shell.SelectedTargetId) ?? attackableRows[0];
+        var living = h.Shell.Battle().Roster.Where(row => row.IsFoe && row.Alive).ToList();
+        h.Assert(living.Count >= 2, "warehouse fight needs two living foes to prove target selection");
+        var firstLiving = living[0];
+        var chosen = living.First(row => row.UnitId != firstLiving.UnitId);
+        var firstTile = h.Shell.Battle().Tiles.First(tile => tile.UnitId == firstLiving.UnitId);
+        await h.Press(firstTile.UnitLabel ?? firstLiving.Callsign);
         await h.Press($"{chosen.Callsign}  {chosen.Name}");
         h.Assert(h.Shell.SelectedTargetId == chosen.UnitId, "roster target click did not select " + chosen.UnitId);
+        h.Assert(h.Shell.SelectedTargetId != firstLiving.UnitId, "selection stayed on the first living foe");
+        var attackWait = 0;
+        while (!h.Shell.AttackableEnemyIds().Contains(chosen.UnitId) && h.Screen == ShellScreen.Battle
+               && h.Shell.Encounter is { Status: "active" } && attackWait++ < 16)
+        {
+            if (h.Shell.Battle().PendingReaction)
+                await h.Press(h.Shell.Battle().CanParry ? "Parry" : "Dodge");
+            else if (!h.Shell.Battle().PlayerTurn)
+                h.Shell.StepAiUntilPlayer();
+            else
+                await h.Press("End Turn");
+        }
+        h.Assert(h.Shell.AttackableEnemyIds().Contains(chosen.UnitId),
+            "selected roster target never became attackable: " + chosen.Callsign);
+        h.Assert(h.Shell.SelectedTargetId == chosen.UnitId, "waiting for range lost the roster selection");
         var before = h.Shell.Battle().ActionBudget;
         await h.Press("Attack");
         var after = h.VisibleText();
@@ -265,6 +284,12 @@ public partial class EmberreachPlaythroughSuite : Control
                 harness?.Dispose();
             }
         }
+        foreach (var child in GetChildren())
+        {
+            RemoveChild(child);
+            child.Free();
+        }
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         if (failures == 0)
         {
             GD.Print("EMBERREACH SUITE ALL PASSED");

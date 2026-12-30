@@ -52,6 +52,7 @@ static class FuzzRunner
             var consecutiveHarnessErrors = 0;
             var consecutiveDefeats = 0;
             var sawDefeat = false;
+            var progressScene = StuckDetector.SceneKey(shell);
 
             for (var step = 0; step < steps; step++)
             {
@@ -83,7 +84,7 @@ static class FuzzRunner
                         }
                     }
 
-                    var chosen = PickAction(shell, actions, rng, consecutiveDefeats);
+                    var chosen = PickAction(shell, actions, rng, consecutiveDefeats, step);
                     description = $"step {step} {start}: {chosen.Label}";
                     ActionGuard.Apply(shell, chosen, report, step, seed);
 
@@ -120,6 +121,12 @@ static class FuzzRunner
                     consecutiveDefeats++;
                     sawDefeat = false;
                 }
+                var sceneNow = StuckDetector.SceneKey(shell);
+                if (sceneNow != progressScene || shell.CampaignState?.CaseState?.Completed == true)
+                {
+                    consecutiveDefeats = 0;
+                    progressScene = sceneNow;
+                }
 
                 if (detector.Observe(shell, step, seed, description) is { } stuck)
                     report.StuckReports.Add(stuck);
@@ -134,7 +141,7 @@ static class FuzzRunner
     static bool IsCurrent(FuzzReportData report, int step, int seed) =>
         report.GameErrors.Any(e => e.Seed == seed && e.Step == step);
 
-    static PlayerScreen.ActionItem PickAction(GameShell shell, List<PlayerScreen.ActionItem> actions, Random rng, int consecutiveDefeats = 0)
+    static PlayerScreen.ActionItem PickAction(GameShell shell, List<PlayerScreen.ActionItem> actions, Random rng, int consecutiveDefeats = 0, int step = 0)
     {
         if (shell.Screen == ShellScreen.Title)
         {
@@ -144,8 +151,9 @@ static class FuzzRunner
         var available = actions.Where(action => !action.Unavailable).ToList();
         if (available.Count == 0) return actions[rng.Next(actions.Count)];
 
-        // After repeated wipe recoveries, leave the retry loop and try other menus.
-        if (consecutiveDefeats >= 3)
+        // After repeated wipe recoveries, leave the retry loop, but still try
+        // the forward action every fourth step so a broken retry is exercised.
+        if (consecutiveDefeats >= 3 && step % 4 != 0)
         {
             var diversify = available.Where(action =>
                 action.Label != "Enter the confrontation"

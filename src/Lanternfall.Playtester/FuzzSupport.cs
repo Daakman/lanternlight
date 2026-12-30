@@ -119,22 +119,28 @@ public sealed class StuckDetector
 
     readonly int _maxBattles;
     readonly int _maxStepsInScene;
+    readonly int _maxRecoveries;
     readonly Queue<string> _recent = new();
+    readonly Queue<string> _screens = new();
     string? _scene;
     string? _progress;
+    string? _cycleState;
     object? _encounter;
     bool _inBattle;
     ShellScreen _lastScreen;
     int _stepsInScene;
     int _battlesInScene;
+    int _recoveriesInScene;
     bool _reportedBattles;
     bool _reportedSteps;
+    bool _reportedCycle;
     bool _awaitingRecovery;
 
-    public StuckDetector(int maxBattles = 8, int maxStepsInScene = 60)
+    public StuckDetector(int maxBattles = 8, int maxStepsInScene = 60, int maxRecoveries = 3)
     {
         _maxBattles = maxBattles;
         _maxStepsInScene = maxStepsInScene;
+        _maxRecoveries = maxRecoveries;
     }
 
     public static string SceneKey(GameShell shell)
@@ -179,7 +185,18 @@ public sealed class StuckDetector
         _lastScreen = shell.Screen;
         _encounter = shell.Encounter;
         _battlesInScene = _inBattle ? 1 : 0;
+        _recoveriesInScene = 0;
         _awaitingRecovery = false;
+        _cycleState = CycleState(shell);
+        _screens.Clear();
+    }
+
+    public static string CycleState(GameShell shell)
+    {
+        var scene = SceneKey(shell);
+        if (shell.CampaignState?.CaseState is { } caseState)
+            return $"{scene}|done{caseState.Completed}|pend{caseState.PendingEncounter?.EncounterId}|flags{caseState.Flags.Count}|clues{caseState.CluesFound.Count}|phase{shell.CampaignState.Phase}";
+        return $"{scene}|{shell.CampaignState?.Phase}|party{shell.Party?.Members.Count ?? 0}";
     }
 
     public FuzzStuckReport? Observe(GameShell shell, int step, int seed, string action)
@@ -202,15 +219,20 @@ public sealed class StuckDetector
         var recovered = _awaitingRecovery && PartyStanding(shell)
             && shell.CampaignState?.CaseState?.PendingEncounter is not null
             && shell.Screen != ShellScreen.Battle;
-        var report = Observe(step, seed, SceneKey(shell), shell.Screen.ToString(), action, entered, ProgressKey(shell));
         if (recovered)
         {
-            // A wipe that gets back up at 1 wound and can retry is progress, not a stall.
+            // Recovery is real, but it is not scene progress. Keep the battle
+            // and step counters so a defeat/recover/retry loop still flags.
             _awaitingRecovery = false;
-            _battlesInScene = 0;
-            _reportedBattles = false;
-            _stepsInScene = 0;
-            _reportedSteps = false;
+            _recoveriesInScene++;
+        }
+        var report = Observe(step, seed, SceneKey(shell), shell.Screen.ToString(), action, entered, ProgressKey(shell), CycleState(shell));
+        if (report is null && _recoveriesInScene > _maxRecoveries)
+        {
+            report = new FuzzStuckReport(seed, step, SceneKey(shell), shell.Screen.ToString(),
+                _battlesInScene, _stepsInScene,
+                $"{_recoveriesInScene} wipe recoveries without leaving the scene",
+                _recent.ToList());
         }
         return report;
     }
@@ -229,20 +251,24 @@ public sealed class StuckDetector
     }
 
     public FuzzStuckReport? Observe(int step, int seed, string scene, string screen, string action, bool battleEntry) =>
-        Observe(step, seed, scene, screen, action, battleEntry, progress: null);
+        Observe(step, seed, scene, screen, action, battleEntry, progress: null, cycleState: null);
 
-    FuzzStuckReport? Observe(int step, int seed, string scene, string screen, string action, bool battleEntry, string? progress)
+    FuzzStuckReport? Observe(int step, int seed, string scene, string screen, string action, bool battleEntry, string? progress, string? cycleState = null)
     {
         if (scene != _scene)
         {
             _scene = scene;
             _stepsInScene = 0;
             _battlesInScene = 0;
+            _recoveriesInScene = 0;
             _reportedBattles = false;
             _reportedSteps = false;
+            _reportedCycle = false;
             _awaitingRecovery = false;
             _recent.Clear();
+            _screens.Clear();
             _progress = progress;
+            _cycleState = cycleState;
         }
         if (progress is not null && progress != _progress)
         {
@@ -250,10 +276,18 @@ public sealed class StuckDetector
             _stepsInScene = 0;
             _reportedSteps = false;
         }
+        if (cycleState is not null && cycleState != _cycleState)
+        {
+            _cycleState = cycleState;
+            _screens.Clear();
+            _reportedCycle = false;
+        }
         _stepsInScene++;
         if (battleEntry) _battlesInScene++;
         _recent.Enqueue(action);
         while (_recent.Count > 12) _recent.Dequeue();
+        _screens.Enqueue(screen);
+        while (_screens.Count > 8) _screens.Dequeue();
 
         string? reason = null;
         if (!_reportedBattles && _battlesInScene >= _maxBattles)
@@ -267,8 +301,29 @@ public sealed class StuckDetector
             var steps = $"{_stepsInScene} steps without leaving the scene";
             reason = reason is null ? steps : reason + "; " + steps;
         }
+        if (!_reportedCycle && IsScreenCycle(_screens))
+        {
+            _reportedCycle = true;
+            var cycle = "screen cycling with no other state change";
+            reason = reason is null ? cycle : reason + "; " + cycle;
+        }
         return reason is null ? null
             : new FuzzStuckReport(seed, step, scene, screen, _battlesInScene, _stepsInScene, reason, _recent.ToList());
+    }
+
+    static bool IsScreenCycle(Queue<string> screens)
+    {
+        if (screens.Count < 8) return false;
+        var window = screens.ToArray();
+        var a = window[0];
+        var b = window[1];
+        if (a == b) return false;
+        for (var i = 0; i < window.Length; i++)
+        {
+            if (window[i] != (i % 2 == 0 ? a : b))
+                return false;
+        }
+        return true;
     }
 
     public static string Describe(FuzzStuckReport report) =>

@@ -15,6 +15,16 @@ static class PartyHubDriftTests
         Test("drift detector: a mutated overlapping field is reported", DetectorReportsMutatedField);
         Test("drift detector: every MemberSnapshot property is compared", DetectorCoversEverySnapshotProperty);
         Test("drift: scripted battle, loadout, downtime, and save/load across seeds 1-50", ScriptedSequencesSeeds1To50);
+        Test("resolve downtime is rejected while a case is still open", () =>
+        {
+            var shell = Fresh(7);
+            FinishWizard(shell);
+            shell.OpenHub();
+            Eq("case", shell.CampaignState!.Phase);
+            True(!shell.ResolveDowntime(), "ResolveDowntime succeeded outside the downtime phase");
+            True(shell.LastError.Contains("not in downtime", StringComparison.OrdinalIgnoreCase), shell.LastError);
+            Eq("case", shell.CampaignState.Phase);
+        });
 
         return tests;
     }

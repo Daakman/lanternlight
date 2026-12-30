@@ -171,7 +171,7 @@ static class FuzzHardeningTests
             Eq(12, found.RecentActions.Count);
         });
 
-        Test("fuzz stuck detector treats wipe recovery as progress between retries", () =>
+        Test("fuzz stuck detector flags a defeat recover retry loop as stuck", () =>
         {
             var shell = Campaign();
             foreach (var id in new[] { "depart_for_pier_nine", "demand_escort", "go_warehouse_loud", "force_warehouse" })
@@ -180,41 +180,49 @@ static class FuzzHardeningTests
                 True(shell.ChooseCase(id), id + ": " + shell.LastError);
             }
             True(shell.Screen == ShellScreen.Battle, "warehouse fight did not open");
-            var detector = new StuckDetector(maxBattles: 2, maxStepsInScene: 60);
+            var detector = new StuckDetector(maxBattles: 8, maxStepsInScene: 60, maxRecoveries: 3);
             detector.Initialize(shell);
-            for (var retry = 0; retry < 3; retry++)
+            FuzzStuckReport? found = null;
+            for (var retry = 0; retry < 8 && found is null; retry++)
             {
-                True(detector.Observe(shell, retry * 3, 42, "battle") is null, "retry battle counted as stuck");
+                found = detector.Observe(shell, retry * 4, 42, "battle");
                 foreach (var member in shell.Party!.Members.Where(member => member.Active))
                 {
                     member.Snapshot.Wounds = 0;
                     member.Snapshot.CriticalDamage = 0;
                 }
                 if (shell.Encounter is not null) shell.Encounter.Status = "defeat";
-                True(detector.Observe(shell, retry * 3 + 1, 42, "defeat") is null);
+                found ??= detector.Observe(shell, retry * 4 + 1, 42, "defeat");
                 shell.LeaveBattle();
                 shell.OpenHub();
                 True(shell.Party.Members.Any(member => member.Active && member.Snapshot.Wounds > 0),
                     "wipe recovery did not stand the retinue back up");
-                True(detector.Observe(shell, retry * 3 + 2, 42, "recover") is null, "recovery counted as stuck");
+                found ??= detector.Observe(shell, retry * 4 + 2, 42, "recover");
                 shell.LeaveSafehouse();
                 if (shell.Screen != ShellScreen.Battle)
                     True(shell.EnterPendingEncounter(), shell.LastError);
+                found ??= detector.Observe(shell, retry * 4 + 3, 42, "reenter");
             }
+            True(found is not null, "defeat/recover/retry loop was not flagged as stuck");
+            True(found!.Reason.Contains("battles", StringComparison.Ordinal)
+                 || found.Reason.Contains("recover", StringComparison.Ordinal),
+                found.Reason);
         });
 
-        Test("fuzz stuck detector ignores menu wandering that changes shell progress", () =>
+        Test("fuzz stuck detector flags hub and case screen cycling with no other state change", () =>
         {
             var shell = Campaign();
             var detector = new StuckDetector();
             detector.Initialize(shell);
-            for (var step = 0; step < 60; step++)
+            FuzzStuckReport? found = null;
+            for (var step = 0; step < 12 && found is null; step++)
             {
                 if (step % 2 == 0) shell.OpenHub();
                 else shell.LeaveSafehouse();
-                True(detector.Observe(shell, step, 42, "menu " + step.ToString(System.Globalization.CultureInfo.InvariantCulture)) is null,
-                    "menu wandering counted as stuck");
+                found = detector.Observe(shell, step, 42, "menu " + step.ToString(System.Globalization.CultureInfo.InvariantCulture));
             }
+            True(found is not null, "A-B-A-B screen cycling was not flagged as stuck");
+            True(found!.Reason.Contains("cycling", StringComparison.Ordinal), found.Reason);
         });
 
         Test("fuzz state snapshot detects dictionary and random number changes", () =>

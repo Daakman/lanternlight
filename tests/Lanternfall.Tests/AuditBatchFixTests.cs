@@ -114,11 +114,15 @@ static class AuditBatchFixTests
             FinishWizard(shell);
             shell.OpenHub();
             var hub = shell.CampaignState!.Hub;
-            var live = shell.Party!.Members[0].Snapshot;
+            var party = shell.Party!;
+            var live = party.Members[0].Snapshot;
             live.CareerRank = 0;
             live.CareerRankTitle = "";
             live.SkillTiers.Clear();
-            Downtime.ListMemberAdvances(hub, shell.Party.Members[0].Id, dataDir: TestPaths.FindDataDir());
+            Downtime.ListMemberAdvances(hub, party.Members[0].Id, dataDir: TestPaths.FindDataDir());
+            True(ReferenceEquals(party, shell.Party), "listing advances replaced the live party");
+            True(ReferenceEquals(live, shell.Party!.Members[0].Snapshot),
+                "listing advances replaced the live member snapshot");
             Eq(0, shell.Party.Members[0].Snapshot.CareerRank, "listing advances wrote career rank back onto the live party");
             Eq("", shell.Party.Members[0].Snapshot.CareerRankTitle, "listing advances wrote career rank title back onto the live party");
             Eq(0, shell.Party.Members[0].Snapshot.SkillTiers.Count, "listing advances wrote skill tiers back onto the live party");
