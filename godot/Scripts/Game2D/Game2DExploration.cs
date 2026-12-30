@@ -133,7 +133,8 @@ public partial class Game2D : Node2D
             && (string.Equals(_shell.LastMessage, outcome, StringComparison.Ordinal)
                 || outcome.Contains(_shell.LastMessage, StringComparison.Ordinal)
                 || _shell.LastMessage.Contains(outcome, StringComparison.Ordinal));
-        if (!dismissedOutcome
+        if (!confrontationUp
+            && !dismissedOutcome
             && !string.IsNullOrEmpty(_shell.LastMessage)
             && !string.Equals(_shell.LastMessage, drawerText, StringComparison.Ordinal)
             && (string.IsNullOrEmpty(drawerText) || !drawerText.Contains(_shell.LastMessage, StringComparison.Ordinal)))

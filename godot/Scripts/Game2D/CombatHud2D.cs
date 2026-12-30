@@ -127,6 +127,20 @@ public partial class CombatHud2D : CanvasLayer
 
         _transition = MakePanel();
         _transition.SetAnchorsPreset(Control.LayoutPreset.Center);
+        _transition.ClipContents = true;
+        _transition.AddThemeStyleboxOverride("panel", new StyleBoxFlat
+        {
+            BgColor = new Color("241e18"),
+            BorderColor = Gold,
+            BorderWidthBottom = 1,
+            BorderWidthTop = 1,
+            BorderWidthLeft = 1,
+            BorderWidthRight = 1,
+            ContentMarginLeft = 8,
+            ContentMarginRight = 8,
+            ContentMarginTop = 6,
+            ContentMarginBottom = 6,
+        });
         _transition.Visible = false;
         root.AddChild(_transition);
         var transCol = new VBoxContainer();
@@ -315,6 +329,8 @@ public partial class CombatHud2D : CanvasLayer
         LayoutChrome();
         _transition.Visible = true;
         _transition.MouseFilter = Control.MouseFilterEnum.Stop;
+        _hover.Text = "";
+        _hover.Visible = false;
         _intro.Text = "";
         _intro.Visible = false;
         _reaction.Visible = false;
@@ -336,6 +352,7 @@ public partial class CombatHud2D : CanvasLayer
     {
         _transition.Visible = false;
         _transition.MouseFilter = Control.MouseFilterEnum.Ignore;
+        _hover.Visible = true;
         _intro.Visible = true;
     }
 

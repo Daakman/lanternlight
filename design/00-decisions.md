@@ -2,6 +2,10 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-30 — Defeat screen notice, opaque Confrontation panel
+- **A pending confrontation** hides the notice strip so the defeat line is not repeated under the header.
+- **The Confrontation window** uses an opaque panel, and the tile-hover readout stays hidden while that window is up.
+
 ## 2026-12-30 — Dismissed outcomes, token-safe exit plates, wipe window
 - **Closing the outcome drawer** does not repeat that outcome in the notice strip.
 - **Exit plates** avoid token bodies and name labels, including after a lift above the open drawer.

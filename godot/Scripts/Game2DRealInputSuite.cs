@@ -412,6 +412,8 @@ public partial class Game2DRealInputSuite : Node
         h.Assert(h.Ui.BattleIntroVisible, "defeat check: retry window did not show after defeat");
         h.Assert(h.ButtonLabels().Any(label => label.Contains("Retinue down: recover at the Safe House")),
             "defeat check: wiped retry window has no recover-at-Safe-House button");
+        h.Assert(string.IsNullOrEmpty(h.Ui.ExploreNotice),
+            "defeat check: notice strip stayed up during the pending confrontation: " + h.Ui.ExploreNotice);
         h.Assert(!h.Ui.Hud.LeaveVisible, "defeat check: stale Return to Case stayed visible under the retry window");
         h.Assert(h.Ui.Hud.LeaveIgnoresMouse, "defeat check: stale Return to Case still intercepts the mouse");
         await Milestone(h, report, capture, "09_wiped_retry.png", "wiped retry", width, height);
