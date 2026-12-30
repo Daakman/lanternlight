@@ -2,6 +2,7 @@ using Lanternfall.Core;
 using Lanternfall.Playtester;
 using Lanternfall.TestSupport;
 using System.Runtime.CompilerServices;
+using System.Text.Json;
 
 static class FuzzHardeningTests
 {
@@ -39,8 +40,7 @@ static class FuzzHardeningTests
             var tester = Capture(TesterMistake);
             Eq(FuzzErrorKind.Harness, report.RecordError(tester, 3, 42, "Case").Kind);
 
-            var shell = Campaign();
-            var game = Capture(() => shell.ChooseCase(null!));
+            var game = Capture(GameCoreCrash);
             Eq(FuzzErrorKind.Game, report.RecordError(game, 4, 42, "Case").Kind);
 
             Eq(FuzzErrorKind.Game, FuzzErrorClassifier.Classify(
@@ -107,7 +107,7 @@ static class FuzzHardeningTests
                 Label = "failing game action",
                 ScreenAtRender = shell.Screen,
                 ContextAtRender = ActionGuard.Context(shell),
-                Apply = () => shell.ChooseCase(null!),
+                Apply = () => { GameCoreCrash(); return true; },
             };
             True(!ActionGuard.Apply(shell, failing, report, 5, 7));
             Eq(1, report.GameErrors.Count);
@@ -220,6 +220,10 @@ static class FuzzHardeningTests
         var targets = new List<string>();
         _ = targets[1];
     }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    static void GameCoreCrash() =>
+        GameData.ById(JsonDocument.Parse("[{\"id\":\"other\"}]").RootElement, "zz_no_such_item", "gear");
 
     static Exception Capture(Action action)
     {

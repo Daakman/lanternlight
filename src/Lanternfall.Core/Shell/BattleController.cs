@@ -338,6 +338,11 @@ public sealed partial class GameShell
 
         public bool Attack(string? targetId = null)
         {
+            if (!string.IsNullOrEmpty(targetId) && !TargetIsLivingFoe(targetId))
+            {
+                _host.Fail("that target is not available");
+                return false;
+            }
             var id = targetId ?? _selectedTargetId ?? NearestEnemyId();
             if (!TargetIsLivingFoe(id))
                 id = NearestEnemyId();
@@ -348,6 +353,11 @@ public sealed partial class GameShell
 
         public bool SemiBurst(string? targetId = null)
         {
+            if (!string.IsNullOrEmpty(targetId) && !TargetIsLivingFoe(targetId))
+            {
+                _host.Fail("that target is not available");
+                return false;
+            }
             var id = targetId ?? _selectedTargetId ?? NearestEnemyId();
             if (!TargetIsLivingFoe(id))
                 id = NearestEnemyId();
@@ -358,6 +368,11 @@ public sealed partial class GameShell
 
         public bool FullBurst(string? targetId = null)
         {
+            if (!string.IsNullOrEmpty(targetId) && !TargetIsLivingFoe(targetId))
+            {
+                _host.Fail("that target is not available");
+                return false;
+            }
             var id = targetId ?? _selectedTargetId ?? NearestEnemyId();
             if (!TargetIsLivingFoe(id))
                 id = NearestEnemyId();
@@ -553,7 +568,12 @@ public sealed partial class GameShell
                             {
                                 if (actor.Jammed && actor.WeaponRange > 1) ClearJam();
                                 else if (actor.WeaponSpent && actor.WeaponRange > 1) Reload();
-                                else Attack(enemy);
+                                else
+                                {
+                                    var next = TargetIsLivingFoe(enemy) ? enemy : NearestEnemyId();
+                                    if (!string.IsNullOrEmpty(next))
+                                        Attack(next);
+                                }
                             }
                         }
                     }
@@ -1214,14 +1234,16 @@ public sealed partial class GameShell
             {
                 var emptyClip = id is "attack" or "semi_burst" or "full_burst" && current is { WeaponSpent: true, WeaponRange: > 1 };
                 var jammed = id is "attack" or "semi_burst" or "full_burst" && current is { Jammed: true, WeaponRange: > 1 };
+                var noMagazine = id == "reload" && current is { WeaponRange: <= 1 };
                 var noSemi = id == "semi_burst" && current is not null && current.WeaponRofSemi <= 0;
                 var noFull = id == "full_burst" && current is not null && current.WeaponRofFull <= 0;
-                var enabled = player && halves >= need && !emptyClip && !jammed && !noSemi && !noFull
+                var enabled = player && halves >= need && !emptyClip && !jammed && !noMagazine && !noSemi && !noFull
                     && (id != "clear_jam" || current is { Jammed: true });
                 var reason = enabled ? ""
                     : !player ? "not your turn"
                     : jammed ? "weapon jammed — Clear Jam first"
                     : emptyClip ? blocked
+                    : noMagazine ? "weapon has no magazine"
                     : noSemi || noFull ? "weapon cannot use that firing mode"
                     : id == "clear_jam" ? "weapon is not jammed"
                     : halves < need ? blocked : "";

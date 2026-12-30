@@ -29,8 +29,8 @@ public partial class Game2D : Node2D
     public void ClickTarget(string unitId)
     {
         _shell.SelectTarget(unitId);
-        if (_shell.Screen == ShellScreen.Battle && _shell.Battle().PlayerTurn && !_shell.Battle().PendingReaction
-            && _shell.AttackableEnemyIds().Contains(unitId))
+        if (_shell.Screen == ShellScreen.Battle
+            && BattleTargetClick.ShouldAttack(_shell.Battle(), _shell.AttackableEnemyIds(), unitId))
             _shell.Attack(unitId);
         Render();
     }
@@ -45,6 +45,9 @@ public partial class Game2D : Node2D
 
     bool CanFieldAcolyte() =>
         _shell.Party?.Members.Any(member => member.Active && member.Snapshot.Wounds > 0 && !member.Snapshot.Incapacitated) == true;
+
+    string ConfrontationLabel() =>
+        CanFieldAcolyte() ? "Enter the confrontation" : "Retinue down: recover at the Safe House";
 
     public void PressHotbar(string actionId)
     {
@@ -142,7 +145,7 @@ public partial class Game2D : Node2D
             names,
             "Half cover · Full cover · Wall · Open ground",
             "Retinue: " + names,
-            "Enter the confrontation",
+            ConfrontationLabel(),
             canField);
         _combatArmed = true;
     }

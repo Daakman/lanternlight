@@ -2,6 +2,29 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-30 — Defeat screen notice, opaque Confrontation panel
+- **A pending confrontation** hides the notice strip so the defeat line is not repeated under the header.
+- **The Confrontation window** uses an opaque panel, and the tile-hover readout stays hidden while that window is up.
+
+## 2026-12-30 — Dismissed outcomes, token-safe exit plates, wipe window
+- **Closing the outcome drawer** does not repeat that outcome in the notice strip.
+- **Exit plates** avoid token bodies and name labels, including after a lift above the open drawer.
+- **A pending confrontation** hides the outcome drawer so the Confrontation window and its button stay clear.
+
+## 2026-12-30 — Outcome drawer height, exit plates, and QA follow-ups
+- **Outcome drawer** is 192 px again so a normal outcome is readable without scrolling. Exit plates lift above the open drawer.
+- **Notice strip** wraps, does not repeat the drawer text, and clears when the drawer closes.
+- **Wiped confrontation button** reads `Retinue down: recover at the Safe House`.
+- **Reload** checks for a magazine before spending actions. **Semi-burst and full-burst** reject unknown or dead targets with no state change.
+- **Bren duty toggle** sits at the top of the Downtime station panel.
+
+## 2026-12-30 — Fuzz-found shell and battle guards
+- **Case choices** require the Case screen. A null or empty choice ID, an unknown NPC, and dialogue or travel from Hub, Loadout, or Battle are rejected through `LastError`.
+- **Attack** rejects an explicit unknown or dead target instead of falling back to the nearest living foe. Auto-fight picks a new living foe for a second shot when the first target falls.
+- **Unknown consumables and armour** fail with `unknown gear` / `unknown armour` instead of throwing.
+- **Reload** stays visible but disabled when the current weapon has no magazine.
+- **Roster and board target clicks** select the foe and attack only when the Attack action is enabled.
+
 ## 2026-12-30 — Game2D QA: stay-behind Bren, wipe recovery, labels, tags, stretch
 - **Stay-behind Bren** is drawn on the Safe House board with the rest of the retinue so the player can see he remained there.
 - **A wiped retinue** cannot enter the pending confrontation. The enter control is disabled and labelled `Return to the Safe House to recover`. Game2D shows `LastMessage` the same way it shows `LastError`.

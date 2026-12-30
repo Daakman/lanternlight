@@ -84,6 +84,8 @@ public static partial class TacticalLoop
                 Require(!combatant.Jammed, "weapon_jammed", $"{combatant.Id} must clear a jam before firing again");
             }
         }
+        if (actionId == "reload")
+            Require(combatant.WeaponRange > 1, "cannot_reload", $"{combatant.Id} has no magazine to reload");
         SpendActions(combatant, action);
         if (actionId is not "delay" and not "end_turn")
             Log(state, new Dictionary<string, object?> { ["type"] = "action", ["unit_id"] = combatant.Id, ["action_id"] = actionId, ["ok"] = true });

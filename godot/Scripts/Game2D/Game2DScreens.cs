@@ -142,6 +142,17 @@ public partial class Game2D : Node2D
         PinFooter(nav);
     }
 
+    void AddBrenDutyToggle(HubView view)
+    {
+        if (!view.Party.Any(member => member.Id == GameShell.CompanionBrenId || (member.Name == "Acolyte Bren" && member.Id != view.Party[0].Id)))
+            return;
+        var bren = view.Party.First(member => member.Id == GameShell.CompanionBrenId || (member.Name == "Acolyte Bren" && member.Id != view.Party[0].Id));
+        _body.AddChild(MakeButton(bren.Active ? "Leave Acolyte Bren at the Safe House" : "Take Acolyte Bren with the retinue",
+            () => { _shell.ToggleBrenAccompanying(); Render(); }));
+        if (!string.IsNullOrEmpty(view.BrenToggleDetail))
+            _body.AddChild(MakeWrap(view.BrenToggleDetail));
+    }
+
     void RenderHub()
     {
         var view = _shell.Hub();
@@ -149,6 +160,7 @@ public partial class Game2D : Node2D
         var resources = MakeLabel(view.ResourceLine.Replace("Lantern-Sparks", "Lantern\u2011Sparks"), 16, Gold);
         resources.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _body.AddChild(resources);
+        AddBrenDutyToggle(view);
         _body.AddChild(MakeWrap(view.Description));
         _body.AddChild(MakeWrap(view.InfluenceNote));
         _body.AddChild(MakeButton(view.LeaveLabel, () => { _shell.LeaveSafehouse(); Render(); }, view.CanLeave));
@@ -179,14 +191,6 @@ public partial class Game2D : Node2D
             _body.AddChild(MakeButton(
                 $"{mark}{member.Name}  {member.Role}  Wounds {member.Wounds}/{member.MaxWounds}  Taint {member.Corruption}  Fracture {member.Insanity}  [{(string.IsNullOrEmpty(member.Assignment) ? "unassigned" : member.Assignment)}]  {duty}",
                 () => { _selectedMemberId = id; Render(); }));
-        }
-        if (view.Party.Any(member => member.Id == GameShell.CompanionBrenId || (member.Name == "Acolyte Bren" && member.Id != view.Party[0].Id)))
-        {
-            var bren = view.Party.First(member => member.Id == GameShell.CompanionBrenId || (member.Name == "Acolyte Bren" && member.Id != view.Party[0].Id));
-            _body.AddChild(MakeButton(bren.Active ? "Leave Acolyte Bren at the Safe House" : "Take Acolyte Bren with the retinue",
-                () => { _shell.ToggleBrenAccompanying(); Render(); }));
-            if (!string.IsNullOrEmpty(view.BrenToggleDetail))
-                _body.AddChild(MakeWrap(view.BrenToggleDetail));
         }
         _downtimeAnchor = MakeLabel("Downtime action", 14, Gold);
         _body.AddChild(_downtimeAnchor);
@@ -289,7 +293,7 @@ public partial class Game2D : Node2D
         if (view.PendingEncounter)
         {
             _body.AddChild(MakeLabel("A confrontation is waiting on the board.", 14, Gold));
-            _body.AddChild(MakeButton("Enter the confrontation", EnterArmedCombat, CanFieldAcolyte()));
+            _body.AddChild(MakeButton(ConfrontationLabel(), EnterArmedCombat, CanFieldAcolyte()));
         }
         foreach (var choice in view.Choices)
         {
