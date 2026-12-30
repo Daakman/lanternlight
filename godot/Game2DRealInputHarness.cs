@@ -1,5 +1,6 @@
 using Godot;
 using Lanternfall.Core;
+using Lanternfall.TestSupport;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -18,6 +19,7 @@ public sealed class Game2DRealInputHarness : IDisposable
     readonly SceneTree _tree;
     readonly GameShell _shell;
     readonly List<string> _errors = [];
+    readonly List<(string Target, string Reason)> _skips = [];
     bool _disposed;
     Vector2 _mouse;
 
@@ -26,6 +28,35 @@ public sealed class Game2DRealInputHarness : IDisposable
     public ShellScreen Screen => _shell.Screen;
     public IReadOnlyList<string> Errors => _errors;
     public Vector2 MousePosition => _mouse;
+
+    /// <summary>Fuzz-only mode: invalid tester targets are skipped and logged.
+    /// The deterministic walkthrough leaves this off and remains strict.</summary>
+    public bool Tolerant { get; set; }
+    public IReadOnlyList<(string Target, string Reason)> Skips => _skips;
+    public List<string> InputLog { get; } = [];
+    public void ClearSkips() => _skips.Clear();
+
+    void RecordSkip(string target, string reason)
+    {
+        _skips.Add((target, reason));
+        GD.Print($"  SKIP {target}: {reason} (screen {Screen})");
+    }
+
+    bool CheckFuzzTarget(string target, string? problem)
+    {
+        if (problem is null) return true;
+        if (!Tolerant) Assert(false, $"{target}: {problem}");
+        RecordSkip(target, problem);
+        return false;
+    }
+
+    void SkipStale(string target, string reason)
+    {
+        RecordSkip(target, reason);
+        throw new FuzzSkipSignal($"{target}: {reason}");
+    }
+
+    public ValidatedActions Validated => new(_shell, RecordSkip);
 
     public static async Task<Game2DRealInputHarness> Boot(Node parent, int seed, int width, int height)
     {
@@ -120,17 +151,26 @@ public sealed class Game2DRealInputHarness : IDisposable
     public List<Button> VisibleButtons() =>
         FindButtons(_ui).Where(button => GodotObject.IsInstanceValid(button) && button.IsVisibleInTree()).ToList();
 
+    /// <summary>Maps a point in viewport (canvas) coordinates to window pixels
+    /// through the viewport's final transform, which includes content stretch.
+    /// PushInput treats positions as embedder (window) coordinates unless told
+    /// otherwise, and Input.WarpMouse uses window pixels. With stretch off the
+    /// transform is the identity, so the point is unchanged.</summary>
+    Vector2 ToWindowPoint(Vector2 viewportPoint) =>
+        _ui.GetViewport().GetFinalTransform() * viewportPoint;
+
     public async Task MoveMouse(Vector2 viewportPoint)
     {
+        var windowPoint = ToWindowPoint(viewportPoint);
         var motion = new InputEventMouseMotion
         {
-            Position = viewportPoint,
-            GlobalPosition = viewportPoint,
-            Relative = viewportPoint - _mouse,
+            Position = windowPoint,
+            GlobalPosition = windowPoint,
+            Relative = windowPoint - ToWindowPoint(_mouse),
         };
         _ui.GetViewport().PushInput(motion);
         _ui.GetViewport().WarpMouse(viewportPoint);
-        Input.WarpMouse(viewportPoint);
+        Input.WarpMouse(windowPoint);
         _mouse = viewportPoint;
         await Frames(2);
     }
@@ -138,12 +178,13 @@ public sealed class Game2DRealInputHarness : IDisposable
     public async Task ClickAt(Vector2 viewportPoint)
     {
         await MoveMouse(viewportPoint);
+        var windowPoint = ToWindowPoint(viewportPoint);
         var down = new InputEventMouseButton
         {
             ButtonIndex = MouseButton.Left,
             Pressed = true,
-            Position = viewportPoint,
-            GlobalPosition = viewportPoint,
+            Position = windowPoint,
+            GlobalPosition = windowPoint,
             ButtonMask = MouseButtonMask.Left,
         };
         _ui.GetViewport().PushInput(down);
@@ -152,8 +193,8 @@ public sealed class Game2DRealInputHarness : IDisposable
         {
             ButtonIndex = MouseButton.Left,
             Pressed = false,
-            Position = viewportPoint,
-            GlobalPosition = viewportPoint,
+            Position = windowPoint,
+            GlobalPosition = windowPoint,
         };
         _ui.GetViewport().PushInput(up);
         await Frames(3);
@@ -192,10 +233,146 @@ public sealed class Game2DRealInputHarness : IDisposable
         await ClickControl(target, substring);
     }
 
+    public async Task<bool> TryClickButton(string? substring)
+    {
+        if (string.IsNullOrWhiteSpace(substring))
+            return CheckFuzzTarget("button", "button name is empty");
+        var buttons = VisibleButtons().Where(button => !button.Disabled).ToList();
+        var target = MatchButton(buttons, substring);
+        if (target is null)
+            return CheckFuzzTarget($"button '{substring}'", "not found or disabled");
+        return await TryClickControl(target, substring);
+    }
+
+    public async Task<bool> TryClickControl(Control? control, string label)
+    {
+        var target = $"control '{label.Split('\n')[0]}'";
+        if (control is null || !GodotObject.IsInstanceValid(control) || control.IsQueuedForDeletion() || !control.IsVisibleInTree())
+            return CheckFuzzTarget(target, "stale: control was removed or hidden before the click");
+        if (control is BaseButton { Disabled: true })
+            return CheckFuzzTarget(target, "control is disabled");
+        try
+        {
+            await ClickControl(control, label);
+            return true;
+        }
+        catch (FuzzSkipSignal) { return false; }
+    }
+
+    string? ExploreProblem()
+    {
+        if (Screen is not (ShellScreen.Case or ShellScreen.Hub)) return $"wrong screen: {Screen}";
+        if (!_ui.ExploreVisible) return "exploration board is not visible";
+        if (_ui.ActionPopupVisible) return "blocked by an open action popup";
+        if (_ui.ConversationPanelVisible) return "blocked by an open conversation";
+        if (_ui.StationPanelVisible) return "blocked by an open station panel";
+        if (_ui.MenuVisible) return "blocked by an open menu";
+        return null;
+    }
+
+    public async Task<bool> TryClickExploreTile(int x, int y, string? expectedRoom = null)
+    {
+        var target = $"explore-tile {x},{y}";
+        var problem = ExploreProblem();
+        var view = _ui.Explore.View;
+        if (problem is null && expectedRoom is not null && expectedRoom != view.RoomId)
+            problem = $"stale: selected in room {expectedRoom}, now in {view.RoomId}";
+        if (problem is null && (x < 0 || y < 0 || x >= view.Width || y >= view.Height))
+            problem = $"off-grid for room {view.RoomId}";
+        if (!CheckFuzzTarget(target, problem)) return false;
+        return await TolerantWorldClick(() => ClickExploreTile(x, y));
+    }
+
+    public async Task<bool> TryClickExploreInteraction(string? interactionId, string? expectedRoom = null)
+    {
+        var target = $"interaction '{interactionId}'";
+        var problem = ExploreProblem();
+        var view = _ui.Explore.View;
+        var item = view.Interactables.FirstOrDefault(row => row.Id == interactionId);
+        if (problem is null && expectedRoom is not null && expectedRoom != view.RoomId)
+            problem = $"stale: selected in room {expectedRoom}, now in {view.RoomId}";
+        if (problem is null && item is null)
+            problem = $"unknown interaction in room {view.RoomId}";
+        if (!CheckFuzzTarget(target, problem)) return false;
+        return await TryClickExploreTile(item!.X, item.Y, view.RoomId);
+    }
+
+    public async Task<bool> TryClickExploreActor(string? actorId)
+    {
+        var target = $"explore-actor '{actorId}'";
+        var problem = ExploreProblem();
+        var view = _ui.Explore.View;
+        var actor = view.Actors.FirstOrDefault(row => row.Id == actorId);
+        if (problem is null && actor is null)
+            problem = $"actor is not present in room {view.RoomId}";
+        if (!CheckFuzzTarget(target, problem)) return false;
+        // The game locates actors by name. Confirm that its lookup resolves
+        // to the same actor before sending the click.
+        var byName = view.Actors.FirstOrDefault(row => row.Name.Contains(actor!.Name, StringComparison.OrdinalIgnoreCase));
+        if (!CheckFuzzTarget(target, byName?.Id == actor!.Id ? null : "actor name is ambiguous")) return false;
+        var point = _ui.ExploreActorUprightPoint(actor.Name);
+        if (!CheckFuzzTarget(target, point == Vector2.Zero ? "actor has no clickable position" : null)) return false;
+        return await TolerantWorldClick(() => ClickExploreActor(actor.Name));
+    }
+
+    public async Task<bool> TryClickBoardTile(int x, int y)
+    {
+        var target = $"board-tile {x},{y}";
+        string? problem = null;
+        if (Screen != ShellScreen.Battle) problem = $"wrong screen: {Screen}";
+        else if (!_ui.BoardVisible) problem = "combat board is not visible";
+        else if (_ui.BattleIntroVisible) problem = "blocked by the combat intro";
+        else if (_ui.MenuVisible || _ui.ActionPopupVisible) problem = "blocked by an open menu or popup";
+        else if (_shell.Encounter is not { Status: "active" }) problem = "battle is not active";
+        else
+        {
+            var view = _ui.Board.View;
+            if (x < 0 || y < 0 || x >= view.Width || y >= view.Height)
+                problem = $"off-grid for board {view.Width}x{view.Height}";
+        }
+        if (!CheckFuzzTarget(target, problem)) return false;
+        return await TolerantWorldClick(() => ClickBoardTile(x, y));
+    }
+
+    static async Task<bool> TolerantWorldClick(Func<Task> click)
+    {
+        try { await click(); return true; }
+        catch (FuzzSkipSignal) { return false; }
+    }
+
     public async Task ClickControl(Control control, string label)
     {
+        var startScreen = Screen;
+        var startScene = Tolerant ? StuckDetector.SceneKey(_shell) : "";
+        var originalText = control is not null && GodotObject.IsInstanceValid(control) && control is Button original
+            ? original.Text : null;
+        void Recheck()
+        {
+            if (!Tolerant) return;
+            var target = $"control '{label.Split('\n')[0]}'";
+            if (Screen != startScreen || StuckDetector.SceneKey(_shell) != startScene)
+                SkipStale(target, $"stale: screen changed from {startScreen} to {Screen} before the click");
+            if (!GodotObject.IsInstanceValid(control) || control.IsQueuedForDeletion() || !control.IsVisibleInTree())
+            {
+                // Combat redraws its controls frequently. Reuse only an
+                // identical button on the same screen and in the same scene.
+                var replacements = originalText is null ? new List<Button>()
+                    : VisibleButtons().Where(button => !button.Disabled && !button.IsQueuedForDeletion()
+                        && button.Text == originalText).ToList();
+                if (replacements.Count == 1)
+                    control = replacements[0];
+                else
+                    SkipStale(target, "stale: control was removed or hidden before the click");
+            }
+            if (control is BaseButton { Disabled: true })
+                SkipStale(target, "control became disabled before the click");
+        }
+        if (Tolerant && control is null)
+            SkipStale($"control '{label}'", "control is missing");
+        if (Tolerant) Recheck();
         Assert(GodotObject.IsInstanceValid(control) && control.IsVisibleInTree(), $"control '{label}' is not visible");
-        await ScrollIntoView(control);
+        await ScrollIntoView(control!);
+        Recheck();
         if (!GodotObject.IsInstanceValid(control))
         {
             var rebuilt = MatchButton(VisibleButtons().Where(button => !button.Disabled).ToList(), label);
@@ -206,6 +383,10 @@ public sealed class Game2DRealInputHarness : IDisposable
         var view = _ui.GetViewport().GetVisibleRect();
         Assert(view.HasPoint(point), $"control '{label}' click point {point} is outside the viewport {view.Size}");
         await MoveMouse(point);
+        var beforeRecheck = control;
+        Recheck();
+        if (Tolerant && !ReferenceEquals(beforeRecheck, control))
+            point = ClickPoint(control);
         if (!GodotObject.IsInstanceValid(control))
         {
             var rebuilt = MatchButton(VisibleButtons().Where(button => !button.Disabled).ToList(), label);
@@ -214,8 +395,12 @@ public sealed class Game2DRealInputHarness : IDisposable
             point = ClickPoint(control);
         }
         var hovered = PickControlAt(point) ?? _ui.GetViewport().GuiGetHoveredControl();
+        if (Tolerant && control is Button hoveredButton && hovered is not null
+            && !HitsControl(hovered, control) && CoveredByModal(hoveredButton, hovered, point))
+            SkipStale($"control '{label.Split('\n')[0]}'", "blocked by an open modal panel");
         Assert(hovered is not null && HitsControl(hovered, control),
             $"real hover missed '{label}': hovered {(hovered is null || !GodotObject.IsInstanceValid(hovered) ? "nothing" : hovered.GetPath())}");
+        if (Tolerant) InputLog.Add($"clicked '{label.Split('\n')[0]}'");
         GD.Print($"  click: {label.Split('\n')[0]} @ {point.X:0},{point.Y:0}");
         await ClickAt(point);
     }
@@ -228,11 +413,21 @@ public sealed class Game2DRealInputHarness : IDisposable
 
     public async Task ClickWorld(Node2D space, Vector2 world)
     {
+        var startScreen = Screen;
+        var startScene = Tolerant ? StuckDetector.SceneKey(_shell) : "";
         var point = space.GetGlobalTransformWithCanvas() * world;
         var view = _ui.GetViewport().GetVisibleRect();
         if (!view.Grow(-8).HasPoint(point))
             await PanToward(() => space.GetGlobalTransformWithCanvas() * world);
         point = space.GetGlobalTransformWithCanvas() * world;
+        if (Tolerant)
+        {
+            if (Screen != startScreen || StuckDetector.SceneKey(_shell) != startScene)
+                SkipStale("world click", $"stale: screen changed from {startScreen} to {Screen} before the click");
+            var problem = space == _ui.Explore ? ExploreProblem()
+                : Screen != ShellScreen.Battle ? $"wrong screen: {Screen}" : null;
+            if (problem is not null) SkipStale("world click", problem);
+        }
         Assert(view.Grow(2).HasPoint(point), $"world point {world} mapped off-screen at {point}");
         await ClickAt(point);
     }
@@ -240,6 +435,7 @@ public sealed class Game2DRealInputHarness : IDisposable
     public async Task ClickExploreTile(int x, int y)
     {
         var centre = IsoMath.TileToScreen(x, y);
+        if (Tolerant) InputLog.Add($"exploration tile {x},{y}");
         GD.Print($"  explore-tile: {x},{y}");
         await ClickWorld(_ui.Explore, new Vector2(centre.X, centre.Y));
         await WaitForExploreWalk();
@@ -249,6 +445,7 @@ public sealed class Game2DRealInputHarness : IDisposable
     {
         var point = _ui.ExploreActorUprightPoint(actorName);
         Assert(point != Vector2.Zero, "actor upright point missing: " + actorName);
+        if (Tolerant) InputLog.Add($"actor {actorName}");
         GD.Print($"  explore-actor: {actorName}");
         await ClickWorld(_ui.Explore, point);
         await WaitForExploreWalk();
@@ -275,6 +472,7 @@ public sealed class Game2DRealInputHarness : IDisposable
     public async Task ClickBoardTile(int x, int y)
     {
         var centre = IsoMath.TileToScreen(x, y);
+        if (Tolerant) InputLog.Add($"battle tile {x},{y}");
         GD.Print($"  board-tile: {x},{y}");
         await ClickWorld(_ui.Board, new Vector2(centre.X, centre.Y));
     }
@@ -314,15 +512,24 @@ public sealed class Game2DRealInputHarness : IDisposable
 
     public async Task OpenMenuAction(string substring)
     {
-        if (!ButtonLabels().Any(label => label.Contains(substring, StringComparison.OrdinalIgnoreCase)))
-            await ClickButton("Menu");
-        await ClickButton(substring);
+        var open = !ButtonLabels().Any(label => label.Contains(substring, StringComparison.OrdinalIgnoreCase));
+        if (!Tolerant)
+        {
+            if (open) await ClickButton("Menu");
+            await ClickButton(substring);
+            return;
+        }
+        if (open && !await TryClickButton("Menu")) return;
+        await TryClickButton(substring);
     }
 
     public async Task DismissOutcome()
     {
         if (_ui.OutcomeDrawerVisible && ButtonLabels().Any(label => label == "Close"))
-            await ClickButton("Close");
+        {
+            if (Tolerant) await TryClickButton("Close");
+            else await ClickButton("Close");
+        }
     }
 
     public async Task ConfirmBattleIntro(bool required = false)
@@ -332,7 +539,10 @@ public sealed class Game2DRealInputHarness : IDisposable
         if (required)
             Assert(visible, "combat intro did not appear for this battle");
         if (visible)
-            await ClickButton("Enter the confrontation");
+        {
+            if (Tolerant) await TryClickButton("Enter the confrontation");
+            else await ClickButton("Enter the confrontation");
+        }
     }
 
     public void AssertOutcomeActionsUnclipped()

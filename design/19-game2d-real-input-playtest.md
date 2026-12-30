@@ -62,3 +62,47 @@ powershell -File godot\run_real_input_playtest.ps1 -Visual -Width 1920 -Height 1
 `--deep` raises the fuzz seed count and step budget for a local box run.
 
 Set `GODOT_EXE` if the runner cannot find a Godot 4.8 Mono binary.
+
+## Fuzz hardening
+
+The deterministic walkthrough stays strict: a missing or disabled button
+there still fails. Random fuzz steps validate targets before acting and
+record a `SKIP` with a reason when a target is unknown, stale, on the wrong
+screen, or blocked.
+
+The fuzz report separates skips, harness errors, and game errors, with the
+step, seed, and screen. An exception raised only in tester code is a harness
+error; the walk continues, and stops that seed after five consecutive harness
+errors. Exceptions raised in game code, layout failures, and softlocks are
+game errors and fail the seed. A stuck warning is reported when five battles
+or sixty steps pass without leaving the same campaign scene.
+
+Before the seed loop, fuzz mode sends invalid IDs and wrong-screen actions
+directly to the game on isolated shells and checks that the game rejects them
+without exceptions or state changes. During the walk it also checks that the
+harness skips invalid targets and that the UI ignores exploration input during
+combat and dialogue.
+
+Known game bugs are listed in `InvalidActionProbes.KnownIssues` and printed as
+`KNOWN GAME BUG` on every run. New failures, and known bugs that change or
+stop reproducing, fail the run. Set `LANTERNFALL_FUZZ_STRICT=1` to fail on
+known bugs as well. Remove an entry from that list when the game bug is fixed.
+
+The blind playtester runs the same probes:
+
+```
+dotnet run --project src/Lanternfall.Playtester -- --fuzz --seed 42 --fuzz-seeds 8 --steps 200
+```
+
+The shared fuzz support lives in `src/Lanternfall.Playtester/FuzzSupport.cs`
+and is linked into the Godot project and the test suite.
+
+## Mouse coordinates and content stretch
+
+The harness picks click points in viewport (canvas) coordinates. PushInput
+treats event positions as window coordinates unless told otherwise, and
+Input.WarpMouse uses window pixels. With content stretch on, the window is
+larger than the 1280x720 viewport, so the harness maps each point through
+the viewport final transform before sending it. With stretch off that
+transform is the identity. The exit-label pixel check reads the captured
+image, which is in window pixels, and maps label rectangles the same way.

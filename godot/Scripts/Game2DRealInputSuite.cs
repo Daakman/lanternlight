@@ -1,5 +1,6 @@
 using Godot;
 using Lanternfall.Core;
+using Lanternfall.TestSupport;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -66,6 +67,10 @@ public partial class Game2DRealInputSuite : Node
 
             if (options.Mode is "fuzz" or "all")
             {
+                var probeScenario = RunInvalidActionProbes(report);
+                report.Scenarios.Add(probeScenario);
+                if (probeScenario.Status != "pass") failures++;
+
                 for (var i = 0; i < options.FuzzSeeds; i++)
                 {
                     var seed = options.Seed + 17 * (i + 1);
@@ -166,6 +171,9 @@ public partial class Game2DRealInputSuite : Node
         {
             scenario.Status = "fail";
             scenario.Error = e.ToString();
+            scenario.ErrorCategory = (e is FuzzStepReportedException
+                ? (e.Message.StartsWith("HARNESS ERROR", StringComparison.Ordinal) ? FuzzErrorKind.Harness : FuzzErrorKind.Game)
+                : FuzzErrorClassifier.Classify(e)) == FuzzErrorKind.Harness ? "harness" : "game";
             if (harness is not null) scenario.UiErrors.AddRange(harness.Errors);
             GD.Print($"GAME2D REAL INPUT FAIL: {name}: {e.Message}");
         }
@@ -626,61 +634,216 @@ public partial class Game2DRealInputSuite : Node
     static async Task React(Game2DRealInputHarness h)
     {
         if (h.Shell.Battle().CanParry && h.ButtonLabels().Any(label => label.Contains("Parry")))
-            await h.ClickButton("Parry");
+            await h.TryClickButton("Parry");
         else if (h.ButtonLabels().Any(label => label.Contains("Dodge")))
-            await h.ClickButton("Dodge");
+            await h.TryClickButton("Dodge");
         else
-            await h.ClickButton("Take the Hit");
+            await h.TryClickButton("Take the Hit");
+    }
+
+    // Invalid-action probes use isolated shells, so they never touch a fuzz walk's RNG.
+    ScenarioResult RunInvalidActionProbes(PlaytestReport report)
+    {
+        var scenario = new ScenarioResult { Name = "invalid-action probes", Seed = 42 };
+        try
+        {
+            var dataDir = Path.GetFullPath(Path.Combine(ProjectSettings.GlobalizePath("res://"), "..", "data"));
+            var results = InvalidActionProbes.RunIsolated(dataDir);
+            foreach (var probe in results)
+            {
+                report.Probes.Add(InvalidActionProbes.Describe(probe));
+                GD.Print("  PROBE " + InvalidActionProbes.Describe(probe));
+                if (InvalidActionProbes.FailsRun(probe))
+                    scenario.Error = (scenario.Error is null ? "" : scenario.Error + "\n")
+                        + InvalidActionProbes.Describe(probe);
+            }
+            scenario.Status = scenario.Error is null ? "pass" : "fail";
+        }
+        catch (Exception ex)
+        {
+            scenario.Status = "fail";
+            scenario.Error = ex.ToString();
+        }
+        return scenario;
     }
 
     async Task FuzzWalk(Game2DRealInputHarness h, int seed, int maxSteps, FuzzSeedResult fuzz)
     {
+        var reportData = new FuzzReportData();
+        try
+        {
+            await FuzzSteps(h, seed, maxSteps, fuzz, reportData);
+        }
+        catch (Exception ex)
+        {
+            if (ex is not FuzzStepReportedException)
+            {
+                var entry = reportData.RecordError(ex, Math.Max(0, fuzz.Steps - 1), seed, h.Screen.ToString());
+                var label = entry.Kind == FuzzErrorKind.Harness ? "HARNESS ERROR" : "GAME ERROR";
+                GD.Print($"  {label} fuzz seed {seed} step {entry.Step} screen {entry.Screen}: {ex.Message}");
+                throw new FuzzStepReportedException($"{label} fuzz seed {seed} step {entry.Step} screen {entry.Screen}: {ex.Message}", ex);
+            }
+            throw;
+        }
+        finally
+        {
+            h.ClearSkips();
+            fuzz.SkipCount = reportData.Skips.Count;
+            fuzz.SkipDetails = reportData.Skips.Select(skip =>
+                $"step {skip.Step} seed {skip.Seed} screen {skip.Screen}: {skip.Target} ({skip.Reason})").ToList();
+            fuzz.HarnessErrorCount = reportData.HarnessErrors.Count;
+            fuzz.HarnessErrors = reportData.HarnessErrors.Select(DescribeError).ToList();
+            fuzz.GameErrorCount = reportData.GameErrors.Count;
+            fuzz.GameErrors = reportData.GameErrors.Select(DescribeError).ToList();
+            fuzz.StuckReports = reportData.StuckReports.Select(StuckDetector.Describe).ToList();
+            GD.Print($"  FUZZ SUMMARY seed {seed}: steps {fuzz.Steps}, skips {fuzz.SkipCount}, " +
+                $"harness errors {fuzz.HarnessErrorCount}, game errors {fuzz.GameErrorCount}, stuck reports {fuzz.StuckReports.Count}");
+        }
+    }
+
+    static string DescribeError(FuzzStepError error) =>
+        $"step {error.Step} seed {error.Seed} screen {error.Screen}: {error.ExceptionType}: {error.Message}\n{error.StackTrace}";
+
+    async Task FuzzSteps(Game2DRealInputHarness h, int seed, int maxSteps, FuzzSeedResult fuzz, FuzzReportData reportData)
+    {
         var rng = new Random(seed);
         var coverage = new FuzzCoverage();
+        var detector = new StuckDetector();
+        // Coverage milestones stay strict: a missing control there is a game regression.
         await h.FinishCharGen();
+
+        // UI-level wrong-screen input: exploration is hidden during combat,
+        // and combat input must not be sent here before a battle exists.
+        var battleUiProbed = false;
+        var popupProbed = false;
         await CoverFuzzMilestones(h, coverage);
+        h.Tolerant = true;
         var lastKey = h.ProgressKey();
-        var stuck = 0;
+        var unchanged = 0;
+        var consecutiveHarnessErrors = 0;
+        detector.Initialize(h.Shell);
+
         for (var step = 0; step < maxSteps; step++)
         {
             fuzz.Steps = step + 1;
-            await RecoverIfNeeded(h);
-            if (h.Screen == ShellScreen.Title)
+            var startScreen = h.Screen;
+            h.InputLog.Clear();
+            var titleStep = false;
+            try
             {
-                if (h.ButtonLabels().Any(label => label.Contains("Start New Emberreach Campaign")))
-                    await h.FinishCharGen();
-                else if (h.ButtonLabels().Any(label => label.Contains("Quick Tactical Skirmish")))
-                    await h.ClickButton("Quick Tactical Skirmish");
-                coverage.Exploration++;
-                continue;
-            }
-            if (h.Screen == ShellScreen.Battle)
-            {
-                await FuzzCombatStep(h, rng);
-                coverage.Combat++;
-            }
-            else if (h.Screen is ShellScreen.Case or ShellScreen.Hub)
-            {
-                await FuzzExploreStep(h, rng);
-                coverage.Exploration++;
-                if (h.Ui.ConversationPanelVisible) coverage.Dialogue++;
-                if (h.Ui.StationPanelVisible) coverage.Stations++;
-            }
-            else
-                await FuzzOverlayStep(h, rng);
+                if (step % 20 == 0)
+                    await CheckValidatedSkips(h, seed, step, reportData);
 
-            var layout = await h.CheckOcclusion($"fuzz-{seed}-{step}");
-            h.Assert(layout.Passed, "fuzz layout failed: " + string.Join(" | ", layout.Issues));
-            var key = h.ProgressKey();
-            if (key == lastKey) stuck++;
-            else stuck = 0;
-            lastKey = key;
-            if (stuck >= 18)
-            {
+                if (!battleUiProbed && h.Screen == ShellScreen.Battle)
+                {
+                    battleUiProbed = true;
+                    CheckUiIgnored(h, fuzz, "exploration input during combat", () => h.Ui.ClickExploreTile(-1, -1));
+                }
+                if (!popupProbed && h.Screen == ShellScreen.Case && h.Shell.Case().InDialogue)
+                {
+                    popupProbed = true;
+                    var tile = h.Ui.Explore.View.Interactables.FirstOrDefault();
+                    if (tile is not null)
+                        CheckUiIgnored(h, fuzz, "exploration input during dialogue", () => h.Ui.ClickExploreTile(tile.X, tile.Y));
+                    else
+                        popupProbed = false;
+                }
+
                 await RecoverIfNeeded(h);
-                if (h.ProgressKey() == lastKey)
-                    throw new InvalidOperationException($"softlock at fuzz step {step}: {key}");
-                stuck = 0;
+                if (h.Screen == ShellScreen.Title)
+                {
+                    if (h.ButtonLabels().Any(label => label.Contains("Start New Emberreach Campaign")))
+                        await h.FinishCharGen();
+                    else if (h.ButtonLabels().Any(label => label.Contains("Quick Tactical Skirmish")))
+                        await h.TryClickButton("Quick Tactical Skirmish");
+                    coverage.Exploration++;
+                    titleStep = true;
+                }
+                else if (h.Screen == ShellScreen.Battle)
+                {
+                    await FuzzCombatStep(h, rng);
+                    coverage.Combat++;
+                }
+                else if (h.Screen is ShellScreen.Case or ShellScreen.Hub)
+                {
+                    await FuzzExploreStep(h, rng);
+                    coverage.Exploration++;
+                    if (h.Ui.ConversationPanelVisible) coverage.Dialogue++;
+                    if (h.Ui.StationPanelVisible) coverage.Stations++;
+                }
+                else
+                    await FuzzOverlayStep(h, rng);
+                consecutiveHarnessErrors = 0;
+            }
+            catch (FuzzSkipSignal)
+            {
+                // The harness already logged why this action was skipped.
+                consecutiveHarnessErrors = 0;
+            }
+            catch (Exception ex) when (FuzzErrorClassifier.Classify(ex) == FuzzErrorKind.Harness)
+            {
+                reportData.RecordError(ex, step, seed, startScreen.ToString(), FuzzErrorKind.Harness);
+                GD.Print($"  HARNESS ERROR fuzz seed {seed} step {step} screen {startScreen}: {ex}");
+                consecutiveHarnessErrors++;
+            }
+            catch (Exception ex)
+            {
+                reportData.RecordError(ex, step, seed, startScreen.ToString(), FuzzErrorKind.Game);
+                GD.Print($"  GAME ERROR fuzz seed {seed} step {step} screen {startScreen}: {ex.Message}");
+                DrainHarnessSkips(h, reportData, step, seed, startScreen);
+                throw new FuzzStepReportedException($"GAME ERROR fuzz seed {seed} step {step} screen {startScreen}: {ex.Message}", ex);
+            }
+            DrainHarnessSkips(h, reportData, step, seed, startScreen);
+
+            if (h.Errors.Count > 0)
+                throw new FuzzGameException("Game2D reported UI errors: " + string.Join(" | ", h.Errors));
+            if (reportData.GameErrors.Count > 0)
+                throw new FuzzGameException(reportData.GameErrors[^1].Message);
+            if (consecutiveHarnessErrors >= 5)
+                throw new FuzzStepReportedException(
+                    $"HARNESS ERROR fuzz seed {seed} step {step} screen {h.Screen}: five consecutive harness errors",
+                    new FuzzHarnessException("five consecutive harness errors"));
+
+            var actionDescription = $"step {step} {startScreen}->{h.Screen}: " +
+                (h.InputLog.Count > 0 ? string.Join(", ", h.InputLog) : "no input");
+            if (detector.Observe(h.Shell, step, seed, actionDescription) is { } stuckReport)
+            {
+                reportData.StuckReports.Add(stuckReport);
+                GD.Print("  STUCK " + StuckDetector.Describe(stuckReport));
+            }
+            if (titleStep) continue;
+
+            try
+            {
+                var layout = await h.CheckOcclusion($"fuzz-{seed}-{step}");
+                h.Assert(layout.Passed, "fuzz layout failed: " + string.Join(" | ", layout.Issues));
+                var key = h.ProgressKey();
+                if (key == lastKey) unchanged++;
+                else unchanged = 0;
+                lastKey = key;
+                if (unchanged >= 18)
+                {
+                    await RecoverIfNeeded(h);
+                    if (h.ProgressKey() == lastKey)
+                    {
+                        var recent = $"fuzz seed {seed} step {step} scene {StuckDetector.SceneKey(h.Shell)} screen {h.Screen}";
+                        reportData.StuckReports.Add(new FuzzStuckReport(seed, step, StuckDetector.SceneKey(h.Shell),
+                            h.Screen.ToString(), 0, unchanged, "softlock: state did not change", [actionDescription]));
+                        throw new FuzzGameException($"softlock at {recent}: unchanged progress key {key}");
+                    }
+                    unchanged = 0;
+                }
+            }
+            catch (Exception ex)
+            {
+                var kind = FuzzErrorClassifier.Classify(ex);
+                reportData.RecordError(ex, step, seed, h.Screen.ToString(), kind);
+                var label = kind == FuzzErrorKind.Harness ? "HARNESS ERROR" : "GAME ERROR";
+                throw new FuzzStepReportedException($"{label} fuzz seed {seed} step {step} screen {h.Screen}: {ex.Message}", ex);
+            }
+            finally
+            {
+                DrainHarnessSkips(h, reportData, step, seed, startScreen);
             }
         }
         h.Assert(coverage.Exploration > 0, "fuzz seed hit 0 exploration interactions");
@@ -692,6 +855,57 @@ public partial class Game2DRealInputSuite : Node
         fuzz.Dialogue = coverage.Dialogue;
         fuzz.Stations = coverage.Stations;
         fuzz.Combat = coverage.Combat;
+    }
+
+    /// <summary>Exercises the harness's own validation with invalid targets.
+    /// These requests must be skipped without changing the game.</summary>
+    static async Task CheckValidatedSkips(Game2DRealInputHarness h, int seed, int step, FuzzReportData reportData)
+    {
+        var before = GameShellStateSnapshot.Capture(h.Shell);
+        var actions = h.Validated;
+        var results = new List<bool>();
+        switch ((step / 20) % 4)
+        {
+            case 0:
+                results.Add(actions.Choose("zz_no_such_choice"));
+                results.Add(actions.Travel("zz_no_such_room"));
+                break;
+            case 1:
+                results.Add(actions.Choose("depart_for_pier_nine", expectedScene: "zz_previous_scene"));
+                results.Add(actions.UseItem(h.Shell.Party?.Members.FirstOrDefault()?.Id, "zz_no_such_item"));
+                break;
+            case 2:
+                results.Add(await h.TryClickExploreActor("zz_no_such_npc"));
+                results.Add(await h.TryClickExploreInteraction("zz_no_such_interaction"));
+                break;
+            default:
+                results.Add(await h.TryClickExploreTile(-1, -1));
+                results.Add(await h.TryClickBoardTile(-1, -1));
+                break;
+        }
+        if (results.Any(result => result))
+            throw new FuzzHarnessException("harness validation did not skip an invalid target");
+        if (before != GameShellStateSnapshot.Capture(h.Shell))
+            throw new FuzzGameException("skipped invalid harness action changed game state");
+        DrainHarnessSkips(h, reportData, step, seed, h.Screen);
+    }
+
+    static void CheckUiIgnored(Game2DRealInputHarness h, FuzzSeedResult fuzz, string name, Action input)
+    {
+        var before = GameShellStateSnapshot.Capture(h.Shell);
+        var walking = h.Ui.ExploreWalking;
+        try { input(); }
+        catch (Exception ex) { throw new FuzzGameException(name + " threw: " + ex.Message, ex); }
+        if (before != GameShellStateSnapshot.Capture(h.Shell) || (!walking && h.Ui.ExploreWalking))
+            throw new FuzzGameException(name + " changed game state");
+        fuzz.UiProbeDetails.Add(name + ": ignored; state unchanged");
+    }
+
+    static void DrainHarnessSkips(Game2DRealInputHarness h, FuzzReportData reportData, int step, int seed, ShellScreen screen)
+    {
+        foreach (var skip in h.Skips)
+            reportData.RecordSkip(step, seed, screen.ToString(), skip.Target, skip.Reason);
+        h.ClearSkips();
     }
 
     static async Task CoverFuzzMilestones(Game2DRealInputHarness h, FuzzCoverage coverage)
@@ -747,14 +961,25 @@ public partial class Game2DRealInputSuite : Node
     static async Task RecoverIfNeeded(Game2DRealInputHarness h)
     {
         if (h.Ui.ActionPopupVisible && h.ButtonLabels().Any(label => label == "Close"))
-            await h.ClickButton("Close");
+        {
+            if (h.Tolerant) await h.TryClickButton("Close");
+            else await h.ClickButton("Close");
+        }
         if (h.Screen == ShellScreen.Battle && h.Shell.Battle().PendingReaction)
             await React(h);
         if (h.Screen is ShellScreen.Save or ShellScreen.Load or ShellScreen.Loadout or ShellScreen.SpendXp
             && h.ButtonLabels().Any(label => label is "Back" or "Return to the Safe House" or "Close"))
         {
-            if (h.ButtonLabels().Any(label => label == "Back")) await h.ClickButton("Back");
-            else if (h.ButtonLabels().Any(label => label == "Return to the Safe House")) await h.ClickButton("Return to the Safe House");
+            if (h.ButtonLabels().Any(label => label == "Back"))
+            {
+                if (h.Tolerant) await h.TryClickButton("Back");
+                else await h.ClickButton("Back");
+            }
+            else if (h.ButtonLabels().Any(label => label == "Return to the Safe House"))
+            {
+                if (h.Tolerant) await h.TryClickButton("Return to the Safe House");
+                else await h.ClickButton("Return to the Safe House");
+            }
         }
     }
 
@@ -763,14 +988,14 @@ public partial class Game2DRealInputSuite : Node
         if (h.Ui.OutcomeDrawerVisible)
         {
             if (h.Shell.Case().PendingReroll && rng.Next(2) == 0 && h.ButtonLabels().Any(label => label.Contains("Lantern-Spark")))
-                await h.ClickButton("Lantern-Spark");
+                await h.TryClickButton("Lantern-Spark");
             else if (h.ButtonLabels().Any(label => label == "Close"))
-                await h.ClickButton("Close");
+                await h.TryClickButton("Close");
             return;
         }
         if (h.Ui.RerollRecoverVisible && rng.Next(3) == 0)
         {
-            await h.ClickButton("Lantern-Spark Reroll");
+            await h.TryClickButton("Lantern-Spark Reroll");
             return;
         }
         if (h.Ui.ConversationPanelVisible)
@@ -778,12 +1003,12 @@ public partial class Game2DRealInputSuite : Node
             var choices = h.VisibleButtons().Where(button => !button.Disabled).ToList();
             if (choices.Count == 0) return;
             var picked = choices[rng.Next(choices.Count)];
-            await h.ClickControl(picked, picked.Text);
+            await h.TryClickControl(picked, picked.Text);
             return;
         }
         if (h.Ui.StationPanelVisible)
         {
-            if (rng.Next(3) == 0) await h.ClickButton("Close");
+            if (rng.Next(3) == 0) await h.TryClickButton("Close");
             else await FuzzOverlayStep(h, rng);
             return;
         }
@@ -792,7 +1017,7 @@ public partial class Game2DRealInputSuite : Node
             var choices = h.VisibleButtons().Where(button => !button.Disabled && button.Text != "Journal").ToList();
             if (choices.Count == 0) return;
             var pick = choices[rng.Next(choices.Count)];
-            await h.ClickControl(pick, pick.Text);
+            await h.TryClickControl(pick, pick.Text);
             return;
         }
 
@@ -804,19 +1029,22 @@ public partial class Game2DRealInputSuite : Node
             if (actors.Count > 0 && rng.Next(2) == 0)
             {
                 var actor = actors[rng.Next(actors.Count)];
-                await h.ClickExploreActor(actor.Name);
+                await h.TryClickExploreActor(actor.Id);
                 return;
             }
             if (spots.Count > 0)
             {
                 var spot = spots[rng.Next(spots.Count)];
-                await h.ClickExploreTile(spot.X, spot.Y);
+                if (!string.IsNullOrEmpty(spot.Id) && h.Ui.Explore.View.Interactables.Count(item => item.Id == spot.Id) == 1)
+                    await h.TryClickExploreInteraction(spot.Id, h.Ui.Explore.View.RoomId);
+                else
+                    await h.TryClickExploreTile(spot.X, spot.Y, h.Ui.Explore.View.RoomId);
                 return;
             }
         }
         if (roll == 6)
         {
-            await h.ClickButton("Save Game");
+            await h.TryClickButton("Save Game");
             return;
         }
         if (roll == 7)
@@ -833,7 +1061,7 @@ public partial class Game2DRealInputSuite : Node
         if (h.Shell.Encounter is not { Status: "active" })
         {
             if (h.ButtonLabels().Any(label => label.Contains("Return")))
-                await h.ClickButton("Return");
+                await h.TryClickButton("Return");
             return;
         }
         if (h.Shell.Battle().PendingReaction)
@@ -848,7 +1076,7 @@ public partial class Game2DRealInputSuite : Node
         }
         if (h.Shell.Battle().HalfActionsLeft <= 0)
         {
-            await h.ClickButton("End Turn");
+            await h.TryClickButton("End Turn");
             return;
         }
         var actions = h.VisibleButtons().Where(button => !button.Disabled && button.Text != "Quit").ToList();
@@ -861,7 +1089,7 @@ public partial class Game2DRealInputSuite : Node
             if (reachable.Count > 0)
             {
                 var dest = reachable[rng.Next(reachable.Count)];
-                await h.ClickBoardTile(dest.X, dest.Y);
+                await h.TryClickBoardTile(dest.X, dest.Y);
                 return;
             }
         }
@@ -871,7 +1099,7 @@ public partial class Game2DRealInputSuite : Node
             if (attackable.Count > 0)
             {
                 var foe = h.Shell.Encounter!.Combatants[attackable[rng.Next(attackable.Count)]];
-                await h.ClickBoardTile(foe.X, foe.Y);
+                await h.TryClickBoardTile(foe.X, foe.Y);
                 return;
             }
         }
@@ -886,11 +1114,11 @@ public partial class Game2DRealInputSuite : Node
         if (usable.Count > 0)
         {
             var button = usable[rng.Next(usable.Count)];
-            await h.ClickControl(button, button.Text);
+            await h.TryClickControl(button, button.Text);
             return;
         }
         if (h.ButtonLabels().Any(label => label.Contains("End Turn")))
-            await h.ClickButton("End Turn");
+            await h.TryClickButton("End Turn");
     }
 
     static async Task FuzzOverlayStep(Game2DRealInputHarness h, Random rng)
@@ -902,7 +1130,7 @@ public partial class Game2DRealInputSuite : Node
             return;
         }
         var button = buttons[rng.Next(buttons.Count)];
-        await h.ClickControl(button, button.Text);
+        await h.TryClickControl(button, button.Text);
     }
 
     async Task Milestone(Game2DRealInputHarness h, PlaytestReport report, bool capture, string fileName, string milestone, int width, int height)
@@ -993,7 +1221,13 @@ public partial class Game2DRealInputSuite : Node
             // plate fill is semi-transparent).
             if (pixels is not null)
             {
-                var (pixelOk, detail) = CheckExitLabelPixels(label, entry, pixels);
+                // The captured image is in window pixels; with content stretch
+                // it is larger than the viewport, so map viewport rects through
+                // the viewport's final transform before sampling.
+                var toImage = pixels.GetWidth() == (int)MathF.Round(vp.X) && pixels.GetHeight() == (int)MathF.Round(vp.Y)
+                    ? Transform2D.Identity
+                    : h.Ui.GetViewport().GetFinalTransform();
+                var (pixelOk, detail) = CheckExitLabelPixels(label, entry, pixels, toImage);
                 h.Assert(pixelOk, $"EXIT LABEL PIXELS {label} [{view.RoomId}] {tile.X},{tile.Y}: {detail}");
             }
         }
@@ -1095,9 +1329,11 @@ public partial class Game2DRealInputSuite : Node
     /// rendered line must show light ink across its full measured width.
     /// A plate hidden behind a wall prism fails here even when its
     /// recorded rectangle is perfect.</summary>
-    static (bool Ok, string Detail) CheckExitLabelPixels(string label, DrawnExitLabel entry, Image image)
+    static (bool Ok, string Detail) CheckExitLabelPixels(string label, DrawnExitLabel entry, Image image, Transform2D toImage)
     {
-        var r = entry.ViewportRect;
+        var r = toImage * entry.ViewportRect;
+        var pixelScale = Math.Max(1f, toImage.X.Length());
+        var band = (int)MathF.Ceiling(pixelScale);
         var x0 = Math.Max(0, (int)MathF.Floor(r.Position.X));
         var y0 = Math.Max(0, (int)MathF.Floor(r.Position.Y));
         var x1 = Math.Min(image.GetWidth() - 1, (int)MathF.Ceiling(r.End.X) - 1);
@@ -1106,7 +1342,7 @@ public partial class Game2DRealInputSuite : Node
             return (false, $"plate viewport rect {r} does not fit in {image.GetWidth()}x{image.GetHeight()}");
         bool GoldAt(int x, int y)
         {
-            for (var dy = -1; dy <= 1; dy++)
+            for (var dy = -band; dy <= band; dy++)
             {
                 var yy = y + dy;
                 if (yy >= 0 && yy < image.GetHeight() && IsGold(image.GetPixel(x, yy))) return true;
@@ -1115,7 +1351,7 @@ public partial class Game2DRealInputSuite : Node
         }
         bool GoldAtH(int x, int y)
         {
-            for (var dx = -1; dx <= 1; dx++)
+            for (var dx = -band; dx <= band; dx++)
             {
                 var xx = x + dx;
                 if (xx >= 0 && xx < image.GetWidth() && IsGold(image.GetPixel(xx, y))) return true;
@@ -1140,16 +1376,16 @@ public partial class Game2DRealInputSuite : Node
         var inkOk = entry.Lines.Count >= 1 && entry.Lines.Count == entry.LineWidths.Count;
         for (var i = 0; i < entry.Lines.Count && inkOk; i++)
         {
-            var bandTop = (int)MathF.Floor(r.Position.Y) + 2 + i * (int)ExplorationBoard2D.LabelLineHeight;
-            var bandBottom = Math.Min(y1 - 2, bandTop + 13);
+            var bandTop = (int)MathF.Floor(r.Position.Y) + (int)MathF.Ceiling(2 * pixelScale) + (int)MathF.Round(i * (int)ExplorationBoard2D.LabelLineHeight * pixelScale);
+            var bandBottom = Math.Min(y1 - (int)MathF.Ceiling(2 * pixelScale), bandTop + (int)MathF.Round(13 * pixelScale));
             var inkWidth = entry.LineWidths[i] * scale;
             var inkX0 = r.Position.X + (r.Size.X - inkWidth) * 0.5f;
             var inkX1 = r.Position.X + (r.Size.X + inkWidth) * 0.5f;
             // Glyph side bearings keep ink a couple of pixels inside the
             // measured string width; inset before segmenting.
-            var span0 = Math.Max(x0 + 3, (int)MathF.Ceiling(inkX0 + 3f));
-            var span1 = Math.Min(x1 - 3, (int)MathF.Floor(inkX1 - 3f));
-            var segments = span1 > span0 ? Math.Clamp((int)((span1 - span0) / 24f), 1, 4) : 0;
+            var span0 = Math.Max(x0 + (int)MathF.Ceiling(3 * pixelScale), (int)MathF.Ceiling(inkX0 + 3f * pixelScale));
+            var span1 = Math.Min(x1 - (int)MathF.Ceiling(3 * pixelScale), (int)MathF.Floor(inkX1 - 3f * pixelScale));
+            var segments = span1 > span0 ? Math.Clamp((int)((span1 - span0) / (24f * pixelScale)), 1, 4) : 0;
             var count = 0;
             var covered = 0;
             if (segments > 0)
@@ -1332,6 +1568,7 @@ sealed class PlaytestReport
     public List<ScenarioResult> Scenarios { get; set; } = [];
     public List<LayoutCheckResult> LayoutChecks { get; set; } = [];
     public List<FuzzSeedResult> Fuzz { get; set; } = [];
+    public List<string> Probes { get; set; } = [];
     public ErrorCounts Errors { get; set; } = new();
 }
 
@@ -1343,6 +1580,7 @@ sealed class ScenarioResult
     public int ViewportWidth { get; set; }
     public int ViewportHeight { get; set; }
     public string? Error { get; set; }
+    public string? ErrorCategory { get; set; }
     public List<string> UiErrors { get; set; } = [];
 }
 
@@ -1358,6 +1596,19 @@ sealed class FuzzSeedResult
     public int Dialogue { get; set; }
     public int Stations { get; set; }
     public int Combat { get; set; }
+    public int SkipCount { get; set; }
+    public List<string> SkipDetails { get; set; } = [];
+    public int HarnessErrorCount { get; set; }
+    public int GameErrorCount { get; set; }
+    public List<string> HarnessErrors { get; set; } = [];
+    public List<string> GameErrors { get; set; } = [];
+    public List<string> StuckReports { get; set; } = [];
+    public List<string> UiProbeDetails { get; set; } = [];
+}
+
+sealed class FuzzStepReportedException : Exception
+{
+    public FuzzStepReportedException(string message, Exception inner) : base(message, inner) { }
 }
 
 sealed class FuzzCoverage

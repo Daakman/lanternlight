@@ -9,4 +9,11 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Lanternfall.Core\Lanternfall.Core.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Shared fuzz support, also compiled into the Playtester and Godot
+         projects; kept Godot-free so all three can use it. -->
+    <Compile Include="..\..\src\Lanternfall.Playtester\FuzzSupport.cs" Link="FuzzSupport.cs" />
+    <Compile Include="..\..\src\Lanternfall.Playtester\PlayerScreen.cs" Link="PlayerScreen.cs" />
+    <Compile Include="..\..\src\Lanternfall.Playtester\ActionGuard.cs" Link="ActionGuard.cs" />
+  </ItemGroup>
 </Project>

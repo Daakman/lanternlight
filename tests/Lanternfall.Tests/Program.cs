@@ -805,6 +805,7 @@ tests.AddRange(NpcDialogueMenuTests.RunAll());
 tests.AddRange(WipeRecoveryTests.RunAll());
 tests.AddRange(TransitionGuardTests.RunAll());
 tests.AddRange(QaPlaytestFixTests.RunAll());
+tests.AddRange(FuzzHardeningTests.RunAll());
 
 if (listOnly)
 {

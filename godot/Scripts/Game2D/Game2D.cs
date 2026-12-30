@@ -101,16 +101,6 @@ public partial class Game2D : Node2D
 
     public override void _Ready()
     {
-        // Headless real-input automation warps the mouse in window pixels.
-        // Stretch keeps a 1280x720 logical viewport, so a 1920x1080 headless
-        // click misses. Visual play keeps stretch so the UI scales up.
-        if (DisplayServer.GetName().Equals("headless", StringComparison.OrdinalIgnoreCase)
-            || OS.HasFeature("headless"))
-        {
-            var window = GetWindow();
-            if (window is not null)
-                window.ContentScaleMode = Window.ContentScaleModeEnum.Disabled;
-        }
         var saveDir = Path.Combine(OS.GetUserDataDir(), "saves");
         var seed = SeedOverride;
         foreach (var arg in OS.GetCmdlineUserArgs())

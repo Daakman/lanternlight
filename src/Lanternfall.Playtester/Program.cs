@@ -6,6 +6,9 @@ var seed = 42;
 var auto = false;
 var checkGolden = false;
 var writeGolden = false;
+var fuzz = false;
+var fuzzSteps = 200;
+var fuzzSeeds = 1;
 var caseLimit = 1;
 for (var i = 0; i < args.Length; i++)
 {
@@ -19,6 +22,25 @@ for (var i = 0; i < args.Length; i++)
             break;
         case "--write-golden":
             writeGolden = true;
+            break;
+        case "--fuzz":
+            fuzz = true;
+            break;
+        case "--fuzz-seeds":
+            if (i + 1 >= args.Length || !int.TryParse(args[++i], out var seedCount) || seedCount < 1)
+            {
+                Console.Error.WriteLine("error: --fuzz-seeds requires a positive integer");
+                return 1;
+            }
+            fuzzSeeds = seedCount;
+            break;
+        case "--steps":
+            if (i + 1 >= args.Length || !int.TryParse(args[++i], out var stepCount) || stepCount < 1)
+            {
+                Console.Error.WriteLine("error: --steps requires a positive integer");
+                return 1;
+            }
+            fuzzSteps = stepCount;
             break;
         case "--seed" when i + 1 < args.Length && int.TryParse(args[++i], out var parsed):
             seed = parsed;
@@ -39,6 +61,15 @@ for (var i = 0; i < args.Length; i++)
 }
 
 var dataDir = FindDataDir();
+if (fuzz)
+{
+    if (auto || checkGolden || writeGolden)
+    {
+        Console.Error.WriteLine("error: --fuzz cannot be combined with transcript modes");
+        return 1;
+    }
+    return FuzzRunner.Run(dataDir, seed, fuzzSteps, fuzzSeeds);
+}
 var saveDir = Path.Combine(Path.GetTempPath(), "lanternfall-playtester-" + Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(saveDir);
 try
@@ -57,9 +88,23 @@ finally
 
 static int RunInteractive(GameShell shell)
 {
+    var report = new Lanternfall.TestSupport.FuzzReportData();
+    var step = 0;
     while (true)
     {
-        var screen = PlayerScreen.Render(shell, out var actions);
+        string screen;
+        List<PlayerScreen.ActionItem> actions;
+        try
+        {
+            screen = PlayerScreen.Render(shell, out actions);
+        }
+        catch (Exception ex)
+        {
+            var error = report.RecordError(ex, step, shell.Seed, shell.Screen.ToString());
+            var label = error.Kind == Lanternfall.TestSupport.FuzzErrorKind.Harness ? "HARNESS ERROR" : "GAME ERROR";
+            Console.Error.WriteLine($"{label} step {step} seed {shell.Seed} screen {shell.Screen} {error.ExceptionType}: {error.Message}");
+            return 1;
+        }
         Console.Write(screen);
         if (actions.Count == 0)
         {
@@ -75,14 +120,41 @@ static int RunInteractive(GameShell shell)
             Console.WriteLine("Enter one of the numbered actions.");
             continue;
         }
-        actions[index - 1].Apply();
+        var skipsBefore = report.Skips.Count;
+        var errorsBefore = report.HarnessErrors.Count + report.GameErrors.Count;
+        ActionGuard.Apply(shell, actions[index - 1], report, step++, seed: shell.Seed);
+        if (report.Skips.Count > skipsBefore)
+            Console.WriteLine("Skipped: " + report.Skips[^1].Reason);
+        if (report.HarnessErrors.Count + report.GameErrors.Count > errorsBefore)
+        {
+            var harnessErrors = report.HarnessErrors.Where(e => e.Step == step - 1).ToList();
+            var gameErrors = report.GameErrors.Where(e => e.Step == step - 1).ToList();
+            foreach (var error in harnessErrors)
+                Console.Error.WriteLine($"HARNESS ERROR step {error.Step} seed {error.Seed} screen {error.Screen} {error.ExceptionType}: {error.Message}");
+            foreach (var error in gameErrors)
+                Console.Error.WriteLine($"GAME ERROR step {error.Step} seed {error.Seed} screen {error.Screen} {error.ExceptionType}: {error.Message}");
+            return 1;
+        }
         Console.WriteLine();
     }
 }
 
 static int RunAutoTranscript(GameShell shell, int seed, int caseLimit)
 {
-    WriteTranscript(BuildAutoTranscript(shell, seed, caseLimit));
+    string transcript;
+    try
+    {
+        transcript = BuildAutoTranscript(shell, seed, caseLimit);
+    }
+    catch (Exception ex)
+    {
+        var label = Lanternfall.TestSupport.FuzzErrorClassifier.Classify(ex) == Lanternfall.TestSupport.FuzzErrorKind.Harness
+            ? "HARNESS ERROR" : "GAME ERROR";
+        Console.Error.WriteLine($"{label} auto-transcript seed {seed} screen {shell.Screen} {ex.GetType().Name}: {ex.Message}");
+        Console.Error.WriteLine(ex.StackTrace);
+        return 1;
+    }
+    WriteTranscript(transcript);
     return 0;
 }
 
@@ -200,7 +272,7 @@ static string BuildAutoTranscript(GameShell shell, int seed, int caseLimit)
             throw new InvalidOperationException($"auto-transcript could not find an action on {heading}. Available: {string.Join(" | ", actions.Select(a => a.Label))}");
         transcript.WriteLine($"Chosen: {chosen.Label}");
         transcript.WriteLine();
-        chosen.Apply();
+        ActionGuard.ApplyStrict(shell, chosen);
         return true;
     }
 
@@ -383,7 +455,7 @@ static void WalkCase(GameShell shell, StringWriter transcript, Action<string> du
         transcript.WriteLine("Chosen: " + next.Label);
         transcript.WriteLine();
         shell.ForcedRoll = 1;
-        next.Apply();
+        ActionGuard.ApplyStrict(shell, next);
         if (shell.Screen == ShellScreen.Hub) break;
         if (shell.Screen == ShellScreen.Epilogue) break;
     }
@@ -413,8 +485,11 @@ static void PrintHelp()
     Console.WriteLine("  dotnet run --project src/Lanternfall.Playtester -- --auto-transcript --seed 42 --cases 3");
     Console.WriteLine("  dotnet run --project src/Lanternfall.Playtester -- --check-golden");
     Console.WriteLine("  dotnet run --project src/Lanternfall.Playtester -- --write-golden");
+    Console.WriteLine("  dotnet run --project src/Lanternfall.Playtester -- --fuzz --seed 42 --fuzz-seeds 8 --steps 200");
     Console.WriteLine("Interactive mode prints only the player-facing screen and numbered actions.");
     Console.WriteLine("Auto-transcript walks chargen, the Magister's Study, Safe House, Loadout, and up to three Emberreach cases.");
+    Console.WriteLine("--fuzz runs random valid actions plus deliberate invalid and wrong-screen probes, reporting skips, harness errors, game errors, and stuck runs; it exits nonzero on game errors.");
+    Console.WriteLine("--steps N sets the number of fuzz steps per seed (default 200). --fuzz-seeds N sets the number of seeds (default 1). Known game bugs are reported; LANTERNFALL_FUZZ_STRICT=1 makes them fail too.");
     Console.WriteLine("--cases N selects how many cases to walk (clamped to 1–3). Default is 1.");
     Console.WriteLine("--check-golden compares the seed 42, three-case transcript byte for byte with tests/golden/emberreach_seed42_cases3.txt.");
     Console.WriteLine("--write-golden overwrites that golden file with the current transcript (deliberate gameplay changes only).");
