@@ -129,6 +129,7 @@ public sealed class StuckDetector
     int _battlesInScene;
     bool _reportedBattles;
     bool _reportedSteps;
+    bool _awaitingRecovery;
 
     public StuckDetector(int maxBattles = 8, int maxStepsInScene = 60)
     {
@@ -178,6 +179,7 @@ public sealed class StuckDetector
         _lastScreen = shell.Screen;
         _encounter = shell.Encounter;
         _battlesInScene = _inBattle ? 1 : 0;
+        _awaitingRecovery = false;
     }
 
     public FuzzStuckReport? Observe(GameShell shell, int step, int seed, string action)
@@ -195,7 +197,35 @@ public sealed class StuckDetector
         else if (!MenuScreens.Contains(shell.Screen))
             _inBattle = false;
         _lastScreen = shell.Screen;
-        return Observe(step, seed, SceneKey(shell), shell.Screen.ToString(), action, entered, ProgressKey(shell));
+        if (shell.Encounter is { Status: "defeat" } || PartyWiped(shell))
+            _awaitingRecovery = true;
+        var recovered = _awaitingRecovery && PartyStanding(shell)
+            && shell.CampaignState?.CaseState?.PendingEncounter is not null
+            && shell.Screen != ShellScreen.Battle;
+        var report = Observe(step, seed, SceneKey(shell), shell.Screen.ToString(), action, entered, ProgressKey(shell));
+        if (recovered)
+        {
+            // A wipe that gets back up at 1 wound and can retry is progress, not a stall.
+            _awaitingRecovery = false;
+            _battlesInScene = 0;
+            _reportedBattles = false;
+            _stepsInScene = 0;
+            _reportedSteps = false;
+        }
+        return report;
+    }
+
+    static bool PartyWiped(GameShell shell)
+    {
+        if (shell.Party is null) return false;
+        var active = shell.Party.Members.Where(member => member.Active && !member.Snapshot.Dead).ToList();
+        return active.Count > 0 && active.All(member => member.Snapshot.Incapacitated);
+    }
+
+    static bool PartyStanding(GameShell shell)
+    {
+        if (shell.Party is null) return false;
+        return shell.Party.Members.Any(member => member.Active && !member.Snapshot.Dead && !member.Snapshot.Incapacitated);
     }
 
     public FuzzStuckReport? Observe(int step, int seed, string scene, string screen, string action, bool battleEntry) =>
@@ -210,6 +240,7 @@ public sealed class StuckDetector
             _battlesInScene = 0;
             _reportedBattles = false;
             _reportedSteps = false;
+            _awaitingRecovery = false;
             _recent.Clear();
             _progress = progress;
         }

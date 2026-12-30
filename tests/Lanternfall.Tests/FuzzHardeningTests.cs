@@ -171,6 +171,38 @@ static class FuzzHardeningTests
             Eq(12, found.RecentActions.Count);
         });
 
+        Test("fuzz stuck detector treats wipe recovery as progress between retries", () =>
+        {
+            var shell = Campaign();
+            foreach (var id in new[] { "depart_for_pier_nine", "demand_escort", "go_warehouse_loud", "force_warehouse" })
+            {
+                shell.ForcedRoll = 1;
+                True(shell.ChooseCase(id), id + ": " + shell.LastError);
+            }
+            True(shell.Screen == ShellScreen.Battle, "warehouse fight did not open");
+            var detector = new StuckDetector(maxBattles: 2, maxStepsInScene: 60);
+            detector.Initialize(shell);
+            for (var retry = 0; retry < 3; retry++)
+            {
+                True(detector.Observe(shell, retry * 3, 42, "battle") is null, "retry battle counted as stuck");
+                foreach (var member in shell.Party!.Members.Where(member => member.Active))
+                {
+                    member.Snapshot.Wounds = 0;
+                    member.Snapshot.CriticalDamage = 0;
+                }
+                if (shell.Encounter is not null) shell.Encounter.Status = "defeat";
+                True(detector.Observe(shell, retry * 3 + 1, 42, "defeat") is null);
+                shell.LeaveBattle();
+                shell.OpenHub();
+                True(shell.Party.Members.Any(member => member.Active && member.Snapshot.Wounds > 0),
+                    "wipe recovery did not stand the retinue back up");
+                True(detector.Observe(shell, retry * 3 + 2, 42, "recover") is null, "recovery counted as stuck");
+                shell.LeaveSafehouse();
+                if (shell.Screen != ShellScreen.Battle)
+                    True(shell.EnterPendingEncounter(), shell.LastError);
+            }
+        });
+
         Test("fuzz stuck detector ignores menu wandering that changes shell progress", () =>
         {
             var shell = Campaign();
