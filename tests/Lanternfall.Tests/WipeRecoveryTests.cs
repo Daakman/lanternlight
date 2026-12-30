@@ -116,7 +116,7 @@ static class WipeRecoveryTests
             }
         });
 
-        Test("wipe recovery: a dead member stays dead with critical damage unchanged", () =>
+        Test("wipe recovery: a mixed dead and downed wipe recovers every member", () =>
         {
             var shell = Fresh();
             ForceDefeatAtWarehouse(shell);
@@ -133,11 +133,9 @@ static class WipeRecoveryTests
             }
             shell.OpenHub();
             Eq(ShellScreen.Hub, shell.Screen);
-            True(fallen.Snapshot.Dead, "dead member was revived");
-            Eq(fallen.Snapshot.MaxCriticalDamage, fallen.Snapshot.CriticalDamage, "dead member critical damage changed");
-            Eq(0, fallen.Snapshot.Wounds, "dead member wounds changed");
-            foreach (var member in active.Skip(1))
+            foreach (var member in active)
             {
+                True(!member.Snapshot.Dead, $"{member.Name} should recover from a wipe");
                 Eq(1, member.Snapshot.Wounds, $"{member.Name} wounds after hub recovery");
                 Eq(0, member.Snapshot.CriticalDamage, $"{member.Name} critical damage after hub recovery");
             }

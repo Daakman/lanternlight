@@ -103,6 +103,19 @@ public sealed partial class GameShell
             member.Snapshot.CriticalDamage = combatant.Dead
                 ? Math.Max(combatant.CriticalDamage, member.Snapshot.MaxCriticalDamage)
                 : Math.Max(0, combatant.CriticalDamage);
+            SyncBattleConditions(member.Snapshot, combatant);
+        }
+
+        static void SyncBattleConditions(MemberSnapshot snapshot, LoopCombatant combatant)
+        {
+            Conditions.EnsureConditionState(snapshot);
+            foreach (var conditionId in TacticalLoop.RequiredConditions)
+            {
+                if (combatant.Conditions.Contains(conditionId))
+                    snapshot.Conditions[conditionId] = Math.Max(1, snapshot.Conditions.GetValueOrDefault(conditionId));
+                else
+                    snapshot.Conditions.Remove(conditionId);
+            }
         }
 
         internal void ApplyConsumableWounds(string memberId, int wounds)
@@ -111,6 +124,16 @@ public sealed partial class GameShell
                 && Encounter.Combatants.TryGetValue(unitId, out var combatant))
             {
                 combatant.Wounds = wounds;
+                var member = _host.Party?.MemberById(memberId);
+                if (member is not null)
+                {
+                    foreach (var conditionId in TacticalLoop.RequiredConditions)
+                    {
+                        if (member.Snapshot.Conditions.ContainsKey(conditionId)) continue;
+                        combatant.Conditions.Remove(conditionId);
+                        combatant.ConditionRounds.Remove(conditionId);
+                    }
+                }
                 TacticalLoop.RefreshLife(Encounter, combatant);
                 TacticalLoop.RefreshStatus(Encounter, _host._turnOrder);
             }
@@ -760,7 +783,10 @@ public sealed partial class GameShell
                 Wounds = Math.Max(0, snap.Wounds),
                 WoundsMax = Math.Max(1, snap.MaxWounds),
                 Fatigue = Math.Max(0, snap.Fatigue),
-                MaxCriticalDamage = TacticalLoop.MaxCriticalDamage(),
+                CriticalDamage = Math.Max(0, snap.CriticalDamage),
+                MaxCriticalDamage = snap.MaxCriticalDamage > 0 ? snap.MaxCriticalDamage : TacticalLoop.MaxCriticalDamage(),
+                Dead = snap.Dead,
+                Alive = snap.Wounds > 0 && !snap.Dead,
                 Armour = byLocation.GetValueOrDefault("body", snap.ArmourRating),
                 ArmourByLocation = byLocation,
                 WeaponDamageSides = sides,

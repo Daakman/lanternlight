@@ -21,6 +21,9 @@ Record every locked decision here, newest first. Format: date — decision — w
 - **Battle end, leave, and save** copy critical damage and Dead onto the party snapshot. Nonlethal critical damage now persists after a fight. A later batch handles other injury carry-over.
 - **A heal item at full wounds** may still be used when it clears a condition the unit has, such as bleeding.
 - **Non-heal consumables** are not refused on a Dead unit with `cannot heal the dead`.
+- **Player combatants** start a fight with the snapshot's critical damage and Dead state, so nonlethal crit carries into the next battle and a save during that fight writes the same total back.
+- **In-battle consumables** check and clear conditions on the combatant, then keep the snapshot in sync. Field Dressing can treat combatant bleeding at full wounds.
+- **A wiped retinue** (every active member down or dead at the end of a battle) recovers at the Safe House: every member, including the crit-dead, returns at 1 wound and 0 critical damage. Deaths in a battle the retinue survives stay permanent.
 
 ## 2026-12-30 — Defeat screen notice, opaque Confrontation panel
 - **A pending confrontation** hides the notice strip so the defeat line is not repeated under the header.

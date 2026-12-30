@@ -468,6 +468,83 @@ static class CombatAuditFixTests
             WoundLead(Fresh(), tryHeal: true);
         });
 
+        Test("nonlethal crit carries into the next battle and a mid-fight save", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell);
+            void EndHubVictory()
+            {
+                True(shell.Encounter is not null, shell.LastError);
+                foreach (var foe in shell.Encounter!.Combatants.Values.Where(c => !TacticalLoop.IsPlayerFaction(c.Faction)))
+                {
+                    foe.Wounds = 0;
+                    foe.Alive = false;
+                    foe.Dead = true;
+                }
+                TacticalLoop.RefreshStatus(shell.Encounter);
+                shell.LeaveBattle();
+            }
+
+            shell.StartHubSkirmish();
+            var leadId = shell.Party!.Members[0].Id;
+            var first = shell.Encounter!.Combatants.Values.First(c => TacticalLoop.IsPlayerFaction(c.Faction));
+            first.CriticalDamage = 3;
+            EndHubVictory();
+            Eq(3, shell.Party!.MemberById(leadId)!.Snapshot.CriticalDamage);
+
+            shell.StartHubSkirmish();
+            True(shell.Encounter is not null, shell.LastError);
+            var second = shell.Encounter!.Combatants.Values.First(c => TacticalLoop.IsPlayerFaction(c.Faction));
+            Eq(3, second.CriticalDamage);
+            True(shell.SaveGame("crit-carry"), shell.LastError);
+            True(shell.LoadGame("crit-carry"), shell.LastError);
+            Eq(3, shell.Party!.MemberById(leadId)!.Snapshot.CriticalDamage);
+            True(shell.Encounter is not null, "save in battle 2 should restore the fight");
+            var loaded = shell.Encounter!.Combatants.Values.First(c => TacticalLoop.IsPlayerFaction(c.Faction));
+            Eq(3, loaded.CriticalDamage);
+            EndHubVictory();
+            Eq(3, shell.Party!.MemberById(leadId)!.Snapshot.CriticalDamage);
+
+            shell.StartHubSkirmish();
+            var third = shell.Encounter!.Combatants.Values.First(c => TacticalLoop.IsPlayerFaction(c.Faction));
+            Eq(3, third.CriticalDamage);
+            third.CriticalDamage = 5;
+            EndHubVictory();
+            Eq(5, shell.Party!.MemberById(leadId)!.Snapshot.CriticalDamage);
+        });
+
+        Test("in-battle Field Dressing treats combatant bleeding at full wounds", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell);
+            shell.QuickSkirmish();
+            True(shell.Encounter is not null, shell.LastError);
+            var lead = shell.Party!.Members[0];
+            var combatant = shell.Encounter!.Combatants.Values.First(c => TacticalLoop.IsPlayerFaction(c.Faction));
+            combatant.Wounds = combatant.WoundsMax;
+            lead.Snapshot.Wounds = lead.Snapshot.MaxWounds;
+            lead.Snapshot.Conditions.Remove("bleeding");
+            if (!combatant.Conditions.Contains("bleeding"))
+                combatant.Conditions.Add("bleeding");
+            if (!lead.Snapshot.Inventory.Contains("field_dressing") && !lead.Snapshot.Gear.Contains("field_dressing"))
+                lead.Snapshot.Inventory.Add("field_dressing");
+            lead.Snapshot.ConsumableUses["field_dressing"] = 1;
+            True(shell.UseConsumable(lead.Id, "field_dressing"), shell.LastError);
+            True(!combatant.Conditions.Contains("bleeding"), "combatant bleeding should clear");
+            True(!lead.Snapshot.Conditions.ContainsKey("bleeding"), "snapshot bleeding should clear");
+            Eq(combatant.WoundsMax, combatant.Wounds);
+
+            lead.Snapshot.Conditions["bleeding"] = 1;
+            if (!combatant.Conditions.Contains("bleeding"))
+                combatant.Conditions.Add("bleeding");
+            lead.Snapshot.ConsumableUses["field_dressing"] = 1;
+            if (!lead.Snapshot.Inventory.Contains("field_dressing"))
+                lead.Snapshot.Inventory.Add("field_dressing");
+            True(shell.UseConsumable(lead.Id, "field_dressing"), shell.LastError);
+            True(!combatant.Conditions.Contains("bleeding"));
+            True(!lead.Snapshot.Conditions.ContainsKey("bleeding"));
+        });
+
         Test("Field Dressing can treat bleeding at full wounds", () =>
         {
             var shell = Fresh();
@@ -502,6 +579,98 @@ static class CombatAuditFixTests
             True(shell.LastError != "cannot heal the dead");
             True(!shell.UseConsumable(lead.Id, "field_apothecary_kit"));
             Eq("cannot heal the dead", shell.LastError);
+        });
+
+        Test("an all-dead wipe and a mixed wipe recover at the Safe House, a survivor keeps the dead dead", () =>
+        {
+            void WalkToWarehouse(GameShell shell)
+            {
+                FinishWizard(shell);
+                True(shell.ChooseCase("depart_for_pier_nine"), shell.LastError);
+                True(shell.ChooseCase("demand_escort"), shell.LastError);
+                True(shell.ChooseCase("go_warehouse_loud"), shell.LastError);
+                shell.ForcedRoll = 1;
+                True(shell.ChooseCase("force_warehouse") || shell.Screen == ShellScreen.Battle, shell.LastError);
+                Eq(ShellScreen.Battle, shell.Screen);
+            }
+
+            void KillPlayers(GameShell shell, bool critDead)
+            {
+                foreach (var unit in shell.Encounter!.Combatants.Values.Where(c => TacticalLoop.IsPlayerFaction(c.Faction)))
+                {
+                    unit.Wounds = 0;
+                    unit.Alive = false;
+                    if (critDead)
+                    {
+                        unit.CriticalDamage = unit.MaxCriticalDamage;
+                        unit.Dead = true;
+                    }
+                }
+                Eq("defeat", TacticalLoop.RefreshStatus(shell.Encounter));
+                shell.LeaveBattle();
+            }
+
+            var allDead = Fresh();
+            WalkToWarehouse(allDead);
+            KillPlayers(allDead, critDead: true);
+            True(allDead.Party!.Members.Where(m => m.Active).All(m => m.Snapshot.Dead), "all-dead wipe should leave every active member dead");
+            True(!allDead.EnterPendingEncounter(), "wiped retinue should not enter the grid");
+            True(allDead.LastError.Contains("Safe House", StringComparison.OrdinalIgnoreCase), allDead.LastError);
+            True(allDead.LastError.Contains("patched up", StringComparison.OrdinalIgnoreCase), allDead.LastError);
+            allDead.OpenHub();
+            foreach (var member in allDead.Party!.Members.Where(m => m.Active))
+            {
+                True(!member.Snapshot.Dead, $"{member.Name} should recover from an all-dead wipe");
+                Eq(1, member.Snapshot.Wounds);
+                Eq(0, member.Snapshot.CriticalDamage);
+            }
+            True(allDead.EnterPendingEncounter(), allDead.LastError);
+
+            var mixed = Fresh();
+            WalkToWarehouse(mixed);
+            var mixedUnits = mixed.Encounter!.Combatants.Values.Where(c => TacticalLoop.IsPlayerFaction(c.Faction)).ToList();
+            True(mixedUnits.Count >= 2, "need two player combatants for a mixed wipe");
+            mixedUnits[0].Wounds = 0;
+            mixedUnits[0].Alive = false;
+            mixedUnits[0].CriticalDamage = mixedUnits[0].MaxCriticalDamage;
+            mixedUnits[0].Dead = true;
+            foreach (var unit in mixedUnits.Skip(1))
+            {
+                unit.Wounds = 0;
+                unit.Alive = false;
+            }
+            Eq("defeat", TacticalLoop.RefreshStatus(mixed.Encounter));
+            mixed.LeaveBattle();
+            mixed.OpenHub();
+            foreach (var member in mixed.Party!.Members.Where(m => m.Active))
+            {
+                True(!member.Snapshot.Dead, $"{member.Name} should recover from a mixed wipe");
+                Eq(1, member.Snapshot.Wounds);
+                Eq(0, member.Snapshot.CriticalDamage);
+            }
+
+            var partial = Fresh();
+            FinishWizard(partial);
+            partial.StartHubSkirmish();
+            True(partial.Encounter is not null, partial.LastError);
+            var players = partial.Encounter!.Combatants.Values.Where(c => TacticalLoop.IsPlayerFaction(c.Faction)).ToList();
+            True(players.Count >= 2, "need two player combatants for a partial death");
+            players[0].Wounds = 0;
+            players[0].Alive = false;
+            players[0].CriticalDamage = players[0].MaxCriticalDamage;
+            players[0].Dead = true;
+            foreach (var foe in partial.Encounter.Combatants.Values.Where(c => !TacticalLoop.IsPlayerFaction(c.Faction)))
+            {
+                foe.Wounds = 0;
+                foe.Alive = false;
+                foe.Dead = true;
+            }
+            TacticalLoop.RefreshStatus(partial.Encounter);
+            partial.LeaveBattle();
+            var fallenId = partial.Party!.Members.First(m => m.Active && m.Snapshot.Dead).Id;
+            partial.OpenHub();
+            True(partial.Party.MemberById(fallenId)!.Snapshot.Dead, "a death in a survived battle stays permanent");
+            True(partial.Party.Members.Any(m => m.Active && !m.Snapshot.Dead && m.Snapshot.Wounds > 0), "a survivor should remain standing");
         });
 
         Test("a dead unit cannot be healed out of battle", () =>
