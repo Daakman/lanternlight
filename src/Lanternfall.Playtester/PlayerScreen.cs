@@ -325,7 +325,7 @@ static class PlayerScreen
         foreach (var item in shell.RequisitionChoices())
         {
             var itemId = item.Id;
-            Add(actions, "Requisition " + item.Label, item.Detail, () => shell.RequisitionItem(itemId));
+            Add(actions, "Requisition field stores", item.Detail, () => shell.RequisitionItem(itemId));
         }
         foreach (var power in shell.LearnablePowerChoices())
         {

@@ -245,7 +245,7 @@ public sealed partial class GameShell
     public List<ShellOption> RequisitionChoices()
     {
         if (Party is null || Party.Members.Count == 0) return [];
-        return RequisitionOptions(Party.Members[0].Snapshot);
+        return RequisitionOptions(Party.Members[0].Snapshot).Take(1).ToList();
     }
 
     public List<ShellOption> LearnablePowerChoices()

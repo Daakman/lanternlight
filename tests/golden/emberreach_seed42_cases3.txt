@@ -499,111 +499,69 @@ Actions
    Opens the loadout screen so you can inspect and swap weapons, armour, and usable gear. Consumable uses are shown before you spend them.
 3. Spend Experience
    Opens the experience ledger so any retinue member can spend available XP on characteristic advances, skill training, or talents. Each line shows the XP cost before you buy.
-4. Requisition Hooded Lantern
+4. Requisition field stores
    A shuttered lantern. Hood it and the dark stays yours.
-5. Requisition Rebreather Mask
-   Filters smoke, grave-dust, and the worst of a foundry floor.
-6. Requisition Signal-Lens
-   A brass lens that drinks faint light and picks out heat-haze and hidden marks.
-7. Requisition Vigil-Chrono
-   A sealed pocket-chrono used to time watches, fuses, and the length of a lie.
-8. Requisition Climbing Rig
-   Rope, pitons, and a harness rated for hab-shafts and chapel eaves.
-9. Requisition Lock-pick Roll
-   Picks, tension bars, and a quiet cloth wrap.
-10. Requisition Vigil Draught
-   A bitter vial that burns Fatigue out of the blood for a short watch.
-11. Requisition Field Dressing
-   A sealed pad and wrap. Enough to stop a bleed if you work fast.
-12. Requisition Glow-Rod
-   A chemical rod that throws a cold circle of light. No flame, no smoke.
-13. Requisition Evidence Satchel
-   Oilcloth bags, wax seals, and tags. Keeps a clue from becoming a rumour.
-14. Requisition Filter Plugs
-   Nose plugs and a scrap of treated cloth. Cheap insurance against foul air.
-15. Requisition Undercity Wrap
-   Layered cloth and scavenged plates from the lower stacks. A last scrap of protection.
-16. Requisition Warden Greatcoat
-   A Lawkeeper's heavy coat with riveted lining. Turns blades and keeps the rain out.
-17. Requisition Riveted Plate Cuirass
-   Foundry plate riveted over a leather harness. Stops most small-arms fire and exhausts the wearer.
-18. Requisition Lanternate Aegis Mantle
-   A consecrated mantle issued to trusted Magisters. The hood and shoulders are plated against the dark.
-19. Requisition Dock Watch Cap
-   A padded watch cap. Better than a bare skull on the docks.
-20. Requisition Watchman Helm
-   An open-faced helm issued to night watches. Leaves the eyes clear.
-21. Requisition Riveted Skullcap
-   A close iron skullcap. Heavy, hot, and hard to crack.
-22. Requisition Hab-Sleeve Guards
-   Padded sleeves with leather plates. Favoured by runners who still want their hands free.
-23. Requisition Plate Vambraces
-   Riveted forearm plates. Made for shield-work and ugly close fighting.
-24. Requisition Quilted Leggings
-   Quilted trousers with knee patches. Quiet enough for a search.
-25. Requisition Riveted Greaves
-   Shin and thigh plate. Loud on stone, stubborn against cuts.
-26. Assign Acolyte Vale to Recuperate
+5. Assign Acolyte Vale to Recuperate
    Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
-27. Assign Acolyte Vale to Purge Hollow-Taint
+6. Assign Acolyte Vale to Purge Hollow-Taint
    A week of discipline and warding to scrape Hollow-Taint from the soul. Advantage: Reduces Hollow-Taint. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. A dramatic failure adds Mental Fracture. Lost-to-Hollow members cannot take this action.
-28. Assign Acolyte Vale to Steady the Mind
+7. Assign Acolyte Vale to Steady the Mind
    Quiet watches, confession, and drill to ease Mental Fracture. Advantage: Reduces Mental Fracture. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. Mind-shattered members cannot take this action.
-29. Assign Acolyte Vale to Lay Low
+8. Assign Acolyte Vale to Lay Low
    Stay off the streets, change routes, and let retinue heat cool. Advantage: Extra heat decay and Subtlety recovery. A Watch Post improves the test and the Subtlety gain. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Awareness test can cost a little Subtlety.
-30. Assign Acolyte Vale to Drill and Study
+9. Assign Acolyte Vale to Drill and Study
    Train a skill, copy notes, and bank a bonus for the next case. Advantage: Earns XP and a prepared skill bonus for the next case. A Cipher Desk improves the test, XP, and the prepared bonus. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. A failed study still grants a little XP, but no prepared bonus.
-31. Assign Acolyte Vale to Field Maintenance
+10. Assign Acolyte Vale to Field Maintenance
    Repair tagged gear and restock dressings and draughts. Advantage: Repairs damaged gear and restocks field dressings, Vigil Draught, and the Field Apothecary Kit. An Armoury Locker improves the test and the counts. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure repairs and restocks less.
-32. Assign Acolyte Vale to Cultivate Contacts (Lanternate Curia)
+11. Assign Acolyte Vale to Cultivate Contacts (Lanternate Curia)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-33. Assign Acolyte Vale to Cultivate Contacts (Dock Guilds)
+12. Assign Acolyte Vale to Cultivate Contacts (Dock Guilds)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-34. Assign Acolyte Vale to Cultivate Contacts (Cinder Parishes)
+13. Assign Acolyte Vale to Cultivate Contacts (Cinder Parishes)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-35. Assign Acolyte Vale to Cultivate Contacts (Ash Brokers)
+14. Assign Acolyte Vale to Cultivate Contacts (Ash Brokers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-36. Assign Acolyte Vale to Cultivate Contacts (Hollow Watchers)
+15. Assign Acolyte Vale to Cultivate Contacts (Hollow Watchers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-37. Assign Acolyte Vale to Gather Rumours
+16. Assign Acolyte Vale to Gather Rumours
    Listen in markets and chapels for the next case hook, at some risk of being noticed. Advantage: On success, records a rumour lead and a little faction standing. A Cipher Desk or Whisper Relay improves the test. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure costs Subtlety and can draw attention.
-38. Assign Acolyte Bren to Recuperate
+17. Assign Acolyte Bren to Recuperate
    Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
-39. Assign Acolyte Bren to Purge Hollow-Taint
+18. Assign Acolyte Bren to Purge Hollow-Taint
    A week of discipline and warding to scrape Hollow-Taint from the soul. Advantage: Reduces Hollow-Taint. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. A dramatic failure adds Mental Fracture. Lost-to-Hollow members cannot take this action.
-40. Assign Acolyte Bren to Steady the Mind
+19. Assign Acolyte Bren to Steady the Mind
    Quiet watches, confession, and drill to ease Mental Fracture. Advantage: Reduces Mental Fracture. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. Mind-shattered members cannot take this action.
-41. Assign Acolyte Bren to Lay Low
+20. Assign Acolyte Bren to Lay Low
    Stay off the streets, change routes, and let retinue heat cool. Advantage: Extra heat decay and Subtlety recovery. A Watch Post improves the test and the Subtlety gain. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Awareness test can cost a little Subtlety.
-42. Assign Acolyte Bren to Drill and Study
+21. Assign Acolyte Bren to Drill and Study
    Train a skill, copy notes, and bank a bonus for the next case. Advantage: Earns XP and a prepared skill bonus for the next case. A Cipher Desk improves the test, XP, and the prepared bonus. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. A failed study still grants a little XP, but no prepared bonus.
-43. Assign Acolyte Bren to Field Maintenance
+22. Assign Acolyte Bren to Field Maintenance
    Repair tagged gear and restock dressings and draughts. Advantage: Repairs damaged gear and restocks field dressings, Vigil Draught, and the Field Apothecary Kit. An Armoury Locker improves the test and the counts. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure repairs and restocks less.
-44. Assign Acolyte Bren to Cultivate Contacts (Lanternate Curia)
+23. Assign Acolyte Bren to Cultivate Contacts (Lanternate Curia)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-45. Assign Acolyte Bren to Cultivate Contacts (Dock Guilds)
+24. Assign Acolyte Bren to Cultivate Contacts (Dock Guilds)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-46. Assign Acolyte Bren to Cultivate Contacts (Cinder Parishes)
+25. Assign Acolyte Bren to Cultivate Contacts (Cinder Parishes)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-47. Assign Acolyte Bren to Cultivate Contacts (Ash Brokers)
+26. Assign Acolyte Bren to Cultivate Contacts (Ash Brokers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-48. Assign Acolyte Bren to Cultivate Contacts (Hollow Watchers)
+27. Assign Acolyte Bren to Cultivate Contacts (Hollow Watchers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-49. Assign Acolyte Bren to Gather Rumours
+28. Assign Acolyte Bren to Gather Rumours
    Listen in markets and chapels for the next case hook, at some risk of being noticed. Advantage: On success, records a rumour lead and a little faction standing. A Cipher Desk or Whisper Relay improves the test. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure costs Subtlety and can draw attention.
-50. Assign remaining to Recuperate
+29. Assign remaining to Recuperate
    Assigns every unassigned living acolyte who is accompanying the retinue to Recuperate. Recuperate heals wounds, clears Fatigue, and can ease critical damage. A failed Resistance test still heals a little.
-51. Resolve Cycle
+30. Resolve Cycle
    Spends the week's downtime assignments, pays Safe House upkeep, applies healing, study, contacts, and heat decay, then advances the campaign. Unassigned acolytes Recuperate.
-52. Upgrade Safe House to Dockside Loft
+31. Upgrade Safe House to Dockside Loft
    Costs 8 Influence. Capacity becomes 3 accompanying acolytes. Spends Influence to raise the Safe House one tier. Capacity is how many accompanying acolytes can recover at full rate; a higher tier also improves recuperation, Fatigue, Taint, Fracture, heat, and Subtlety recovery.
-53. Install Apothecary Bench
+32. Install Apothecary Bench
    Influence 6 · min Cellar Bolt-Hole. Costs 6 Influence to install and 1 Influence each week. Recuperate healing +2, Fatigue clear +1, and Recuperate tests +10, so the retinue knits wounds faster between cases.
-54. Install Armoury Locker
+33. Install Armoury Locker
    Influence 5 · min Cellar Bolt-Hole. Costs 5 Influence to install and 1 Influence each week. Field Maintenance tests +10, and the week repairs and restocks 1 extra item.
-55. Save Game
+34. Save Game
    Opens three save slots. Occupied slots ask you to confirm overwrite before they are replaced.
-56. Return to Title
+35. Return to Title
    Leaves the Safe House and returns to the title screen. Unsaved progress since the last save is not kept.
 ```
 
@@ -654,111 +612,69 @@ Actions
    Opens the loadout screen so you can inspect and swap weapons, armour, and usable gear. Consumable uses are shown before you spend them.
 3. Spend Experience
    Opens the experience ledger so any retinue member can spend available XP on characteristic advances, skill training, or talents. Each line shows the XP cost before you buy.
-4. Requisition Hooded Lantern
+4. Requisition field stores
    A shuttered lantern. Hood it and the dark stays yours.
-5. Requisition Rebreather Mask
-   Filters smoke, grave-dust, and the worst of a foundry floor.
-6. Requisition Signal-Lens
-   A brass lens that drinks faint light and picks out heat-haze and hidden marks.
-7. Requisition Vigil-Chrono
-   A sealed pocket-chrono used to time watches, fuses, and the length of a lie.
-8. Requisition Climbing Rig
-   Rope, pitons, and a harness rated for hab-shafts and chapel eaves.
-9. Requisition Lock-pick Roll
-   Picks, tension bars, and a quiet cloth wrap.
-10. Requisition Vigil Draught
-   A bitter vial that burns Fatigue out of the blood for a short watch.
-11. Requisition Field Dressing
-   A sealed pad and wrap. Enough to stop a bleed if you work fast.
-12. Requisition Glow-Rod
-   A chemical rod that throws a cold circle of light. No flame, no smoke.
-13. Requisition Evidence Satchel
-   Oilcloth bags, wax seals, and tags. Keeps a clue from becoming a rumour.
-14. Requisition Filter Plugs
-   Nose plugs and a scrap of treated cloth. Cheap insurance against foul air.
-15. Requisition Undercity Wrap
-   Layered cloth and scavenged plates from the lower stacks. A last scrap of protection.
-16. Requisition Warden Greatcoat
-   A Lawkeeper's heavy coat with riveted lining. Turns blades and keeps the rain out.
-17. Requisition Riveted Plate Cuirass
-   Foundry plate riveted over a leather harness. Stops most small-arms fire and exhausts the wearer.
-18. Requisition Lanternate Aegis Mantle
-   A consecrated mantle issued to trusted Magisters. The hood and shoulders are plated against the dark.
-19. Requisition Dock Watch Cap
-   A padded watch cap. Better than a bare skull on the docks.
-20. Requisition Watchman Helm
-   An open-faced helm issued to night watches. Leaves the eyes clear.
-21. Requisition Riveted Skullcap
-   A close iron skullcap. Heavy, hot, and hard to crack.
-22. Requisition Hab-Sleeve Guards
-   Padded sleeves with leather plates. Favoured by runners who still want their hands free.
-23. Requisition Plate Vambraces
-   Riveted forearm plates. Made for shield-work and ugly close fighting.
-24. Requisition Quilted Leggings
-   Quilted trousers with knee patches. Quiet enough for a search.
-25. Requisition Riveted Greaves
-   Shin and thigh plate. Loud on stone, stubborn against cuts.
-26. Assign Acolyte Vale to Recuperate
+5. Assign Acolyte Vale to Recuperate
    Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
-27. Assign Acolyte Vale to Purge Hollow-Taint
+6. Assign Acolyte Vale to Purge Hollow-Taint
    A week of discipline and warding to scrape Hollow-Taint from the soul. Advantage: Reduces Hollow-Taint. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. A dramatic failure adds Mental Fracture. Lost-to-Hollow members cannot take this action.
-28. Assign Acolyte Vale to Steady the Mind
+7. Assign Acolyte Vale to Steady the Mind
    Quiet watches, confession, and drill to ease Mental Fracture. Advantage: Reduces Mental Fracture. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. Mind-shattered members cannot take this action.
-29. Assign Acolyte Vale to Lay Low
+8. Assign Acolyte Vale to Lay Low
    Stay off the streets, change routes, and let retinue heat cool. Advantage: Extra heat decay and Subtlety recovery. A Watch Post improves the test and the Subtlety gain. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Awareness test can cost a little Subtlety.
-30. Assign Acolyte Vale to Drill and Study
+9. Assign Acolyte Vale to Drill and Study
    Train a skill, copy notes, and bank a bonus for the next case. Advantage: Earns XP and a prepared skill bonus for the next case. A Cipher Desk improves the test, XP, and the prepared bonus. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. A failed study still grants a little XP, but no prepared bonus.
-31. Assign Acolyte Vale to Field Maintenance
+10. Assign Acolyte Vale to Field Maintenance
    Repair tagged gear and restock dressings and draughts. Advantage: Repairs damaged gear and restocks field dressings, Vigil Draught, and the Field Apothecary Kit. An Armoury Locker improves the test and the counts. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure repairs and restocks less.
-32. Assign Acolyte Vale to Cultivate Contacts (Lanternate Curia)
+11. Assign Acolyte Vale to Cultivate Contacts (Lanternate Curia)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-33. Assign Acolyte Vale to Cultivate Contacts (Dock Guilds)
+12. Assign Acolyte Vale to Cultivate Contacts (Dock Guilds)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-34. Assign Acolyte Vale to Cultivate Contacts (Cinder Parishes)
+13. Assign Acolyte Vale to Cultivate Contacts (Cinder Parishes)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-35. Assign Acolyte Vale to Cultivate Contacts (Ash Brokers)
+14. Assign Acolyte Vale to Cultivate Contacts (Ash Brokers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-36. Assign Acolyte Vale to Cultivate Contacts (Hollow Watchers)
+15. Assign Acolyte Vale to Cultivate Contacts (Hollow Watchers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-37. Assign Acolyte Vale to Gather Rumours
+16. Assign Acolyte Vale to Gather Rumours
    Listen in markets and chapels for the next case hook, at some risk of being noticed. Advantage: On success, records a rumour lead and a little faction standing. A Cipher Desk or Whisper Relay improves the test. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure costs Subtlety and can draw attention.
-38. Assign Acolyte Bren to Recuperate
+17. Assign Acolyte Bren to Recuperate
    Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
-39. Assign Acolyte Bren to Purge Hollow-Taint
+18. Assign Acolyte Bren to Purge Hollow-Taint
    A week of discipline and warding to scrape Hollow-Taint from the soul. Advantage: Reduces Hollow-Taint. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. A dramatic failure adds Mental Fracture. Lost-to-Hollow members cannot take this action.
-40. Assign Acolyte Bren to Steady the Mind
+19. Assign Acolyte Bren to Steady the Mind
    Quiet watches, confession, and drill to ease Mental Fracture. Advantage: Reduces Mental Fracture. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. Mind-shattered members cannot take this action.
-41. Assign Acolyte Bren to Lay Low
+20. Assign Acolyte Bren to Lay Low
    Stay off the streets, change routes, and let retinue heat cool. Advantage: Extra heat decay and Subtlety recovery. A Watch Post improves the test and the Subtlety gain. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Awareness test can cost a little Subtlety.
-42. Assign Acolyte Bren to Drill and Study
+21. Assign Acolyte Bren to Drill and Study
    Train a skill, copy notes, and bank a bonus for the next case. Advantage: Earns XP and a prepared skill bonus for the next case. A Cipher Desk improves the test, XP, and the prepared bonus. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. A failed study still grants a little XP, but no prepared bonus.
-43. Assign Acolyte Bren to Field Maintenance
+22. Assign Acolyte Bren to Field Maintenance
    Repair tagged gear and restock dressings and draughts. Advantage: Repairs damaged gear and restocks field dressings, Vigil Draught, and the Field Apothecary Kit. An Armoury Locker improves the test and the counts. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure repairs and restocks less.
-44. Assign Acolyte Bren to Cultivate Contacts (Lanternate Curia)
+23. Assign Acolyte Bren to Cultivate Contacts (Lanternate Curia)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-45. Assign Acolyte Bren to Cultivate Contacts (Dock Guilds)
+24. Assign Acolyte Bren to Cultivate Contacts (Dock Guilds)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-46. Assign Acolyte Bren to Cultivate Contacts (Cinder Parishes)
+25. Assign Acolyte Bren to Cultivate Contacts (Cinder Parishes)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-47. Assign Acolyte Bren to Cultivate Contacts (Ash Brokers)
+26. Assign Acolyte Bren to Cultivate Contacts (Ash Brokers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-48. Assign Acolyte Bren to Cultivate Contacts (Hollow Watchers)
+27. Assign Acolyte Bren to Cultivate Contacts (Hollow Watchers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-49. Assign Acolyte Bren to Gather Rumours
+28. Assign Acolyte Bren to Gather Rumours
    Listen in markets and chapels for the next case hook, at some risk of being noticed. Advantage: On success, records a rumour lead and a little faction standing. A Cipher Desk or Whisper Relay improves the test. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure costs Subtlety and can draw attention.
-50. Assign remaining to Recuperate
+29. Assign remaining to Recuperate
    Assigns every unassigned living acolyte who is accompanying the retinue to Recuperate. Recuperate heals wounds, clears Fatigue, and can ease critical damage. A failed Resistance test still heals a little.
-51. Resolve Cycle
+30. Resolve Cycle
    Spends the week's downtime assignments, pays Safe House upkeep, applies healing, study, contacts, and heat decay, then advances the campaign. Unassigned acolytes Recuperate.
-52. Upgrade Safe House to Dockside Loft
+31. Upgrade Safe House to Dockside Loft
    Costs 8 Influence. Capacity becomes 3 accompanying acolytes. Spends Influence to raise the Safe House one tier. Capacity is how many accompanying acolytes can recover at full rate; a higher tier also improves recuperation, Fatigue, Taint, Fracture, heat, and Subtlety recovery.
-53. Install Apothecary Bench
+32. Install Apothecary Bench
    Influence 6 · min Cellar Bolt-Hole. Costs 6 Influence to install and 1 Influence each week. Recuperate healing +2, Fatigue clear +1, and Recuperate tests +10, so the retinue knits wounds faster between cases.
-54. Install Armoury Locker
+33. Install Armoury Locker
    Influence 5 · min Cellar Bolt-Hole. Costs 5 Influence to install and 1 Influence each week. Field Maintenance tests +10, and the week repairs and restocks 1 extra item.
-55. Save Game
+34. Save Game
    Opens three save slots. Occupied slots ask you to confirm overwrite before they are replaced.
-56. Return to Title
+35. Return to Title
    Leaves the Safe House and returns to the title screen. Unsaved progress since the last save is not kept.
 ```
 
@@ -863,111 +779,69 @@ Actions
    Opens the loadout screen so you can inspect and swap weapons, armour, and usable gear. Consumable uses are shown before you spend them.
 3. Spend Experience
    Opens the experience ledger so any retinue member can spend available XP on characteristic advances, skill training, or talents. Each line shows the XP cost before you buy.
-4. Requisition Hooded Lantern
+4. Requisition field stores
    A shuttered lantern. Hood it and the dark stays yours.
-5. Requisition Rebreather Mask
-   Filters smoke, grave-dust, and the worst of a foundry floor.
-6. Requisition Signal-Lens
-   A brass lens that drinks faint light and picks out heat-haze and hidden marks.
-7. Requisition Vigil-Chrono
-   A sealed pocket-chrono used to time watches, fuses, and the length of a lie.
-8. Requisition Climbing Rig
-   Rope, pitons, and a harness rated for hab-shafts and chapel eaves.
-9. Requisition Lock-pick Roll
-   Picks, tension bars, and a quiet cloth wrap.
-10. Requisition Vigil Draught
-   A bitter vial that burns Fatigue out of the blood for a short watch.
-11. Requisition Field Dressing
-   A sealed pad and wrap. Enough to stop a bleed if you work fast.
-12. Requisition Glow-Rod
-   A chemical rod that throws a cold circle of light. No flame, no smoke.
-13. Requisition Evidence Satchel
-   Oilcloth bags, wax seals, and tags. Keeps a clue from becoming a rumour.
-14. Requisition Filter Plugs
-   Nose plugs and a scrap of treated cloth. Cheap insurance against foul air.
-15. Requisition Undercity Wrap
-   Layered cloth and scavenged plates from the lower stacks. A last scrap of protection.
-16. Requisition Warden Greatcoat
-   A Lawkeeper's heavy coat with riveted lining. Turns blades and keeps the rain out.
-17. Requisition Riveted Plate Cuirass
-   Foundry plate riveted over a leather harness. Stops most small-arms fire and exhausts the wearer.
-18. Requisition Lanternate Aegis Mantle
-   A consecrated mantle issued to trusted Magisters. The hood and shoulders are plated against the dark.
-19. Requisition Dock Watch Cap
-   A padded watch cap. Better than a bare skull on the docks.
-20. Requisition Watchman Helm
-   An open-faced helm issued to night watches. Leaves the eyes clear.
-21. Requisition Riveted Skullcap
-   A close iron skullcap. Heavy, hot, and hard to crack.
-22. Requisition Hab-Sleeve Guards
-   Padded sleeves with leather plates. Favoured by runners who still want their hands free.
-23. Requisition Plate Vambraces
-   Riveted forearm plates. Made for shield-work and ugly close fighting.
-24. Requisition Quilted Leggings
-   Quilted trousers with knee patches. Quiet enough for a search.
-25. Requisition Riveted Greaves
-   Shin and thigh plate. Loud on stone, stubborn against cuts.
-26. Assign Acolyte Vale to Recuperate
+5. Assign Acolyte Vale to Recuperate
    Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
-27. Assign Acolyte Vale to Purge Hollow-Taint
+6. Assign Acolyte Vale to Purge Hollow-Taint
    A week of discipline and warding to scrape Hollow-Taint from the soul. Advantage: Reduces Hollow-Taint. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. A dramatic failure adds Mental Fracture. Lost-to-Hollow members cannot take this action.
-28. Assign Acolyte Vale to Steady the Mind
+7. Assign Acolyte Vale to Steady the Mind
    Quiet watches, confession, and drill to ease Mental Fracture. Advantage: Reduces Mental Fracture. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. Mind-shattered members cannot take this action.
-29. Assign Acolyte Vale to Lay Low
+8. Assign Acolyte Vale to Lay Low
    Stay off the streets, change routes, and let retinue heat cool. Advantage: Extra heat decay and Subtlety recovery. A Watch Post improves the test and the Subtlety gain. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Awareness test can cost a little Subtlety.
-30. Assign Acolyte Vale to Drill and Study
+9. Assign Acolyte Vale to Drill and Study
    Train a skill, copy notes, and bank a bonus for the next case. Advantage: Earns XP and a prepared skill bonus for the next case. A Cipher Desk improves the test, XP, and the prepared bonus. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. A failed study still grants a little XP, but no prepared bonus.
-31. Assign Acolyte Vale to Field Maintenance
+10. Assign Acolyte Vale to Field Maintenance
    Repair tagged gear and restock dressings and draughts. Advantage: Repairs damaged gear and restocks field dressings, Vigil Draught, and the Field Apothecary Kit. An Armoury Locker improves the test and the counts. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure repairs and restocks less.
-32. Assign Acolyte Vale to Cultivate Contacts (Lanternate Curia)
+11. Assign Acolyte Vale to Cultivate Contacts (Lanternate Curia)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-33. Assign Acolyte Vale to Cultivate Contacts (Dock Guilds)
+12. Assign Acolyte Vale to Cultivate Contacts (Dock Guilds)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-34. Assign Acolyte Vale to Cultivate Contacts (Cinder Parishes)
+13. Assign Acolyte Vale to Cultivate Contacts (Cinder Parishes)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-35. Assign Acolyte Vale to Cultivate Contacts (Ash Brokers)
+14. Assign Acolyte Vale to Cultivate Contacts (Ash Brokers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-36. Assign Acolyte Vale to Cultivate Contacts (Hollow Watchers)
+15. Assign Acolyte Vale to Cultivate Contacts (Hollow Watchers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-37. Assign Acolyte Vale to Gather Rumours
+16. Assign Acolyte Vale to Gather Rumours
    Listen in markets and chapels for the next case hook, at some risk of being noticed. Advantage: On success, records a rumour lead and a little faction standing. A Cipher Desk or Whisper Relay improves the test. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure costs Subtlety and can draw attention.
-38. Assign Acolyte Bren to Recuperate
+17. Assign Acolyte Bren to Recuperate
    Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
-39. Assign Acolyte Bren to Purge Hollow-Taint
+18. Assign Acolyte Bren to Purge Hollow-Taint
    A week of discipline and warding to scrape Hollow-Taint from the soul. Advantage: Reduces Hollow-Taint. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. A dramatic failure adds Mental Fracture. Lost-to-Hollow members cannot take this action.
-40. Assign Acolyte Bren to Steady the Mind
+19. Assign Acolyte Bren to Steady the Mind
    Quiet watches, confession, and drill to ease Mental Fracture. Advantage: Reduces Mental Fracture. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. Mind-shattered members cannot take this action.
-41. Assign Acolyte Bren to Lay Low
+20. Assign Acolyte Bren to Lay Low
    Stay off the streets, change routes, and let retinue heat cool. Advantage: Extra heat decay and Subtlety recovery. A Watch Post improves the test and the Subtlety gain. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Awareness test can cost a little Subtlety.
-42. Assign Acolyte Bren to Drill and Study
+21. Assign Acolyte Bren to Drill and Study
    Train a skill, copy notes, and bank a bonus for the next case. Advantage: Earns XP and a prepared skill bonus for the next case. A Cipher Desk improves the test, XP, and the prepared bonus. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. A failed study still grants a little XP, but no prepared bonus.
-43. Assign Acolyte Bren to Field Maintenance
+22. Assign Acolyte Bren to Field Maintenance
    Repair tagged gear and restock dressings and draughts. Advantage: Repairs damaged gear and restocks field dressings, Vigil Draught, and the Field Apothecary Kit. An Armoury Locker improves the test and the counts. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure repairs and restocks less.
-44. Assign Acolyte Bren to Cultivate Contacts (Lanternate Curia)
+23. Assign Acolyte Bren to Cultivate Contacts (Lanternate Curia)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-45. Assign Acolyte Bren to Cultivate Contacts (Dock Guilds)
+24. Assign Acolyte Bren to Cultivate Contacts (Dock Guilds)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-46. Assign Acolyte Bren to Cultivate Contacts (Cinder Parishes)
+25. Assign Acolyte Bren to Cultivate Contacts (Cinder Parishes)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-47. Assign Acolyte Bren to Cultivate Contacts (Ash Brokers)
+26. Assign Acolyte Bren to Cultivate Contacts (Ash Brokers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-48. Assign Acolyte Bren to Cultivate Contacts (Hollow Watchers)
+27. Assign Acolyte Bren to Cultivate Contacts (Hollow Watchers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-49. Assign Acolyte Bren to Gather Rumours
+28. Assign Acolyte Bren to Gather Rumours
    Listen in markets and chapels for the next case hook, at some risk of being noticed. Advantage: On success, records a rumour lead and a little faction standing. A Cipher Desk or Whisper Relay improves the test. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure costs Subtlety and can draw attention.
-50. Assign remaining to Recuperate
+29. Assign remaining to Recuperate
    Assigns every unassigned living acolyte who is accompanying the retinue to Recuperate. Recuperate heals wounds, clears Fatigue, and can ease critical damage. A failed Resistance test still heals a little.
-51. Resolve Cycle
+30. Resolve Cycle
    Spends the week's downtime assignments, pays Safe House upkeep, applies healing, study, contacts, and heat decay, then advances the campaign. Unassigned acolytes Recuperate.
-52. Upgrade Safe House to Dockside Loft
+31. Upgrade Safe House to Dockside Loft
    Costs 8 Influence. Capacity becomes 3 accompanying acolytes. Spends Influence to raise the Safe House one tier. Capacity is how many accompanying acolytes can recover at full rate; a higher tier also improves recuperation, Fatigue, Taint, Fracture, heat, and Subtlety recovery.
-53. Install Apothecary Bench
+32. Install Apothecary Bench
    Influence 6 · min Cellar Bolt-Hole. Costs 6 Influence to install and 1 Influence each week. Recuperate healing +2, Fatigue clear +1, and Recuperate tests +10, so the retinue knits wounds faster between cases.
-54. Install Armoury Locker
+33. Install Armoury Locker
    Influence 5 · min Cellar Bolt-Hole. Costs 5 Influence to install and 1 Influence each week. Field Maintenance tests +10, and the week repairs and restocks 1 extra item.
-55. Save Game
+34. Save Game
    Opens three save slots. Occupied slots ask you to confirm overwrite before they are replaced.
-56. Return to Title
+35. Return to Title
    Leaves the Safe House and returns to the title screen. Unsaved progress since the last save is not kept.
 ```
 
@@ -1134,111 +1008,69 @@ Actions
    Opens the loadout screen so you can inspect and swap weapons, armour, and usable gear. Consumable uses are shown before you spend them.
 3. Spend Experience
    Opens the experience ledger so any retinue member can spend available XP on characteristic advances, skill training, or talents. Each line shows the XP cost before you buy.
-4. Requisition Hooded Lantern
+4. Requisition field stores
    A shuttered lantern. Hood it and the dark stays yours.
-5. Requisition Rebreather Mask
-   Filters smoke, grave-dust, and the worst of a foundry floor.
-6. Requisition Signal-Lens
-   A brass lens that drinks faint light and picks out heat-haze and hidden marks.
-7. Requisition Vigil-Chrono
-   A sealed pocket-chrono used to time watches, fuses, and the length of a lie.
-8. Requisition Climbing Rig
-   Rope, pitons, and a harness rated for hab-shafts and chapel eaves.
-9. Requisition Lock-pick Roll
-   Picks, tension bars, and a quiet cloth wrap.
-10. Requisition Vigil Draught
-   A bitter vial that burns Fatigue out of the blood for a short watch.
-11. Requisition Field Dressing
-   A sealed pad and wrap. Enough to stop a bleed if you work fast.
-12. Requisition Glow-Rod
-   A chemical rod that throws a cold circle of light. No flame, no smoke.
-13. Requisition Evidence Satchel
-   Oilcloth bags, wax seals, and tags. Keeps a clue from becoming a rumour.
-14. Requisition Filter Plugs
-   Nose plugs and a scrap of treated cloth. Cheap insurance against foul air.
-15. Requisition Undercity Wrap
-   Layered cloth and scavenged plates from the lower stacks. A last scrap of protection.
-16. Requisition Warden Greatcoat
-   A Lawkeeper's heavy coat with riveted lining. Turns blades and keeps the rain out.
-17. Requisition Riveted Plate Cuirass
-   Foundry plate riveted over a leather harness. Stops most small-arms fire and exhausts the wearer.
-18. Requisition Lanternate Aegis Mantle
-   A consecrated mantle issued to trusted Magisters. The hood and shoulders are plated against the dark.
-19. Requisition Dock Watch Cap
-   A padded watch cap. Better than a bare skull on the docks.
-20. Requisition Watchman Helm
-   An open-faced helm issued to night watches. Leaves the eyes clear.
-21. Requisition Riveted Skullcap
-   A close iron skullcap. Heavy, hot, and hard to crack.
-22. Requisition Hab-Sleeve Guards
-   Padded sleeves with leather plates. Favoured by runners who still want their hands free.
-23. Requisition Plate Vambraces
-   Riveted forearm plates. Made for shield-work and ugly close fighting.
-24. Requisition Quilted Leggings
-   Quilted trousers with knee patches. Quiet enough for a search.
-25. Requisition Riveted Greaves
-   Shin and thigh plate. Loud on stone, stubborn against cuts.
-26. Assign Acolyte Vale to Recuperate
+5. Assign Acolyte Vale to Recuperate
    Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
-27. Assign Acolyte Vale to Purge Hollow-Taint
+6. Assign Acolyte Vale to Purge Hollow-Taint
    A week of discipline and warding to scrape Hollow-Taint from the soul. Advantage: Reduces Hollow-Taint. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. A dramatic failure adds Mental Fracture. Lost-to-Hollow members cannot take this action.
-28. Assign Acolyte Vale to Steady the Mind
+7. Assign Acolyte Vale to Steady the Mind
    Quiet watches, confession, and drill to ease Mental Fracture. Advantage: Reduces Mental Fracture. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. Mind-shattered members cannot take this action.
-29. Assign Acolyte Vale to Lay Low
+8. Assign Acolyte Vale to Lay Low
    Stay off the streets, change routes, and let retinue heat cool. Advantage: Extra heat decay and Subtlety recovery. A Watch Post improves the test and the Subtlety gain. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Awareness test can cost a little Subtlety.
-30. Assign Acolyte Vale to Drill and Study
+9. Assign Acolyte Vale to Drill and Study
    Train a skill, copy notes, and bank a bonus for the next case. Advantage: Earns XP and a prepared skill bonus for the next case. A Cipher Desk improves the test, XP, and the prepared bonus. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. A failed study still grants a little XP, but no prepared bonus.
-31. Assign Acolyte Vale to Field Maintenance
+10. Assign Acolyte Vale to Field Maintenance
    Repair tagged gear and restock dressings and draughts. Advantage: Repairs damaged gear and restocks field dressings, Vigil Draught, and the Field Apothecary Kit. An Armoury Locker improves the test and the counts. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure repairs and restocks less.
-32. Assign Acolyte Vale to Cultivate Contacts (Lanternate Curia)
+11. Assign Acolyte Vale to Cultivate Contacts (Lanternate Curia)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-33. Assign Acolyte Vale to Cultivate Contacts (Dock Guilds)
+12. Assign Acolyte Vale to Cultivate Contacts (Dock Guilds)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-34. Assign Acolyte Vale to Cultivate Contacts (Cinder Parishes)
+13. Assign Acolyte Vale to Cultivate Contacts (Cinder Parishes)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-35. Assign Acolyte Vale to Cultivate Contacts (Ash Brokers)
+14. Assign Acolyte Vale to Cultivate Contacts (Ash Brokers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-36. Assign Acolyte Vale to Cultivate Contacts (Hollow Watchers)
+15. Assign Acolyte Vale to Cultivate Contacts (Hollow Watchers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-37. Assign Acolyte Vale to Gather Rumours
+16. Assign Acolyte Vale to Gather Rumours
    Listen in markets and chapels for the next case hook, at some risk of being noticed. Advantage: On success, records a rumour lead and a little faction standing. A Cipher Desk or Whisper Relay improves the test. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure costs Subtlety and can draw attention.
-38. Assign Acolyte Bren to Recuperate
+17. Assign Acolyte Bren to Recuperate
    Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
-39. Assign Acolyte Bren to Purge Hollow-Taint
+18. Assign Acolyte Bren to Purge Hollow-Taint
    A week of discipline and warding to scrape Hollow-Taint from the soul. Advantage: Reduces Hollow-Taint. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. A dramatic failure adds Mental Fracture. Lost-to-Hollow members cannot take this action.
-40. Assign Acolyte Bren to Steady the Mind
+19. Assign Acolyte Bren to Steady the Mind
    Quiet watches, confession, and drill to ease Mental Fracture. Advantage: Reduces Mental Fracture. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. Mind-shattered members cannot take this action.
-41. Assign Acolyte Bren to Lay Low
+20. Assign Acolyte Bren to Lay Low
    Stay off the streets, change routes, and let retinue heat cool. Advantage: Extra heat decay and Subtlety recovery. A Watch Post improves the test and the Subtlety gain. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Awareness test can cost a little Subtlety.
-42. Assign Acolyte Bren to Drill and Study
+21. Assign Acolyte Bren to Drill and Study
    Train a skill, copy notes, and bank a bonus for the next case. Advantage: Earns XP and a prepared skill bonus for the next case. A Cipher Desk improves the test, XP, and the prepared bonus. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. A failed study still grants a little XP, but no prepared bonus.
-43. Assign Acolyte Bren to Field Maintenance
+22. Assign Acolyte Bren to Field Maintenance
    Repair tagged gear and restock dressings and draughts. Advantage: Repairs damaged gear and restocks field dressings, Vigil Draught, and the Field Apothecary Kit. An Armoury Locker improves the test and the counts. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure repairs and restocks less.
-44. Assign Acolyte Bren to Cultivate Contacts (Lanternate Curia)
+23. Assign Acolyte Bren to Cultivate Contacts (Lanternate Curia)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-45. Assign Acolyte Bren to Cultivate Contacts (Dock Guilds)
+24. Assign Acolyte Bren to Cultivate Contacts (Dock Guilds)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-46. Assign Acolyte Bren to Cultivate Contacts (Cinder Parishes)
+25. Assign Acolyte Bren to Cultivate Contacts (Cinder Parishes)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-47. Assign Acolyte Bren to Cultivate Contacts (Ash Brokers)
+26. Assign Acolyte Bren to Cultivate Contacts (Ash Brokers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-48. Assign Acolyte Bren to Cultivate Contacts (Hollow Watchers)
+27. Assign Acolyte Bren to Cultivate Contacts (Hollow Watchers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-49. Assign Acolyte Bren to Gather Rumours
+28. Assign Acolyte Bren to Gather Rumours
    Listen in markets and chapels for the next case hook, at some risk of being noticed. Advantage: On success, records a rumour lead and a little faction standing. A Cipher Desk or Whisper Relay improves the test. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure costs Subtlety and can draw attention.
-50. Assign remaining to Recuperate
+29. Assign remaining to Recuperate
    Assigns every unassigned living acolyte who is accompanying the retinue to Recuperate. Recuperate heals wounds, clears Fatigue, and can ease critical damage. A failed Resistance test still heals a little.
-51. Resolve Cycle
+30. Resolve Cycle
    Spends the week's downtime assignments, pays Safe House upkeep, applies healing, study, contacts, and heat decay, then advances the campaign. Unassigned acolytes Recuperate.
-52. Upgrade Safe House to Dockside Loft
+31. Upgrade Safe House to Dockside Loft
    Costs 8 Influence. Capacity becomes 3 accompanying acolytes. Spends Influence to raise the Safe House one tier. Capacity is how many accompanying acolytes can recover at full rate; a higher tier also improves recuperation, Fatigue, Taint, Fracture, heat, and Subtlety recovery.
-53. Install Apothecary Bench
+32. Install Apothecary Bench
    Influence 6 · min Cellar Bolt-Hole. Costs 6 Influence to install and 1 Influence each week. Recuperate healing +2, Fatigue clear +1, and Recuperate tests +10, so the retinue knits wounds faster between cases.
-54. Install Armoury Locker
+33. Install Armoury Locker
    Influence 5 · min Cellar Bolt-Hole. Costs 5 Influence to install and 1 Influence each week. Field Maintenance tests +10, and the week repairs and restocks 1 extra item.
-55. Save Game
+34. Save Game
    Opens three save slots. Occupied slots ask you to confirm overwrite before they are replaced.
-56. Return to Title
+35. Return to Title
    Leaves the Safe House and returns to the title screen. Unsaved progress since the last save is not kept.
 ```
 
@@ -3041,111 +2873,69 @@ Actions
    Opens the loadout screen so you can inspect and swap weapons, armour, and usable gear. Consumable uses are shown before you spend them.
 3. Spend Experience
    Opens the experience ledger so any retinue member can spend available XP on characteristic advances, skill training, or talents. Each line shows the XP cost before you buy.
-4. Requisition Hooded Lantern
+4. Requisition field stores
    A shuttered lantern. Hood it and the dark stays yours.
-5. Requisition Rebreather Mask
-   Filters smoke, grave-dust, and the worst of a foundry floor.
-6. Requisition Signal-Lens
-   A brass lens that drinks faint light and picks out heat-haze and hidden marks.
-7. Requisition Vigil-Chrono
-   A sealed pocket-chrono used to time watches, fuses, and the length of a lie.
-8. Requisition Climbing Rig
-   Rope, pitons, and a harness rated for hab-shafts and chapel eaves.
-9. Requisition Lock-pick Roll
-   Picks, tension bars, and a quiet cloth wrap.
-10. Requisition Vigil Draught
-   A bitter vial that burns Fatigue out of the blood for a short watch.
-11. Requisition Field Dressing
-   A sealed pad and wrap. Enough to stop a bleed if you work fast.
-12. Requisition Glow-Rod
-   A chemical rod that throws a cold circle of light. No flame, no smoke.
-13. Requisition Evidence Satchel
-   Oilcloth bags, wax seals, and tags. Keeps a clue from becoming a rumour.
-14. Requisition Filter Plugs
-   Nose plugs and a scrap of treated cloth. Cheap insurance against foul air.
-15. Requisition Undercity Wrap
-   Layered cloth and scavenged plates from the lower stacks. A last scrap of protection.
-16. Requisition Warden Greatcoat
-   A Lawkeeper's heavy coat with riveted lining. Turns blades and keeps the rain out.
-17. Requisition Riveted Plate Cuirass
-   Foundry plate riveted over a leather harness. Stops most small-arms fire and exhausts the wearer.
-18. Requisition Lanternate Aegis Mantle
-   A consecrated mantle issued to trusted Magisters. The hood and shoulders are plated against the dark.
-19. Requisition Dock Watch Cap
-   A padded watch cap. Better than a bare skull on the docks.
-20. Requisition Watchman Helm
-   An open-faced helm issued to night watches. Leaves the eyes clear.
-21. Requisition Riveted Skullcap
-   A close iron skullcap. Heavy, hot, and hard to crack.
-22. Requisition Hab-Sleeve Guards
-   Padded sleeves with leather plates. Favoured by runners who still want their hands free.
-23. Requisition Plate Vambraces
-   Riveted forearm plates. Made for shield-work and ugly close fighting.
-24. Requisition Quilted Leggings
-   Quilted trousers with knee patches. Quiet enough for a search.
-25. Requisition Riveted Greaves
-   Shin and thigh plate. Loud on stone, stubborn against cuts.
-26. Assign Acolyte Vale to Recuperate
+5. Assign Acolyte Vale to Recuperate
    Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
-27. Assign Acolyte Vale to Purge Hollow-Taint
+6. Assign Acolyte Vale to Purge Hollow-Taint
    A week of discipline and warding to scrape Hollow-Taint from the soul. Advantage: Reduces Hollow-Taint. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. A dramatic failure adds Mental Fracture. Lost-to-Hollow members cannot take this action.
-28. Assign Acolyte Vale to Steady the Mind
+7. Assign Acolyte Vale to Steady the Mind
    Quiet watches, confession, and drill to ease Mental Fracture. Advantage: Reduces Mental Fracture. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. Mind-shattered members cannot take this action.
-29. Assign Acolyte Vale to Lay Low
+8. Assign Acolyte Vale to Lay Low
    Stay off the streets, change routes, and let retinue heat cool. Advantage: Extra heat decay and Subtlety recovery. A Watch Post improves the test and the Subtlety gain. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Awareness test can cost a little Subtlety.
-30. Assign Acolyte Vale to Drill and Study
+9. Assign Acolyte Vale to Drill and Study
    Train a skill, copy notes, and bank a bonus for the next case. Advantage: Earns XP and a prepared skill bonus for the next case. A Cipher Desk improves the test, XP, and the prepared bonus. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. A failed study still grants a little XP, but no prepared bonus.
-31. Assign Acolyte Vale to Field Maintenance
+10. Assign Acolyte Vale to Field Maintenance
    Repair tagged gear and restock dressings and draughts. Advantage: Repairs damaged gear and restocks field dressings, Vigil Draught, and the Field Apothecary Kit. An Armoury Locker improves the test and the counts. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure repairs and restocks less.
-32. Assign Acolyte Vale to Cultivate Contacts (Lanternate Curia)
+11. Assign Acolyte Vale to Cultivate Contacts (Lanternate Curia)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-33. Assign Acolyte Vale to Cultivate Contacts (Dock Guilds)
+12. Assign Acolyte Vale to Cultivate Contacts (Dock Guilds)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-34. Assign Acolyte Vale to Cultivate Contacts (Cinder Parishes)
+13. Assign Acolyte Vale to Cultivate Contacts (Cinder Parishes)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-35. Assign Acolyte Vale to Cultivate Contacts (Ash Brokers)
+14. Assign Acolyte Vale to Cultivate Contacts (Ash Brokers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-36. Assign Acolyte Vale to Cultivate Contacts (Hollow Watchers)
+15. Assign Acolyte Vale to Cultivate Contacts (Hollow Watchers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-37. Assign Acolyte Vale to Gather Rumours
+16. Assign Acolyte Vale to Gather Rumours
    Listen in markets and chapels for the next case hook, at some risk of being noticed. Advantage: On success, records a rumour lead and a little faction standing. A Cipher Desk or Whisper Relay improves the test. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure costs Subtlety and can draw attention.
-38. Assign Acolyte Bren to Recuperate
+17. Assign Acolyte Bren to Recuperate
    Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
-39. Assign Acolyte Bren to Purge Hollow-Taint
+18. Assign Acolyte Bren to Purge Hollow-Taint
    A week of discipline and warding to scrape Hollow-Taint from the soul. Advantage: Reduces Hollow-Taint. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. A dramatic failure adds Mental Fracture. Lost-to-Hollow members cannot take this action.
-40. Assign Acolyte Bren to Steady the Mind
+19. Assign Acolyte Bren to Steady the Mind
    Quiet watches, confession, and drill to ease Mental Fracture. Advantage: Reduces Mental Fracture. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. Mind-shattered members cannot take this action.
-41. Assign Acolyte Bren to Lay Low
+20. Assign Acolyte Bren to Lay Low
    Stay off the streets, change routes, and let retinue heat cool. Advantage: Extra heat decay and Subtlety recovery. A Watch Post improves the test and the Subtlety gain. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Awareness test can cost a little Subtlety.
-42. Assign Acolyte Bren to Drill and Study
+21. Assign Acolyte Bren to Drill and Study
    Train a skill, copy notes, and bank a bonus for the next case. Advantage: Earns XP and a prepared skill bonus for the next case. A Cipher Desk improves the test, XP, and the prepared bonus. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. A failed study still grants a little XP, but no prepared bonus.
-43. Assign Acolyte Bren to Field Maintenance
+22. Assign Acolyte Bren to Field Maintenance
    Repair tagged gear and restock dressings and draughts. Advantage: Repairs damaged gear and restocks field dressings, Vigil Draught, and the Field Apothecary Kit. An Armoury Locker improves the test and the counts. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure repairs and restocks less.
-44. Assign Acolyte Bren to Cultivate Contacts (Lanternate Curia)
+23. Assign Acolyte Bren to Cultivate Contacts (Lanternate Curia)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-45. Assign Acolyte Bren to Cultivate Contacts (Dock Guilds)
+24. Assign Acolyte Bren to Cultivate Contacts (Dock Guilds)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-46. Assign Acolyte Bren to Cultivate Contacts (Cinder Parishes)
+25. Assign Acolyte Bren to Cultivate Contacts (Cinder Parishes)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-47. Assign Acolyte Bren to Cultivate Contacts (Ash Brokers)
+26. Assign Acolyte Bren to Cultivate Contacts (Ash Brokers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-48. Assign Acolyte Bren to Cultivate Contacts (Hollow Watchers)
+27. Assign Acolyte Bren to Cultivate Contacts (Hollow Watchers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-49. Assign Acolyte Bren to Gather Rumours
+28. Assign Acolyte Bren to Gather Rumours
    Listen in markets and chapels for the next case hook, at some risk of being noticed. Advantage: On success, records a rumour lead and a little faction standing. A Cipher Desk or Whisper Relay improves the test. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure costs Subtlety and can draw attention.
-50. Assign remaining to Recuperate
+29. Assign remaining to Recuperate
    Assigns every unassigned living acolyte who is accompanying the retinue to Recuperate. Recuperate heals wounds, clears Fatigue, and can ease critical damage. A failed Resistance test still heals a little.
-51. Resolve Cycle
+30. Resolve Cycle
    Spends the week's downtime assignments, pays Safe House upkeep, applies healing, study, contacts, and heat decay, then advances the campaign. Unassigned acolytes Recuperate.
-52. Upgrade Safe House to Dockside Loft
+31. Upgrade Safe House to Dockside Loft
    Costs 8 Influence. Capacity becomes 3 accompanying acolytes. Spends Influence to raise the Safe House one tier. Capacity is how many accompanying acolytes can recover at full rate; a higher tier also improves recuperation, Fatigue, Taint, Fracture, heat, and Subtlety recovery.
-53. Install Apothecary Bench
+32. Install Apothecary Bench
    Influence 6 · min Cellar Bolt-Hole. Costs 6 Influence to install and 1 Influence each week. Recuperate healing +2, Fatigue clear +1, and Recuperate tests +10, so the retinue knits wounds faster between cases.
-54. Install Armoury Locker
+33. Install Armoury Locker
    Influence 5 · min Cellar Bolt-Hole. Costs 5 Influence to install and 1 Influence each week. Field Maintenance tests +10, and the week repairs and restocks 1 extra item.
-55. Save Game
+34. Save Game
    Opens three save slots. Occupied slots ask you to confirm overwrite before they are replaced.
-56. Return to Title
+35. Return to Title
    Leaves the Safe House and returns to the title screen. Unsaved progress since the last save is not kept.
 ```
 
@@ -3196,111 +2986,69 @@ Actions
    Opens the loadout screen so you can inspect and swap weapons, armour, and usable gear. Consumable uses are shown before you spend them.
 3. Spend Experience
    Opens the experience ledger so any retinue member can spend available XP on characteristic advances, skill training, or talents. Each line shows the XP cost before you buy.
-4. Requisition Hooded Lantern
+4. Requisition field stores
    A shuttered lantern. Hood it and the dark stays yours.
-5. Requisition Rebreather Mask
-   Filters smoke, grave-dust, and the worst of a foundry floor.
-6. Requisition Signal-Lens
-   A brass lens that drinks faint light and picks out heat-haze and hidden marks.
-7. Requisition Vigil-Chrono
-   A sealed pocket-chrono used to time watches, fuses, and the length of a lie.
-8. Requisition Climbing Rig
-   Rope, pitons, and a harness rated for hab-shafts and chapel eaves.
-9. Requisition Lock-pick Roll
-   Picks, tension bars, and a quiet cloth wrap.
-10. Requisition Vigil Draught
-   A bitter vial that burns Fatigue out of the blood for a short watch.
-11. Requisition Field Dressing
-   A sealed pad and wrap. Enough to stop a bleed if you work fast.
-12. Requisition Glow-Rod
-   A chemical rod that throws a cold circle of light. No flame, no smoke.
-13. Requisition Evidence Satchel
-   Oilcloth bags, wax seals, and tags. Keeps a clue from becoming a rumour.
-14. Requisition Filter Plugs
-   Nose plugs and a scrap of treated cloth. Cheap insurance against foul air.
-15. Requisition Undercity Wrap
-   Layered cloth and scavenged plates from the lower stacks. A last scrap of protection.
-16. Requisition Warden Greatcoat
-   A Lawkeeper's heavy coat with riveted lining. Turns blades and keeps the rain out.
-17. Requisition Riveted Plate Cuirass
-   Foundry plate riveted over a leather harness. Stops most small-arms fire and exhausts the wearer.
-18. Requisition Lanternate Aegis Mantle
-   A consecrated mantle issued to trusted Magisters. The hood and shoulders are plated against the dark.
-19. Requisition Dock Watch Cap
-   A padded watch cap. Better than a bare skull on the docks.
-20. Requisition Watchman Helm
-   An open-faced helm issued to night watches. Leaves the eyes clear.
-21. Requisition Riveted Skullcap
-   A close iron skullcap. Heavy, hot, and hard to crack.
-22. Requisition Hab-Sleeve Guards
-   Padded sleeves with leather plates. Favoured by runners who still want their hands free.
-23. Requisition Plate Vambraces
-   Riveted forearm plates. Made for shield-work and ugly close fighting.
-24. Requisition Quilted Leggings
-   Quilted trousers with knee patches. Quiet enough for a search.
-25. Requisition Riveted Greaves
-   Shin and thigh plate. Loud on stone, stubborn against cuts.
-26. Assign Acolyte Vale to Recuperate
+5. Assign Acolyte Vale to Recuperate
    Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
-27. Assign Acolyte Vale to Purge Hollow-Taint
+6. Assign Acolyte Vale to Purge Hollow-Taint
    A week of discipline and warding to scrape Hollow-Taint from the soul. Advantage: Reduces Hollow-Taint. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. A dramatic failure adds Mental Fracture. Lost-to-Hollow members cannot take this action.
-28. Assign Acolyte Vale to Steady the Mind
+7. Assign Acolyte Vale to Steady the Mind
    Quiet watches, confession, and drill to ease Mental Fracture. Advantage: Reduces Mental Fracture. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. Mind-shattered members cannot take this action.
-29. Assign Acolyte Vale to Lay Low
+8. Assign Acolyte Vale to Lay Low
    Stay off the streets, change routes, and let retinue heat cool. Advantage: Extra heat decay and Subtlety recovery. A Watch Post improves the test and the Subtlety gain. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Awareness test can cost a little Subtlety.
-30. Assign Acolyte Vale to Drill and Study
+9. Assign Acolyte Vale to Drill and Study
    Train a skill, copy notes, and bank a bonus for the next case. Advantage: Earns XP and a prepared skill bonus for the next case. A Cipher Desk improves the test, XP, and the prepared bonus. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. A failed study still grants a little XP, but no prepared bonus.
-31. Assign Acolyte Vale to Field Maintenance
+10. Assign Acolyte Vale to Field Maintenance
    Repair tagged gear and restock dressings and draughts. Advantage: Repairs damaged gear and restocks field dressings, Vigil Draught, and the Field Apothecary Kit. An Armoury Locker improves the test and the counts. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure repairs and restocks less.
-32. Assign Acolyte Vale to Cultivate Contacts (Lanternate Curia)
+11. Assign Acolyte Vale to Cultivate Contacts (Lanternate Curia)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-33. Assign Acolyte Vale to Cultivate Contacts (Dock Guilds)
+12. Assign Acolyte Vale to Cultivate Contacts (Dock Guilds)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-34. Assign Acolyte Vale to Cultivate Contacts (Cinder Parishes)
+13. Assign Acolyte Vale to Cultivate Contacts (Cinder Parishes)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-35. Assign Acolyte Vale to Cultivate Contacts (Ash Brokers)
+14. Assign Acolyte Vale to Cultivate Contacts (Ash Brokers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-36. Assign Acolyte Vale to Cultivate Contacts (Hollow Watchers)
+15. Assign Acolyte Vale to Cultivate Contacts (Hollow Watchers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-37. Assign Acolyte Vale to Gather Rumours
+16. Assign Acolyte Vale to Gather Rumours
    Listen in markets and chapels for the next case hook, at some risk of being noticed. Advantage: On success, records a rumour lead and a little faction standing. A Cipher Desk or Whisper Relay improves the test. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure costs Subtlety and can draw attention.
-38. Assign Acolyte Bren to Recuperate
+17. Assign Acolyte Bren to Recuperate
    Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
-39. Assign Acolyte Bren to Purge Hollow-Taint
+18. Assign Acolyte Bren to Purge Hollow-Taint
    A week of discipline and warding to scrape Hollow-Taint from the soul. Advantage: Reduces Hollow-Taint. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. A dramatic failure adds Mental Fracture. Lost-to-Hollow members cannot take this action.
-40. Assign Acolyte Bren to Steady the Mind
+19. Assign Acolyte Bren to Steady the Mind
    Quiet watches, confession, and drill to ease Mental Fracture. Advantage: Reduces Mental Fracture. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. Mind-shattered members cannot take this action.
-41. Assign Acolyte Bren to Lay Low
+20. Assign Acolyte Bren to Lay Low
    Stay off the streets, change routes, and let retinue heat cool. Advantage: Extra heat decay and Subtlety recovery. A Watch Post improves the test and the Subtlety gain. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Awareness test can cost a little Subtlety.
-42. Assign Acolyte Bren to Drill and Study
+21. Assign Acolyte Bren to Drill and Study
    Train a skill, copy notes, and bank a bonus for the next case. Advantage: Earns XP and a prepared skill bonus for the next case. A Cipher Desk improves the test, XP, and the prepared bonus. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. A failed study still grants a little XP, but no prepared bonus.
-43. Assign Acolyte Bren to Field Maintenance
+22. Assign Acolyte Bren to Field Maintenance
    Repair tagged gear and restock dressings and draughts. Advantage: Repairs damaged gear and restocks field dressings, Vigil Draught, and the Field Apothecary Kit. An Armoury Locker improves the test and the counts. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure repairs and restocks less.
-44. Assign Acolyte Bren to Cultivate Contacts (Lanternate Curia)
+23. Assign Acolyte Bren to Cultivate Contacts (Lanternate Curia)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-45. Assign Acolyte Bren to Cultivate Contacts (Dock Guilds)
+24. Assign Acolyte Bren to Cultivate Contacts (Dock Guilds)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-46. Assign Acolyte Bren to Cultivate Contacts (Cinder Parishes)
+25. Assign Acolyte Bren to Cultivate Contacts (Cinder Parishes)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-47. Assign Acolyte Bren to Cultivate Contacts (Ash Brokers)
+26. Assign Acolyte Bren to Cultivate Contacts (Ash Brokers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-48. Assign Acolyte Bren to Cultivate Contacts (Hollow Watchers)
+27. Assign Acolyte Bren to Cultivate Contacts (Hollow Watchers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-49. Assign Acolyte Bren to Gather Rumours
+28. Assign Acolyte Bren to Gather Rumours
    Listen in markets and chapels for the next case hook, at some risk of being noticed. Advantage: On success, records a rumour lead and a little faction standing. A Cipher Desk or Whisper Relay improves the test. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure costs Subtlety and can draw attention.
-50. Assign remaining to Recuperate
+29. Assign remaining to Recuperate
    Assigns every unassigned living acolyte who is accompanying the retinue to Recuperate. Recuperate heals wounds, clears Fatigue, and can ease critical damage. A failed Resistance test still heals a little.
-51. Resolve Cycle
+30. Resolve Cycle
    Spends the week's downtime assignments, pays Safe House upkeep, applies healing, study, contacts, and heat decay, then advances the campaign. Unassigned acolytes Recuperate.
-52. Upgrade Safe House to Dockside Loft
+31. Upgrade Safe House to Dockside Loft
    Costs 8 Influence. Capacity becomes 3 accompanying acolytes. Spends Influence to raise the Safe House one tier. Capacity is how many accompanying acolytes can recover at full rate; a higher tier also improves recuperation, Fatigue, Taint, Fracture, heat, and Subtlety recovery.
-53. Install Apothecary Bench
+32. Install Apothecary Bench
    Influence 6 · min Cellar Bolt-Hole. Costs 6 Influence to install and 1 Influence each week. Recuperate healing +2, Fatigue clear +1, and Recuperate tests +10, so the retinue knits wounds faster between cases.
-54. Install Armoury Locker
+33. Install Armoury Locker
    Influence 5 · min Cellar Bolt-Hole. Costs 5 Influence to install and 1 Influence each week. Field Maintenance tests +10, and the week repairs and restocks 1 extra item.
-55. Save Game
+34. Save Game
    Opens three save slots. Occupied slots ask you to confirm overwrite before they are replaced.
-56. Return to Title
+35. Return to Title
    Leaves the Safe House and returns to the title screen. Unsaved progress since the last save is not kept.
 ```
 
@@ -3353,111 +3101,69 @@ Actions
    Opens the loadout screen so you can inspect and swap weapons, armour, and usable gear. Consumable uses are shown before you spend them.
 3. Spend Experience
    Opens the experience ledger so any retinue member can spend available XP on characteristic advances, skill training, or talents. Each line shows the XP cost before you buy.
-4. Requisition Hooded Lantern
+4. Requisition field stores
    A shuttered lantern. Hood it and the dark stays yours.
-5. Requisition Rebreather Mask
-   Filters smoke, grave-dust, and the worst of a foundry floor.
-6. Requisition Signal-Lens
-   A brass lens that drinks faint light and picks out heat-haze and hidden marks.
-7. Requisition Vigil-Chrono
-   A sealed pocket-chrono used to time watches, fuses, and the length of a lie.
-8. Requisition Climbing Rig
-   Rope, pitons, and a harness rated for hab-shafts and chapel eaves.
-9. Requisition Lock-pick Roll
-   Picks, tension bars, and a quiet cloth wrap.
-10. Requisition Vigil Draught
-   A bitter vial that burns Fatigue out of the blood for a short watch.
-11. Requisition Field Dressing
-   A sealed pad and wrap. Enough to stop a bleed if you work fast.
-12. Requisition Glow-Rod
-   A chemical rod that throws a cold circle of light. No flame, no smoke.
-13. Requisition Evidence Satchel
-   Oilcloth bags, wax seals, and tags. Keeps a clue from becoming a rumour.
-14. Requisition Filter Plugs
-   Nose plugs and a scrap of treated cloth. Cheap insurance against foul air.
-15. Requisition Undercity Wrap
-   Layered cloth and scavenged plates from the lower stacks. A last scrap of protection.
-16. Requisition Warden Greatcoat
-   A Lawkeeper's heavy coat with riveted lining. Turns blades and keeps the rain out.
-17. Requisition Riveted Plate Cuirass
-   Foundry plate riveted over a leather harness. Stops most small-arms fire and exhausts the wearer.
-18. Requisition Lanternate Aegis Mantle
-   A consecrated mantle issued to trusted Magisters. The hood and shoulders are plated against the dark.
-19. Requisition Dock Watch Cap
-   A padded watch cap. Better than a bare skull on the docks.
-20. Requisition Watchman Helm
-   An open-faced helm issued to night watches. Leaves the eyes clear.
-21. Requisition Riveted Skullcap
-   A close iron skullcap. Heavy, hot, and hard to crack.
-22. Requisition Hab-Sleeve Guards
-   Padded sleeves with leather plates. Favoured by runners who still want their hands free.
-23. Requisition Plate Vambraces
-   Riveted forearm plates. Made for shield-work and ugly close fighting.
-24. Requisition Quilted Leggings
-   Quilted trousers with knee patches. Quiet enough for a search.
-25. Requisition Riveted Greaves
-   Shin and thigh plate. Loud on stone, stubborn against cuts.
-26. Assign Acolyte Vale to Recuperate
+5. Assign Acolyte Vale to Recuperate
    Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
-27. Assign Acolyte Vale to Purge Hollow-Taint
+6. Assign Acolyte Vale to Purge Hollow-Taint
    A week of discipline and warding to scrape Hollow-Taint from the soul. Advantage: Reduces Hollow-Taint. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. A dramatic failure adds Mental Fracture. Lost-to-Hollow members cannot take this action.
-28. Assign Acolyte Vale to Steady the Mind
+7. Assign Acolyte Vale to Steady the Mind
    Quiet watches, confession, and drill to ease Mental Fracture. Advantage: Reduces Mental Fracture. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. Mind-shattered members cannot take this action.
-29. Assign Acolyte Vale to Lay Low
+8. Assign Acolyte Vale to Lay Low
    Stay off the streets, change routes, and let retinue heat cool. Advantage: Extra heat decay and Subtlety recovery. A Watch Post improves the test and the Subtlety gain. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Awareness test can cost a little Subtlety.
-30. Assign Acolyte Vale to Drill and Study
+9. Assign Acolyte Vale to Drill and Study
    Train a skill, copy notes, and bank a bonus for the next case. Advantage: Earns XP and a prepared skill bonus for the next case. A Cipher Desk improves the test, XP, and the prepared bonus. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. A failed study still grants a little XP, but no prepared bonus.
-31. Assign Acolyte Vale to Field Maintenance
+10. Assign Acolyte Vale to Field Maintenance
    Repair tagged gear and restock dressings and draughts. Advantage: Repairs damaged gear and restocks field dressings, Vigil Draught, and the Field Apothecary Kit. An Armoury Locker improves the test and the counts. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure repairs and restocks less.
-32. Assign Acolyte Vale to Cultivate Contacts (Lanternate Curia)
+11. Assign Acolyte Vale to Cultivate Contacts (Lanternate Curia)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-33. Assign Acolyte Vale to Cultivate Contacts (Dock Guilds)
+12. Assign Acolyte Vale to Cultivate Contacts (Dock Guilds)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-34. Assign Acolyte Vale to Cultivate Contacts (Cinder Parishes)
+13. Assign Acolyte Vale to Cultivate Contacts (Cinder Parishes)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-35. Assign Acolyte Vale to Cultivate Contacts (Ash Brokers)
+14. Assign Acolyte Vale to Cultivate Contacts (Ash Brokers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-36. Assign Acolyte Vale to Cultivate Contacts (Hollow Watchers)
+15. Assign Acolyte Vale to Cultivate Contacts (Hollow Watchers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-37. Assign Acolyte Vale to Gather Rumours
+16. Assign Acolyte Vale to Gather Rumours
    Listen in markets and chapels for the next case hook, at some risk of being noticed. Advantage: On success, records a rumour lead and a little faction standing. A Cipher Desk or Whisper Relay improves the test. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure costs Subtlety and can draw attention.
-38. Assign Acolyte Bren to Recuperate
+17. Assign Acolyte Bren to Recuperate
    Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
-39. Assign Acolyte Bren to Purge Hollow-Taint
+18. Assign Acolyte Bren to Purge Hollow-Taint
    A week of discipline and warding to scrape Hollow-Taint from the soul. Advantage: Reduces Hollow-Taint. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. A dramatic failure adds Mental Fracture. Lost-to-Hollow members cannot take this action.
-40. Assign Acolyte Bren to Steady the Mind
+19. Assign Acolyte Bren to Steady the Mind
    Quiet watches, confession, and drill to ease Mental Fracture. Advantage: Reduces Mental Fracture. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. Mind-shattered members cannot take this action.
-41. Assign Acolyte Bren to Lay Low
+20. Assign Acolyte Bren to Lay Low
    Stay off the streets, change routes, and let retinue heat cool. Advantage: Extra heat decay and Subtlety recovery. A Watch Post improves the test and the Subtlety gain. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Awareness test can cost a little Subtlety.
-42. Assign Acolyte Bren to Drill and Study
+21. Assign Acolyte Bren to Drill and Study
    Train a skill, copy notes, and bank a bonus for the next case. Advantage: Earns XP and a prepared skill bonus for the next case. A Cipher Desk improves the test, XP, and the prepared bonus. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. A failed study still grants a little XP, but no prepared bonus.
-43. Assign Acolyte Bren to Field Maintenance
+22. Assign Acolyte Bren to Field Maintenance
    Repair tagged gear and restock dressings and draughts. Advantage: Repairs damaged gear and restocks field dressings, Vigil Draught, and the Field Apothecary Kit. An Armoury Locker improves the test and the counts. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure repairs and restocks less.
-44. Assign Acolyte Bren to Cultivate Contacts (Lanternate Curia)
+23. Assign Acolyte Bren to Cultivate Contacts (Lanternate Curia)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-45. Assign Acolyte Bren to Cultivate Contacts (Dock Guilds)
+24. Assign Acolyte Bren to Cultivate Contacts (Dock Guilds)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-46. Assign Acolyte Bren to Cultivate Contacts (Cinder Parishes)
+25. Assign Acolyte Bren to Cultivate Contacts (Cinder Parishes)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-47. Assign Acolyte Bren to Cultivate Contacts (Ash Brokers)
+26. Assign Acolyte Bren to Cultivate Contacts (Ash Brokers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-48. Assign Acolyte Bren to Cultivate Contacts (Hollow Watchers)
+27. Assign Acolyte Bren to Cultivate Contacts (Hollow Watchers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-49. Assign Acolyte Bren to Gather Rumours
+28. Assign Acolyte Bren to Gather Rumours
    Listen in markets and chapels for the next case hook, at some risk of being noticed. Advantage: On success, records a rumour lead and a little faction standing. A Cipher Desk or Whisper Relay improves the test. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure costs Subtlety and can draw attention.
-50. Assign remaining to Recuperate
+29. Assign remaining to Recuperate
    Assigns every unassigned living acolyte who is accompanying the retinue to Recuperate. Recuperate heals wounds, clears Fatigue, and can ease critical damage. A failed Resistance test still heals a little.
-51. Resolve Cycle
+30. Resolve Cycle
    Spends the week's downtime assignments, pays Safe House upkeep, applies healing, study, contacts, and heat decay, then advances the campaign. Unassigned acolytes Recuperate.
-52. Upgrade Safe House to Dockside Loft
+31. Upgrade Safe House to Dockside Loft
    Costs 8 Influence. Capacity becomes 3 accompanying acolytes. Spends Influence to raise the Safe House one tier. Capacity is how many accompanying acolytes can recover at full rate; a higher tier also improves recuperation, Fatigue, Taint, Fracture, heat, and Subtlety recovery.
-53. Install Apothecary Bench
+32. Install Apothecary Bench
    Influence 6 · min Cellar Bolt-Hole. Costs 6 Influence to install and 1 Influence each week. Recuperate healing +2, Fatigue clear +1, and Recuperate tests +10, so the retinue knits wounds faster between cases.
-54. Install Armoury Locker
+33. Install Armoury Locker
    Influence 5 · min Cellar Bolt-Hole. Costs 5 Influence to install and 1 Influence each week. Field Maintenance tests +10, and the week repairs and restocks 1 extra item.
-55. Save Game
+34. Save Game
    Opens three save slots. Occupied slots ask you to confirm overwrite before they are replaced.
-56. Return to Title
+35. Return to Title
    Leaves the Safe House and returns to the title screen. Unsaved progress since the last save is not kept.
 ```
 
@@ -4212,111 +3918,69 @@ Actions
    Opens the loadout screen so you can inspect and swap weapons, armour, and usable gear. Consumable uses are shown before you spend them.
 3. Spend Experience
    Opens the experience ledger so any retinue member can spend available XP on characteristic advances, skill training, or talents. Each line shows the XP cost before you buy.
-4. Requisition Hooded Lantern
+4. Requisition field stores
    A shuttered lantern. Hood it and the dark stays yours.
-5. Requisition Rebreather Mask
-   Filters smoke, grave-dust, and the worst of a foundry floor.
-6. Requisition Signal-Lens
-   A brass lens that drinks faint light and picks out heat-haze and hidden marks.
-7. Requisition Vigil-Chrono
-   A sealed pocket-chrono used to time watches, fuses, and the length of a lie.
-8. Requisition Climbing Rig
-   Rope, pitons, and a harness rated for hab-shafts and chapel eaves.
-9. Requisition Lock-pick Roll
-   Picks, tension bars, and a quiet cloth wrap.
-10. Requisition Vigil Draught
-   A bitter vial that burns Fatigue out of the blood for a short watch.
-11. Requisition Field Dressing
-   A sealed pad and wrap. Enough to stop a bleed if you work fast.
-12. Requisition Glow-Rod
-   A chemical rod that throws a cold circle of light. No flame, no smoke.
-13. Requisition Evidence Satchel
-   Oilcloth bags, wax seals, and tags. Keeps a clue from becoming a rumour.
-14. Requisition Filter Plugs
-   Nose plugs and a scrap of treated cloth. Cheap insurance against foul air.
-15. Requisition Undercity Wrap
-   Layered cloth and scavenged plates from the lower stacks. A last scrap of protection.
-16. Requisition Warden Greatcoat
-   A Lawkeeper's heavy coat with riveted lining. Turns blades and keeps the rain out.
-17. Requisition Riveted Plate Cuirass
-   Foundry plate riveted over a leather harness. Stops most small-arms fire and exhausts the wearer.
-18. Requisition Lanternate Aegis Mantle
-   A consecrated mantle issued to trusted Magisters. The hood and shoulders are plated against the dark.
-19. Requisition Dock Watch Cap
-   A padded watch cap. Better than a bare skull on the docks.
-20. Requisition Watchman Helm
-   An open-faced helm issued to night watches. Leaves the eyes clear.
-21. Requisition Riveted Skullcap
-   A close iron skullcap. Heavy, hot, and hard to crack.
-22. Requisition Hab-Sleeve Guards
-   Padded sleeves with leather plates. Favoured by runners who still want their hands free.
-23. Requisition Plate Vambraces
-   Riveted forearm plates. Made for shield-work and ugly close fighting.
-24. Requisition Quilted Leggings
-   Quilted trousers with knee patches. Quiet enough for a search.
-25. Requisition Riveted Greaves
-   Shin and thigh plate. Loud on stone, stubborn against cuts.
-26. Assign Acolyte Vale to Recuperate
+5. Assign Acolyte Vale to Recuperate
    Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
-27. Assign Acolyte Vale to Purge Hollow-Taint
+6. Assign Acolyte Vale to Purge Hollow-Taint
    A week of discipline and warding to scrape Hollow-Taint from the soul. Advantage: Reduces Hollow-Taint. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. A dramatic failure adds Mental Fracture. Lost-to-Hollow members cannot take this action.
-28. Assign Acolyte Vale to Steady the Mind
+7. Assign Acolyte Vale to Steady the Mind
    Quiet watches, confession, and drill to ease Mental Fracture. Advantage: Reduces Mental Fracture. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. Mind-shattered members cannot take this action.
-29. Assign Acolyte Vale to Lay Low
+8. Assign Acolyte Vale to Lay Low
    Stay off the streets, change routes, and let retinue heat cool. Advantage: Extra heat decay and Subtlety recovery. A Watch Post improves the test and the Subtlety gain. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Awareness test can cost a little Subtlety.
-30. Assign Acolyte Vale to Drill and Study
+9. Assign Acolyte Vale to Drill and Study
    Train a skill, copy notes, and bank a bonus for the next case. Advantage: Earns XP and a prepared skill bonus for the next case. A Cipher Desk improves the test, XP, and the prepared bonus. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. A failed study still grants a little XP, but no prepared bonus.
-31. Assign Acolyte Vale to Field Maintenance
+10. Assign Acolyte Vale to Field Maintenance
    Repair tagged gear and restock dressings and draughts. Advantage: Repairs damaged gear and restocks field dressings, Vigil Draught, and the Field Apothecary Kit. An Armoury Locker improves the test and the counts. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure repairs and restocks less.
-32. Assign Acolyte Vale to Cultivate Contacts (Lanternate Curia)
+11. Assign Acolyte Vale to Cultivate Contacts (Lanternate Curia)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-33. Assign Acolyte Vale to Cultivate Contacts (Dock Guilds)
+12. Assign Acolyte Vale to Cultivate Contacts (Dock Guilds)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-34. Assign Acolyte Vale to Cultivate Contacts (Cinder Parishes)
+13. Assign Acolyte Vale to Cultivate Contacts (Cinder Parishes)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-35. Assign Acolyte Vale to Cultivate Contacts (Ash Brokers)
+14. Assign Acolyte Vale to Cultivate Contacts (Ash Brokers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-36. Assign Acolyte Vale to Cultivate Contacts (Hollow Watchers)
+15. Assign Acolyte Vale to Cultivate Contacts (Hollow Watchers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-37. Assign Acolyte Vale to Gather Rumours
+16. Assign Acolyte Vale to Gather Rumours
    Listen in markets and chapels for the next case hook, at some risk of being noticed. Advantage: On success, records a rumour lead and a little faction standing. A Cipher Desk or Whisper Relay improves the test. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure costs Subtlety and can draw attention.
-38. Assign Acolyte Bren to Recuperate
+17. Assign Acolyte Bren to Recuperate
    Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
-39. Assign Acolyte Bren to Purge Hollow-Taint
+18. Assign Acolyte Bren to Purge Hollow-Taint
    A week of discipline and warding to scrape Hollow-Taint from the soul. Advantage: Reduces Hollow-Taint. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. A dramatic failure adds Mental Fracture. Lost-to-Hollow members cannot take this action.
-40. Assign Acolyte Bren to Steady the Mind
+19. Assign Acolyte Bren to Steady the Mind
    Quiet watches, confession, and drill to ease Mental Fracture. Advantage: Reduces Mental Fracture. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. Mind-shattered members cannot take this action.
-41. Assign Acolyte Bren to Lay Low
+20. Assign Acolyte Bren to Lay Low
    Stay off the streets, change routes, and let retinue heat cool. Advantage: Extra heat decay and Subtlety recovery. A Watch Post improves the test and the Subtlety gain. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Awareness test can cost a little Subtlety.
-42. Assign Acolyte Bren to Drill and Study
+21. Assign Acolyte Bren to Drill and Study
    Train a skill, copy notes, and bank a bonus for the next case. Advantage: Earns XP and a prepared skill bonus for the next case. A Cipher Desk improves the test, XP, and the prepared bonus. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. A failed study still grants a little XP, but no prepared bonus.
-43. Assign Acolyte Bren to Field Maintenance
+22. Assign Acolyte Bren to Field Maintenance
    Repair tagged gear and restock dressings and draughts. Advantage: Repairs damaged gear and restocks field dressings, Vigil Draught, and the Field Apothecary Kit. An Armoury Locker improves the test and the counts. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure repairs and restocks less.
-44. Assign Acolyte Bren to Cultivate Contacts (Lanternate Curia)
+23. Assign Acolyte Bren to Cultivate Contacts (Lanternate Curia)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-45. Assign Acolyte Bren to Cultivate Contacts (Dock Guilds)
+24. Assign Acolyte Bren to Cultivate Contacts (Dock Guilds)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-46. Assign Acolyte Bren to Cultivate Contacts (Cinder Parishes)
+25. Assign Acolyte Bren to Cultivate Contacts (Cinder Parishes)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-47. Assign Acolyte Bren to Cultivate Contacts (Ash Brokers)
+26. Assign Acolyte Bren to Cultivate Contacts (Ash Brokers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-48. Assign Acolyte Bren to Cultivate Contacts (Hollow Watchers)
+27. Assign Acolyte Bren to Cultivate Contacts (Hollow Watchers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-49. Assign Acolyte Bren to Gather Rumours
+28. Assign Acolyte Bren to Gather Rumours
    Listen in markets and chapels for the next case hook, at some risk of being noticed. Advantage: On success, records a rumour lead and a little faction standing. A Cipher Desk or Whisper Relay improves the test. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure costs Subtlety and can draw attention.
-50. Assign remaining to Recuperate
+29. Assign remaining to Recuperate
    Assigns every unassigned living acolyte who is accompanying the retinue to Recuperate. Recuperate heals wounds, clears Fatigue, and can ease critical damage. A failed Resistance test still heals a little.
-51. Resolve Cycle
+30. Resolve Cycle
    Spends the week's downtime assignments, pays Safe House upkeep, applies healing, study, contacts, and heat decay, then advances the campaign. Unassigned acolytes Recuperate.
-52. Upgrade Safe House to Dockside Loft
+31. Upgrade Safe House to Dockside Loft
    Costs 8 Influence. Capacity becomes 3 accompanying acolytes. Spends Influence to raise the Safe House one tier. Capacity is how many accompanying acolytes can recover at full rate; a higher tier also improves recuperation, Fatigue, Taint, Fracture, heat, and Subtlety recovery.
-53. Install Apothecary Bench
+32. Install Apothecary Bench
    Influence 6 · min Cellar Bolt-Hole. Costs 6 Influence to install and 1 Influence each week. Recuperate healing +2, Fatigue clear +1, and Recuperate tests +10, so the retinue knits wounds faster between cases.
-54. Install Armoury Locker
+33. Install Armoury Locker
    Influence 5 · min Cellar Bolt-Hole. Costs 5 Influence to install and 1 Influence each week. Field Maintenance tests +10, and the week repairs and restocks 1 extra item.
-55. Save Game
+34. Save Game
    Opens three save slots. Occupied slots ask you to confirm overwrite before they are replaced.
-56. Return to Title
+35. Return to Title
    Leaves the Safe House and returns to the title screen. Unsaved progress since the last save is not kept.
 ```
 
@@ -4367,111 +4031,69 @@ Actions
    Opens the loadout screen so you can inspect and swap weapons, armour, and usable gear. Consumable uses are shown before you spend them.
 3. Spend Experience
    Opens the experience ledger so any retinue member can spend available XP on characteristic advances, skill training, or talents. Each line shows the XP cost before you buy.
-4. Requisition Hooded Lantern
+4. Requisition field stores
    A shuttered lantern. Hood it and the dark stays yours.
-5. Requisition Rebreather Mask
-   Filters smoke, grave-dust, and the worst of a foundry floor.
-6. Requisition Signal-Lens
-   A brass lens that drinks faint light and picks out heat-haze and hidden marks.
-7. Requisition Vigil-Chrono
-   A sealed pocket-chrono used to time watches, fuses, and the length of a lie.
-8. Requisition Climbing Rig
-   Rope, pitons, and a harness rated for hab-shafts and chapel eaves.
-9. Requisition Lock-pick Roll
-   Picks, tension bars, and a quiet cloth wrap.
-10. Requisition Vigil Draught
-   A bitter vial that burns Fatigue out of the blood for a short watch.
-11. Requisition Field Dressing
-   A sealed pad and wrap. Enough to stop a bleed if you work fast.
-12. Requisition Glow-Rod
-   A chemical rod that throws a cold circle of light. No flame, no smoke.
-13. Requisition Evidence Satchel
-   Oilcloth bags, wax seals, and tags. Keeps a clue from becoming a rumour.
-14. Requisition Filter Plugs
-   Nose plugs and a scrap of treated cloth. Cheap insurance against foul air.
-15. Requisition Undercity Wrap
-   Layered cloth and scavenged plates from the lower stacks. A last scrap of protection.
-16. Requisition Warden Greatcoat
-   A Lawkeeper's heavy coat with riveted lining. Turns blades and keeps the rain out.
-17. Requisition Riveted Plate Cuirass
-   Foundry plate riveted over a leather harness. Stops most small-arms fire and exhausts the wearer.
-18. Requisition Lanternate Aegis Mantle
-   A consecrated mantle issued to trusted Magisters. The hood and shoulders are plated against the dark.
-19. Requisition Dock Watch Cap
-   A padded watch cap. Better than a bare skull on the docks.
-20. Requisition Watchman Helm
-   An open-faced helm issued to night watches. Leaves the eyes clear.
-21. Requisition Riveted Skullcap
-   A close iron skullcap. Heavy, hot, and hard to crack.
-22. Requisition Hab-Sleeve Guards
-   Padded sleeves with leather plates. Favoured by runners who still want their hands free.
-23. Requisition Plate Vambraces
-   Riveted forearm plates. Made for shield-work and ugly close fighting.
-24. Requisition Quilted Leggings
-   Quilted trousers with knee patches. Quiet enough for a search.
-25. Requisition Riveted Greaves
-   Shin and thigh plate. Loud on stone, stubborn against cuts.
-26. Assign Acolyte Vale to Recuperate
+5. Assign Acolyte Vale to Recuperate
    Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
-27. Assign Acolyte Vale to Purge Hollow-Taint
+6. Assign Acolyte Vale to Purge Hollow-Taint
    A week of discipline and warding to scrape Hollow-Taint from the soul. Advantage: Reduces Hollow-Taint. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. A dramatic failure adds Mental Fracture. Lost-to-Hollow members cannot take this action.
-28. Assign Acolyte Vale to Steady the Mind
+7. Assign Acolyte Vale to Steady the Mind
    Quiet watches, confession, and drill to ease Mental Fracture. Advantage: Reduces Mental Fracture. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. Mind-shattered members cannot take this action.
-29. Assign Acolyte Vale to Lay Low
+8. Assign Acolyte Vale to Lay Low
    Stay off the streets, change routes, and let retinue heat cool. Advantage: Extra heat decay and Subtlety recovery. A Watch Post improves the test and the Subtlety gain. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Awareness test can cost a little Subtlety.
-30. Assign Acolyte Vale to Drill and Study
+9. Assign Acolyte Vale to Drill and Study
    Train a skill, copy notes, and bank a bonus for the next case. Advantage: Earns XP and a prepared skill bonus for the next case. A Cipher Desk improves the test, XP, and the prepared bonus. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. A failed study still grants a little XP, but no prepared bonus.
-31. Assign Acolyte Vale to Field Maintenance
+10. Assign Acolyte Vale to Field Maintenance
    Repair tagged gear and restock dressings and draughts. Advantage: Repairs damaged gear and restocks field dressings, Vigil Draught, and the Field Apothecary Kit. An Armoury Locker improves the test and the counts. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure repairs and restocks less.
-32. Assign Acolyte Vale to Cultivate Contacts (Lanternate Curia)
+11. Assign Acolyte Vale to Cultivate Contacts (Lanternate Curia)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-33. Assign Acolyte Vale to Cultivate Contacts (Dock Guilds)
+12. Assign Acolyte Vale to Cultivate Contacts (Dock Guilds)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-34. Assign Acolyte Vale to Cultivate Contacts (Cinder Parishes)
+13. Assign Acolyte Vale to Cultivate Contacts (Cinder Parishes)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-35. Assign Acolyte Vale to Cultivate Contacts (Ash Brokers)
+14. Assign Acolyte Vale to Cultivate Contacts (Ash Brokers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-36. Assign Acolyte Vale to Cultivate Contacts (Hollow Watchers)
+15. Assign Acolyte Vale to Cultivate Contacts (Hollow Watchers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-37. Assign Acolyte Vale to Gather Rumours
+16. Assign Acolyte Vale to Gather Rumours
    Listen in markets and chapels for the next case hook, at some risk of being noticed. Advantage: On success, records a rumour lead and a little faction standing. A Cipher Desk or Whisper Relay improves the test. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure costs Subtlety and can draw attention.
-38. Assign Acolyte Bren to Recuperate
+17. Assign Acolyte Bren to Recuperate
    Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
-39. Assign Acolyte Bren to Purge Hollow-Taint
+18. Assign Acolyte Bren to Purge Hollow-Taint
    A week of discipline and warding to scrape Hollow-Taint from the soul. Advantage: Reduces Hollow-Taint. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. A dramatic failure adds Mental Fracture. Lost-to-Hollow members cannot take this action.
-40. Assign Acolyte Bren to Steady the Mind
+19. Assign Acolyte Bren to Steady the Mind
    Quiet watches, confession, and drill to ease Mental Fracture. Advantage: Reduces Mental Fracture. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. Mind-shattered members cannot take this action.
-41. Assign Acolyte Bren to Lay Low
+20. Assign Acolyte Bren to Lay Low
    Stay off the streets, change routes, and let retinue heat cool. Advantage: Extra heat decay and Subtlety recovery. A Watch Post improves the test and the Subtlety gain. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Awareness test can cost a little Subtlety.
-42. Assign Acolyte Bren to Drill and Study
+21. Assign Acolyte Bren to Drill and Study
    Train a skill, copy notes, and bank a bonus for the next case. Advantage: Earns XP and a prepared skill bonus for the next case. A Cipher Desk improves the test, XP, and the prepared bonus. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. A failed study still grants a little XP, but no prepared bonus.
-43. Assign Acolyte Bren to Field Maintenance
+22. Assign Acolyte Bren to Field Maintenance
    Repair tagged gear and restock dressings and draughts. Advantage: Repairs damaged gear and restocks field dressings, Vigil Draught, and the Field Apothecary Kit. An Armoury Locker improves the test and the counts. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure repairs and restocks less.
-44. Assign Acolyte Bren to Cultivate Contacts (Lanternate Curia)
+23. Assign Acolyte Bren to Cultivate Contacts (Lanternate Curia)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-45. Assign Acolyte Bren to Cultivate Contacts (Dock Guilds)
+24. Assign Acolyte Bren to Cultivate Contacts (Dock Guilds)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-46. Assign Acolyte Bren to Cultivate Contacts (Cinder Parishes)
+25. Assign Acolyte Bren to Cultivate Contacts (Cinder Parishes)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-47. Assign Acolyte Bren to Cultivate Contacts (Ash Brokers)
+26. Assign Acolyte Bren to Cultivate Contacts (Ash Brokers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-48. Assign Acolyte Bren to Cultivate Contacts (Hollow Watchers)
+27. Assign Acolyte Bren to Cultivate Contacts (Hollow Watchers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-49. Assign Acolyte Bren to Gather Rumours
+28. Assign Acolyte Bren to Gather Rumours
    Listen in markets and chapels for the next case hook, at some risk of being noticed. Advantage: On success, records a rumour lead and a little faction standing. A Cipher Desk or Whisper Relay improves the test. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure costs Subtlety and can draw attention.
-50. Assign remaining to Recuperate
+29. Assign remaining to Recuperate
    Assigns every unassigned living acolyte who is accompanying the retinue to Recuperate. Recuperate heals wounds, clears Fatigue, and can ease critical damage. A failed Resistance test still heals a little.
-51. Resolve Cycle
+30. Resolve Cycle
    Spends the week's downtime assignments, pays Safe House upkeep, applies healing, study, contacts, and heat decay, then advances the campaign. Unassigned acolytes Recuperate.
-52. Upgrade Safe House to Dockside Loft
+31. Upgrade Safe House to Dockside Loft
    Costs 8 Influence. Capacity becomes 3 accompanying acolytes. Spends Influence to raise the Safe House one tier. Capacity is how many accompanying acolytes can recover at full rate; a higher tier also improves recuperation, Fatigue, Taint, Fracture, heat, and Subtlety recovery.
-53. Install Apothecary Bench
+32. Install Apothecary Bench
    Influence 6 · min Cellar Bolt-Hole. Costs 6 Influence to install and 1 Influence each week. Recuperate healing +2, Fatigue clear +1, and Recuperate tests +10, so the retinue knits wounds faster between cases.
-54. Install Armoury Locker
+33. Install Armoury Locker
    Influence 5 · min Cellar Bolt-Hole. Costs 5 Influence to install and 1 Influence each week. Field Maintenance tests +10, and the week repairs and restocks 1 extra item.
-55. Save Game
+34. Save Game
    Opens three save slots. Occupied slots ask you to confirm overwrite before they are replaced.
-56. Return to Title
+35. Return to Title
    Leaves the Safe House and returns to the title screen. Unsaved progress since the last save is not kept.
 ```
 
@@ -4524,111 +4146,69 @@ Actions
    Opens the loadout screen so you can inspect and swap weapons, armour, and usable gear. Consumable uses are shown before you spend them.
 3. Spend Experience
    Opens the experience ledger so any retinue member can spend available XP on characteristic advances, skill training, or talents. Each line shows the XP cost before you buy.
-4. Requisition Hooded Lantern
+4. Requisition field stores
    A shuttered lantern. Hood it and the dark stays yours.
-5. Requisition Rebreather Mask
-   Filters smoke, grave-dust, and the worst of a foundry floor.
-6. Requisition Signal-Lens
-   A brass lens that drinks faint light and picks out heat-haze and hidden marks.
-7. Requisition Vigil-Chrono
-   A sealed pocket-chrono used to time watches, fuses, and the length of a lie.
-8. Requisition Climbing Rig
-   Rope, pitons, and a harness rated for hab-shafts and chapel eaves.
-9. Requisition Lock-pick Roll
-   Picks, tension bars, and a quiet cloth wrap.
-10. Requisition Vigil Draught
-   A bitter vial that burns Fatigue out of the blood for a short watch.
-11. Requisition Field Dressing
-   A sealed pad and wrap. Enough to stop a bleed if you work fast.
-12. Requisition Glow-Rod
-   A chemical rod that throws a cold circle of light. No flame, no smoke.
-13. Requisition Evidence Satchel
-   Oilcloth bags, wax seals, and tags. Keeps a clue from becoming a rumour.
-14. Requisition Filter Plugs
-   Nose plugs and a scrap of treated cloth. Cheap insurance against foul air.
-15. Requisition Undercity Wrap
-   Layered cloth and scavenged plates from the lower stacks. A last scrap of protection.
-16. Requisition Warden Greatcoat
-   A Lawkeeper's heavy coat with riveted lining. Turns blades and keeps the rain out.
-17. Requisition Riveted Plate Cuirass
-   Foundry plate riveted over a leather harness. Stops most small-arms fire and exhausts the wearer.
-18. Requisition Lanternate Aegis Mantle
-   A consecrated mantle issued to trusted Magisters. The hood and shoulders are plated against the dark.
-19. Requisition Dock Watch Cap
-   A padded watch cap. Better than a bare skull on the docks.
-20. Requisition Watchman Helm
-   An open-faced helm issued to night watches. Leaves the eyes clear.
-21. Requisition Riveted Skullcap
-   A close iron skullcap. Heavy, hot, and hard to crack.
-22. Requisition Hab-Sleeve Guards
-   Padded sleeves with leather plates. Favoured by runners who still want their hands free.
-23. Requisition Plate Vambraces
-   Riveted forearm plates. Made for shield-work and ugly close fighting.
-24. Requisition Quilted Leggings
-   Quilted trousers with knee patches. Quiet enough for a search.
-25. Requisition Riveted Greaves
-   Shin and thigh plate. Loud on stone, stubborn against cuts.
-26. Assign Acolyte Vale to Recuperate
+5. Assign Acolyte Vale to Recuperate
    Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
-27. Assign Acolyte Vale to Purge Hollow-Taint
+6. Assign Acolyte Vale to Purge Hollow-Taint
    A week of discipline and warding to scrape Hollow-Taint from the soul. Advantage: Reduces Hollow-Taint. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. A dramatic failure adds Mental Fracture. Lost-to-Hollow members cannot take this action.
-28. Assign Acolyte Vale to Steady the Mind
+7. Assign Acolyte Vale to Steady the Mind
    Quiet watches, confession, and drill to ease Mental Fracture. Advantage: Reduces Mental Fracture. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. Mind-shattered members cannot take this action.
-29. Assign Acolyte Vale to Lay Low
+8. Assign Acolyte Vale to Lay Low
    Stay off the streets, change routes, and let retinue heat cool. Advantage: Extra heat decay and Subtlety recovery. A Watch Post improves the test and the Subtlety gain. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Awareness test can cost a little Subtlety.
-30. Assign Acolyte Vale to Drill and Study
+9. Assign Acolyte Vale to Drill and Study
    Train a skill, copy notes, and bank a bonus for the next case. Advantage: Earns XP and a prepared skill bonus for the next case. A Cipher Desk improves the test, XP, and the prepared bonus. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. A failed study still grants a little XP, but no prepared bonus.
-31. Assign Acolyte Vale to Field Maintenance
+10. Assign Acolyte Vale to Field Maintenance
    Repair tagged gear and restock dressings and draughts. Advantage: Repairs damaged gear and restocks field dressings, Vigil Draught, and the Field Apothecary Kit. An Armoury Locker improves the test and the counts. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure repairs and restocks less.
-32. Assign Acolyte Vale to Cultivate Contacts (Lanternate Curia)
+11. Assign Acolyte Vale to Cultivate Contacts (Lanternate Curia)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-33. Assign Acolyte Vale to Cultivate Contacts (Dock Guilds)
+12. Assign Acolyte Vale to Cultivate Contacts (Dock Guilds)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-34. Assign Acolyte Vale to Cultivate Contacts (Cinder Parishes)
+13. Assign Acolyte Vale to Cultivate Contacts (Cinder Parishes)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-35. Assign Acolyte Vale to Cultivate Contacts (Ash Brokers)
+14. Assign Acolyte Vale to Cultivate Contacts (Ash Brokers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-36. Assign Acolyte Vale to Cultivate Contacts (Hollow Watchers)
+15. Assign Acolyte Vale to Cultivate Contacts (Hollow Watchers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-37. Assign Acolyte Vale to Gather Rumours
+16. Assign Acolyte Vale to Gather Rumours
    Listen in markets and chapels for the next case hook, at some risk of being noticed. Advantage: On success, records a rumour lead and a little faction standing. A Cipher Desk or Whisper Relay improves the test. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure costs Subtlety and can draw attention.
-38. Assign Acolyte Bren to Recuperate
+17. Assign Acolyte Bren to Recuperate
    Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
-39. Assign Acolyte Bren to Purge Hollow-Taint
+18. Assign Acolyte Bren to Purge Hollow-Taint
    A week of discipline and warding to scrape Hollow-Taint from the soul. Advantage: Reduces Hollow-Taint. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. A dramatic failure adds Mental Fracture. Lost-to-Hollow members cannot take this action.
-40. Assign Acolyte Bren to Steady the Mind
+19. Assign Acolyte Bren to Steady the Mind
    Quiet watches, confession, and drill to ease Mental Fracture. Advantage: Reduces Mental Fracture. A Warded Hearth improves the test and the reduction. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. Mind-shattered members cannot take this action.
-41. Assign Acolyte Bren to Lay Low
+20. Assign Acolyte Bren to Lay Low
    Stay off the streets, change routes, and let retinue heat cool. Advantage: Extra heat decay and Subtlety recovery. A Watch Post improves the test and the Subtlety gain. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Awareness test can cost a little Subtlety.
-42. Assign Acolyte Bren to Drill and Study
+21. Assign Acolyte Bren to Drill and Study
    Train a skill, copy notes, and bank a bonus for the next case. Advantage: Earns XP and a prepared skill bonus for the next case. A Cipher Desk improves the test, XP, and the prepared bonus. Tradeoff: Uses this week's downtime slot. Does not heal wounds or earn Influence. A failed study still grants a little XP, but no prepared bonus.
-43. Assign Acolyte Bren to Field Maintenance
+22. Assign Acolyte Bren to Field Maintenance
    Repair tagged gear and restock dressings and draughts. Advantage: Repairs damaged gear and restocks field dressings, Vigil Draught, and the Field Apothecary Kit. An Armoury Locker improves the test and the counts. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure repairs and restocks less.
-44. Assign Acolyte Bren to Cultivate Contacts (Lanternate Curia)
+23. Assign Acolyte Bren to Cultivate Contacts (Lanternate Curia)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-45. Assign Acolyte Bren to Cultivate Contacts (Dock Guilds)
+24. Assign Acolyte Bren to Cultivate Contacts (Dock Guilds)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-46. Assign Acolyte Bren to Cultivate Contacts (Cinder Parishes)
+25. Assign Acolyte Bren to Cultivate Contacts (Cinder Parishes)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-47. Assign Acolyte Bren to Cultivate Contacts (Ash Brokers)
+26. Assign Acolyte Bren to Cultivate Contacts (Ash Brokers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-48. Assign Acolyte Bren to Cultivate Contacts (Hollow Watchers)
+27. Assign Acolyte Bren to Cultivate Contacts (Hollow Watchers)
    Spend the week with a faction, trading favours for standing and Influence. Advantage: On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains. Tradeoff: Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence.
-49. Assign Acolyte Bren to Gather Rumours
+28. Assign Acolyte Bren to Gather Rumours
    Listen in markets and chapels for the next case hook, at some risk of being noticed. Advantage: On success, records a rumour lead and a little faction standing. A Cipher Desk or Whisper Relay improves the test. Tradeoff: Uses this week's downtime slot. Does not earn Influence. Failure costs Subtlety and can draw attention.
-50. Assign remaining to Recuperate
+29. Assign remaining to Recuperate
    Assigns every unassigned living acolyte who is accompanying the retinue to Recuperate. Recuperate heals wounds, clears Fatigue, and can ease critical damage. A failed Resistance test still heals a little.
-51. Resolve Cycle
+30. Resolve Cycle
    Spends the week's downtime assignments, pays Safe House upkeep, applies healing, study, contacts, and heat decay, then advances the campaign. Unassigned acolytes Recuperate.
-52. Upgrade Safe House to Dockside Loft
+31. Upgrade Safe House to Dockside Loft
    Costs 8 Influence. Capacity becomes 3 accompanying acolytes. Spends Influence to raise the Safe House one tier. Capacity is how many accompanying acolytes can recover at full rate; a higher tier also improves recuperation, Fatigue, Taint, Fracture, heat, and Subtlety recovery.
-53. Install Apothecary Bench
+32. Install Apothecary Bench
    Influence 6 · min Cellar Bolt-Hole. Costs 6 Influence to install and 1 Influence each week. Recuperate healing +2, Fatigue clear +1, and Recuperate tests +10, so the retinue knits wounds faster between cases.
-54. Install Armoury Locker
+33. Install Armoury Locker
    Influence 5 · min Cellar Bolt-Hole. Costs 5 Influence to install and 1 Influence each week. Field Maintenance tests +10, and the week repairs and restocks 1 extra item.
-55. Save Game
+34. Save Game
    Opens three save slots. Occupied slots ask you to confirm overwrite before they are replaced.
-56. Return to Title
+35. Return to Title
    Leaves the Safe House and returns to the title screen. Unsaved progress since the last save is not kept.
 ```
 

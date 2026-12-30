@@ -175,7 +175,7 @@ public partial class Game2D : Node2D
         foreach (var item in _shell.RequisitionChoices())
         {
             var itemId = item.Id;
-            _body.AddChild(MakeButton("Requisition " + item.Label, () => { _shell.RequisitionItem(itemId); Render(); }, item.Enabled));
+            _body.AddChild(MakeButton("Requisition field stores", () => { _shell.RequisitionItem(itemId); Render(); }, item.Enabled));
         }
         foreach (var power in _shell.LearnablePowerChoices())
         {
