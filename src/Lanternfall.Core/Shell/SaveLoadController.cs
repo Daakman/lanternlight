@@ -70,6 +70,8 @@ public sealed partial class GameShell
                     ["battle_member_ids"] = _host._battle.BattleMemberIds.ToDictionary(pair => pair.Key, pair => (object?)pair.Value),
                     ["clip_ammo"] = _host._battle.ClipAmmo.ToDictionary(pair => pair.Key, pair => (object?)pair.Value),
                     ["battle_serial"] = _host._battle.BattleSerial,
+                    ["wipe_fighter_ids"] = _host._battle.WipeFighterIds.ToList(),
+                    ["pending_wipe_recovery"] = _host._battle.PendingWipeRecovery,
                     ["bren_duty_decided"] = _host.BrenDutyDecided,
                 };
                 if (_host._rng.State is uint rngState)
@@ -336,6 +338,16 @@ public sealed partial class GameShell
         {
             _host._battle.SkirmishOnly = shellBlob is not null && SaveLoad.Bool(shellBlob, "skirmish_only", false);
             _host._battle.BattleReturn = shellBlob is null ? "case" : SaveLoad.Str(shellBlob, "battle_return", "case");
+            _host._battle.WipeFighterIds.Clear();
+            _host._battle.PendingWipeRecovery = shellBlob is not null && SaveLoad.Bool(shellBlob, "pending_wipe_recovery", false);
+            if (shellBlob?.GetValueOrDefault("wipe_fighter_ids") is List<object?> wipeIds)
+            {
+                foreach (var id in wipeIds)
+                {
+                    var memberId = Convert.ToString(id) ?? "";
+                    if (memberId.Length > 0) _host._battle.WipeFighterIds.Add(memberId);
+                }
+            }
             _host._pausedSceneId = shellBlob is null ? _host._pausedSceneId : SaveLoad.Str(shellBlob, "paused_scene_id", _host._pausedSceneId ?? "");
             _host._pausedCaseId = shellBlob is null ? _host._pausedCaseId : SaveLoad.Str(shellBlob, "paused_case_id", _host._pausedCaseId ?? "");
             RestoreIntroduced(shellBlob);

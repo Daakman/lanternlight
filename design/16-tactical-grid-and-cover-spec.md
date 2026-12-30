@@ -75,7 +75,7 @@ and `alive`. Living units occupy their tile. Dead units do not block
 movement or grant flanking. Two living units cannot share a tile.
 Units do not block line-of-sight.
 
-`is_engaged` is true when a living enemy is at Chebyshev distance 1.
+`is_engaged` is true when a living, fighting enemy is at Chebyshev distance 1. Downed units still occupy their tile, but they do not engage, grant gang-up, or trigger opportunity attacks.
 
 ## 6. Pathfinding
 

@@ -17,6 +17,9 @@ public sealed class GridUnit
     public int MovementPoints { get; set; }
     public string Facing { get; set; } = "n";
     public bool Alive { get; set; } = true;
+    /// <summary>True while the unit can fight. Downed units stay on the board
+    /// (<see cref="Alive"/> remains true) but do not engage or gang up.</summary>
+    public bool Fighting { get; set; } = true;
 
     public Dictionary<string, object?> ToDictionary() => new()
     {
@@ -27,6 +30,7 @@ public sealed class GridUnit
         ["movement_points"] = MovementPoints,
         ["facing"] = Facing,
         ["alive"] = Alive,
+        ["fighting"] = Fighting,
     };
 
     public static GridUnit FromJson(JsonElement payload)
@@ -44,6 +48,12 @@ public sealed class GridUnit
             TacticalGrid.Require(aliveEl.ValueKind is JsonValueKind.True or JsonValueKind.False, "invalid_unit", "alive must be a boolean");
             alive = aliveEl.GetBoolean();
         }
+        var fighting = alive;
+        if (payload.TryGetProperty("fighting", out var fightingEl))
+        {
+            TacticalGrid.Require(fightingEl.ValueKind is JsonValueKind.True or JsonValueKind.False, "invalid_unit", "fighting must be a boolean");
+            fighting = fightingEl.GetBoolean();
+        }
         return new GridUnit
         {
             Id = id!,
@@ -53,6 +63,7 @@ public sealed class GridUnit
             MovementPoints = TacticalGrid.AsInt(payload, "movement_points", "invalid_unit", "movement_points must be an integer"),
             Facing = facing,
             Alive = alive,
+            Fighting = fighting,
         };
     }
 }
@@ -488,14 +499,16 @@ public static class TacticalGrid
         return NeighborOrder[(index + step + 8) % 8];
     }
 
+    public static bool CanFight(GridUnit unit) => unit.Alive && unit.Fighting;
+
     public static bool IsEngaged(TacticalBoard board, string unitId, JsonElement? catalog = null)
     {
         var data = Catalog(catalog);
         var unit = board.GetUnit(unitId);
-        if (!unit.Alive) return false;
+        if (!CanFight(unit)) return false;
         var reach = data.GetProperty("flanking").GetProperty("engaged_distance").GetInt32();
         foreach (var other in board.Units.Values)
-            if (other.Alive && other.Faction != unit.Faction
+            if (CanFight(other) && other.Faction != unit.Faction
                 && ChebyshevDistance(unit.X, unit.Y, other.X, other.Y) == reach)
                 return true;
         return false;
@@ -590,7 +603,8 @@ public static class TacticalGrid
                 }
             }
         }
-        return best.Select(kv => new ReachableTile(kv.Key.X, kv.Key.Y, kv.Value))
+        return best.Where(kv => kv.Key.X != start.X || kv.Key.Y != start.Y)
+            .Select(kv => new ReachableTile(kv.Key.X, kv.Key.Y, kv.Value))
             .OrderBy(t => t.Y).ThenBy(t => t.X).ToList();
     }
 
@@ -716,10 +730,10 @@ public static class TacticalGrid
         var reach = data.GetProperty("flanking").GetProperty("engaged_distance").GetInt32();
         var distance = ChebyshevDistance(attacker.X, attacker.Y, defender.X, defender.Y);
         var allies = new List<string>();
-        if (attacker.Alive && defender.Alive)
+        if (CanFight(attacker) && defender.Alive)
         {
             foreach (var unit in board.Units.Values)
-                if (unit.Alive && unit.Faction == attacker.Faction
+                if (CanFight(unit) && unit.Faction == attacker.Faction
                     && ChebyshevDistance(unit.X, unit.Y, defender.X, defender.Y) <= reach)
                     allies.Add(unit.Id);
             allies.Sort(StringComparer.Ordinal);
@@ -727,12 +741,12 @@ public static class TacticalGrid
         var gang = 0;
         if (allies.Count >= 3) gang = data.GetProperty("flanking").GetProperty("bonus_3v1_plus").GetInt32();
         else if (allies.Count == 2) gang = data.GetProperty("flanking").GetProperty("bonus_2v1").GetInt32();
-        var adjacent = attacker.Alive && defender.Alive && attacker.Faction != defender.Faction && distance == reach;
-        string? reason = adjacent ? null : (!attacker.Alive || !defender.Alive ? "unit_dead" : "not_adjacent");
+        var adjacent = CanFight(attacker) && defender.Alive && attacker.Faction != defender.Faction && distance == reach;
+        string? reason = adjacent ? null : (!CanFight(attacker) || !defender.Alive ? "unit_dead" : "not_adjacent");
         return new MeleeEngagementContext(
             adjacent, reason, attackerId, defenderId, adjacent, distance, allies, allies.Count,
             adjacent ? gang : 0,
-            attacker.Alive && IsEngaged(board, attackerId, data),
+            CanFight(attacker) && IsEngaged(board, attackerId, data),
             defender.Alive && IsEngaged(board, defenderId, data));
     }
 
@@ -744,11 +758,11 @@ public static class TacticalGrid
         Require(board.InBounds(destX, destY), "out_of_bounds", $"destination ({destX}, {destY}) is off the map");
         var reach = data.GetProperty("flanking").GetProperty("engaged_distance").GetInt32();
         var threats = new List<string>();
-        if (unit.Alive)
+        if (CanFight(unit))
         {
             foreach (var other in board.Units.Values)
             {
-                if (!other.Alive || other.Faction == unit.Faction) continue;
+                if (!CanFight(other) || other.Faction == unit.Faction) continue;
                 var currently = ChebyshevDistance(unit.X, unit.Y, other.X, other.Y) <= reach;
                 var still = ChebyshevDistance(destX, destY, other.X, other.Y) <= reach;
                 if (currently && !still) threats.Add(other.Id);

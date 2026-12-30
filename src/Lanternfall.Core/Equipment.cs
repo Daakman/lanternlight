@@ -165,6 +165,13 @@ public static class Equipment
         if (uses <= 0)
             return new ConsumableUseResult(false, "no_uses", gearId, 0, 0, character.Wounds, [], character.Fatigue,
                 new Dictionary<string, int>(character.Conditions));
+        var healAmount = 0;
+        if (spec.TryGetProperty("effect", out var preview) && preview.ValueKind == JsonValueKind.Object)
+            healAmount = JsonHelpers.IntOr(preview, "heal_wounds", 0);
+        if (healAmount != 0 && character.Dead)
+            return FailUse("cannot heal the dead", gearId, character);
+        if (healAmount != 0 && character.Wounds >= character.MaxWounds && !ClearsOwnedCondition(spec, character))
+            return FailUse("already at full wounds", gearId, character);
         uses -= 1;
         character.ConsumableUses[gearId] = uses;
         var cleared = new List<string>();
@@ -201,6 +208,16 @@ public static class Equipment
 
     private static ArmourEquipResult FailEquip(string reason, string armourId, MemberSnapshot character, GameData data) =>
         new(false, reason, armourId, null, null, character.EquippedArmour.ToList(), ComputeLocationArmour(character, data));
+
+    static bool ClearsOwnedCondition(JsonElement spec, MemberSnapshot character)
+    {
+        if (!spec.TryGetProperty("effect", out var effect) || effect.ValueKind != JsonValueKind.Object)
+            return false;
+        foreach (var conditionId in JsonHelpers.StringList(effect, "clears_conditions"))
+            if (character.Conditions.ContainsKey(conditionId))
+                return true;
+        return false;
+    }
 
     private static ConsumableUseResult FailUse(string reason, string gearId, MemberSnapshot character) =>
         new(false, reason, gearId, character.ConsumableUses.GetValueOrDefault(gearId), 0, character.Wounds, [],

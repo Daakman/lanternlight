@@ -2,6 +2,31 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-30 — Combat validation, targeting, downed engagement, melee controllers
+- **Rejected tactical actions** validate every precondition, including path and MP, before spending Half Actions or writing an `ok` log line. A rejected action leaves actions, ammo, RNG, log, and reactions unchanged.
+- **Opportunity attacks** resolve only after the move itself is legal.
+- **Attacks and powers** cannot target the attacker's own faction. A pending tile attack on an ally is refused.
+- **Downed units** still occupy their tile, but they do not engage, grant gang-up, or trigger opportunity attacks.
+- **The mover's own tile** is not a reachable destination.
+- **Melee controllers** close on the nearest reachable foe and attack when adjacent. Ranged hold-and-suppress behaviour is unchanged.
+- **Melee damage** still uses the weapon expression only. LoopCombatant has no Strength, so a Strength bonus is left as a later design decision.
+- **Reachable tiles** exclude the mover's own tile in `TacticalGrid.ReachableTiles`.
+- **Healing a downed combatant** above 0 wounds clears `downed`, restores `Alive`, and sets board `Fighting`.
+- **Charge** may target a downed foe, matching attacks, bursts, and powers. Dead targets stay refused.
+- **Mid-fight consumable heals** sync the combatant's current wounds onto the party snapshot first, so a kit adds its listed amount and a downed unit returns at that healed total, not max wounds.
+- **Dead** stays sticky. Refreshing life never clears an explicit Dead flag.
+- **A jammed AI rifle** clears the jam before it tries to fire.
+- **Clear Jam** with no Half Actions left reports that no actions remain, and Game2D keeps the disabled button visible.
+- **Heal consumables** refuse a Dead unit with `cannot heal the dead` and a unit already at max wounds with `already at full wounds`. The item is kept.
+- **Battle end, leave, and save** copy critical damage and Dead onto the party snapshot. Nonlethal critical damage now persists after a fight. A later batch handles other injury carry-over.
+- **A heal item at full wounds** may still be used when it clears a condition the unit has, such as bleeding.
+- **Non-heal consumables** are not refused on a Dead unit with `cannot heal the dead`.
+- **Player combatants** start a fight with the snapshot's critical damage and Dead state, so nonlethal crit carries into the next battle and a save during that fight writes the same total back.
+- **In-battle consumables** check and clear conditions on the combatant, then keep the snapshot in sync. Field Dressing can treat combatant bleeding at full wounds.
+- **A wiped retinue:** when every member who fought a battle ends it downed or dead, each of those members gets back up to at least 1 wound. Recovery never lowers wounds already restored after the fight. They keep their existing critical damage, capped at MaxCriticalDamage - 1 so they are alive. Members who were already Dead before that battle, and sat it out, stay Dead. Deaths in a battle the retinue survives stay permanent. This applies to campaign encounters and hub skirmishes alike.
+- **A refused consumable** decides refuse or allow before changing wounds, conditions, uses, or inventory.
+- **Safe House entry and wipe recovery** clear a stale LastError so the recovery message is not paired with an old retry refusal.
+
 ## 2026-12-30 — Defeat screen notice, opaque Confrontation panel
 - **A pending confrontation** hides the notice strip so the defeat line is not repeated under the header.
 - **The Confrontation window** uses an opaque panel, and the tile-hover readout stays hidden while that window is up.

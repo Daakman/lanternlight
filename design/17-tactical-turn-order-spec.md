@@ -111,9 +111,11 @@ living opposition. Defeat is no living player-faction combatant.
   initiative, sorts the order, and begins the first turn.
 - `begin_turn` refreshes Half Actions, Reaction, and movement points,
   then applies hazard and condition ticks. Stunned or downed units skip.
-- `execute_action` validates cost and resolves the named action.
+- `execute_action` validates every precondition first, including destination, path, MP, target, jam, and engagement, then spends cost and resolves the named action. A rejected action changes nothing.
 - `run_ai_turn` drives a non-player unit from `ai_role` and Bestiary
-  intent, moving toward cover or targets on the board.
+  intent, moving toward cover or targets on the board. A melee unit whose
+  intent is hold-and-suppress closes on the nearest reachable foe and
+  attacks when adjacent.
 - `advance_turn` selects the next living combatant, wraps the round, and
   updates victory or defeat.
 

@@ -167,17 +167,22 @@ public static partial class TacticalLoop
         return true;
     }
 
-    private static void RefreshLife(TacticalEncounterState state, LoopCombatant combatant)
+    internal static void RefreshLife(TacticalEncounterState state, LoopCombatant combatant)
     {
-        combatant.Dead = combatant.CriticalDamage >= combatant.MaxCriticalDamage;
+        combatant.Dead = combatant.Dead || combatant.CriticalDamage >= combatant.MaxCriticalDamage;
         if (combatant.Wounds <= 0 && !combatant.Conditions.Contains("downed"))
         {
             combatant.Conditions.Add("downed");
             combatant.Conditions.Sort(StringComparer.Ordinal);
         }
+        if (combatant.Wounds > 0)
+            combatant.Conditions.Remove("downed");
         combatant.Alive = !combatant.Dead && combatant.Wounds > 0;
         if (state.Board.Units.TryGetValue(combatant.Id, out var unit))
+        {
             unit.Alive = !combatant.Dead;
+            unit.Fighting = combatant.Alive;
+        }
     }
 
     private sealed record DamageApplyOutcome(int Dealt, int WoundsLost, int CriticalGained, int CriticalDamage, bool Incapacitated, bool Dead);

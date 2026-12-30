@@ -76,7 +76,7 @@ static class WipeRecoveryTests
             // LeaveBattle writes combat wounds back before any recovery.
             foreach (var member in shell.Party!.Members.Where(m => m.Active))
                 Eq(0, member.Snapshot.Wounds, $"{member.Name} wounds before hub");
-            // Simulate critical damage taken in the fight; recovery must clear it.
+            // Simulate critical damage taken in the fight; recovery must keep it.
             foreach (var member in shell.Party!.Members.Where(m => m.Active))
                 member.Snapshot.CriticalDamage = 2;
             shell.OpenHub();
@@ -85,7 +85,7 @@ static class WipeRecoveryTests
             {
                 True(!member.Snapshot.Dead, $"{member.Name} should not be dead");
                 Eq(1, member.Snapshot.Wounds, $"{member.Name} wounds after hub recovery");
-                Eq(0, member.Snapshot.CriticalDamage, $"{member.Name} critical damage after hub recovery");
+                Eq(2, member.Snapshot.CriticalDamage, $"{member.Name} critical damage after hub recovery");
             }
             True(shell.EnterPendingEncounter(), shell.LastError);
             Eq(ShellScreen.Battle, shell.Screen);
@@ -94,18 +94,26 @@ static class WipeRecoveryTests
         Test("wipe recovery: hub leaves a standing retinue untouched while a fight is pending", () =>
         {
             var shell = Fresh();
-            ForceDefeatAtWarehouse(shell);
-            var active = shell.Party!.Members.Where(m => m.Active).ToList();
-            True(active.Count >= 2, "need at least two active members for the standing-member probe");
-            // One member gets back up on their own (5 wounds, no critical
-            // damage); the rest stay down at 0 wounds with critical damage.
-            active[0].Snapshot.Wounds = 5;
-            active[0].Snapshot.CriticalDamage = 0;
-            foreach (var member in active.Skip(1))
+            FinishWizard(shell);
+            Choose(shell, "depart_for_pier_nine");
+            Choose(shell, "demand_escort");
+            Choose(shell, "go_warehouse_loud");
+            Choose(shell, "force_warehouse");
+            Eq(ShellScreen.Battle, shell.Screen);
+            var units = shell.Encounter!.Combatants.Values.Where(c => TacticalLoop.IsPlayerFaction(c.Faction)).ToList();
+            True(units.Count >= 2, "need two fighters");
+            units[0].Wounds = 5;
+            units[0].CriticalDamage = 0;
+            foreach (var unit in units.Skip(1))
             {
-                member.Snapshot.Wounds = 0;
-                member.Snapshot.CriticalDamage = 3;
+                unit.Wounds = 0;
+                unit.Alive = false;
+                unit.CriticalDamage = 3;
             }
+            TacticalLoop.RetreatEncounter(shell.Encounter);
+            shell.LeaveBattle();
+            True(shell.CampaignState!.CaseState!.PendingEncounter is not null, "retreat should leave the encounter pending");
+            var active = shell.Party!.Members.Where(m => m.Active).ToList();
             var before = active.Select(m => (m.Snapshot.Wounds, m.Snapshot.CriticalDamage)).ToList();
             shell.OpenHub();
             Eq(ShellScreen.Hub, shell.Screen);
@@ -116,7 +124,7 @@ static class WipeRecoveryTests
             }
         });
 
-        Test("wipe recovery: a dead member stays dead with critical damage unchanged", () =>
+        Test("wipe recovery: a mixed dead and downed wipe recovers every member", () =>
         {
             var shell = Fresh();
             ForceDefeatAtWarehouse(shell);
@@ -133,13 +141,14 @@ static class WipeRecoveryTests
             }
             shell.OpenHub();
             Eq(ShellScreen.Hub, shell.Screen);
-            True(fallen.Snapshot.Dead, "dead member was revived");
-            Eq(fallen.Snapshot.MaxCriticalDamage, fallen.Snapshot.CriticalDamage, "dead member critical damage changed");
-            Eq(0, fallen.Snapshot.Wounds, "dead member wounds changed");
+            True(!fallen.Snapshot.Dead, "dead fighter should recover from a wipe");
+            Eq(1, fallen.Snapshot.Wounds, "dead fighter wounds after hub recovery");
+            Eq(fallen.Snapshot.MaxCriticalDamage - 1, fallen.Snapshot.CriticalDamage, "dead fighter critical damage should cap at max-1");
             foreach (var member in active.Skip(1))
             {
+                True(!member.Snapshot.Dead, $"{member.Name} should recover from a wipe");
                 Eq(1, member.Snapshot.Wounds, $"{member.Name} wounds after hub recovery");
-                Eq(0, member.Snapshot.CriticalDamage, $"{member.Name} critical damage after hub recovery");
+                Eq(2, member.Snapshot.CriticalDamage, $"{member.Name} critical damage after hub recovery");
             }
         });
 
