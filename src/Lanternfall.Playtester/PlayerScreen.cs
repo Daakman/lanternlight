@@ -23,6 +23,15 @@ static class PlayerScreen
     {
         actions = [];
         var text = new StringBuilder();
+        if (!string.IsNullOrEmpty(shell.PendingFateMemberId) && shell.Party?.MemberById(shell.PendingFateMemberId) is { } dying)
+        {
+            text.AppendLine(dying.Name + " is dying.");
+            text.AppendLine("A Lantern-Spark can pull them back. Burning one spends it.");
+            Add(actions, "Burn a Lantern-Spark", "", () => shell.ResolveFateChoice(true));
+            Add(actions, "Accept the death", "", () => shell.ResolveFateChoice(false));
+            WriteActions(text, actions);
+            return text.ToString().TrimEnd() + Environment.NewLine;
+        }
         switch (shell.Screen)
         {
             case ShellScreen.Title: RenderTitle(shell, text, actions); break;

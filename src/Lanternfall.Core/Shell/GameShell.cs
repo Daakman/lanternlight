@@ -862,7 +862,9 @@ public sealed partial class GameShell
         _pausedSceneId = CampaignState.CaseState?.CurrentSceneId;
         _pausedCaseId = CampaignState.CurrentCaseId;
         Screen = ShellScreen.Hub;
+        _requisitionTried.Clear();
         RecoverWipedRetinue();
+        OfferFateSurvival();
     }
 
     /// <summary>When every member who fought a battle ends it downed or dead,
@@ -879,11 +881,6 @@ public sealed partial class GameShell
         {
             var member = Party.MemberById(memberId);
             if (member is null) continue;
-            if (member.Snapshot.Dead && TryBurnFateToSurvive(member))
-            {
-                ClearRoundDamageConditions(member.Snapshot);
-                continue;
-            }
             member.Snapshot.Wounds = Math.Max(member.Snapshot.Wounds, 1);
             member.Snapshot.CriticalDamage = Math.Min(member.Snapshot.CriticalDamage, Math.Max(0, member.Snapshot.MaxCriticalDamage - 1));
             ClearRoundDamageConditions(member.Snapshot);
@@ -891,6 +888,44 @@ public sealed partial class GameShell
         _battle.PendingWipeRecovery = false;
         _battle.WipeFighterIds.Clear();
         LastMessage = "The fallen are patched up enough to stand.";
+        PendingFateMemberId = null;
+    }
+
+    public string? PendingFateMemberId { get; private set; }
+    readonly HashSet<string> _fateDeclined = new(StringComparer.Ordinal);
+
+    public void OfferFateSurvival()
+    {
+        if (_battle.PendingWipeRecovery || Party is null)
+        {
+            PendingFateMemberId = null;
+            return;
+        }
+        var member = Party.Members.FirstOrDefault(entry =>
+            entry.Snapshot.Dead && entry.Snapshot.FateMax > 0 && !_fateDeclined.Contains(entry.Id));
+        PendingFateMemberId = member?.Id;
+    }
+
+    public bool ResolveFateChoice(bool burn)
+    {
+        if (string.IsNullOrEmpty(PendingFateMemberId) || Party?.MemberById(PendingFateMemberId) is not { } member)
+        {
+            Fail("no Lantern-Spark choice is waiting");
+            return false;
+        }
+        if (burn)
+        {
+            if (!BurnFate(member.Id)) return false;
+        }
+        else
+        {
+            _fateDeclined.Add(member.Id);
+            LastError = "";
+            LastMessage = $"{member.Name} does not burn a Lantern-Spark.";
+        }
+        PendingFateMemberId = null;
+        OfferFateSurvival();
+        return true;
     }
 
     void ClearRoundDamageConditions(MemberSnapshot snapshot)

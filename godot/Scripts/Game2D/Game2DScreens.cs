@@ -367,7 +367,7 @@ public partial class Game2D : Node2D
             var id = item.Id;
             _body.AddChild(MakeButton(item.Label, () => { _shell.UseConsumable(view.MemberId, id); Render(); }, item.Enabled));
         }
-        PinFooter(MakeButton(view.ReturnLabel, () => { _shell.CloseLoadout(); Render(); }));
+        _body.AddChild(MakeButton(view.ReturnLabel, () => { _shell.CloseLoadout(); Render(); }));
     }
 
     void RenderSpendXp()
@@ -408,6 +408,21 @@ public partial class Game2D : Node2D
         PinFooter(MakeButton(view.ReturnLabel, () => { _shell.CloseSpendXp(); Render(); }));
     }
 
+    void RenderFatePrompt()
+    {
+        var memberId = _shell.PendingFateMemberId;
+        if (string.IsNullOrEmpty(memberId) || _shell.Party?.MemberById(memberId) is not { } member)
+            return;
+        _overlayLayer.Visible = true;
+        _overlay.MouseFilter = Control.MouseFilterEnum.Stop;
+        _root.Visible = true;
+        _root.MouseFilter = Control.MouseFilterEnum.Stop;
+        _body.AddChild(MakeLabel(member.Name + " is dying.", 18, Gold));
+        _body.AddChild(MakeWrap("A Lantern-Spark can pull them back. Burning one spends it."));
+        _body.AddChild(MakeButton("Burn a Lantern-Spark", () => { _shell.ResolveFateChoice(true); Render(); }));
+        _body.AddChild(MakeButton("Accept the death", () => { _shell.ResolveFateChoice(false); Render(); }));
+    }
+
     void RenderRequisition()
     {
         _body.AddChild(MakeLabel("Requisition", 20, Gold));
@@ -419,7 +434,7 @@ public partial class Game2D : Node2D
             if (!string.IsNullOrEmpty(item.Detail))
                 _body.AddChild(MakeWrap(item.Detail));
         }
-        PinFooter(MakeButton("Return to the Safe House", () => { _shell.CloseRequisition(); Render(); }));
+        _body.AddChild(MakeButton("Return to the Safe House", () => { _shell.CloseRequisition(); Render(); }));
     }
 
     void RenderEpilogue()

@@ -481,20 +481,19 @@ public sealed partial class GameShell
                 var cost = power.GetProperty("action_cost").GetString() == "full" ? 2 : 1;
                 if (current.HalfActionsLeft < cost)
                 { _host.Fail(cost == 2 ? "needs 1 Full Action" : "needs 1 Half Action"); return false; }
-                var damaging = power.TryGetProperty("damage_expr", out var damageExpr) && damageExpr.ValueKind == JsonValueKind.String;
+                var hostile = PowerIsHostile(power);
+                var selfOnly = PowerSelfOnly(power);
                 if (string.IsNullOrWhiteSpace(targetId))
-                    targetId = damaging ? _selectedTargetId : current.Id;
-                if (string.IsNullOrWhiteSpace(targetId) || !encounter.Combatants.TryGetValue(targetId, out var chosenTarget) || !chosenTarget.Alive || chosenTarget.Wounds <= 0)
-                { _host.Fail(damaging ? "choose a living foe" : "choose a living ally"); return false; }
-                if (damaging && !TargetIsLivingFoe(targetId))
+                    targetId = hostile ? _selectedTargetId : current.Id;
+                if (string.IsNullOrWhiteSpace(targetId) || !encounter.Combatants.TryGetValue(targetId, out var chosenTarget) || chosenTarget.Dead)
+                { _host.Fail(hostile ? "choose a living foe" : "choose a living ally"); return false; }
+                if (hostile && !TargetIsLivingFoe(targetId))
                 { _host.Fail("choose a living foe"); return false; }
-                if (!damaging && chosenTarget.Faction != current.Faction)
-                { _host.Fail("choose a living ally"); return false; }
-                LoopCombatant? foe = damaging ? chosenTarget : null;
-                MemberSnapshot? healSnap = null;
-                if (!damaging && _battleMemberIds.TryGetValue(chosenTarget.Id, out var healMemberId))
-                    healSnap = _host.Party?.MemberById(healMemberId)?.Snapshot;
-                var result = Powers.FocusPower(_host.MakeShellRng(), member.Snapshot, chosen, _host._gameData, "unfettered", target: healSnap);
+                if (!hostile && (selfOnly ? chosenTarget.Id != current.Id : chosenTarget.Faction != current.Faction || !chosenTarget.Alive))
+                { _host.Fail(selfOnly ? "that power can be focused only on yourself" : "choose a living ally"); return false; }
+                LoopCombatant? foe = hostile ? chosenTarget : null;
+                MemberSnapshot? targetSnap = SnapshotForPowerTarget(chosenTarget);
+                var result = Powers.FocusPower(_host.MakeShellRng(), member.Snapshot, chosen, _host._gameData, "unfettered", target: targetSnap);
                 if (!result.Ok)
                 { _host.Fail(string.IsNullOrWhiteSpace(result.Reason) ? "that power cannot be focused" : result.Reason); return false; }
                 current.HalfActionsLeft -= cost;
@@ -503,7 +502,9 @@ public sealed partial class GameShell
                 current.Conditions = member.Snapshot.Conditions.Keys.Where(id => id != "downed").Distinct(StringComparer.Ordinal).ToList();
                 foreach (var pair in member.Snapshot.Conditions)
                     current.ConditionRounds[pair.Key] = Math.Max(1, pair.Value);
-                if (result.Success && result.Damage > 0 && foe is not null && !foe.Dead)
+                var resisted = result.Opposed is { Resisted: true };
+                var landed = result.Success && !resisted;
+                if (landed && result.Damage > 0 && foe is not null && !foe.Dead)
                 {
                     foe.Wounds = Math.Max(0, foe.Wounds - result.Damage);
                     if (foe.Wounds <= 0)
@@ -512,15 +513,20 @@ public sealed partial class GameShell
                         if (!foe.Conditions.Contains("downed")) foe.Conditions.Add("downed");
                     }
                 }
-                if (result.Success && result.Healing > 0)
+                if (landed)
+                    ApplyPowerEffects(power, current, chosenTarget, result.DegreesOfSuccess);
+                if (landed && result.Healing > 0)
                 {
                     current.Wounds = member.Snapshot.Wounds;
-                    if (healSnap is not null && chosenTarget.Id != current.Id)
+                    if (targetSnap is not null && chosenTarget.Id != current.Id && _battleMemberIds.TryGetValue(chosenTarget.Id, out var healId)
+                        && _host.Party?.MemberById(healId) is { } healed)
                     {
-                        chosenTarget.Wounds = healSnap.Wounds;
+                        chosenTarget.Wounds = healed.Snapshot.Wounds;
                         chosenTarget.Alive = chosenTarget.Wounds > 0 && !chosenTarget.Dead;
                     }
                 }
+                if (result.Sustained)
+                    ApplySustainedPowerEffects(current, member);
                 if (current.Wounds <= 0)
                 {
                     current.Alive = false;
@@ -530,15 +536,125 @@ public sealed partial class GameShell
                 WriteBattleWounds();
                 _pendingBattleAction = "";
                 _host.LastError = "";
-                _host.LastMessage = result.Success
-                    ? $"{member.Name} focuses {power.GetProperty("name").GetString()}."
-                    : $"{member.Name} fails to focus {power.GetProperty("name").GetString()}.";
+                _host.LastMessage = !result.Success
+                    ? $"{member.Name} fails to focus {power.GetProperty("name").GetString()}."
+                    : resisted
+                        ? $"{member.Name} focuses {power.GetProperty("name").GetString()}, but the target holds."
+                        : $"{member.Name} focuses {power.GetProperty("name").GetString()}.";
                 if (result.Peril is not null)
                     _host.LastMessage += " The Hollow answers.";
                 return FinishBattleIfOver() || true;
             }
             catch (ShellRuleException ex) { _host.Fail(ex.Message); return false; }
             catch (TacticalLoopException ex) { _host.Fail(ex.Message); return false; }
+        }
+
+        static bool PowerIsHostile(JsonElement power)
+        {
+            if (power.TryGetProperty("opposed_characteristic", out var opposed) && opposed.ValueKind == JsonValueKind.String)
+                return true;
+            if (power.TryGetProperty("damage_expr", out var damage) && damage.ValueKind == JsonValueKind.String)
+                return true;
+            if (!power.TryGetProperty("effects", out var effects) || effects.ValueKind != JsonValueKind.Object)
+                return false;
+            return effects.TryGetProperty("blinds_rounds", out _)
+                || effects.TryGetProperty("fear_rating", out _)
+                || effects.TryGetProperty("decoy", out _)
+                || effects.TryGetProperty("reveals_intent", out _);
+        }
+
+        static bool PowerSelfOnly(JsonElement power) =>
+            power.TryGetProperty("effects", out var effects)
+            && effects.ValueKind == JsonValueKind.Object
+            && effects.TryGetProperty("self_only", out var self)
+            && self.ValueKind == JsonValueKind.True;
+
+        MemberSnapshot SnapshotForPowerTarget(LoopCombatant combatant)
+        {
+            if (_battleMemberIds.TryGetValue(combatant.Id, out var memberId) && _host.Party?.MemberById(memberId) is { } member)
+                return member.Snapshot;
+            return new MemberSnapshot
+            {
+                Name = combatant.Id,
+                Characteristics = new Dictionary<string, int>
+                {
+                    ["tgh"] = combatant.Tgh,
+                    ["wp"] = combatant.Wp,
+                    ["per"] = combatant.Wp,
+                    ["agil"] = combatant.Agility,
+                    ["ws"] = combatant.Ws,
+                    ["bs"] = combatant.Bs,
+                },
+                Wounds = combatant.Wounds,
+                MaxWounds = combatant.WoundsMax,
+            };
+        }
+
+        void ApplyPowerEffects(JsonElement power, LoopCombatant caster, LoopCombatant target, int degrees)
+        {
+            if (!power.TryGetProperty("effects", out var effects) || effects.ValueKind != JsonValueKind.Object)
+                return;
+            if (effects.TryGetProperty("blinds_rounds", out var blinds) && blinds.ValueKind == JsonValueKind.Number)
+            {
+                var rounds = blinds.GetInt32();
+                if (effects.TryGetProperty("scales_blinds_with_dos", out var scale) && scale.ValueKind == JsonValueKind.True)
+                    rounds += Math.Max(0, degrees);
+                if (!target.Conditions.Contains("blinded"))
+                    target.Conditions.Add("blinded");
+                target.ConditionRounds["blinded"] = Math.Max(1, rounds);
+            }
+            if (effects.TryGetProperty("fear_rating", out _))
+            {
+                if (!target.Conditions.Contains("stunned"))
+                    target.Conditions.Add("stunned");
+                target.ConditionRounds["stunned"] = Math.Max(1, target.ConditionRounds.GetValueOrDefault("stunned"));
+            }
+            if (effects.TryGetProperty("clears_stun", out var clears) && clears.ValueKind == JsonValueKind.True)
+            {
+                target.Conditions.Remove("stunned");
+                target.ConditionRounds.Remove("stunned");
+            }
+            if (effects.TryGetProperty("stops_bleeding", out var stops) && stops.ValueKind == JsonValueKind.True)
+            {
+                target.Conditions.Remove("bleeding");
+                target.ConditionRounds.Remove("bleeding");
+            }
+            _ = caster;
+        }
+
+        void ApplySustainedPowerEffects(LoopCombatant combatant, PartyMember member)
+        {
+            foreach (var powerId in member.Snapshot.SustainedPowers)
+            {
+                if (!TryPower(powerId, out var power) || !power.TryGetProperty("effects", out var effects) || effects.ValueKind != JsonValueKind.Object)
+                    continue;
+                if (effects.TryGetProperty("armour_bonus", out var armour) && armour.ValueKind == JsonValueKind.Number)
+                {
+                    var bonus = armour.GetInt32();
+                    var mark = "sustained_armour_" + powerId;
+                    if (combatant.Conditions.Contains(mark)) continue;
+                    combatant.Conditions.Add(mark);
+                    combatant.Armour += bonus;
+                    foreach (var location in combatant.ArmourByLocation.Keys.ToList())
+                        combatant.ArmourByLocation[location] += bonus;
+                }
+                var veil = 0;
+                if (effects.TryGetProperty("concealment_bonus", out var concealment) && concealment.ValueKind == JsonValueKind.Number)
+                    veil = concealment.GetInt32();
+                else if (effects.TryGetProperty("stealth_bonus", out var stealth) && stealth.ValueKind == JsonValueKind.Number)
+                    veil = stealth.GetInt32();
+                else if (effects.TryGetProperty("disguise", out var disguise) && disguise.ValueKind == JsonValueKind.True)
+                    veil = 10;
+                if (veil > 0)
+                {
+                    var mark = "sustained_veil_" + powerId;
+                    if (!combatant.Conditions.Contains(mark))
+                    {
+                        combatant.Conditions.Add(mark);
+                        combatant.SustainedDefenceBonus += veil;
+                    }
+                }
+            }
         }
 
         bool TryPower(string powerId, out JsonElement power)
@@ -601,6 +717,11 @@ public sealed partial class GameShell
                 combatant.WeaponRofSemi = rebuilt.WeaponRofSemi;
                 combatant.WeaponRofFull = rebuilt.WeaponRofFull;
                 combatant.WeaponTraits = rebuilt.WeaponTraits;
+                if (combatant.WeaponClip > 0)
+                    combatant.Ammo = Math.Clamp(combatant.Ammo, 0, combatant.WeaponClip);
+                else
+                    combatant.Ammo = 0;
+                ApplySustainedPowerEffects(combatant, member);
             }
         }
 
@@ -830,6 +951,7 @@ public sealed partial class GameShell
             _battleMemberIds.Clear();
             if (_host.Screen == ShellScreen.Hub)
                 _host.RecoverWipedRetinue();
+            _host.OfferFateSurvival();
         }
 
         internal void RecordWipeIfNeeded()

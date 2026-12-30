@@ -100,6 +100,8 @@ public sealed class LoopCombatant
     public bool MovedThisRound { get; set; }
     public bool ExtraDodgeUsed { get; set; }
     public bool WarrantRefused { get; set; }
+    public int SustainedDefenceBonus { get; set; }
+    public int InitiativeReroll { get; set; }
     public int X { get; set; }
     public int Y { get; set; }
     public string Facing { get; set; } = "n";
@@ -132,6 +134,7 @@ public sealed class LoopCombatant
         ["moved_this_round"] = MovedThisRound,
         ["extra_dodge_used"] = ExtraDodgeUsed,
         ["warrant_refused"] = WarrantRefused,
+        ["sustained_defence_bonus"] = SustainedDefenceBonus,
         ["ai_role"] = AiRole,
         ["wp"] = Wp,
         ["talents"] = Talents.ToList(),
@@ -235,6 +238,7 @@ public sealed class LoopCombatant
         combatant.MovedThisRound = TacticalLoop.AsBoolOr(payload, "moved_this_round", false);
         combatant.ExtraDodgeUsed = TacticalLoop.AsBoolOr(payload, "extra_dodge_used", false);
         combatant.WarrantRefused = TacticalLoop.AsBoolOr(payload, "warrant_refused", false);
+        combatant.SustainedDefenceBonus = TacticalLoop.AsIntOr(payload, "sustained_defence_bonus", 0);
         combatant.Dead = combatant.Dead || combatant.CriticalDamage >= combatant.MaxCriticalDamage;
         combatant.CriticalDamage = Math.Min(combatant.CriticalDamage, combatant.MaxCriticalDamage);
         combatant.Alive = combatant.Alive && !combatant.Dead;

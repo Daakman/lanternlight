@@ -450,8 +450,11 @@ public static partial class TacticalLoop
             var roll = rng.Die(data.Rules.Initiative.DieSides);
             if (TalentRules.CombatEffectFlag(combatant.Talents, "reroll_initiative"))
             {
-                var side = new TurnOrderRng(MixSeed(seed, combatant.Id, data), data);
+                var side = new TurnOrderRng(MixSeed(seed, mapId + ":" + combatant.Id + ":read_the_room", data), data);
+                side.Die(data.Rules.Initiative.DieSides);
+                side.Die(data.Rules.Initiative.DieSides);
                 var second = side.Die(data.Rules.Initiative.DieSides);
+                combatant.InitiativeReroll = second;
                 if (second > roll) roll = second;
             }
             combatant.InitiativeRoll = roll;

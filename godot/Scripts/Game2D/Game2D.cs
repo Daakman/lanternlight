@@ -409,6 +409,7 @@ public partial class Game2D : Node2D
         }
         if (exploring)
             RenderExploration();
+        RenderFatePrompt();
         if (resetScroll)
             _bodyScroll.ScrollVertical = 0;
     }
@@ -436,7 +437,7 @@ public partial class Game2D : Node2D
         _overlayFill.MouseFilter = Control.MouseFilterEnum.Ignore;
         _bodyScroll.MouseFilter = exploring ? Control.MouseFilterEnum.Ignore : Control.MouseFilterEnum.Stop;
         _body.MouseFilter = exploring ? Control.MouseFilterEnum.Ignore : Control.MouseFilterEnum.Stop;
-        _body.CustomMinimumSize = new Vector2(Math.Max(320, view.X - 48), 0);
+        _body.CustomMinimumSize = new Vector2(Math.Max(240, view.X - 48), 0);
         _bodyScroll.HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled;
         _bgRoot.MouseFilter = Control.MouseFilterEnum.Ignore;
     }

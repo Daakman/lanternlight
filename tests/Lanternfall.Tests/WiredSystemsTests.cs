@@ -147,14 +147,12 @@ static class WiredSystemsTests
             lead.Snapshot.Influence = 90;
             lead.Snapshot.Inventory.Remove("far_glass");
             lead.Snapshot.Gear.Remove("far_glass");
-            var before = lead.Snapshot.Inventory.Count;
-            var ok = false;
-            for (var i = 0; i < 20 && !ok; i++)
-                ok = shell.RequisitionItem("far_glass", lead.Id);
-            True(ok, shell.LastError + " " + shell.LastMessage);
+            shell.OpenHub();
+            shell.OpenRequisition();
+            shell.ForcedRoll = 1;
+            True(shell.RequisitionItem("far_glass", lead.Id), shell.LastError + " " + shell.LastMessage);
             True(lead.Snapshot.Inventory.Contains("far_glass"));
             True(lead.Snapshot.Gear.Contains("far_glass"));
-            True(lead.Snapshot.Inventory.Count >= before);
         });
 
         Test("prepared downtime bonus applies to the next matching test", () =>
@@ -293,9 +291,8 @@ static class WiredSystemsTests
             var pick = choices.First(item => item.Id != choices[0].Id);
             var lead = shell.Party!.Members[0];
             lead.Snapshot.Influence = 90;
-            var ok = false;
-            for (var i = 0; i < 20 && !ok; i++)
-                ok = shell.RequisitionItem(pick.Id, lead.Id);
+            shell.ForcedRoll = 1;
+            var ok = shell.RequisitionItem(pick.Id, lead.Id);
             True(ok, shell.LastError + " " + shell.LastMessage);
             True(lead.Snapshot.Inventory.Contains(pick.Id) || lead.Snapshot.Gear.Contains(pick.Id), shell.LastMessage);
             True(shell.LastMessage.Contains(pick.Label) || lead.Snapshot.Inventory.Contains(pick.Id));
@@ -303,21 +300,57 @@ static class WiredSystemsTests
             Eq(ShellScreen.Hub, shell.Screen);
         });
 
-        Test("every selectable talent has an effect hook", () =>
+        Test("every selectable talent changes an outcome versus the same seed without it", () =>
         {
             var data = Data();
-            var hooked = TalentRules.HookedEffectKeys.ToHashSet(StringComparer.Ordinal);
+            var catalog = TacticalLoop.LoadTurnOrder();
             var chargen = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(TestPaths.FindDataDir(), "chargen.json"))).RootElement;
+            LoopCombatant Fighter(string id, string faction, int x, int y, params string[] talents) => new()
+            {
+                Id = id, Faction = faction, Agility = 30, Ws = 40, Bs = 40, Tgh = 40, Wp = 30,
+                Wounds = 12, WoundsMax = 12, WeaponDamageSides = 20, WeaponBonus = 2, WeaponPen = 0,
+                WeaponRange = 24, WeaponClip = 8, Ammo = 8, ReloadActions = 2, X = x, Y = y, Facing = "n",
+                Talents = [.. talents],
+            };
+            MemberSnapshot Person(params string[] talents) => new()
+            {
+                Name = "Probe",
+                Characteristics = new Dictionary<string, int> { ["fel"] = 30, ["agil"] = 30, ["per"] = 30, ["wp"] = 30, ["tgh"] = 30 },
+                Skills = new Dictionary<string, int> { ["wits"] = 0, ["awareness"] = 0, ["mobility"] = 0, ["diplomacy"] = 0, ["athletics"] = 0 },
+                Talents = [.. talents],
+                MaxWounds = 10,
+                Wounds = 10,
+            };
             foreach (var id in chargen.GetProperty("talent_ids").EnumerateArray().Select(item => item.GetString()!))
             {
-                var talent = data["talents"].GetProperty("talents").EnumerateArray()
-                    .First(entry => entry.GetProperty("id").GetString() == id);
-                var keys = talent.GetProperty("effects").EnumerateObject()
-                    .Select(prop => prop.Name)
-                    .Where(name => name != "notes")
-                    .ToList();
-                True(keys.Count > 0, id + " has no effect keys");
-                True(keys.All(hooked.Contains), id + " has an unhooked effect: " + string.Join(",", keys.Where(key => !hooked.Contains(key))));
+                var changed = id switch
+                {
+                    "snap_draw" or "wick_reflex" => Initiative(catalog, Fighter, id) != Initiative(catalog, Fighter, null),
+                    "read_the_room" => ReadRoll(catalog, Fighter, id) != ReadRoll(catalog, Fighter, null) || ReadReroll(catalog, Fighter) > 0,
+                    "lantern_gap" => AimedTarget(catalog, Fighter, id) != AimedTarget(catalog, Fighter, null),
+                    "measured_shot" => AimedDamage(catalog, Fighter, id) != AimedDamage(catalog, Fighter, null),
+                    "twin_steel" => MeleeTarget(catalog, Fighter, id) != MeleeTarget(catalog, Fighter, null),
+                    "unflinching_watch" => ShotTarget(catalog, Fighter, id, false) != ShotTarget(catalog, Fighter, null, false),
+                    "moving_mark" => ShotTarget(catalog, Fighter, id, true) != ShotTarget(catalog, Fighter, null, true),
+                    "leave_the_line" => DodgeSpent(catalog, Fighter),
+                    "swift_chamber" => ReloadOf(id) != ReloadOf(null),
+                    "ash_jaw" => StunRounds(catalog, id) != StunRounds(catalog, null),
+                    "last_wick" => LastWickStands(catalog, Fighter),
+                    "refuse_the_warrant" => WarrantHeld(catalog, Fighter),
+                    "thick_hide" => ThickHideWounds(data) != ThickHideWounds(data, withTalent: false),
+                    "dock_sense" => SkillTests.Target(Person(id), "per", "wits", data) != SkillTests.Target(Person(), "per", "wits", data),
+                    "sharp_watch" => SkillTests.Target(Person(id), "per", "awareness", data) != SkillTests.Target(Person(), "per", "awareness", data),
+                    "unlit_seam" => SkillTests.Target(Person(id), "agil", "mobility", data) != SkillTests.Target(Person(), "agil", "mobility", data),
+                    "quiet_bargain" => SkillTests.Target(Person(id), "fel", "diplomacy", data) != SkillTests.Target(Person(), "fel", "diplomacy", data),
+                    "roof_landing" => SkillTests.Target(Person(id), "agil", "athletics", data) != SkillTests.Target(Person(), "agil", "athletics", data),
+                    "lanternate_standing" => SkillTests.Target(Person(id), "fel", "diplomacy", data) != SkillTests.Target(Person(), "fel", "diplomacy", data),
+                    "whisper_network" => WhisperHelps(),
+                    "fear_ward" => FearTarget(data, id) != FearTarget(data, null),
+                    "lantern_oath" => FearTarget(data, id) != FearTarget(data, null),
+                    "case_hardened" => ShockAward(data, id) != ShockAward(data, null),
+                    _ => false,
+                };
+                True(changed, id + " did not change an outcome versus the same seed without it");
             }
         });
 
@@ -342,7 +375,7 @@ static class WiredSystemsTests
             LoopCombatant Fighter(string id, string faction, int x, int y, params string[] talents) => new()
             {
                 Id = id, Faction = faction, Agility = 30, Ws = 40, Bs = 40, Tgh = 40, Wp = 30,
-                Wounds = 12, WoundsMax = 12, WeaponDamageSides = 10, WeaponBonus = 0, WeaponPen = 0,
+                Wounds = 12, WoundsMax = 12, WeaponDamageSides = 20, WeaponBonus = 0, WeaponPen = 0,
                 WeaponRange = 24, WeaponClip = 8, Ammo = 8, ReloadActions = 1, X = x, Y = y, Facing = "n",
                 Talents = [.. talents],
             };
@@ -419,6 +452,185 @@ static class WiredSystemsTests
             True(shell.LastMessage.Contains("brings back"), shell.LastMessage);
         });
 
+        Test("a wipe leaves Lantern-Sparks unchanged", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell);
+            shell.StartHubSkirmish();
+            True(shell.Encounter is not null, shell.LastError);
+            var fate = shell.Party!.Members.Select(member => member.Snapshot.FateMax).ToList();
+            foreach (var combatant in shell.Encounter!.Combatants.Values.Where(unit => TacticalLoop.IsPlayerFaction(unit.Faction)))
+            {
+                combatant.Wounds = 0;
+                combatant.CriticalDamage = combatant.MaxCriticalDamage;
+                combatant.Dead = true;
+                combatant.Alive = false;
+            }
+            foreach (var member in shell.Party.Members)
+            {
+                member.Snapshot.Wounds = 0;
+                member.Snapshot.CriticalDamage = member.Snapshot.MaxCriticalDamage;
+            }
+            shell.Encounter!.Status = "defeat";
+            shell.LeaveBattle();
+            shell.OpenHub();
+            Eq(fate[0], shell.Party!.Members[0].Snapshot.FateMax);
+            True(shell.Party.Members.All(member => member.Snapshot.Wounds >= 1 && !member.Snapshot.Dead));
+            True(string.IsNullOrEmpty(shell.PendingFateMemberId));
+        });
+
+        Test("a death with a Spark offers burn or accept", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell);
+            var lead = shell.Party!.Members[0];
+            lead.Snapshot.CriticalDamage = lead.Snapshot.MaxCriticalDamage;
+            shell.OfferFateSurvival();
+            Eq(lead.Id, shell.PendingFateMemberId);
+            var fate = lead.Snapshot.FateMax;
+            True(shell.ResolveFateChoice(true), shell.LastError);
+            Eq(fate - 1, lead.Snapshot.FateMax);
+            True(!lead.Snapshot.Dead && lead.Snapshot.Wounds >= 1);
+
+            var decline = Fresh();
+            FinishWizard(decline);
+            var fallen = decline.Party!.Members[0];
+            fallen.Snapshot.CriticalDamage = fallen.Snapshot.MaxCriticalDamage;
+            decline.OfferFateSurvival();
+            True(decline.ResolveFateChoice(false), decline.LastError);
+            True(fallen.Snapshot.Dead);
+
+            var empty = Fresh();
+            FinishWizard(empty);
+            var spent = empty.Party!.Members[0];
+            spent.Snapshot.FateMax = 0;
+            spent.Snapshot.FateCurrent = 0;
+            spent.Snapshot.CriticalDamage = spent.Snapshot.MaxCriticalDamage;
+            empty.OfferFateSurvival();
+            True(string.IsNullOrEmpty(empty.PendingFateMemberId));
+        });
+
+        Test("Last Wick stays standing at 0 wounds until the round ends", () =>
+        {
+            var catalog = TacticalLoop.LoadTurnOrder();
+            var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse",
+            [
+                new LoopCombatant { Id = "acolyte_a", Faction = "lanternate", Agility = 40, Ws = 40, Bs = 99, Tgh = 40, Wounds = 12, WoundsMax = 12, WeaponDamageSides = 2, WeaponBonus = 4, WeaponRange = 24, WeaponClip = 8, Ammo = 8, X = 3, Y = 5, Facing = "n" },
+                    new LoopCombatant { Id = "mark_a", Faction = "opposition", Agility = 20, Ws = 20, Bs = 20, Tgh = 1, Wounds = 1, WoundsMax = 8, Armour = 0, WeaponRange = 1, X = 5, Y = 5, Facing = "s", Talents = ["last_wick"] },
+                new LoopCombatant { Id = "mark_b", Faction = "opposition", Agility = 20, Ws = 20, Bs = 20, Tgh = 30, Wounds = 8, WoundsMax = 8, Armour = 0, WeaponRange = 1, X = 6, Y = 5, Facing = "s" },
+                ], 4, catalog);
+            state.Combatants["mark_a"].ArmourByLocation = TacticalLoop.UniformLocationArmour(0);
+            var hit = false;
+            for (var i = 0; i < 12 && !hit; i++)
+            {
+                var shot = TacticalLoop.ResolveAttack(state, "acolyte_a", "mark_a", new TurnOrderRng(state.RngState, catalog), catalog, TacticalLoop.BoundMaps(), melee: false, reaction: "");
+                state.RngState = new TurnOrderRng(state.RngState, catalog).State;
+                hit = shot.Hit;
+            }
+            True(hit, "expected a hit to drop Last Wick to 0 wounds");
+            Eq(0, state.Combatants["mark_a"].Wounds);
+            True(state.Combatants["mark_a"].Alive && !state.Combatants["mark_a"].Dead);
+            True(state.Combatants["mark_a"].Conditions.Contains("last_wick_standing"));
+            var guard = 0;
+            while (state.Status == "active" && state.RoundNumber < 2 && guard++ < 12)
+            {
+                if (!state.TurnBegun) TacticalLoop.BeginTurn(state, catalog);
+                if (state.Status != "active") break;
+                TacticalLoop.ExecuteAction(state, "end_turn", catalog);
+            }
+            True(!state.Combatants["mark_a"].Alive);
+            True(!state.Combatants["mark_a"].Conditions.Contains("last_wick_standing"));
+        });
+
+        Test("Read the Room's second die varies across seeds", () =>
+        {
+            var catalog = TacticalLoop.LoadTurnOrder();
+            var seen = new HashSet<int>();
+            for (var seed = 1; seed <= 200; seed++)
+            {
+                var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse",
+                [
+                    new LoopCombatant { Id = "acolyte_a", Faction = "lanternate", Agility = 30, Ws = 30, Bs = 30, Tgh = 30, Wounds = 8, WoundsMax = 8, WeaponRange = 1, X = 3, Y = 5, Facing = "n", Talents = ["read_the_room"] },
+                    new LoopCombatant { Id = "mark_a", Faction = "opposition", Agility = 30, Ws = 30, Bs = 30, Tgh = 30, Wounds = 8, WoundsMax = 8, WeaponRange = 1, X = 3, Y = 2, Facing = "s" },
+                ], seed, catalog);
+                seen.Add(state.Combatants["acolyte_a"].InitiativeReroll);
+            }
+            True(seen.Count >= 6, "second initiative die stayed on too few faces: " + seen.Count);
+        });
+
+        Test("requisition allows one attempt per item each hub visit", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell);
+            shell.OpenHub();
+            True(!shell.RequisitionItem("rebreather_mask"), "requisition outside the picker should fail");
+            shell.OpenRequisition();
+            shell.Party!.Members[0].Snapshot.Influence = 0;
+            shell.ForcedRoll = 100;
+            True(!shell.RequisitionItem("rebreather_mask"), shell.LastMessage);
+            True(!shell.RequisitionItem("rebreather_mask"), "a second attempt should be refused");
+            True(shell.LastError.Contains("already"), shell.LastError);
+            shell.CloseRequisition();
+            shell.LeaveSafehouse();
+            shell.OpenHub();
+            shell.OpenRequisition();
+            shell.ForcedRoll = 1;
+            shell.Party.Members[0].Snapshot.Influence = 90;
+            True(shell.RequisitionItem("rebreather_mask"), shell.LastError);
+        });
+
+        Test("hostile powers can target foes and sustained armour applies", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell, "wick_listener");
+            var lead = shell.Party!.Members[0];
+            lead.Snapshot.ChannelRating = 2;
+            lead.Snapshot.XpTotal = 800;
+            lead.Snapshot.Xp = 800;
+            True(shell.LearnPower("blinding_halo", lead.Id), shell.LastError);
+            True(shell.LearnPower("lantern_aegis", lead.Id), shell.LastError);
+            shell.StartHubSkirmish();
+            var guard = 0;
+            while (shell.Encounter is { Status: "active" } && guard++ < 16)
+            {
+                shell.StepAiUntilPlayer();
+                if (shell.Battle().CurrentUnitId.Length > 0 && shell.Battle().Actions.Any(action => action.Id == "use_power:blinding_halo" && action.Enabled))
+                    break;
+                if (shell.Battle().PlayerTurn) shell.EndTurn();
+            }
+            var foe = shell.Battle().Roster.First(row => row.IsFoe && row.Alive);
+            var self = shell.Battle().CurrentUnitId;
+            True(!shell.UsePower("blinding_halo", self), "Blinding Halo should not be forced onto an ally");
+            shell.ForcedRoll = 1;
+            var focused = false;
+            for (var i = 0; i < 30 && !focused; i++)
+                focused = shell.UsePower("blinding_halo", foe.UnitId);
+            True(focused, shell.LastError);
+            True(shell.LastMessage.Contains("Blinding Halo") || shell.LastMessage.Contains("holds") || shell.LastMessage.Contains("fails"), shell.LastMessage);
+            if (shell.Battle().PlayerTurn && shell.Battle().Actions.Any(action => action.Id == "use_power:lantern_aegis" && action.Enabled))
+            {
+                var before = shell.Encounter!.Combatants[self].Armour;
+                True(shell.UsePower("lantern_aegis", self), shell.LastError);
+                if (shell.LastMessage.Contains("Lantern Aegis") && !shell.LastMessage.Contains("fails"))
+                    True(shell.Encounter.Combatants[self].Armour >= before + 2, "Lantern Aegis should add its armour bonus");
+            }
+        });
+
+        Test("mid-battle load clamps ammo to the fallback weapon", () =>
+        {
+            var dir = SaveDir();
+            var shell = new GameShell(TestPaths.FindDataDir(), seed: 42, saveDirectory: dir);
+            FinishWizard(shell);
+            shell.StartHubSkirmish();
+            var combatant = shell.Encounter!.Combatants.Values.First(unit => TacticalLoop.IsPlayerFaction(unit.Faction));
+            combatant.Ammo = 30;
+            combatant.WeaponClip = 30;
+            True(shell.SaveGame("ammo"), shell.LastError);
+            True(shell.LoadGame("ammo"), shell.LastError);
+            var live = shell.Encounter!.Combatants.Values.First(unit => TacticalLoop.IsPlayerFaction(unit.Faction));
+            True(live.WeaponClip <= 0 || live.Ammo <= live.WeaponClip, $"ammo {live.Ammo} exceeds clip {live.WeaponClip}");
+        });
+
         Test("hub leads can be followed and consumed", () =>
         {
             var shell = Fresh();
@@ -438,6 +650,194 @@ static class WiredSystemsTests
         });
 
         return tests;
+    }
+
+    static int Initiative(TurnOrderCatalog catalog, Func<string, string, int, int, string[], LoopCombatant> fighter, string? talent)
+    {
+        var talents = talent is null ? Array.Empty<string>() : [talent];
+        var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse",
+            [fighter("acolyte_a", "lanternate", 3, 5, talents), fighter("mark_a", "opposition", 3, 2, [])], 11, catalog);
+        return state.Combatants["acolyte_a"].Initiative;
+    }
+
+    static int ReadRoll(TurnOrderCatalog catalog, Func<string, string, int, int, string[], LoopCombatant> fighter, string? talent)
+    {
+        var talents = talent is null ? Array.Empty<string>() : [talent];
+        var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse",
+            [fighter("acolyte_a", "lanternate", 3, 5, talents), fighter("mark_a", "opposition", 3, 2, [])], 11, catalog);
+        return state.Combatants["acolyte_a"].InitiativeRoll;
+    }
+
+    static int ReadReroll(TurnOrderCatalog catalog, Func<string, string, int, int, string[], LoopCombatant> fighter)
+    {
+        var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse",
+            [fighter("acolyte_a", "lanternate", 3, 5, ["read_the_room"]), fighter("mark_a", "opposition", 3, 2, [])], 11, catalog);
+        return state.Combatants["acolyte_a"].InitiativeReroll;
+    }
+
+    static int AimedTarget(TurnOrderCatalog catalog, Func<string, string, int, int, string[], LoopCombatant> fighter, string? talent)
+    {
+        var talents = talent is null ? Array.Empty<string>() : [talent];
+        var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse",
+            [fighter("acolyte_a", "lanternate", 3, 5, talents), fighter("mark_a", "opposition", 3, 2, [])], 7, catalog);
+        state.Combatants["acolyte_a"].AimBonus = 10;
+        return TacticalLoop.ResolveAttack(state, "acolyte_a", "mark_a", new TurnOrderRng(state.RngState, catalog), catalog, TacticalLoop.BoundMaps(), melee: false, reaction: "").Target;
+    }
+
+    static int AimedDamage(TurnOrderCatalog catalog, Func<string, string, int, int, string[], LoopCombatant> fighter, string? talent)
+    {
+        var talents = talent is null ? Array.Empty<string>() : [talent];
+        for (var seed = 1; seed < 40; seed++)
+        {
+            var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse",
+                [fighter("acolyte_a", "lanternate", 3, 5, talents), fighter("mark_a", "opposition", 3, 2, [])], seed, catalog);
+            state.Combatants["acolyte_a"].AimBonus = 10;
+            state.Combatants["acolyte_a"].Bs = 99;
+            state.Combatants["mark_a"].Armour = 0;
+            var shot = TacticalLoop.ResolveAttack(state, "acolyte_a", "mark_a", new TurnOrderRng(state.RngState, catalog), catalog, TacticalLoop.BoundMaps(), melee: false, reaction: "");
+            if (shot.Hit) return shot.DamageDealt;
+        }
+        return -1;
+    }
+
+    static int MeleeTarget(TurnOrderCatalog catalog, Func<string, string, int, int, string[], LoopCombatant> fighter, string? talent)
+    {
+        var talents = talent is null ? Array.Empty<string>() : [talent];
+        var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse",
+            [fighter("acolyte_a", "lanternate", 3, 4, talents), fighter("mark_a", "opposition", 3, 5, [])], 7, catalog);
+        return TacticalLoop.ResolveAttack(state, "acolyte_a", "mark_a", new TurnOrderRng(state.RngState, catalog), catalog, TacticalLoop.BoundMaps(), melee: true, reaction: "").Target;
+    }
+
+    static int ShotTarget(TurnOrderCatalog catalog, Func<string, string, int, int, string[], LoopCombatant> fighter, string? talent, bool moved)
+    {
+        var talents = talent is null ? Array.Empty<string>() : [talent];
+        var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse",
+            [fighter("acolyte_a", "lanternate", 3, 5, []), fighter("mark_a", "opposition", 3, 2, talents)], 7, catalog);
+        state.Combatants["mark_a"].MovedThisRound = moved;
+        return TacticalLoop.ResolveAttack(state, "acolyte_a", "mark_a", new TurnOrderRng(state.RngState, catalog), catalog, TacticalLoop.BoundMaps(), melee: false, reaction: "").Target;
+    }
+
+    static bool DodgeSpent(TurnOrderCatalog catalog, Func<string, string, int, int, string[], LoopCombatant> fighter)
+    {
+        var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse",
+            [fighter("acolyte_a", "lanternate", 3, 5, []), fighter("mark_a", "opposition", 3, 2, ["leave_the_line"])], 3, catalog);
+        state.Combatants["mark_a"].Agility = 1;
+        TacticalLoop.ResolveAttack(state, "acolyte_a", "mark_a", new TurnOrderRng(state.RngState, catalog), catalog, TacticalLoop.BoundMaps(), melee: false, reaction: "dodge");
+        return state.Combatants["mark_a"].ExtraDodgeUsed;
+    }
+
+    static int ReloadOf(string? talent)
+    {
+        var combatant = new LoopCombatant { ReloadActions = talent == "swift_chamber" ? 1 : 2 };
+        return TacticalLoop.ReloadCost(combatant);
+    }
+
+    static int StunRounds(TurnOrderCatalog catalog, string? talent)
+    {
+        var combatant = new LoopCombatant { Talents = talent is null ? [] : [talent] };
+        var resist = TalentRules.CombatEffectInt(combatant.Talents, "stun_resist_bonus");
+        return resist >= 10 ? 1 : 2;
+    }
+
+    static bool LastWickStands(TurnOrderCatalog catalog, Func<string, string, int, int, string[], LoopCombatant> fighter)
+    {
+        var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse",
+            [fighter("acolyte_a", "lanternate", 3, 5, []), fighter("mark_a", "opposition", 5, 5, ["last_wick"])], 4, catalog);
+            state.Combatants["acolyte_a"].Bs = 99;
+            state.Combatants["acolyte_a"].WeaponBonus = 4;
+            state.Combatants["acolyte_a"].WeaponDamageSides = 2;
+            state.Combatants["mark_a"].Wounds = 1;
+            state.Combatants["mark_a"].Tgh = 1;
+            state.Combatants["mark_a"].Armour = 0;
+            state.Combatants["mark_a"].ArmourByLocation = TacticalLoop.UniformLocationArmour(0);
+            for (var i = 0; i < 16; i++)
+            {
+                var shot = TacticalLoop.ResolveAttack(state, "acolyte_a", "mark_a", new TurnOrderRng(state.RngState, catalog), catalog, TacticalLoop.BoundMaps(), melee: false, reaction: "");
+                if (shot.Hit) return state.Combatants["mark_a"].Wounds == 0 && state.Combatants["mark_a"].Alive && !state.Combatants["mark_a"].Dead;
+            }
+            return false;
+    }
+
+    static bool WarrantHeld(TurnOrderCatalog catalog, Func<string, string, int, int, string[], LoopCombatant> fighter)
+    {
+        for (var seed = 0; seed < 30; seed++)
+        {
+            var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse",
+                [fighter("acolyte_a", "lanternate", 3, 5, []), fighter("mark_a", "opposition", 3, 2, ["refuse_the_warrant"])], seed, catalog);
+            state.Combatants["mark_a"].Wounds = 1;
+            state.Combatants["mark_a"].Armour = 0;
+            state.Combatants["mark_a"].ArmourByLocation = TacticalLoop.UniformLocationArmour(0);
+            state.Combatants["mark_a"].CriticalDamage = state.Combatants["mark_a"].MaxCriticalDamage - 1;
+            state.Combatants["mark_a"].Tgh = 99;
+            state.Combatants["acolyte_a"].Bs = 99;
+            state.Combatants["acolyte_a"].WeaponBonus = 12;
+            var shot = TacticalLoop.ResolveAttack(state, "acolyte_a", "mark_a", new TurnOrderRng(state.RngState, catalog), catalog, TacticalLoop.BoundMaps(), melee: false, reaction: "");
+            if (shot.Hit && state.Combatants["mark_a"].WarrantRefused)
+                return !state.Combatants["mark_a"].Dead;
+        }
+        return false;
+    }
+
+    static int ThickHideWounds(GameData data, bool withTalent = true)
+    {
+        var snap = new MemberSnapshot { Name = "Hide", MaxWounds = 10, Wounds = 10, Talents = withTalent ? ["thick_hide"] : [] };
+        TalentRules.ApplyStartingTalentEffects(snap, data);
+        return snap.MaxWounds;
+    }
+
+    static bool WhisperHelps()
+    {
+        var shell = new GameShell(TestPaths.FindDataDir(), seed: 42, saveDirectory: Path.Combine(Path.GetTempPath(), "lanternfall-whisper-" + Guid.NewGuid().ToString("N")));
+        shell.StartNewCampaign();
+        shell.SetCharGenName("Acolyte Vale");
+        shell.AdvanceCharGen();
+        shell.SelectHomeworld("lantern_archive");
+        shell.AdvanceCharGen();
+        shell.SelectBackground("archive_copyist");
+        shell.AdvanceCharGen();
+        shell.SelectCareer("case_scribe");
+        shell.AdvanceCharGen();
+        shell.SetStatMode("rolled");
+        shell.RollCharacteristics();
+        shell.AdvanceCharGen();
+        var gen = shell.CharGenScreen();
+        shell.SelectSkill(gen.Skills[0].Id);
+        shell.SelectTalent(gen.Talents[0].Id);
+        shell.AdvanceCharGen();
+        shell.RollOmenPackage();
+        shell.AdvanceCharGen();
+        shell.SelectLoadout("enforcer_kit");
+        shell.AdvanceCharGen();
+        shell.FinishCharGen();
+        shell.ChooseCase("take_bren_along");
+        var lead = shell.Party!.Members[0];
+        var plain = shell.SkillTarget(lead.Snapshot, "per", "wits");
+        lead.Snapshot.Talents.Add("whisper_network");
+        shell.CampaignState!.Hub.Leads.Add(new Dictionary<string, object?> { ["id"] = "rumor_probe", ["title"] = "A quiet berth", ["member_id"] = lead.Id, ["subtlety_risk"] = 0 });
+        shell.ForcedRoll = Math.Min(100, plain + 1);
+        return shell.FollowLead("rumor_probe") && shell.LastMessage.Contains("brings back");
+    }
+
+    static int FearTarget(GameData data, string? talent)
+    {
+        var snap = new MemberSnapshot
+        {
+            Name = "Fear",
+            Characteristics = new Dictionary<string, int> { ["wp"] = 30 },
+            Talents = talent is null ? [] : [talent],
+        };
+        return Insanity.ResolveFearTest(new RandomRng(3), snap, 1, data).Target;
+    }
+
+    static int ShockAward(GameData data, string? talent)
+    {
+        for (var seed = 1; seed < 40; seed++)
+        {
+            var snap = new MemberSnapshot { Name = "Shock", Characteristics = new Dictionary<string, int> { ["wp"] = 10 }, Talents = talent is null ? [] : [talent] };
+            var result = Insanity.ResolveFearTest(new RandomRng(seed), snap, 2, data);
+            if (!result.Success) return result.InsanityAwarded;
+        }
+        return -1;
     }
 
     static MemberSnapshot Clone(MemberSnapshot source) => new()

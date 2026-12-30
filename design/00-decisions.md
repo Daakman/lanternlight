@@ -2,6 +2,14 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-30 — QA round 1: wipe Sparks, power targets, and Last Wick
+- **A wipe never spends Lantern-Sparks.** Free wipe recovery stands. A Spark is spent only when the player chooses to burn one.
+- **A death with a Spark** prompts Burn or Accept in Game2D, the text Shell, and the playtester. Burning spends one Spark and returns the fighter at 1 wound with critical damage capped. Declining leaves them Dead. Zero Sparks gives no prompt.
+- **Combat powers** target from data: opposed or damaging powers need a foe; self-only powers need the channeler; other powers need a living ally. Opposed powers apply their effect only if the target fails the opposed test. Sustained armour and veil bonuses apply while the power is sustained.
+- **Last Wick** leaves the fighter standing at 0 wounds until the round ends, then they drop.
+- **Requisition** allows one attempt per item per Safe House visit and only from the requisition picker.
+- **Shell.tscn** remains a supported secondary front end, so its Safe House lists Learn, Focus, and Follow lead.
+
 ## 2026-12-30 — Combat powers, requisition picker, and talent hooks
 - **Combat Focus Power** lists each known power. The player chooses the power and a living foe.
 - **Safe House requisition** opens one picker of unowned stores. The chosen item's availability is rolled.

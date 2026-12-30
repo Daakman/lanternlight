@@ -65,6 +65,7 @@ public static partial class TacticalLoop
             if (defender.MovedThisRound)
                 target -= TalentRules.CombatEffectInt(defender.Talents, "ranged_defence_bonus");
             target -= TalentRules.CombatEffectInt(defender.Talents, "incoming_ranged_penalty");
+            target -= defender.SustainedDefenceBonus;
             coverAp = catalog.Rules.Combat.CoverAddsArmour ? context.CoverAp : 0;
             rangeBand = context.RangeBand;
             totalBs = context.TotalBsModifier;

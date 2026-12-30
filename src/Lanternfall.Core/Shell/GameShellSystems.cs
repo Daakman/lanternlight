@@ -79,6 +79,10 @@ public sealed partial class GameShell
         try
         {
             if (Party is null) { Fail("no retinue"); return false; }
+            if (Screen != ShellScreen.Requisition)
+            { Fail("open the requisition list first"); return false; }
+            if (!_requisitionTried.Add(itemId))
+            { Fail("that store has already been asked for this visit"); return false; }
             var member = string.IsNullOrEmpty(memberId) ? Party.Members[0] : Party.MemberById(memberId) ?? throw new ShellRuleException("unknown_member", "unknown member");
             CellState? cell = null;
             if (CampaignState is not null)
@@ -244,6 +248,7 @@ public sealed partial class GameShell
     }
 
     ShellScreen _requisitionReturn = ShellScreen.Hub;
+    readonly HashSet<string> _requisitionTried = new(StringComparer.Ordinal);
 
     public void OpenRequisition()
     {
@@ -349,6 +354,7 @@ public sealed partial class GameShell
                     Id = id,
                     Label = item.TryGetProperty("name", out var name) ? name.GetString() ?? id : id,
                     Detail = item.TryGetProperty("description", out var desc) ? desc.GetString() ?? "" : "",
+                    Enabled = !_requisitionTried.Contains(id),
                 });
             }
         }
