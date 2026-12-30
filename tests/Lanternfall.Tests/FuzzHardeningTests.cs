@@ -56,6 +56,13 @@ static class FuzzHardeningTests
             Eq("Case", entry.Screen);
             True(entry.StackTrace.Length > 0, "stack trace missing");
             True(report.HasFailures);
+
+            var harnessOnly = new FuzzReportData();
+            harnessOnly.RecordError(new FuzzHarnessException("bad target"), 1, 42, "Case");
+            True(harnessOnly.HasFailures, "harness errors must fail the fuzz run");
+            var stuckOnly = new FuzzReportData();
+            stuckOnly.StuckReports.Add(new FuzzStuckReport(42, 9, "case:ash_ledger/pier_nine", "Case", 0, 60, "60 steps without leaving the scene", ["wait"]));
+            True(stuckOnly.HasFailures, "stuck reports must fail the fuzz run");
         });
 
         Test("fuzz validated actions skip unknown, stale, and wrong-screen targets", () =>
@@ -152,8 +159,6 @@ static class FuzzHardeningTests
             FuzzStuckReport? found = null;
             for (var step = 0; step < 60; step++)
             {
-                if (step == 20) shell.OpenHub();
-                if (step == 30) shell.LeaveSafehouse();
                 var report = detector.Observe(shell, step, 42, "step " + step.ToString(System.Globalization.CultureInfo.InvariantCulture));
                 if (report is not null)
                 {
@@ -164,6 +169,20 @@ static class FuzzHardeningTests
             True(found is not null, "no stuck report");
             Eq(60, found!.StepsInScene);
             Eq(12, found.RecentActions.Count);
+        });
+
+        Test("fuzz stuck detector ignores menu wandering that changes shell progress", () =>
+        {
+            var shell = Campaign();
+            var detector = new StuckDetector();
+            detector.Initialize(shell);
+            for (var step = 0; step < 60; step++)
+            {
+                if (step % 2 == 0) shell.OpenHub();
+                else shell.LeaveSafehouse();
+                True(detector.Observe(shell, step, 42, "menu " + step.ToString(System.Globalization.CultureInfo.InvariantCulture)) is null,
+                    "menu wandering counted as stuck");
+            }
         });
 
         Test("fuzz state snapshot detects dictionary and random number changes", () =>

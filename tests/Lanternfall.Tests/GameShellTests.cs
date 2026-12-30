@@ -523,7 +523,7 @@ static class GameShellTests
             True(actor.WeaponClip >= 10, $"clip {actor.WeaponClip}");
             var before = actor.Ammo;
             var foe = shell.Encounter!.Combatants.Values.First(c => !TacticalLoop.IsPlayerFaction(c.Faction) && c.Alive);
-            True(shell.Attack(foe.Id) || shell.LastError.Length >= 0);
+            True(shell.Attack(foe.Id), shell.LastError);
             actor = shell.Encounter.Combatants[actor.Id];
             True(actor.Ammo == before - 1 || actor.Ammo < before, $"ammo {actor.Ammo} from {before}");
             actor.Ammo = 0;

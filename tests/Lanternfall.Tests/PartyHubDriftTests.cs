@@ -92,7 +92,7 @@ static class PartyHubDriftTests
         Check(shell, $"seed {seed} loadout-from-case open", found);
         if (!string.IsNullOrEmpty(altWeapon) && altWeapon != lead.Snapshot.EquippedWeapon)
         {
-            True(shell.EquipWeapon(lead.Id, altWeapon) || shell.LastError.Length >= 0, shell.LastError);
+            True(shell.EquipWeapon(lead.Id, altWeapon), shell.LastError);
             Check(shell, $"seed {seed} loadout-from-case equip weapon", found);
         }
         if (lead.Snapshot.Inventory.Contains("combat_stick") || lead.Snapshot.Gear.Contains("combat_stick"))
@@ -182,7 +182,10 @@ static class PartyHubDriftTests
                 shell.InstallUpgrade("armoury_locker");
                 Check(shell, $"seed {seed} downtime install armoury locker", found);
             }
-            True(shell.ResolveDowntime() || shell.LastError.Length >= 0, shell.LastError);
+            if (shell.CampaignState?.Phase == "downtime")
+                True(shell.ResolveDowntime(), shell.LastError);
+            else
+                shell.ResolveDowntime();
             Check(shell, $"seed {seed} downtime resolve", found);
             if (shell.Screen == ShellScreen.Case || shell.CampaignState?.Phase == "case")
             {

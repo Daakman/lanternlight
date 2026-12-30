@@ -437,10 +437,10 @@ static class EmberreachPlaythroughTests
         if (battle.PlayerTurn && battle.PendingReaction is false)
         {
             var beforeBudget = battle.ActionBudget;
-            var foe = battle.Roster.FirstOrDefault(row => row.IsFoe && row.Alive);
-            if (foe is not null)
+            var foeId = shell.AttackableEnemyIds().FirstOrDefault();
+            if (foeId is not null)
             {
-                True(shell.Attack(foe.UnitId) || shell.LastError.Length >= 0);
+                True(shell.Attack(foeId), shell.LastError);
                 CheckDrift(shell, "playthrough tactical attack");
                 var after = shell.Battle();
                 True(after.ActionBudget != beforeBudget || after.PendingReaction || after.Status != "active" || after.HalfActionsLeft < battle.HalfActionsLeft,

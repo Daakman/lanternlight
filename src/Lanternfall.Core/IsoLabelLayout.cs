@@ -87,6 +87,50 @@ public static class IsoLabelLayout
         return candidates[0];
     }
 
+    /// <summary>Greedy word wrap against a measured width, hard-breaking a
+    /// single word that is wider than the cap.</summary>
+    public static List<string> WrapLabel(string text, float maxWidth, Func<string, float> measure)
+    {
+        var lines = new List<string>();
+        var current = "";
+        foreach (var word in text.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var candidate = string.IsNullOrEmpty(current) ? word : current + " " + word;
+            if (measure(candidate) <= maxWidth)
+            {
+                current = candidate;
+                continue;
+            }
+            if (!string.IsNullOrEmpty(current))
+            {
+                lines.Add(current);
+                current = "";
+            }
+            if (measure(word) <= maxWidth)
+            {
+                current = word;
+                continue;
+            }
+            var chunk = "";
+            foreach (var ch in word)
+            {
+                var next = chunk + ch;
+                if (chunk.Length > 0 && measure(next) > maxWidth)
+                {
+                    lines.Add(chunk);
+                    chunk = ch.ToString();
+                }
+                else
+                {
+                    chunk = next;
+                }
+            }
+            current = chunk;
+        }
+        if (current.Length > 0) lines.Add(current);
+        return lines.Count == 0 ? [text] : lines;
+    }
+
     static IsoScreenRect PlateAt(
         float centreX, float top, float plateWidth, float plateHeight,
         (float MinX, float MinY, float MaxX, float MaxY) bounds)

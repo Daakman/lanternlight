@@ -90,7 +90,8 @@ public sealed class FuzzReportData
     public List<FuzzProbeResult> Probes { get; } = [];
     public int HarnessErrorCount => HarnessErrors.Count;
     public int GameErrorCount => GameErrors.Count;
-    public bool HasFailures => GameErrors.Count > 0 || Probes.Any(InvalidActionProbes.FailsRun);
+    public bool HasFailures => GameErrors.Count > 0 || HarnessErrors.Count > 0
+        || StuckReports.Count > 0 || Probes.Any(InvalidActionProbes.FailsRun);
 
     public void RecordSkip(int step, int seed, string screen, string target, string reason) =>
         Skips.Add(new FuzzSkip(step, seed, screen, target, reason));
@@ -105,14 +106,22 @@ public sealed class FuzzReportData
     }
 }
 
-/// <summary>Detects repeated battles or many steps within one campaign scene.
-/// Battles, hubs, and menus inside a case keep the same campaign scene.</summary>
+/// <summary>Detects repeated battles or many steps with no campaign progress.
+/// Battles, hubs, and menus inside a case keep the same campaign scene.
+/// Menu wandering and ordinary long fights change screen, round, wounds, or
+/// position, so they do not count as stuck.</summary>
 public sealed class StuckDetector
 {
+    static readonly HashSet<ShellScreen> MenuScreens =
+    [
+        ShellScreen.Loadout, ShellScreen.Save, ShellScreen.Load, ShellScreen.SpendXp,
+    ];
+
     readonly int _maxBattles;
     readonly int _maxStepsInScene;
     readonly Queue<string> _recent = new();
     string? _scene;
+    string? _progress;
     object? _encounter;
     bool _inBattle;
     ShellScreen _lastScreen;
@@ -121,7 +130,7 @@ public sealed class StuckDetector
     bool _reportedBattles;
     bool _reportedSteps;
 
-    public StuckDetector(int maxBattles = 5, int maxStepsInScene = 60)
+    public StuckDetector(int maxBattles = 8, int maxStepsInScene = 60)
     {
         _maxBattles = maxBattles;
         _maxStepsInScene = maxStepsInScene;
@@ -137,9 +146,34 @@ public sealed class StuckDetector
         return $"campaign:{state.Phase}:{state.CurrentCaseId}";
     }
 
+    public static string ProgressKey(GameShell shell)
+    {
+        var scene = SceneKey(shell);
+        if (shell.Screen == ShellScreen.Battle && shell.Encounter is { } encounter)
+        {
+            var living = 0;
+            var wounds = 0;
+            var positions = 0;
+            foreach (var unit in encounter.Combatants.Values)
+            {
+                if (unit.Alive) living++;
+                wounds += unit.Wounds;
+                positions = unchecked(positions * 31 + unit.X * 17 + unit.Y);
+            }
+            var current = TacticalLoop.CurrentCombatant(encounter)?.Id ?? "";
+            return $"{scene}|Battle|r{encounter.RoundNumber}|{current}|live{living}|w{wounds}|p{positions}|{encounter.Status}|react{encounter.PendingReaction is not null}";
+        }
+        if (shell.CampaignState?.CaseState is { } caseState)
+            return $"{scene}|{shell.Screen}|{caseState.CurrentSceneId}|done{caseState.Completed}|pend{caseState.PendingEncounter?.EncounterId}|flags{caseState.Flags.Count}|clues{caseState.CluesFound.Count}";
+        if (shell.Screen == ShellScreen.CharGen)
+            return $"{scene}|CharGen|{shell.CharGenScreen().Step}|{shell.CharGenScreen().Recruits.Count}";
+        return $"{scene}|{shell.Screen}|{shell.CampaignState?.Phase}";
+    }
+
     public void Initialize(GameShell shell)
     {
         _scene = SceneKey(shell);
+        _progress = ProgressKey(shell);
         _inBattle = shell.Screen == ShellScreen.Battle;
         _lastScreen = shell.Screen;
         _encounter = shell.Encounter;
@@ -151,20 +185,23 @@ public sealed class StuckDetector
         var inBattle = shell.Screen == ShellScreen.Battle;
         var encounter = shell.Encounter;
         // Opening and closing a menu during a battle does not start another battle.
-        var returnedFromMenu = _lastScreen is ShellScreen.Loadout or ShellScreen.Save or ShellScreen.Load;
+        var returnedFromMenu = MenuScreens.Contains(_lastScreen);
         var entered = inBattle && (!ReferenceEquals(encounter, _encounter) || (!_inBattle && !returnedFromMenu));
         if (inBattle)
         {
             _inBattle = true;
             _encounter = encounter;
         }
-        else if (shell.Screen is not (ShellScreen.Loadout or ShellScreen.Save or ShellScreen.Load))
+        else if (!MenuScreens.Contains(shell.Screen))
             _inBattle = false;
         _lastScreen = shell.Screen;
-        return Observe(step, seed, SceneKey(shell), shell.Screen.ToString(), action, entered);
+        return Observe(step, seed, SceneKey(shell), shell.Screen.ToString(), action, entered, ProgressKey(shell));
     }
 
-    public FuzzStuckReport? Observe(int step, int seed, string scene, string screen, string action, bool battleEntry)
+    public FuzzStuckReport? Observe(int step, int seed, string scene, string screen, string action, bool battleEntry) =>
+        Observe(step, seed, scene, screen, action, battleEntry, progress: null);
+
+    FuzzStuckReport? Observe(int step, int seed, string scene, string screen, string action, bool battleEntry, string? progress)
     {
         if (scene != _scene)
         {
@@ -174,6 +211,13 @@ public sealed class StuckDetector
             _reportedBattles = false;
             _reportedSteps = false;
             _recent.Clear();
+            _progress = progress;
+        }
+        if (progress is not null && progress != _progress)
+        {
+            _progress = progress;
+            _stepsInScene = 0;
+            _reportedSteps = false;
         }
         _stepsInScene++;
         if (battleEntry) _battlesInScene++;

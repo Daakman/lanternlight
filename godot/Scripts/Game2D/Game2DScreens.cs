@@ -238,8 +238,10 @@ public partial class Game2D : Node2D
             var upgradeId = upgrade.Id;
             if (upgrade.Enabled)
                 _body.AddChild(MakeButton($"{upgrade.Label}", () => { _shell.InstallUpgrade(upgradeId); Render(); }));
-            else
+            else if (view.Installed.Contains(upgrade.Id))
                 _body.AddChild(MakeLabel($"{upgrade.Label} (installed)", 13, Gold));
+            else
+                _body.AddChild(MakeLabel($"{upgrade.Label} (locked)", 13, Muted));
             if (!string.IsNullOrEmpty(upgrade.Detail))
                 _body.AddChild(MakeWrap(upgrade.Detail));
         }

@@ -679,6 +679,7 @@ public static class CaseEngine
             AdversaryIds = [.. encounter.AdversaryIds],
             Difficulty = encounter.Difficulty,
             ConflictId = encounter.ConflictId,
+            MapId = encounter.MapId,
         };
 
     static CaseTestResult ResolveSkillTest(JsonElement choice, string choiceId, int? roll, int? target, int qualifiedAssistants)

@@ -235,7 +235,7 @@ static class ShellExceptionTests
             Throws<ShellRuleException>(() => shell.Case());
             Throws<ShellRuleException>(() => shell.Battle());
             Throws<ShellRuleException>(() => shell.Loadout());
-            Throws<InvalidOperationException>(() => shell.Case());
+            Throws<ShellRuleException>(() => shell.Hub());
         });
 
         Test("Shell sources contain zero broad catch Exception blocks", () =>

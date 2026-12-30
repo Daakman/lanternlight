@@ -310,7 +310,7 @@
       "traits": ["orator", "cultist"],
       "ai_role": "controller",
       "loot_tags": ["sermon_scroll", "censer_chain"],
-      "description": "A street seal_bearer who turns hunger into obedience with ash-smoke and a ringing chain."
+      "description": "A street Seal-Bearer who turns hunger into obedience with ash-smoke and a ringing chain."
     },
     {
       "id": "candle_flayer",

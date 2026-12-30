@@ -166,6 +166,7 @@ public sealed class PendingReactionState
     public int Hits { get; init; }
     public int AmmoSpent { get; init; }
     public int DegreesOfSuccess { get; init; }
+    public int AimBonus { get; init; }
 
     public Dictionary<string, object?> ToDictionary() => new()
     {
@@ -186,6 +187,7 @@ public sealed class PendingReactionState
         ["hits"] = Hits,
         ["ammo_spent"] = AmmoSpent,
         ["degrees_of_success"] = DegreesOfSuccess,
+        ["aim_bonus"] = AimBonus,
     };
 
     public static PendingReactionState FromJson(JsonElement payload) => new()
@@ -207,6 +209,7 @@ public sealed class PendingReactionState
         Hits = payload.TryGetProperty("hits", out var hits) && hits.ValueKind == JsonValueKind.Number ? hits.GetInt32() : 0,
         AmmoSpent = payload.TryGetProperty("ammo_spent", out var ammo) && ammo.ValueKind == JsonValueKind.Number ? ammo.GetInt32() : 0,
         DegreesOfSuccess = payload.TryGetProperty("degrees_of_success", out var dos) && dos.ValueKind == JsonValueKind.Number ? dos.GetInt32() : 0,
+        AimBonus = payload.TryGetProperty("aim_bonus", out var aim) && aim.ValueKind == JsonValueKind.Number ? aim.GetInt32() : 0,
     };
 
     public static PendingReactionState FromDictionary(Dictionary<string, object?> payload) => new()
@@ -228,6 +231,7 @@ public sealed class PendingReactionState
         Hits = LoopResultConvert.Int(payload, "hits"),
         AmmoSpent = LoopResultConvert.Int(payload, "ammo_spent"),
         DegreesOfSuccess = LoopResultConvert.Int(payload, "degrees_of_success"),
+        AimBonus = LoopResultConvert.Int(payload, "aim_bonus"),
     };
 }
 

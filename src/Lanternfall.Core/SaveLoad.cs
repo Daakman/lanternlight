@@ -82,14 +82,29 @@ public static class SaveLoad
     public static long Long(IDictionary<string, object?> payload, string key, long fallback = 0)
     {
         if (!payload.TryGetValue(key, out var value) || value is null) return fallback;
-        return value switch
+        try
         {
-            int i => i,
-            long l => l,
-            uint u => u,
-            JsonElement el when el.ValueKind == JsonValueKind.Number => el.GetInt64(),
-            _ => Convert.ToInt64(value),
-        };
+            return value switch
+            {
+                int i => i,
+                long l => l,
+                uint u => u,
+                ulong ul => ul <= long.MaxValue
+                    ? (long)ul
+                    : throw new SaveLoadException("invalid_save", $"{key} is out of range", key),
+                short s => s,
+                byte b => b,
+                JsonElement el when el.ValueKind == JsonValueKind.Number => el.TryGetInt64(out var n)
+                    ? n
+                    : throw new SaveLoadException("invalid_save", $"{key} is out of range", key),
+                _ => throw new SaveLoadException("invalid_save", $"{key} must be an integer", key),
+            };
+        }
+        catch (SaveLoadException) { throw; }
+        catch (Exception ex) when (ex is OverflowException or FormatException or InvalidCastException)
+        {
+            throw new SaveLoadException("invalid_save", $"{key} must be an integer", key);
+        }
     }
 
     public static uint UInt(IDictionary<string, object?> payload, string key, uint fallback = 0)
@@ -103,12 +118,20 @@ public static class SaveLoad
     public static bool Bool(IDictionary<string, object?> payload, string key, bool fallback = false)
     {
         if (!payload.TryGetValue(key, out var value) || value is null) return fallback;
-        return value switch
+        try
         {
-            bool b => b,
-            JsonElement el when el.ValueKind is JsonValueKind.True or JsonValueKind.False => el.GetBoolean(),
-            _ => Convert.ToBoolean(value),
-        };
+            return value switch
+            {
+                bool b => b,
+                JsonElement el when el.ValueKind is JsonValueKind.True or JsonValueKind.False => el.GetBoolean(),
+                _ => throw new SaveLoadException("invalid_save", $"{key} must be a boolean", key),
+            };
+        }
+        catch (SaveLoadException) { throw; }
+        catch (Exception ex) when (ex is FormatException or InvalidCastException)
+        {
+            throw new SaveLoadException("invalid_save", $"{key} must be a boolean", key);
+        }
     }
 
     public static Dictionary<string, int> IntMap(IDictionary<string, object?> payload, string key)

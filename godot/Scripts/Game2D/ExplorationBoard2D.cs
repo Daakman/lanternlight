@@ -382,47 +382,8 @@ public partial class ExplorationBoard2D : Node2D
 
     /// <summary>Greedy word wrap against the measured width of each line,
     /// hard-breaking a single word that is wider than the cap.</summary>
-    static List<string> WrapLabel(Font font, string text, float maxWidth)
-    {
-        var lines = new List<string>();
-        var current = "";
-        foreach (var word in text.Split(' ', StringSplitOptions.RemoveEmptyEntries))
-        {
-            var candidate = string.IsNullOrEmpty(current) ? word : current + " " + word;
-            if (TextWidth(font, candidate) <= maxWidth)
-            {
-                current = candidate;
-                continue;
-            }
-            if (!string.IsNullOrEmpty(current))
-            {
-                lines.Add(current);
-                current = "";
-            }
-            if (TextWidth(font, word) <= maxWidth)
-            {
-                current = word;
-                continue;
-            }
-            var chunk = "";
-            foreach (var ch in word)
-            {
-                var next = chunk + ch;
-                if (chunk.Length > 0 && TextWidth(font, next) > maxWidth)
-                {
-                    lines.Add(chunk);
-                    chunk = next;
-                }
-                else
-                {
-                    chunk = next;
-                }
-            }
-            current = chunk;
-        }
-        if (current.Length > 0) lines.Add(current);
-        return lines.Count == 0 ? [text] : lines;
-    }
+    static List<string> WrapLabel(Font font, string text, float maxWidth) =>
+        IsoLabelLayout.WrapLabel(text, maxWidth, value => TextWidth(font, value));
 
     static float TextWidth(Font font, string text) =>
         font.GetStringSize(text, HorizontalAlignment.Left, -1, LabelFontSize).X;

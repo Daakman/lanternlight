@@ -83,7 +83,7 @@ public static partial class TacticalLoop
             pending.GangBonus,
             pending.Distance,
             reaction,
-            0,
+            pending.AimBonus,
             string.IsNullOrEmpty(pending.FireMode) ? "single" : pending.FireMode,
             pending.Hits > 0 ? pending.Hits : 1,
             pending.AmmoSpent,
