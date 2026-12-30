@@ -2,6 +2,12 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-30 — Combat powers, requisition picker, and talent hooks
+- **Combat Focus Power** lists each known power. The player chooses the power and a living foe.
+- **Safe House requisition** opens one picker of unowned stores. The chosen item's availability is rolled.
+- **Twin Steel** adds a melee attack bonus. **Leave the Line** allows a second dodge after a failed dodge, once per round. **Unflinching Watch** penalizes incoming ranged attacks. **Read the Room** rerolls Initiative on a separate die and keeps the better roll, so the encounter attack stream stays intact. **Moving Mark** applies only after the defender has moved this round. **Roof Landing** adds an Athletics bonus. **Refuse the Warrant** allows a Toughness test to stay at the critical cap minus 1. **Whisper Network** adds a Wits bonus when following a rumour lead.
+- **Situational talent text** matches the tests the code applies. Dock Sense, Sharp Watch, Quiet Bargain, Lanternate Standing, Unlit Seam, and Moving Mark no longer promise a narrower scene than the engine checks.
+
 ## 2026-12-30 — Unconnected systems wired into play
 - **Skill tests** add the trained bonus from `data/skills.json` when a skill is trained at +0, and apply the untrained penalty when the skill is not owned.
 - **Gear `skill_bonuses`** and starting talent skill bonuses add to the matching tests. Purchased talent skill bonuses stay on the snapshot so they are not counted twice.

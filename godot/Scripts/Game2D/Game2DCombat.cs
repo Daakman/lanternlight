@@ -87,6 +87,16 @@ public partial class Game2D : Node2D
             case "use_power":
                 _shell.UsePower();
                 break;
+            default:
+                if (actionId.StartsWith("use_power:", StringComparison.Ordinal))
+                {
+                    var powerId = actionId["use_power:".Length..];
+                    _shell.BeginPendingAction(actionId);
+                    var selected = _shell.SelectedTargetId;
+                    if (!string.IsNullOrEmpty(selected))
+                        _shell.UsePower(powerId, selected);
+                }
+                break;
             case "end_turn":
                 _shell.EndTurn();
                 break;

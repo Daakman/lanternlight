@@ -100,6 +100,7 @@ public static class SkillTests
             + SkillContribution(character, skillId, data)
             + GearSkillBonus(character, skillId, data)
             + TalentSkillBonus(character, skillId, data)
+            + TalentRules.FellowshipBonus(character, data, characteristic)
             + preparedBonus
             + HeatModifier(heat, data, covert)
             + modifier

@@ -149,11 +149,11 @@ Weapon Skill (WS) 28  Ballistic Skill (BS) 28  Strength (STR) 17  Toughness (TGH
 
 Actions
 1. Lore: The Hollow and Sharp Watch
-   Lore: The Hollow: What the Hollow is, how it stains people and places, and which rites wake it. Sharp Watch: Improves Awareness tests that rely on sight or hearing.
+   Lore: The Hollow: What the Hollow is, how it stains people and places, and which rites wake it. Sharp Watch: Improves Awareness tests.
 2. Lore: The Hollow and Read the Room
    Lore: The Hollow: What the Hollow is, how it stains people and places, and which rites wake it. Read the Room: Once per combat, reroll Initiative and keep either result.
 3. Wits and Sharp Watch
-   Wits: Common sense and quick thinking. Sharp Watch: Improves Awareness tests that rely on sight or hearing.
+   Wits: Common sense and quick thinking. Sharp Watch: Improves Awareness tests.
 4. Wits and Read the Room
    Wits: Common sense and quick thinking. Read the Room: Once per combat, reroll Initiative and keep either result.
 5. Back
@@ -500,7 +500,6 @@ Actions
 3. Spend Experience
    Opens the experience ledger so any retinue member can spend available XP on characteristic advances, skill training, or talents. Each line shows the XP cost before you buy.
 4. Requisition field stores
-   A shuttered lantern. Hood it and the dark stays yours.
 5. Assign Acolyte Vale to Recuperate
    Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
 6. Assign Acolyte Vale to Purge Hollow-Taint
@@ -613,7 +612,6 @@ Actions
 3. Spend Experience
    Opens the experience ledger so any retinue member can spend available XP on characteristic advances, skill training, or talents. Each line shows the XP cost before you buy.
 4. Requisition field stores
-   A shuttered lantern. Hood it and the dark stays yours.
 5. Assign Acolyte Vale to Recuperate
    Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
 6. Assign Acolyte Vale to Purge Hollow-Taint
@@ -780,7 +778,6 @@ Actions
 3. Spend Experience
    Opens the experience ledger so any retinue member can spend available XP on characteristic advances, skill training, or talents. Each line shows the XP cost before you buy.
 4. Requisition field stores
-   A shuttered lantern. Hood it and the dark stays yours.
 5. Assign Acolyte Vale to Recuperate
    Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
 6. Assign Acolyte Vale to Purge Hollow-Taint
@@ -1009,7 +1006,6 @@ Actions
 3. Spend Experience
    Opens the experience ledger so any retinue member can spend available XP on characteristic advances, skill training, or talents. Each line shows the XP cost before you buy.
 4. Requisition field stores
-   A shuttered lantern. Hood it and the dark stays yours.
 5. Assign Acolyte Vale to Recuperate
    Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
 6. Assign Acolyte Vale to Purge Hollow-Taint
@@ -2874,7 +2870,6 @@ Actions
 3. Spend Experience
    Opens the experience ledger so any retinue member can spend available XP on characteristic advances, skill training, or talents. Each line shows the XP cost before you buy.
 4. Requisition field stores
-   A shuttered lantern. Hood it and the dark stays yours.
 5. Assign Acolyte Vale to Recuperate
    Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
 6. Assign Acolyte Vale to Purge Hollow-Taint
@@ -2987,7 +2982,6 @@ Actions
 3. Spend Experience
    Opens the experience ledger so any retinue member can spend available XP on characteristic advances, skill training, or talents. Each line shows the XP cost before you buy.
 4. Requisition field stores
-   A shuttered lantern. Hood it and the dark stays yours.
 5. Assign Acolyte Vale to Recuperate
    Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
 6. Assign Acolyte Vale to Purge Hollow-Taint
@@ -3102,7 +3096,6 @@ Actions
 3. Spend Experience
    Opens the experience ledger so any retinue member can spend available XP on characteristic advances, skill training, or talents. Each line shows the XP cost before you buy.
 4. Requisition field stores
-   A shuttered lantern. Hood it and the dark stays yours.
 5. Assign Acolyte Vale to Recuperate
    Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
 6. Assign Acolyte Vale to Purge Hollow-Taint
@@ -3919,7 +3912,6 @@ Actions
 3. Spend Experience
    Opens the experience ledger so any retinue member can spend available XP on characteristic advances, skill training, or talents. Each line shows the XP cost before you buy.
 4. Requisition field stores
-   A shuttered lantern. Hood it and the dark stays yours.
 5. Assign Acolyte Vale to Recuperate
    Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
 6. Assign Acolyte Vale to Purge Hollow-Taint
@@ -4032,7 +4024,6 @@ Actions
 3. Spend Experience
    Opens the experience ledger so any retinue member can spend available XP on characteristic advances, skill training, or talents. Each line shows the XP cost before you buy.
 4. Requisition field stores
-   A shuttered lantern. Hood it and the dark stays yours.
 5. Assign Acolyte Vale to Recuperate
    Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
 6. Assign Acolyte Vale to Purge Hollow-Taint
@@ -4147,7 +4138,6 @@ Actions
 3. Spend Experience
    Opens the experience ledger so any retinue member can spend available XP on characteristic advances, skill training, or talents. Each line shows the XP cost before you buy.
 4. Requisition field stores
-   A shuttered lantern. Hood it and the dark stays yours.
 5. Assign Acolyte Vale to Recuperate
    Rest, bind wounds, and burn Fatigue out of the blood. Advantage: Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing. Tradeoff: Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success.
 6. Assign Acolyte Vale to Purge Hollow-Taint

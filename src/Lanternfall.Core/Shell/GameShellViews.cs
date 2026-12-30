@@ -12,6 +12,7 @@ public enum ShellScreen
     Save,
     Loadout,
     SpendXp,
+    Requisition,
 }
 
 public sealed class ShellOption

@@ -943,7 +943,7 @@ public sealed partial class GameShell
     public bool ClearJam() => _battle.ClearJam();
     public bool DefensiveStance() => _battle.DefensiveStance();
     public bool EndTurn() => _battle.EndTurn();
-    public bool UsePower(string? powerId = null) => _battle.UsePower(powerId);
+    public bool UsePower(string? powerId = null, string? targetId = null) => _battle.UsePower(powerId, targetId);
     public string? SelectedTargetId => _battle.SelectedTargetId;
 
     public List<(int X, int Y)> ReachableMoveTiles() => _battle.ReachableMoveTiles();

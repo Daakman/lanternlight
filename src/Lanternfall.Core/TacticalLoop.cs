@@ -142,7 +142,7 @@ public static partial class TacticalLoop
         return DefaultDataDir();
     }
 
-    internal static JsonElement BoundMaps() =>
+    public static JsonElement BoundMaps() =>
         TacticalGrid.LoadTacticalMaps(Path.Combine(ResolveCombatDataDir(null), "tactical_maps.json"));
 
     public static TacticalCombatCatalog CombatCatalog(string? dataDir = null)
@@ -448,6 +448,12 @@ public static partial class TacticalLoop
         foreach (var combatant in parsed.OrderBy(c => c.Id, StringComparer.Ordinal))
         {
             var roll = rng.Die(data.Rules.Initiative.DieSides);
+            if (TalentRules.CombatEffectFlag(combatant.Talents, "reroll_initiative"))
+            {
+                var side = new TurnOrderRng(MixSeed(seed, combatant.Id, data), data);
+                var second = side.Die(data.Rules.Initiative.DieSides);
+                if (second > roll) roll = second;
+            }
             combatant.InitiativeRoll = roll;
             combatant.Initiative = InitiativeScore(combatant, roll, data);
         }

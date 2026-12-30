@@ -50,7 +50,8 @@ public static partial class TacticalLoop
             var context = TacticalGrid.EvaluateMeleeEngagement(state.Board, attackerId, defenderId, grid);
             Require(context.Ok, context.Reason ?? "not_adjacent", $"{attackerId} cannot melee {defenderId}");
             gangBonus = context.GangBonus;
-            target = attacker.Ws + gangBonus + wsBonus + attacker.AimBonus;
+            target = attacker.Ws + gangBonus + wsBonus + attacker.AimBonus
+                + TalentRules.CombatEffectInt(attacker.Talents, "melee_attack_bonus");
             attackKind = "melee";
         }
         else
@@ -61,7 +62,9 @@ public static partial class TacticalLoop
             target = attacker.Bs + context.TotalBsModifier + attacker.AimBonus + FiringModeConfig(mode).Modifier;
             if (attacker.AimBonus > 0)
                 target += TalentRules.CombatEffectInt(attacker.Talents, "ranged_called_shot_bonus");
-            target -= TalentRules.CombatEffectInt(defender.Talents, "ranged_defence_bonus");
+            if (defender.MovedThisRound)
+                target -= TalentRules.CombatEffectInt(defender.Talents, "ranged_defence_bonus");
+            target -= TalentRules.CombatEffectInt(defender.Talents, "incoming_ranged_penalty");
             coverAp = catalog.Rules.Combat.CoverAddsArmour ? context.CoverAp : 0;
             rangeBand = context.RangeBand;
             totalBs = context.TotalBsModifier;

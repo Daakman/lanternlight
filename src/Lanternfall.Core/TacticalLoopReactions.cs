@@ -27,6 +27,15 @@ public static partial class TacticalLoop
         var target = characteristic + rules.Modifier;
         var roll = rng.D100();
         var success = ResolveTest(roll, target);
+        if (!success
+            && reactionId == "dodge"
+            && !defender.ExtraDodgeUsed
+            && TalentRules.CombatEffectInt(defender.Talents, "extra_dodge") > 0)
+        {
+            defender.ExtraDodgeUsed = true;
+            roll = rng.D100();
+            success = ResolveTest(roll, target);
+        }
         defender.ReactionAvailable = false;
         var result = new ReactionResult
         {

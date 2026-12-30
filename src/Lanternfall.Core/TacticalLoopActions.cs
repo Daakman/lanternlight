@@ -163,6 +163,7 @@ public static partial class TacticalLoop
         try { moved = TacticalGrid.MoveUnit(state.Board, combatant.Id, destX, destY, grid); }
         catch (TacticalGridException ex) { throw new TacticalLoopException(ex.Code, ex.Message); }
         SyncPositions(state);
+        combatant.MovedThisRound = true;
         return new MoveActionResult
         {
             Ok = true,

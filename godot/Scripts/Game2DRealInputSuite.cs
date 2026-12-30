@@ -980,7 +980,7 @@ public partial class Game2DRealInputSuite : Node
         }
         if (h.Screen == ShellScreen.Battle && h.Shell.Battle().PendingReaction)
             await React(h);
-        if (h.Screen is ShellScreen.Save or ShellScreen.Load or ShellScreen.Loadout or ShellScreen.SpendXp
+        if (h.Screen is ShellScreen.Save or ShellScreen.Load or ShellScreen.Loadout or ShellScreen.SpendXp or ShellScreen.Requisition
             && h.ButtonLabels().Any(label => label is "Back" or "Return to the Safe House" or "Close"))
         {
             if (h.ButtonLabels().Any(label => label == "Back"))

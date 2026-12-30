@@ -204,6 +204,17 @@ public static partial class TacticalLoop
         }
         var gained = Math.Min(excess, Math.Max(combatant.MaxCriticalDamage - combatant.CriticalDamage, 0));
         combatant.CriticalDamage += gained;
+        if (combatant.CriticalDamage >= combatant.MaxCriticalDamage
+            && !combatant.WarrantRefused
+            && TalentRules.CombatEffectFlag(combatant.Talents, "critical_survive"))
+        {
+            var rng = new TurnOrderRng(state.RngState, catalog);
+            var roll = rng.D100();
+            state.RngState = rng.State;
+            combatant.WarrantRefused = true;
+            if (ResolveTest(roll, combatant.Tgh))
+                combatant.CriticalDamage = Math.Max(0, combatant.MaxCriticalDamage - 1);
+        }
         RefreshLife(state, combatant);
         RefreshStatus(state, catalog);
         return new DamageApplyOutcome(dealt, woundsLost, gained, combatant.CriticalDamage, combatant.Wounds <= 0 || combatant.Dead, combatant.Dead);

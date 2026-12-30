@@ -351,6 +351,8 @@ public sealed partial class GameShell
                 if (occupant is not null) _selectedTargetId = occupant.Id;
                 if (_pendingBattleAction is "half_move" or "full_move" or "disengage")
                     return ExecuteBattle(_pendingBattleAction, x, y, null);
+                if (_pendingBattleAction.StartsWith("use_power:", StringComparison.Ordinal) && occupant is not null)
+                    return UsePower(_pendingBattleAction["use_power:".Length..], occupant.Id);
                 if (_pendingBattleAction is "attack" or "semi_burst" or "full_burst" && occupant is not null)
                 {
                     if (!TargetIsLivingFoe(occupant.Id))
@@ -456,7 +458,7 @@ public sealed partial class GameShell
 
         public bool EndTurn() => ExecuteBattle("end_turn", null, null, null);
 
-        public bool UsePower(string? powerId = null)
+        public bool UsePower(string? powerId = null, string? targetId = null)
         {
             try
             {
@@ -469,20 +471,30 @@ public sealed partial class GameShell
                 { _host.Fail("not your turn"); return false; }
                 if (!_battleMemberIds.TryGetValue(current.Id, out var memberId) || _host.Party?.MemberById(memberId) is not { } member)
                 { _host.Fail("no channeler is acting"); return false; }
-                var chosen = string.IsNullOrWhiteSpace(powerId) ? member.Snapshot.KnownPowers.FirstOrDefault() : powerId;
-                if (string.IsNullOrWhiteSpace(chosen))
-                { _host.Fail("no known power to focus"); return false; }
+                if (string.IsNullOrWhiteSpace(powerId))
+                { _host.Fail("choose a power to focus"); return false; }
+                var chosen = powerId;
+                if (!member.Snapshot.KnownPowers.Contains(chosen))
+                { _host.Fail("that power is not known"); return false; }
                 if (!TryPower(chosen, out var power))
                 { _host.Fail("unknown power"); return false; }
                 var cost = power.GetProperty("action_cost").GetString() == "full" ? 2 : 1;
                 if (current.HalfActionsLeft < cost)
                 { _host.Fail(cost == 2 ? "needs 1 Full Action" : "needs 1 Half Action"); return false; }
-                var targetId = _selectedTargetId ?? NearestEnemyId();
-                LoopCombatant? foe = null;
-                if (!string.IsNullOrEmpty(targetId))
-                    encounter.Combatants.TryGetValue(targetId, out foe);
-                MemberSnapshot? foeSnap = null;
-                var result = Powers.FocusPower(_host.MakeShellRng(), member.Snapshot, chosen, _host._gameData, "unfettered", target: foeSnap);
+                var damaging = power.TryGetProperty("damage_expr", out var damageExpr) && damageExpr.ValueKind == JsonValueKind.String;
+                if (string.IsNullOrWhiteSpace(targetId))
+                    targetId = damaging ? _selectedTargetId : current.Id;
+                if (string.IsNullOrWhiteSpace(targetId) || !encounter.Combatants.TryGetValue(targetId, out var chosenTarget) || !chosenTarget.Alive || chosenTarget.Wounds <= 0)
+                { _host.Fail(damaging ? "choose a living foe" : "choose a living ally"); return false; }
+                if (damaging && !TargetIsLivingFoe(targetId))
+                { _host.Fail("choose a living foe"); return false; }
+                if (!damaging && chosenTarget.Faction != current.Faction)
+                { _host.Fail("choose a living ally"); return false; }
+                LoopCombatant? foe = damaging ? chosenTarget : null;
+                MemberSnapshot? healSnap = null;
+                if (!damaging && _battleMemberIds.TryGetValue(chosenTarget.Id, out var healMemberId))
+                    healSnap = _host.Party?.MemberById(healMemberId)?.Snapshot;
+                var result = Powers.FocusPower(_host.MakeShellRng(), member.Snapshot, chosen, _host._gameData, "unfettered", target: healSnap);
                 if (!result.Ok)
                 { _host.Fail(string.IsNullOrWhiteSpace(result.Reason) ? "that power cannot be focused" : result.Reason); return false; }
                 current.HalfActionsLeft -= cost;
@@ -501,7 +513,14 @@ public sealed partial class GameShell
                     }
                 }
                 if (result.Success && result.Healing > 0)
+                {
                     current.Wounds = member.Snapshot.Wounds;
+                    if (healSnap is not null && chosenTarget.Id != current.Id)
+                    {
+                        chosenTarget.Wounds = healSnap.Wounds;
+                        chosenTarget.Alive = chosenTarget.Wounds > 0 && !chosenTarget.Dead;
+                    }
+                }
                 if (current.Wounds <= 0)
                 {
                     current.Alive = false;
@@ -509,6 +528,7 @@ public sealed partial class GameShell
                 }
                 TacticalLoop.RefreshStatus(encounter, _host._turnOrder);
                 WriteBattleWounds();
+                _pendingBattleAction = "";
                 _host.LastError = "";
                 _host.LastMessage = result.Success
                     ? $"{member.Name} focuses {power.GetProperty("name").GetString()}."
@@ -1507,15 +1527,22 @@ public sealed partial class GameShell
                 var member = _host.Party?.MemberById(memberId);
                 if (member is null || member.Snapshot.KnownPowers.Count == 0)
                     yield break;
-                var enabled = playerTurn && halfActions >= 1;
-                yield return new ShellBattleAction
+                foreach (var powerId in member.Snapshot.KnownPowers)
                 {
-                    Id = "use_power",
-                    Label = "Focus Power [Half]",
-                    Cost = "Half",
-                    Enabled = enabled,
-                    Reason = enabled ? "" : !playerTurn ? "not your turn" : "needs 1 Half Action",
-                };
+                    if (!TryPower(powerId, out var power)) continue;
+                    var full = power.GetProperty("action_cost").GetString() == "full";
+                    var cost = full ? 2 : 1;
+                    var enabled = playerTurn && halfActions >= cost;
+                    var name = power.GetProperty("name").GetString() ?? powerId;
+                    yield return new ShellBattleAction
+                    {
+                        Id = "use_power:" + powerId,
+                        Label = "Focus " + name + (full ? " [Full]" : " [Half]"),
+                        Cost = full ? "Full" : "Half",
+                        Enabled = enabled,
+                        Reason = enabled ? "" : !playerTurn ? "not your turn" : full ? "needs 1 Full Action" : "needs 1 Half Action",
+                    };
+                }
             }
             return
             [

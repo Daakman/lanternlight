@@ -125,6 +125,7 @@ public partial class Shell : Control
             ShellScreen.Save => "Save Game",
             ShellScreen.Loadout => "Loadout",
             ShellScreen.SpendXp => "Spend Experience",
+            ShellScreen.Requisition => "Requisition",
             _ => "Lanternfall",
         };
         var chargenStep = _shell.Screen == ShellScreen.CharGen ? _shell.CharGenScreen().Step : -1;
@@ -144,6 +145,7 @@ public partial class Shell : Control
             case ShellScreen.Save: RenderSave(); break;
             case ShellScreen.Loadout: RenderLoadout(); break;
             case ShellScreen.SpendXp: RenderSpendXp(); break;
+            case ShellScreen.Requisition: RenderRequisition(); break;
         }
         if (resetScroll)
             _bodyScroll.ScrollVertical = 0;
@@ -299,6 +301,8 @@ public partial class Shell : Control
         _body.AddChild(MakeButton("Spend Experience", () => { _shell.OpenSpendXp(); Render(); }));
         if (!string.IsNullOrEmpty(view.SpendXpDetail))
             _body.AddChild(MakeWrap(view.SpendXpDetail));
+        if (_shell.RequisitionChoices().Count > 0)
+            _body.AddChild(MakeButton("Requisition field stores", () => { _shell.OpenRequisition(); Render(); }));
         if (!string.IsNullOrEmpty(view.CompanionNote))
             _body.AddChild(MakeWrap(view.CompanionNote));
         foreach (var faction in view.Factions)
@@ -660,6 +664,20 @@ public partial class Shell : Control
                 _body.AddChild(MakeWrap(talent.Detail));
         }
         _body.AddChild(MakeButton(view.ReturnLabel, () => { _shell.CloseSpendXp(); Render(); }));
+    }
+
+    void RenderRequisition()
+    {
+        _body.AddChild(MakeLabel("Requisition", 20, Gold));
+        _body.AddChild(MakeWrap("Choose stores to request. The roll uses that item's availability."));
+        foreach (var item in _shell.RequisitionChoices())
+        {
+            var itemId = item.Id;
+            _body.AddChild(MakeButton("Request " + item.Label, () => { _shell.RequisitionItem(itemId); Render(); }, item.Enabled));
+            if (!string.IsNullOrEmpty(item.Detail))
+                _body.AddChild(MakeWrap(item.Detail));
+        }
+        _body.AddChild(MakeButton("Return to the Safe House", () => { _shell.CloseRequisition(); Render(); }));
     }
 
     string? LivingSelectedTarget()

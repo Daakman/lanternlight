@@ -265,7 +265,12 @@ public static partial class TacticalLoop
                 nextIndex = 0;
                 wrapped = true;
                 state.RoundNumber += 1;
-                foreach (var combatant in state.Combatants.Values) combatant.Delayed = false;
+                foreach (var combatant in state.Combatants.Values)
+                {
+                    combatant.Delayed = false;
+                    combatant.MovedThisRound = false;
+                    combatant.ExtraDodgeUsed = false;
+                }
             }
         }
 
@@ -280,6 +285,11 @@ public static partial class TacticalLoop
         {
             state.RoundNumber += 1;
             wrapped = true;
+            foreach (var combatant in state.Combatants.Values)
+            {
+                combatant.MovedThisRound = false;
+                combatant.ExtraDodgeUsed = false;
+            }
         }
         state.TurnIndex = livingIndex.Value;
         state.TurnBegun = false;

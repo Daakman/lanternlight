@@ -172,11 +172,8 @@ public partial class Game2D : Node2D
         _body.AddChild(MakeButton("Spend Experience", () => { _shell.OpenSpendXp(); Render(); }));
         if (!string.IsNullOrEmpty(view.SpendXpDetail))
             _body.AddChild(MakeWrap(view.SpendXpDetail));
-        foreach (var item in _shell.RequisitionChoices())
-        {
-            var itemId = item.Id;
-            _body.AddChild(MakeButton("Requisition field stores", () => { _shell.RequisitionItem(itemId); Render(); }, item.Enabled));
-        }
+        if (_shell.RequisitionChoices().Count > 0)
+            _body.AddChild(MakeButton("Requisition field stores", () => { _shell.OpenRequisition(); Render(); }));
         foreach (var power in _shell.LearnablePowerChoices())
         {
             var powerId = power.Id;
@@ -409,6 +406,20 @@ public partial class Game2D : Node2D
                 _body.AddChild(MakeWrap(talent.Detail));
         }
         PinFooter(MakeButton(view.ReturnLabel, () => { _shell.CloseSpendXp(); Render(); }));
+    }
+
+    void RenderRequisition()
+    {
+        _body.AddChild(MakeLabel("Requisition", 20, Gold));
+        _body.AddChild(MakeWrap("Choose stores to request. The roll uses that item's availability."));
+        foreach (var item in _shell.RequisitionChoices())
+        {
+            var itemId = item.Id;
+            _body.AddChild(MakeButton("Request " + item.Label, () => { _shell.RequisitionItem(itemId); Render(); }, item.Enabled));
+            if (!string.IsNullOrEmpty(item.Detail))
+                _body.AddChild(MakeWrap(item.Detail));
+        }
+        PinFooter(MakeButton("Return to the Safe House", () => { _shell.CloseRequisition(); Render(); }));
     }
 
     void RenderEpilogue()

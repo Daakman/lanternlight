@@ -59,7 +59,7 @@ public sealed partial class GameShell
         try
         {
             if (Screen == ShellScreen.Battle)
-                return _battle.UsePower(powerId);
+                return _battle.UsePower(powerId, _battle.SelectedTargetId);
             var member = RequirePowerMember(memberId);
             var result = Powers.FocusPower(MakeShellRng(), member.Snapshot, powerId, _gameData, mode);
             if (!result.Ok)
@@ -124,7 +124,8 @@ public sealed partial class GameShell
             var memberId = Convert.ToString(lead.GetValueOrDefault("member_id")) ?? "";
             var member = Party?.MemberById(memberId) ?? Party?.Members.FirstOrDefault();
             if (member is null) { Fail("no retinue"); return false; }
-            var target = SkillTarget(member.Snapshot, "per", "wits");
+            var rumour = TalentRules.EffectInt(member.Snapshot, _gameData, "rumour_bonus");
+            var target = SkillTarget(member.Snapshot, "per", "wits", rumour);
             var roll = ForcedRoll ?? RollD100();
             ForcedRoll = null;
             var test = Dice.ResolveTest(roll, target);
@@ -242,10 +243,34 @@ public sealed partial class GameShell
         return text;
     }
 
+    ShellScreen _requisitionReturn = ShellScreen.Hub;
+
+    public void OpenRequisition()
+    {
+        try
+        {
+            if (Party is null) { Fail("no retinue"); return; }
+            _requisitionReturn = Screen is ShellScreen.Requisition ? _requisitionReturn : Screen;
+            Screen = ShellScreen.Requisition;
+            LastError = "";
+        }
+        catch (ShellRuleException ex) { Fail(ex.Message); }
+    }
+
+    public void CloseRequisition()
+    {
+        try
+        {
+            Screen = _requisitionReturn is ShellScreen.Requisition ? ShellScreen.Hub : _requisitionReturn;
+            LastError = "";
+        }
+        catch (ShellRuleException ex) { Fail(ex.Message); }
+    }
+
     public List<ShellOption> RequisitionChoices()
     {
         if (Party is null || Party.Members.Count == 0) return [];
-        return RequisitionOptions(Party.Members[0].Snapshot).Take(1).ToList();
+        return RequisitionOptions(Party.Members[0].Snapshot);
     }
 
     public List<ShellOption> LearnablePowerChoices()
