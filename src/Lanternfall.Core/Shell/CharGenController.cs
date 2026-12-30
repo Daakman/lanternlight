@@ -201,7 +201,11 @@ public sealed partial class GameShell
                 return;
             }
             if (_draft.Step == 0)
+            {
+                if (_recruits.Count > 0)
+                    _draft.Step = 8;
                 return;
+            }
             _draft.Step = Math.Max(0, _draft.Step - 1);
         }
 
@@ -216,7 +220,12 @@ public sealed partial class GameShell
         {
             try
             {
-                if (_recruits.Count == 0) CommitRecruit();
+                if (_host.CampaignState is not null || _host.Screen != ShellScreen.CharGen)
+                {
+                    _host.Fail("character creation is already finished");
+                    return false;
+                }
+                if (_recruits.Count == 0 || _draft.Step == 7) CommitRecruit();
                 var party = BuildParty(_recruits);
                 _host.Party = party;
                 foreach (var member in party.Members)

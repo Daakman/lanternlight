@@ -46,7 +46,7 @@ public sealed class ShellUiHarness : IDisposable
         if (_disposed) return;
         _disposed = true;
         _shellUi.GetParent()?.RemoveChild(_shellUi);
-        _shellUi.Free();
+        _shellUi.QueueFree();
     }
 
     public async Task Frames(int n = 2)
@@ -136,7 +136,7 @@ public sealed class ShellUiHarness : IDisposable
     public async Task FightToEnd()
     {
         var guard = 0;
-        while (Screen == ShellScreen.Battle && _shell.Encounter is { Status: "active" } && guard++ < 80)
+        while (Screen == ShellScreen.Battle && _shell.Encounter is { Status: "active" } && guard++ < 160)
         {
             if (_shell.Battle().PendingReaction)
             {

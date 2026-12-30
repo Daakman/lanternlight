@@ -2,6 +2,10 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-30 — Weapon damage keeps the dice count
+- **Battle spawn** reads the full `NdS+B` expression, including the dice count. A `2d10+2` weapon rolls two d10s and adds 2.
+- **Why:** dropping the count treated `2d10+2` as `1d10+2`, which understated several bestiary weapons.
+
 ## 2026-12-30 — Combat validation, targeting, downed engagement, melee controllers
 - **Rejected tactical actions** validate every precondition, including path and MP, before spending Half Actions or writing an `ok` log line. A rejected action leaves actions, ammo, RNG, log, and reactions unchanged.
 - **Opportunity attacks** resolve only after the move itself is legal.

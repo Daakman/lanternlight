@@ -58,6 +58,7 @@ public sealed class LoopCombatant
     public int Wounds { get; set; }
     public int WoundsMax { get; set; }
     public int Armour { get; set; }
+    public int WeaponDamageCount { get; set; } = 1;
     public int WeaponDamageSides { get; set; }
     public int WeaponBonus { get; set; }
     public int WeaponPen { get; set; }
@@ -152,6 +153,8 @@ public sealed class LoopCombatant
         };
         if (ArmourByLocation.Count > 0)
             payload["armour_by_location"] = ArmourByLocation.ToDictionary(kv => kv.Key, kv => (object?)kv.Value);
+        if (WeaponDamageCount > 1)
+            payload["weapon_damage_count"] = WeaponDamageCount;
         return payload;
     }
 
@@ -180,6 +183,7 @@ public sealed class LoopCombatant
             Wounds = wounds,
             WoundsMax = TacticalLoop.AsInt(payload, "wounds_max", "invalid_combatant", "wounds_max must be an integer"),
             Armour = TacticalLoop.AsInt(payload, "armour", "invalid_combatant", "armour must be an integer"),
+            WeaponDamageCount = Math.Max(1, TacticalLoop.AsIntOr(payload, "weapon_damage_count", 1)),
             WeaponDamageSides = TacticalLoop.AsInt(payload, "weapon_damage_sides", "invalid_combatant", "weapon_damage_sides must be an integer"),
             WeaponBonus = TacticalLoop.AsInt(payload, "weapon_bonus", "invalid_combatant", "weapon_bonus must be an integer"),
             WeaponPen = TacticalLoop.AsInt(payload, "weapon_pen", "invalid_combatant", "weapon_pen must be an integer"),

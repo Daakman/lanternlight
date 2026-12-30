@@ -17,8 +17,8 @@ public partial class Game2D : Node2D
     {
         var previous = _body;
         _body = target;
-        render();
-        _body = previous;
+        try { render(); }
+        finally { _body = previous; }
     }
 
     static void ClearBox(VBoxContainer box)

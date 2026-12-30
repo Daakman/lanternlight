@@ -66,6 +66,14 @@ public partial class EmberreachPlaythroughSuite : Control
         h.Assert(!text.Contains("Acolyte Sera") && !text.Contains("Acolyte Holt"), "unintroduced companions shown");
         h.Assert(h.Shell.Hub().Upgrades.All(upgrade => upgrade.Detail.Length > 20), "upgrade description empty");
         h.Assert(h.Shell.Hub().Actions.All(action => action.Detail.Length > 20), "downtime description empty");
+        var hub = h.Shell.Hub();
+        var locked = hub.Upgrades.Where(upgrade => !upgrade.Enabled && !hub.Installed.Contains(upgrade.Id)).ToList();
+        h.Assert(locked.Count > 0, "starting Safe House had no locked upgrades");
+        foreach (var upgrade in locked)
+        {
+            h.Assert(text.Contains($"{upgrade.Label} (locked)"), "locked upgrade missing locked label: " + upgrade.Label);
+            h.Assert(!text.Contains($"{upgrade.Label} (installed)"), "locked upgrade shown as installed: " + upgrade.Label);
+        }
         await h.Press("Leave the Safe House");
         h.Assert(h.Screen == ShellScreen.Case, "Leave did not return to the case");
         h.Assert(h.Shell.Case().SceneId == "magister_briefing", "Leave did not restore the Magister's Study");
@@ -137,11 +145,55 @@ public partial class EmberreachPlaythroughSuite : Control
         h.Assert(text.Contains("Combat Log"), "combat log missing");
         h.Assert(text.Contains("High Cover") || text.Contains("Terrain:"), "legend missing");
 
+        var waitGuard = 0;
+        while (h.Screen == ShellScreen.Battle && h.Shell.Encounter is { Status: "active" }
+               && h.Shell.AttackableEnemyIds().Count == 0 && waitGuard++ < 20)
+        {
+            if (h.Shell.Battle().PendingReaction)
+                await h.Press(h.Shell.Battle().CanParry ? "Parry" : "Dodge");
+            else if (!h.Shell.Battle().PlayerTurn)
+                h.Shell.StepAiUntilPlayer();
+            else
+                await h.Press("End Turn");
+        }
+        var attackable = h.Shell.AttackableEnemyIds();
+        h.Assert(attackable.Count > 0, "warehouse fight had no attackable foes");
+        var living = h.Shell.Battle().Roster.Where(row => row.IsFoe && row.Alive).ToList();
+        h.Assert(living.Count >= 2, "warehouse fight needs two living foes to prove target selection");
+        var firstLiving = living[0];
+        var chosen = living.First(row => row.UnitId != firstLiving.UnitId);
+        var firstTile = h.Shell.Battle().Tiles.First(tile => tile.UnitId == firstLiving.UnitId);
+        await h.Press(firstTile.UnitLabel ?? firstLiving.Callsign);
+        await h.Press($"{chosen.Callsign}  {chosen.Name}");
+        h.Assert(h.Shell.SelectedTargetId == chosen.UnitId, "roster target click did not select " + chosen.UnitId);
+        h.Assert(h.Shell.SelectedTargetId != firstLiving.UnitId, "selection stayed on the first living foe");
+        var attackWait = 0;
+        while (!h.Shell.AttackableEnemyIds().Contains(chosen.UnitId) && h.Screen == ShellScreen.Battle
+               && h.Shell.Encounter is { Status: "active" } && attackWait++ < 16)
+        {
+            if (h.Shell.Battle().PendingReaction)
+                await h.Press(h.Shell.Battle().CanParry ? "Parry" : "Dodge");
+            else if (!h.Shell.Battle().PlayerTurn)
+                h.Shell.StepAiUntilPlayer();
+            else
+                await h.Press("End Turn");
+        }
+        h.Assert(h.Shell.AttackableEnemyIds().Contains(chosen.UnitId),
+            "selected roster target never became attackable: " + chosen.Callsign);
+        h.Assert(h.Shell.SelectedTargetId == chosen.UnitId, "waiting for range lost the roster selection");
         var before = h.Shell.Battle().ActionBudget;
-        await h.Press("Attack", required: false);
+        await h.Press("Attack");
         var after = h.VisibleText();
         h.Assert(h.Shell.Battle().ActionBudget != before || h.Shell.Battle().PendingReaction || h.Screen != ShellScreen.Battle || after.Contains("HIT") || after.Contains("MISS") || after.Contains("Dodge"),
             "action budget did not update");
+        var attackEntry = h.Shell.Encounter!.CombatLog.LastOrDefault(entry =>
+        {
+            var type = Convert.ToString(entry.GetValueOrDefault("type"));
+            return type is "attack" or "incoming_attack";
+        });
+        h.Assert(attackEntry is not null, "attack left no combat-log entry");
+        h.Assert(Convert.ToString(attackEntry!.GetValueOrDefault("defender_id")) == chosen.UnitId,
+            "attack did not use the selected roster target " + chosen.UnitId);
 
         var guard = 0;
         while (h.Screen == ShellScreen.Battle && h.Shell.Encounter is { Status: "active" } && !h.Shell.Battle().PendingReaction && guard++ < 40)
@@ -208,6 +260,7 @@ public partial class EmberreachPlaythroughSuite : Control
 
     public override async void _Ready()
     {
+        Shell.ForcedSeed = 42;
         var strategies = new List<(string Name, Func<ShellUiHarness, Task> Run)>
         {
             ("chargen kit and retinue", ChargenKits),
@@ -238,6 +291,10 @@ public partial class EmberreachPlaythroughSuite : Control
                 harness?.Dispose();
             }
         }
+        foreach (var child in GetChildren())
+            child.QueueFree();
+        for (var i = 0; i < 3; i++)
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         if (failures == 0)
         {
             GD.Print("EMBERREACH SUITE ALL PASSED");

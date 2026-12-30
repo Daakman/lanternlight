@@ -53,7 +53,6 @@ public partial class Game2D : Node2D
     bool _battleIntroConfirmed;
     bool _wasInBattle;
     int _battleSerial;
-    bool _scrollToDowntime;
     Label? _downtimeAnchor;
     bool _journalOpen;
     bool _stationOpen;

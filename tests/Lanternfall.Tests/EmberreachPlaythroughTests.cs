@@ -437,26 +437,11 @@ static class EmberreachPlaythroughTests
         if (battle.PlayerTurn && battle.PendingReaction is false)
         {
             var beforeBudget = battle.ActionBudget;
-            var foe = battle.Roster.FirstOrDefault(row => row.IsFoe && row.Alive);
-            if (foe is not null)
+            var foeId = shell.AttackableEnemyIds().FirstOrDefault();
+            True(foeId is not null, "no attackable enemy on the opening player turn");
+            if (foeId is not null)
             {
-                var attackable = shell.AttackableEnemyIds();
-                if (attackable.Count == 0)
-                {
-                    var enemyUnit = shell.Encounter!.Board.GetUnit(foe.UnitId);
-                    var step = shell.ReachableMoveTiles()
-                        .OrderBy(tile => TacticalGrid.ChebyshevDistance(tile.X, tile.Y, enemyUnit.X, enemyUnit.Y))
-                        .ThenBy(tile => tile.Y).ThenBy(tile => tile.X)
-                        .Cast<(int X, int Y)?>()
-                        .FirstOrDefault();
-                    if (step is { } dest)
-                        True(shell.HalfMove(dest.X, dest.Y) || shell.LastError.Length >= 0, shell.LastError);
-                    attackable = shell.AttackableEnemyIds();
-                }
-                if (attackable.Count > 0)
-                    True(shell.Attack(attackable[0]) || shell.LastError.Length >= 0);
-                else
-                    True(shell.Attack(foe.UnitId) || shell.LastError.Length >= 0);
+                True(shell.Attack(foeId), shell.LastError);
                 CheckDrift(shell, "playthrough tactical attack");
                 var after = shell.Battle();
                 True(after.ActionBudget != beforeBudget || after.PendingReaction || after.Status != "active" || after.HalfActionsLeft < battle.HalfActionsLeft,

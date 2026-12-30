@@ -295,12 +295,14 @@ static class GameShellTests
                 "tally_to_warehouse", "infiltrate_stacks", "warehouse_to_shrine", "read_rite",
                 "shrine_to_confrontation", "quiet_purge");
             var before = shell.CampaignState!.Hub.Influence;
-            if (before >= 8)
-            {
-                True(shell.UpgradeSafehouse() || shell.LastError.Length > 0);
-            }
-            if (shell.CampaignState.Hub.Influence >= 5)
-                shell.InstallUpgrade("armoury_locker");
+            True(before >= 8, $"influence {before} cannot buy the dockside loft");
+            var tier = shell.CampaignState.Hub.SafehouseTier;
+            True(shell.UpgradeSafehouse(), shell.LastError);
+            True(shell.CampaignState.Hub.SafehouseTier != tier, "safe house tier did not change");
+            Eq(before - 8, shell.CampaignState.Hub.Influence);
+            True(shell.CampaignState.Hub.Influence >= 5, "influence too low to install armoury locker");
+            True(shell.InstallUpgrade("armoury_locker"), shell.LastError);
+            True(shell.Hub().Installed.Contains("armoury_locker"), "armoury locker was not installed");
             True(shell.Hub().SafehouseTier.Length > 0);
         });
 
@@ -523,7 +525,7 @@ static class GameShellTests
             True(actor.WeaponClip >= 10, $"clip {actor.WeaponClip}");
             var before = actor.Ammo;
             var foe = shell.Encounter!.Combatants.Values.First(c => !TacticalLoop.IsPlayerFaction(c.Faction) && c.Alive);
-            True(shell.Attack(foe.Id) || shell.LastError.Length >= 0);
+            True(shell.Attack(foe.Id), shell.LastError);
             actor = shell.Encounter.Combatants[actor.Id];
             True(actor.Ammo == before - 1 || actor.Ammo < before, $"ammo {actor.Ammo} from {before}");
             actor.Ammo = 0;

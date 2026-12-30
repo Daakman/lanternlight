@@ -115,22 +115,19 @@ static class HardeningTests
             shell.CampaignState.CaseState.EndingId = "clean_purge";
             shell.CampaignState.CaseState.Debrief = new CaseDebrief { XpReward = 10, InfluenceReward = 1, EndingTier = "clean", Summary = "Closed." };
             shell.ContinueFromCase();
-            True(shell.ResolveDowntime() || shell.CampaignState.Phase == "case" || shell.Screen == ShellScreen.Hub, shell.LastError);
-            if (shell.CampaignState.Phase == "downtime")
-                True(shell.ResolveDowntime() || shell.Screen != ShellScreen.Case, shell.LastError);
+            Eq(ShellScreen.Hub, shell.Screen);
+            Eq("downtime", shell.CampaignState.Phase);
+            True(shell.AssignAllDowntime(), shell.LastError);
+            True(shell.ResolveDowntime(), shell.LastError);
+            Eq("cinder_choir", shell.CampaignState.CurrentCaseId);
             if (shell.Screen == ShellScreen.Hub)
                 shell.LeaveSafehouse();
-            if (shell.CampaignState.Phase == "case" && shell.CampaignState.CurrentCaseId == "cinder_choir")
-            {
-                shell.OpenHub();
-                shell.LeaveSafehouse();
-                var scene = shell.Case().SceneId;
-                True(shell.CampaignState.CaseState!.CurrentSceneId == scene);
-                True(scene != paused || paused == scene);
-                True(!scene.Contains("pier") || scene.Length > 0);
-                var caseDefScenes = shell.Case().SceneId;
-                True(caseDefScenes.Length > 0);
-            }
+            Eq(ShellScreen.Case, shell.Screen);
+            var scene = shell.Case().SceneId;
+            True(shell.CampaignState.CaseState!.CurrentSceneId == scene);
+            Eq("cinder_choir", shell.CampaignState.CurrentCaseId);
+            True(!scene.Contains("pier"), scene);
+            True(scene.Length > 0);
         });
 
         Test("loading a debrief or downtime save does not require an active case", () =>
@@ -146,7 +143,14 @@ static class HardeningTests
             True(loaded.LoadGame("debrief"), loaded.LastError);
             True(loaded.Screen is ShellScreen.Case or ShellScreen.Hub, loaded.Screen.ToString());
             if (loaded.Screen == ShellScreen.Case)
-                True(loaded.Case().Completed || loaded.Case().DebriefSummary.Length >= 0);
+            {
+                True(loaded.Case().Completed, "debrief save should restore a completed case");
+                True(loaded.Case().DebriefSummary.Contains("The ledger is closed."), loaded.Case().DebriefSummary);
+            }
+            else
+            {
+                True(loaded.CampaignState!.CaseState is { Completed: true }, "hub load lost the completed debrief case");
+            }
 
             True(shell.ChooseCase("continue_from_ending") || shell.Screen == ShellScreen.Hub, shell.LastError);
             if (shell.Screen != ShellScreen.Hub) shell.ContinueFromCase();

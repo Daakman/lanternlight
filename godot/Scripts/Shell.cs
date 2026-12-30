@@ -12,6 +12,7 @@ using System.Linq;
 /// </summary>
 public partial class Shell : Control
 {
+    public static int? ForcedSeed;
     static readonly Color Iron = new("1a1612");
     static readonly Color PanelIron = new("241e18");
     static readonly Color Gold = new("d4a017");
@@ -35,7 +36,6 @@ public partial class Shell : Control
     string _selectedMemberId = "";
     string _selectedActionId = "recuperate";
     string _selectedFactionId = "";
-    string _selectedBattleTargetId = "";
     string _loadSlot = "emberreach";
 
     public override void _Ready()
@@ -48,6 +48,8 @@ public partial class Shell : Control
             if (arg.StartsWith("--seed=") && int.TryParse(arg["--seed=".Length..], out var parsed))
                 seed = parsed;
         }
+        if (seed == 0 && ForcedSeed is int forced)
+            seed = forced;
         if (seed == 0)
             seed = (int)(Time.GetUnixTimeFromSystem() % int.MaxValue);
         if (seed == 0) seed = 1;
@@ -370,8 +372,10 @@ public partial class Shell : Control
             var upgradeId = upgrade.Id;
             if (upgrade.Enabled)
                 _body.AddChild(MakeButton($"{upgrade.Label}", () => { _shell.InstallUpgrade(upgradeId); Render(); }));
-            else
+            else if (view.Installed.Contains(upgrade.Id))
                 _body.AddChild(MakeLabel($"{upgrade.Label} (installed)", 13, Gold));
+            else
+                _body.AddChild(MakeLabel($"{upgrade.Label} (locked)", 13, Muted));
             if (!string.IsNullOrEmpty(upgrade.Detail))
                 _body.AddChild(MakeWrap(upgrade.Detail));
         }
@@ -490,7 +494,6 @@ public partial class Shell : Control
                 try
                 {
                     _shell.ClickTile(x, y);
-                    _selectedBattleTargetId = _shell.SelectedTargetId ?? "";
                     Render();
                 }
                 catch (Exception ex) { _error.Text = ex.Message; }
@@ -659,13 +662,20 @@ public partial class Shell : Control
         _body.AddChild(MakeButton(view.ReturnLabel, () => { _shell.CloseSpendXp(); Render(); }));
     }
 
+    string? LivingSelectedTarget()
+    {
+        var selected = _shell.SelectedTargetId;
+        if (string.IsNullOrEmpty(selected)) return null;
+        return _shell.Battle().Roster.Any(row => row.UnitId == selected && row.IsFoe && row.Alive) ? selected : null;
+    }
+
     void InvokeBattleAction(string actionId)
     {
         switch (actionId)
         {
-            case "attack": _shell.Attack(string.IsNullOrEmpty(_selectedBattleTargetId) ? null : _selectedBattleTargetId); break;
-            case "semi_burst": _shell.SemiBurst(string.IsNullOrEmpty(_selectedBattleTargetId) ? null : _selectedBattleTargetId); break;
-            case "full_burst": _shell.FullBurst(string.IsNullOrEmpty(_selectedBattleTargetId) ? null : _selectedBattleTargetId); break;
+            case "attack": _shell.Attack(LivingSelectedTarget()); break;
+            case "semi_burst": _shell.SemiBurst(LivingSelectedTarget()); break;
+            case "full_burst": _shell.FullBurst(LivingSelectedTarget()); break;
             case "aim": _shell.Aim(); break;
             case "half_move": _shell.BeginPendingAction("half_move"); break;
             case "full_move": _shell.BeginPendingAction("full_move"); break;

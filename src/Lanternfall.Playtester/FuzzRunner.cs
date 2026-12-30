@@ -50,6 +50,9 @@ static class FuzzRunner
             var detector = new StuckDetector();
             detector.Initialize(shell);
             var consecutiveHarnessErrors = 0;
+            var consecutiveDefeats = 0;
+            var sawDefeat = false;
+            var progressScene = StuckDetector.SceneKey(shell);
 
             for (var step = 0; step < steps; step++)
             {
@@ -81,7 +84,7 @@ static class FuzzRunner
                         }
                     }
 
-                    var chosen = PickAction(shell, actions, rng);
+                    var chosen = PickAction(shell, actions, rng, consecutiveDefeats, step);
                     description = $"step {step} {start}: {chosen.Label}";
                     ActionGuard.Apply(shell, chosen, report, step, seed);
 
@@ -105,6 +108,26 @@ static class FuzzRunner
                     break;
                 }
 
+                if (shell.Encounter is { Status: "defeat" })
+                    sawDefeat = true;
+                else if (shell.Encounter is { Status: "victory" })
+                {
+                    consecutiveDefeats = 0;
+                    sawDefeat = false;
+                }
+                if (sawDefeat && shell.Screen != ShellScreen.Battle
+                    && shell.Party?.Members.Any(member => member.Active && !member.Snapshot.Dead && !member.Snapshot.Incapacitated) == true)
+                {
+                    consecutiveDefeats++;
+                    sawDefeat = false;
+                }
+                var sceneNow = StuckDetector.SceneKey(shell);
+                if (sceneNow != progressScene)
+                {
+                    consecutiveDefeats = 0;
+                    progressScene = sceneNow;
+                }
+
                 if (detector.Observe(shell, step, seed, description) is { } stuck)
                     report.StuckReports.Add(stuck);
             }
@@ -118,7 +141,7 @@ static class FuzzRunner
     static bool IsCurrent(FuzzReportData report, int step, int seed) =>
         report.GameErrors.Any(e => e.Seed == seed && e.Step == step);
 
-    static PlayerScreen.ActionItem PickAction(GameShell shell, List<PlayerScreen.ActionItem> actions, Random rng)
+    static PlayerScreen.ActionItem PickAction(GameShell shell, List<PlayerScreen.ActionItem> actions, Random rng, int consecutiveDefeats = 0, int step = 0)
     {
         if (shell.Screen == ShellScreen.Title)
         {
@@ -127,6 +150,17 @@ static class FuzzRunner
         }
         var available = actions.Where(action => !action.Unavailable).ToList();
         if (available.Count == 0) return actions[rng.Next(actions.Count)];
+
+        // After repeated wipe recoveries, leave the retry loop, but still try
+        // the forward action every fourth step so a broken retry is exercised.
+        if (consecutiveDefeats >= 3 && step % 16 != 0)
+        {
+            var diversify = available.Where(action =>
+                action.Label != "Enter the confrontation"
+                && !action.Label.StartsWith("Attack", StringComparison.Ordinal)
+                && action.Label is not "End Turn").ToList();
+            if (diversify.Count > 0) return diversify[rng.Next(diversify.Count)];
+        }
 
         // Mostly follow story and combat actions so random walks reach more scenes.
         if (rng.Next(4) != 0)

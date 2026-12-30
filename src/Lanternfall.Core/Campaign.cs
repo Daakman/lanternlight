@@ -765,11 +765,11 @@ public static class Campaign
         Dictionary<string, object?> chosen;
         if (lost || shattered || corruption >= 50 || insanity >= 50)
         {
+            var chosenId = corruption >= 50 || lost ? "hollow_collapse" : "hollow_collapse_fracture";
             JsonElement? forced = null;
             foreach (var tier in campaign.Root.GetProperty("epilogue_tiers").EnumerateArray())
             {
-                var id = tier.GetProperty("id").GetString();
-                if (id is "hollow_collapse" or "hollow_collapse_fracture")
+                if (tier.GetProperty("id").GetString() == chosenId)
                 {
                     forced = tier;
                     break;
@@ -778,7 +778,7 @@ public static class Campaign
             var forcedEl = forced ?? campaign.Root.GetProperty("epilogue_tiers")[0];
             chosen = new Dictionary<string, object?>
             {
-                ["id"] = corruption >= 50 || lost ? "hollow_collapse" : "hollow_collapse_fracture",
+                ["id"] = chosenId,
                 ["title"] = forcedEl.GetProperty("title").GetString(),
                 ["summary"] = forcedEl.GetProperty("summary").GetString(),
                 ["priority"] = forcedEl.GetProperty("priority").GetInt32(),

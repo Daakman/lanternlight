@@ -790,7 +790,7 @@ public sealed partial class GameShell
             var snap = member?.Snapshot ?? new MemberSnapshot { Name = $"Acolyte {index + 1}", Characteristics = CharIds.ToDictionary(id => id, _ => 35), MaxWounds = 10, Wounds = 10 };
             var chars = snap.Characteristics;
             var weapon = _host._loadout.FindWeapon(snap);
-            ParseDamage(weapon is { } armed ? armed.GetProperty("damage").GetString() ?? "1d5" : "1d5", out var sides, out var bonus);
+            ParseDamage(weapon is { } armed ? armed.GetProperty("damage").GetString() ?? "1d5" : "1d5", out var count, out var sides, out var bonus);
             var rangeBand = weapon is { } ranged ? ranged.GetProperty("range_band").GetString() ?? "melee" : "melee";
             var byLocation = _host.LocationArmourOf(snap);
             foreach (var location in TacticalLoop.HitLocations)
@@ -813,6 +813,7 @@ public sealed partial class GameShell
                 Alive = snap.Wounds > 0 && !snap.Dead,
                 Armour = byLocation.GetValueOrDefault("body", snap.ArmourRating),
                 ArmourByLocation = byLocation,
+                WeaponDamageCount = count,
                 WeaponDamageSides = sides,
                 WeaponBonus = bonus,
                 WeaponPen = weapon is { } armedPen ? armedPen.GetProperty("penetration").GetInt32() : 0,
@@ -837,7 +838,7 @@ public sealed partial class GameShell
             var template = Bestiary.GetAdversary(templateId, _host._bestiary);
             var chars = template.Characteristics;
             var weapon = template.Weapons.FirstOrDefault();
-            ParseDamage(weapon?.Damage ?? "1d10", out var sides, out var bonus);
+            ParseDamage(weapon?.Damage ?? "1d10", out var count, out var sides, out var bonus);
             var range = RangeForBand(weapon?.RangeBand ?? "melee");
             var byLocation = new Dictionary<string, int>(StringComparer.Ordinal);
             if (template.ArmourByLocation.Count > 0)
@@ -863,6 +864,7 @@ public sealed partial class GameShell
                 WoundsMax = Math.Max(1, template.Wounds),
                 Armour = armour,
                 ArmourByLocation = byLocation,
+                WeaponDamageCount = count,
                 WeaponDamageSides = sides,
                 WeaponBonus = bonus,
                 WeaponPen = weapon?.Penetration ?? 0,
@@ -990,7 +992,7 @@ public sealed partial class GameShell
         internal string FoeName(string templateId)
         {
             try { return Bestiary.GetAdversary(templateId, _host._bestiary).Name; }
-            catch { return Pretty(templateId); }
+            catch (BestiaryException) { return Pretty(templateId); }
         }
 
         internal static (string Kind, int Ap) CoverInfo(string terrain) => terrain switch
@@ -1195,12 +1197,15 @@ public sealed partial class GameShell
             }
         }
 
-        internal static void ParseDamage(string expression, out int sides, out int bonus)
+        internal static void ParseDamage(string expression, out int count, out int sides, out int bonus)
         {
+            count = 1;
             sides = 10;
             bonus = 0;
             var match = Regex.Match(expression ?? "", @"(\d*)d(\d+)([+-]\d+)?", RegexOptions.IgnoreCase);
             if (!match.Success) return;
+            if (match.Groups[1].Success && match.Groups[1].Value.Length > 0)
+                count = Math.Max(1, int.Parse(match.Groups[1].Value));
             sides = int.Parse(match.Groups[2].Value);
             if (match.Groups[3].Success) bonus = int.Parse(match.Groups[3].Value);
         }
@@ -1408,7 +1413,7 @@ public sealed partial class GameShell
             if (!string.IsNullOrEmpty(combatant.TemplateId))
             {
                 try { return Bestiary.GetAdversary(combatant.TemplateId, _host._bestiary).Weapons.FirstOrDefault()?.Name ?? "a weapon"; }
-                catch { return "a weapon"; }
+                catch (BestiaryException) { return "a weapon"; }
             }
             return combatant.WeaponRange <= 1 ? "a blade" : "a firearm";
         }
@@ -1417,7 +1422,10 @@ public sealed partial class GameShell
         {
             var value = entry.GetValueOrDefault(key);
             if (value is JsonElement el) return el.ValueKind == JsonValueKind.Number ? el.GetInt32() : 0;
-            try { return Convert.ToInt32(value ?? 0); } catch { return 0; }
+            try { return Convert.ToInt32(value ?? 0); }
+            catch (FormatException) { return 0; }
+            catch (InvalidCastException) { return 0; }
+            catch (OverflowException) { return 0; }
         }
 
         internal static bool LogBool(Dictionary<string, object?> entry, string key)

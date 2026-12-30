@@ -1239,8 +1239,6 @@ public static class Downtime
         {
             throw new DowntimeException("missing_career", $"{memberId} has no career scheme");
         }
-        WriteSnapshot(member, snapshot);
-        hub.WriteMembers(hub.ListMembers());
         listing["member_id"] = memberId;
         listing["name"] = SaveLoad.Str(member, "name", snapshot.Name);
         return listing;

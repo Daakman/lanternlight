@@ -113,6 +113,7 @@ public static partial class TacticalLoop
                 Hits = hits,
                 AmmoSpent = ammoSpent,
                 DegreesOfSuccess = degrees,
+                AimBonus = aimUsed,
             };
             Log(state, new Dictionary<string, object?>
             {
@@ -184,7 +185,9 @@ public static partial class TacticalLoop
             foreach (var location in planned)
             {
                 locationAp = ArmourFor(defender, location);
-                var oneRoll = rng.Die(attacker.WeaponDamageSides) + attacker.WeaponBonus;
+                var oneRoll = attacker.WeaponBonus;
+                var dice = Math.Max(1, attacker.WeaponDamageCount);
+                for (var d = 0; d < dice; d++) oneRoll += rng.Die(attacker.WeaponDamageSides);
                 var oneSoak = CharacteristicBonus(defender.Tgh) + Math.Max(0, locationAp + coverAp - attacker.WeaponPen);
                 var oneDamage = Math.Max(catalog.Rules.Combat.MinimumDamage, oneRoll - oneSoak);
                 var outcome = ApplyWounds(state, defender, oneDamage, catalog);

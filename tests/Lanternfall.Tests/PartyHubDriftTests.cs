@@ -15,6 +15,16 @@ static class PartyHubDriftTests
         Test("drift detector: a mutated overlapping field is reported", DetectorReportsMutatedField);
         Test("drift detector: every MemberSnapshot property is compared", DetectorCoversEverySnapshotProperty);
         Test("drift: scripted battle, loadout, downtime, and save/load across seeds 1-50", ScriptedSequencesSeeds1To50);
+        Test("resolve downtime is rejected while a case is still open", () =>
+        {
+            var shell = Fresh(7);
+            FinishWizard(shell);
+            shell.OpenHub();
+            Eq("case", shell.CampaignState!.Phase);
+            True(!shell.ResolveDowntime(), "ResolveDowntime succeeded outside the downtime phase");
+            True(shell.LastError.Contains("not in downtime", StringComparison.OrdinalIgnoreCase), shell.LastError);
+            Eq("case", shell.CampaignState.Phase);
+        });
 
         return tests;
     }
@@ -92,7 +102,7 @@ static class PartyHubDriftTests
         Check(shell, $"seed {seed} loadout-from-case open", found);
         if (!string.IsNullOrEmpty(altWeapon) && altWeapon != lead.Snapshot.EquippedWeapon)
         {
-            True(shell.EquipWeapon(lead.Id, altWeapon) || shell.LastError.Length >= 0, shell.LastError);
+            True(shell.EquipWeapon(lead.Id, altWeapon), shell.LastError);
             Check(shell, $"seed {seed} loadout-from-case equip weapon", found);
         }
         if (lead.Snapshot.Inventory.Contains("combat_stick") || lead.Snapshot.Gear.Contains("combat_stick"))
@@ -182,7 +192,16 @@ static class PartyHubDriftTests
                 shell.InstallUpgrade("armoury_locker");
                 Check(shell, $"seed {seed} downtime install armoury locker", found);
             }
-            True(shell.ResolveDowntime() || shell.LastError.Length >= 0, shell.LastError);
+            if (shell.CampaignState?.Phase == "downtime")
+            {
+                True(shell.ResolveDowntime(), shell.LastError);
+                True(shell.CampaignState.Phase != "downtime", $"seed {seed} downtime did not resolve");
+            }
+            else
+            {
+                True(!shell.ResolveDowntime(), $"seed {seed} resolved downtime outside the downtime phase");
+                True(shell.LastError.Length > 0, $"seed {seed} downtime rejection left no error");
+            }
             Check(shell, $"seed {seed} downtime resolve", found);
             if (shell.Screen == ShellScreen.Case || shell.CampaignState?.Phase == "case")
             {

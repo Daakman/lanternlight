@@ -99,6 +99,7 @@ public partial class Game2D : Node2D
 
     void OnBoardTile(int x, int y)
     {
+        if (_hud.TransitionVisible) return;
         if (_shell.Screen != ShellScreen.Battle)
         {
             OnExploreTile(x, y);
@@ -201,10 +202,8 @@ public partial class Game2D : Node2D
             _shell.StepAiUntilPlayer();
             view = _shell.Battle();
         }
-        var hoverTile = _hoverX is int hx && _hoverY is int hy
-            ? IsoBoardView.FromBattle(view, _shell.ReachableMoveTiles(), _shell.AttackableEnemyIds(), _shell.UnitAmmo(), hx, hy).TileAt(hx, hy)
-            : null;
         var board = IsoBoardView.FromBattle(view, _shell.ReachableMoveTiles(), _shell.AttackableEnemyIds(), _shell.UnitAmmo(), _hoverX, _hoverY);
+        var hoverTile = _hoverX is int hx && _hoverY is int hy ? board.TileAt(hx, hy) : null;
         _board.Bind(board);
         _board.SetHover(_hoverX, _hoverY);
         _hud.Bind(view, hoverTile?.HoverText ?? _board.HoverText, UnitStatus());

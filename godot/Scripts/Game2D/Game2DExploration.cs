@@ -269,6 +269,7 @@ public partial class Game2D : Node2D
     void OnExplorePick(IsoRoomPick pick)
     {
         if (!_explore.Visible) return;
+        if (_hud.TransitionVisible) return;
         if (_shell.Screen == ShellScreen.Case && _shell.Case().InDialogue)
             return;
         if (_exploreHud.PopupVisible)
@@ -360,6 +361,9 @@ public partial class Game2D : Node2D
             _queuedPick = null;
             _walkerId = "";
         }
+        var live = new HashSet<string>(view.Actors.Select(actor => actor.Id), StringComparer.Ordinal);
+        foreach (var id in _explorePos.Keys.Where(id => !live.Contains(id)).ToList())
+            _explorePos.Remove(id);
         foreach (var actor in view.Actors)
         {
             if (!_explorePos.ContainsKey(actor.Id))
@@ -565,7 +569,6 @@ public partial class Game2D : Node2D
             case "downtime":
                 _shell.OpenHub();
                 _stationOpen = true;
-                _scrollToDowntime = true;
                 break;
         }
         Render();

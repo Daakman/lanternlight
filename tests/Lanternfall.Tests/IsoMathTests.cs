@@ -146,6 +146,17 @@ static class IsoMathTests
             True(actor.HalfActionsLeft < halves, "move did not spend actions");
         });
 
+        Test("label wrap hard-breaks a long word without repeating the previous chunk", () =>
+        {
+            static float Measure(string value) => value.Length;
+            var lines = IsoLabelLayout.WrapLabel("Pier ABCDEFGHIJKLMNOP", 8, Measure);
+            True(lines.Count >= 3, string.Join("|", lines));
+            Eq("Pier", lines[0]);
+            True(lines.Skip(1).All(line => line.Length <= 8), string.Join("|", lines));
+            Eq("ABCDEFGHIJKLMNOP", string.Concat(lines.Skip(1)));
+            True(lines.Skip(1).All(line => !line.StartsWith("Pier", StringComparison.Ordinal)), string.Join("|", lines));
+        });
+
         return tests;
     }
 }

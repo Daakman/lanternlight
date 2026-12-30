@@ -366,7 +366,8 @@ static class AuditFixTests
             True(src.Contains("_selectedFactionId"));
             True(!src.Contains("AssignDowntime(_selectedMemberId, \"cultivate_contacts\", \"lanternate_curia\")"));
             True(src.Contains("_shell.Attack("));
-            True(src.Contains("_selectedBattleTargetId"));
+            True(src.Contains("_shell.SelectedTargetId"));
+            True(!src.Contains("_selectedBattleTargetId"));
             True(src.Contains("Reload"));
         });
 
