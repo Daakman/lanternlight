@@ -407,6 +407,103 @@ static class CombatAuditFixTests
             Eq(1, lead.Snapshot.ConsumableUses.GetValueOrDefault("field_dressing"));
         });
 
+        Test("critical damage and Dead persist after a persistent battle ends", () =>
+        {
+            void KillLead(GameShell shell, bool tryHeal)
+            {
+                FinishWizard(shell);
+                shell.StartHubSkirmish();
+                True(shell.Encounter is not null, shell.LastError);
+                var lead = shell.Party!.Members[0];
+                var combatant = shell.Encounter!.Combatants.Values.First(c => TacticalLoop.IsPlayerFaction(c.Faction));
+                combatant.Wounds = 0;
+                combatant.CriticalDamage = combatant.MaxCriticalDamage;
+                combatant.Dead = true;
+                combatant.Alive = false;
+                if (tryHeal)
+                {
+                    True(!shell.UseConsumable(lead.Id, "field_apothecary_kit"));
+                    Eq("cannot heal the dead", shell.LastError);
+                }
+                foreach (var foe in shell.Encounter.Combatants.Values.Where(c => !TacticalLoop.IsPlayerFaction(c.Faction)))
+                {
+                    foe.Wounds = 0;
+                    foe.Alive = false;
+                    foe.Dead = true;
+                }
+                TacticalLoop.RefreshStatus(shell.Encounter);
+                shell.LeaveBattle();
+                True(lead.Snapshot.Dead, "dead state must carry out of a persistent battle");
+                Eq(lead.Snapshot.MaxCriticalDamage, lead.Snapshot.CriticalDamage);
+                True(!shell.UseConsumable(lead.Id, "field_apothecary_kit"));
+                Eq("cannot heal the dead", shell.LastError);
+            }
+
+            KillLead(Fresh(), tryHeal: false);
+            KillLead(Fresh(), tryHeal: true);
+
+            void WoundLead(GameShell shell, bool tryHeal)
+            {
+                FinishWizard(shell);
+                shell.StartHubSkirmish();
+                True(shell.Encounter is not null, shell.LastError);
+                var lead = shell.Party!.Members[0];
+                var combatant = shell.Encounter!.Combatants.Values.First(c => TacticalLoop.IsPlayerFaction(c.Faction));
+                combatant.CriticalDamage = 3;
+                if (tryHeal && combatant.Wounds < combatant.WoundsMax)
+                    shell.UseConsumable(lead.Id, "field_apothecary_kit");
+                foreach (var foe in shell.Encounter.Combatants.Values.Where(c => !TacticalLoop.IsPlayerFaction(c.Faction)))
+                {
+                    foe.Wounds = 0;
+                    foe.Alive = false;
+                    foe.Dead = true;
+                }
+                TacticalLoop.RefreshStatus(shell.Encounter);
+                shell.LeaveBattle();
+                Eq(3, lead.Snapshot.CriticalDamage);
+                True(!lead.Snapshot.Dead);
+            }
+
+            WoundLead(Fresh(), tryHeal: false);
+            WoundLead(Fresh(), tryHeal: true);
+        });
+
+        Test("Field Dressing can treat bleeding at full wounds", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell);
+            var lead = shell.Party!.Members[0];
+            lead.Snapshot.Wounds = lead.Snapshot.MaxWounds;
+            lead.Snapshot.Conditions["bleeding"] = 1;
+            if (!lead.Snapshot.Inventory.Contains("field_dressing") && !lead.Snapshot.Gear.Contains("field_dressing"))
+                lead.Snapshot.Inventory.Add("field_dressing");
+            lead.Snapshot.ConsumableUses["field_dressing"] = 1;
+            True(shell.UseConsumable(lead.Id, "field_dressing"), shell.LastError);
+            True(!lead.Snapshot.Conditions.ContainsKey("bleeding"));
+            Eq(lead.Snapshot.MaxWounds, lead.Snapshot.Wounds);
+        });
+
+        Test("a dead unit can still use a non-heal consumable", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell);
+            shell.QuickSkirmish();
+            True(shell.Encounter is not null, shell.LastError);
+            var lead = shell.Party!.Members[0];
+            var combatant = shell.Encounter!.Combatants.Values.First(c => TacticalLoop.IsPlayerFaction(c.Faction));
+            combatant.Dead = true;
+            combatant.Alive = false;
+            combatant.CriticalDamage = combatant.MaxCriticalDamage;
+            if (!lead.Snapshot.Inventory.Contains("vigil_draught") && !lead.Snapshot.Gear.Contains("vigil_draught"))
+                lead.Snapshot.Inventory.Add("vigil_draught");
+            lead.Snapshot.ConsumableUses["vigil_draught"] = 1;
+            lead.Snapshot.Fatigue = 2;
+            True(shell.UseConsumable(lead.Id, "vigil_draught"), shell.LastError);
+            True(shell.LastError != "cannot heal the dead");
+            True(!shell.UseConsumable(lead.Id, "field_apothecary_kit"));
+            Eq("cannot heal the dead", shell.LastError);
+        });
+
         Test("a dead unit cannot be healed out of battle", () =>
         {
             var shell = Fresh();

@@ -18,6 +18,9 @@ Record every locked decision here, newest first. Format: date — decision — w
 - **A jammed AI rifle** clears the jam before it tries to fire.
 - **Clear Jam** with no Half Actions left reports that no actions remain, and Game2D keeps the disabled button visible.
 - **Heal consumables** refuse a Dead unit with `cannot heal the dead` and a unit already at max wounds with `already at full wounds`. The item is kept.
+- **Battle end, leave, and save** copy critical damage and Dead onto the party snapshot. Nonlethal critical damage now persists after a fight. A later batch handles other injury carry-over.
+- **A heal item at full wounds** may still be used when it clears a condition the unit has, such as bleeding.
+- **Non-heal consumables** are not refused on a Dead unit with `cannot heal the dead`.
 
 ## 2026-12-30 — Defeat screen notice, opaque Confrontation panel
 - **A pending confrontation** hides the notice strip so the defeat line is not repeated under the header.

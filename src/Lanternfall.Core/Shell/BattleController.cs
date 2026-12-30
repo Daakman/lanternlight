@@ -98,14 +98,11 @@ public sealed partial class GameShell
             var member = _host.Party.MemberById(memberId);
             if (member is null) return;
             member.Snapshot.Wounds = Math.Max(0, combatant.Wounds);
-            member.Snapshot.CriticalDamage = Math.Max(0, combatant.CriticalDamage);
-        }
-
-        internal bool MemberIsDeadInBattle(string memberId)
-        {
-            if (Encounter is null) return false;
-            if (BattleMemberIds.FirstOrDefault(kv => kv.Value == memberId).Key is not { } unitId) return false;
-            return Encounter.Combatants.TryGetValue(unitId, out var combatant) && combatant.Dead;
+            if (combatant.MaxCriticalDamage > 0)
+                member.Snapshot.MaxCriticalDamage = combatant.MaxCriticalDamage;
+            member.Snapshot.CriticalDamage = combatant.Dead
+                ? Math.Max(combatant.CriticalDamage, member.Snapshot.MaxCriticalDamage)
+                : Math.Max(0, combatant.CriticalDamage);
         }
 
         internal void ApplyConsumableWounds(string memberId, int wounds)
@@ -1173,6 +1170,11 @@ public sealed partial class GameShell
                 var member = _host.Party.MemberById(memberId);
                 if (member is null) continue;
                 member.Snapshot.Wounds = Math.Max(0, combatant.Wounds);
+                if (combatant.MaxCriticalDamage > 0)
+                    member.Snapshot.MaxCriticalDamage = combatant.MaxCriticalDamage;
+                member.Snapshot.CriticalDamage = combatant.Dead
+                    ? Math.Max(combatant.CriticalDamage, member.Snapshot.MaxCriticalDamage)
+                    : Math.Max(0, combatant.CriticalDamage);
                 _clipAmmo[memberId] = Math.Max(0, combatant.Ammo);
             }
         }
