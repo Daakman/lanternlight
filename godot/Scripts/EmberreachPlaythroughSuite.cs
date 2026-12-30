@@ -285,11 +285,9 @@ public partial class EmberreachPlaythroughSuite : Control
             }
         }
         foreach (var child in GetChildren())
-        {
-            RemoveChild(child);
-            child.Free();
-        }
-        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            child.QueueFree();
+        for (var i = 0; i < 3; i++)
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         if (failures == 0)
         {
             GD.Print("EMBERREACH SUITE ALL PASSED");

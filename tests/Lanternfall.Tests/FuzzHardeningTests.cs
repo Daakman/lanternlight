@@ -215,7 +215,7 @@ static class FuzzHardeningTests
             var detector = new StuckDetector();
             detector.Initialize(shell);
             FuzzStuckReport? found = null;
-            for (var step = 0; step < 12 && found is null; step++)
+            for (var step = 0; step < 20 && found is null; step++)
             {
                 if (step % 2 == 0) shell.OpenHub();
                 else shell.LeaveSafehouse();

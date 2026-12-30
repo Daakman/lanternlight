@@ -12,6 +12,7 @@ using System.Linq;
 /// </summary>
 public partial class Shell : Control
 {
+    public static int? ForcedSeed;
     static readonly Color Iron = new("1a1612");
     static readonly Color PanelIron = new("241e18");
     static readonly Color Gold = new("d4a017");
@@ -47,6 +48,8 @@ public partial class Shell : Control
             if (arg.StartsWith("--seed=") && int.TryParse(arg["--seed=".Length..], out var parsed))
                 seed = parsed;
         }
+        if (seed == 0 && ForcedSeed is int forced)
+            seed = forced;
         if (seed == 0)
             seed = (int)(Time.GetUnixTimeFromSystem() % int.MaxValue);
         if (seed == 0) seed = 1;

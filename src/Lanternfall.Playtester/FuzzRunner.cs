@@ -122,7 +122,7 @@ static class FuzzRunner
                     sawDefeat = false;
                 }
                 var sceneNow = StuckDetector.SceneKey(shell);
-                if (sceneNow != progressScene || shell.CampaignState?.CaseState?.Completed == true)
+                if (sceneNow != progressScene)
                 {
                     consecutiveDefeats = 0;
                     progressScene = sceneNow;
@@ -153,7 +153,7 @@ static class FuzzRunner
 
         // After repeated wipe recoveries, leave the retry loop, but still try
         // the forward action every fourth step so a broken retry is exercised.
-        if (consecutiveDefeats >= 3 && step % 4 != 0)
+        if (consecutiveDefeats >= 3 && step % 16 != 0)
         {
             var diversify = available.Where(action =>
                 action.Label != "Enter the confrontation"

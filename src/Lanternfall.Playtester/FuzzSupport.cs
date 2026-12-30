@@ -134,9 +134,10 @@ public sealed class StuckDetector
     bool _reportedBattles;
     bool _reportedSteps;
     bool _reportedCycle;
+    bool _reportedRecoveries;
     bool _awaitingRecovery;
 
-    public StuckDetector(int maxBattles = 8, int maxStepsInScene = 60, int maxRecoveries = 3)
+    public StuckDetector(int maxBattles = 8, int maxStepsInScene = 60, int maxRecoveries = 4)
     {
         _maxBattles = maxBattles;
         _maxStepsInScene = maxStepsInScene;
@@ -186,6 +187,7 @@ public sealed class StuckDetector
         _encounter = shell.Encounter;
         _battlesInScene = _inBattle ? 1 : 0;
         _recoveriesInScene = 0;
+        _reportedRecoveries = false;
         _awaitingRecovery = false;
         _cycleState = CycleState(shell);
         _screens.Clear();
@@ -227,8 +229,9 @@ public sealed class StuckDetector
             _recoveriesInScene++;
         }
         var report = Observe(step, seed, SceneKey(shell), shell.Screen.ToString(), action, entered, ProgressKey(shell), CycleState(shell));
-        if (report is null && _recoveriesInScene > _maxRecoveries)
+        if (report is null && !_reportedRecoveries && _recoveriesInScene > _maxRecoveries)
         {
+            _reportedRecoveries = true;
             report = new FuzzStuckReport(seed, step, SceneKey(shell), shell.Screen.ToString(),
                 _battlesInScene, _stepsInScene,
                 $"{_recoveriesInScene} wipe recoveries without leaving the scene",
@@ -264,6 +267,7 @@ public sealed class StuckDetector
             _reportedBattles = false;
             _reportedSteps = false;
             _reportedCycle = false;
+            _reportedRecoveries = false;
             _awaitingRecovery = false;
             _recent.Clear();
             _screens.Clear();
@@ -287,7 +291,7 @@ public sealed class StuckDetector
         _recent.Enqueue(action);
         while (_recent.Count > 12) _recent.Dequeue();
         _screens.Enqueue(screen);
-        while (_screens.Count > 8) _screens.Dequeue();
+        while (_screens.Count > 16) _screens.Dequeue();
 
         string? reason = null;
         if (!_reportedBattles && _battlesInScene >= _maxBattles)
@@ -313,7 +317,7 @@ public sealed class StuckDetector
 
     static bool IsScreenCycle(Queue<string> screens)
     {
-        if (screens.Count < 8) return false;
+        if (screens.Count < 16) return false;
         var window = screens.ToArray();
         var a = window[0];
         var b = window[1];

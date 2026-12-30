@@ -27,6 +27,7 @@ public sealed class ShellUiHarness : IDisposable
 
     public static async Task<ShellUiHarness> Boot(Node parent)
     {
+        Shell.ForcedSeed = 42;
         var ui = GD.Load<PackedScene>("res://Shell.tscn").Instantiate<Shell>();
         parent.AddChild(ui);
         var harness = new ShellUiHarness(parent, ui);
@@ -46,7 +47,7 @@ public sealed class ShellUiHarness : IDisposable
         if (_disposed) return;
         _disposed = true;
         _shellUi.GetParent()?.RemoveChild(_shellUi);
-        _shellUi.Free();
+        _shellUi.QueueFree();
     }
 
     public async Task Frames(int n = 2)
