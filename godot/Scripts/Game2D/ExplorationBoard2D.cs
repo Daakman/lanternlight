@@ -230,9 +230,10 @@ public partial class ExplorationBoard2D : Node2D
                 if (text.Length == 0) continue;
                 var centre = IsoMath.TileToScreen(tile.X, tile.Y);
                 var hovered = _hoverX == tile.X && _hoverY == tile.Y && HoverHighlightsBackgroundTile;
-                var spec = ComputePlate(font, centre, text, ExitLabelMaxWidth,
-                    hovered ? new Color("f0d878") : new Color("e8dcc8"),
-                    plateHeight => centre.Y - 58f - plateHeight);
+                var avoid = _view.Actors.SelectMany(actor => IsoLabelLayout.TokenLabelRects(actor, (label, size) =>
+                    font.GetStringSize(label, HorizontalAlignment.Left, -1, size).X)).ToList();
+                var spec = ComputeExitPlate(font, centre, text, tile.X, tile.Y,
+                    hovered ? new Color("f0d878") : new Color("e8dcc8"), avoid);
                 specs.Add(spec);
                 _drawnExitLabels.Add(new DrawnExitLabel
                 {
@@ -269,6 +270,20 @@ public partial class ExplorationBoard2D : Node2D
             _labels.QueueRedraw();
         }
         QueueRedraw();
+    }
+
+    LabelPlateSpec ComputeExitPlate(
+        Font font, IsoMath.Point centre, string text, int tileX, int tileY, Color color,
+        IReadOnlyList<IsoScreenRect> avoid)
+    {
+        var lines = WrapLabel(font, text, ExitLabelMaxWidth);
+        var lineWidths = lines
+            .Select(line => font.GetStringSize(line, HorizontalAlignment.Left, -1, LabelFontSize).X)
+            .ToArray();
+        var plateWidth = lineWidths.Max() + 12f;
+        var plateHeight = lines.Count * LabelLineHeight + 8f;
+        var placed = IsoLabelLayout.PlaceExitPlate(tileX, tileY, plateWidth, plateHeight, _view.Width, _view.Height, avoid);
+        return new LabelPlateSpec(new Rect2(placed.X, placed.Y, placed.Width, placed.Height), lines, lineWidths, color);
     }
 
     static LabelPlateSpec ComputePlate(

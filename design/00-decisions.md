@@ -7,7 +7,7 @@ Record every locked decision here, newest first. Format: date — decision — w
 - **A wiped retinue** cannot enter the pending confrontation. The enter control is disabled and labelled `Return to the Safe House to recover`. Game2D shows `LastMessage` the same way it shows `LastError`.
 - **Exit plates** sit higher above south-wall tiles, and the outcome drawer sits higher, so a two-line Pier Nine travel label stays readable while the drawer is open.
 - **Companion exploration tags** use a short name such as `Bren`, never a lone roster index.
-- **Safe House spawn slots** move one row north so the `Leave the Safe House` plate no longer covers the YOU/Bren name tags.
+- **Safe House spawn slots** sit off the door column, and the leave plate is placed so it does not intersect any token callsign or name sub-label.
 - **Godot stretch** uses `canvas_items` with aspect `keep` from the 1280×720 base so the UI scales up at 1920×1080. Headless real-input runs disable content scale so the existing harness mouse warp still lands at both resolutions.
 
 ## 2026-12-30 — Split Game2D and TacticalLoop; one shell transition guard

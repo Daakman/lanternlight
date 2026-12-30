@@ -67,12 +67,26 @@ static class QaPlaytestFixTests
             Eq("Bren", view.Actors.First(actor => actor.Id == "companion_bren").Callsign);
         });
 
-        Test("safe house spawn slots sit clear of the leave-door plate", () =>
+        Test("safe house leave plate does not intersect token name or callsign labels", () =>
         {
             var room = IsoRoomCatalog.Resolve(catalog, null, null, "Safe House", safehouse: true);
-            var leave = room.Hotspots.First(hotspot => hotspot.Action == "leave");
-            foreach (var slot in room.RetinueSlots)
-                True(Math.Abs(slot.Y - leave.Y) >= 3, $"spawn {slot.X},{slot.Y} is too close to the leave door");
+            var view = IsoRoomCatalog.BuildSafehouseView(room,
+            [
+                ("lead", "Acolyte Vale", "acolyte"),
+                ("companion_bren", "Acolyte Bren", "companion"),
+            ]);
+            var leave = view.Interactables.First(item => item.Action == "leave");
+            var plateText = "Leave the Safe House";
+            var plateWidth = IsoLabelLayout.EstimateTextWidth(plateText, IsoLabelLayout.ExitFontSize) + 12f;
+            var plateHeight = IsoLabelLayout.LabelLineHeight + 8f;
+            var labels = view.Actors.SelectMany(actor => IsoLabelLayout.TokenLabelRects(actor)).ToList();
+            var plate = IsoLabelLayout.PlaceExitPlate(leave.X, leave.Y, plateWidth, plateHeight, view.Width, view.Height, labels);
+            foreach (var actor in view.Actors)
+            {
+                foreach (var label in IsoLabelLayout.TokenLabelRects(actor))
+                    True(!plate.Intersects(label), $"{actor.Name} label intersects the leave plate");
+            }
+            True(plate.Width > 40f && plate.Height >= 14f, "leave plate collapsed");
         });
 
         Test("wipe leaves no fieldable acolyte and retry tells the player to use the Safe House", () =>
