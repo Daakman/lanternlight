@@ -65,6 +65,8 @@ public static class Equipment
     {
         EnsureEquipmentState(character);
         var piece = GameData.ById(data["armour"].GetProperty("armour"), armourId, "armour");
+        if (!character.Inventory.Contains(armourId) && !character.Gear.Contains(armourId))
+            return FailEquip("not_owned", armourId, character, data);
         if (character.EquippedArmour.Contains(armourId))
             return FailEquip("already_equipped", armourId, character, data);
         var incomingStackable = JsonHelpers.BoolOr(piece, "stackable", false);
@@ -199,6 +201,7 @@ public static class Equipment
         if (uses <= 0)
         {
             character.Inventory.Remove(gearId);
+            character.Gear.Remove(gearId);
             character.EquippedGear.Remove(gearId);
             character.ConsumableUses.Remove(gearId);
         }

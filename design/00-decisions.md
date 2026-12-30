@@ -2,6 +2,16 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-30 — Dialogue rerolls, session reset, and battle carry-over
+- **A failed dialogue skill check** offers the Lantern-Spark reroll inside the conversation. Picking another choice declines the pending reroll first, then handles a spawned encounter or case ending before the next choice runs.
+- **A rejected case choice** is validated before any d100 roll. Forced rolls and the RNG stay unchanged.
+- **New Campaign and Load** clear dialogue, introduced members, paused scene, and battle session fields.
+- **Chargen** records one characteristic roll seed on the draft and uses it for both the preview and the committed recruit.
+- **A depleted consumable** leaves Gear. Loadout hides items with 0 uses and defaults missing uses from the item spec only while the item is owned.
+- **Fatigue and conditions** carry between the party snapshot and the battle combatant. Weapon and armour swaps are refused during a battle.
+- **Armour** can be equipped only when the member owns it.
+- **Assign all downtime** skips members who already have an assignment and reports whether every assignment succeeded.
+
 ## 2026-12-30 — Weapon damage keeps the dice count
 - **Battle spawn** reads the full `NdS+B` expression, including the dice count. A `2d10+2` weapon rolls two d10s and adds 2.
 - **Why:** dropping the count treated `2d10+2` as `1d10+2`, which understated several bestiary weapons.

@@ -865,7 +865,7 @@ Skill training
 Talents
 - Sharp Watch: Costs 100 XP. sharp_watch is already owned
 - Read the Room: Costs 200 XP. read_the_room is already owned
-- Case-Hardened: Costs 100 XP. requires wp 30
+- Case-Hardened: Costs 100 XP.
 - Thick Hide: Costs 100 XP.
 - Dock Sense: Costs 100 XP.
 
@@ -888,11 +888,13 @@ Actions
    Costs 100 XP. Next training: Trained.
 10. Train Wits
    Costs 300 XP. Next training: +20.
-11. Buy Thick Hide
+11. Buy Case-Hardened
    Costs 100 XP.
-12. Buy Dock Sense
+12. Buy Thick Hide
    Costs 100 XP.
-13. Return to the Safe House
+13. Buy Dock Sense
+   Costs 100 XP.
+14. Return to the Safe House
 ```
 
 ## Spend Experience — return
@@ -919,7 +921,7 @@ Skill training
 Talents
 - Sharp Watch: Costs 100 XP. sharp_watch is already owned
 - Read the Room: Costs 200 XP. read_the_room is already owned
-- Case-Hardened: Costs 100 XP. requires wp 30
+- Case-Hardened: Costs 100 XP.
 - Thick Hide: Costs 100 XP.
 - Dock Sense: Costs 100 XP.
 
@@ -942,11 +944,13 @@ Actions
    Costs 100 XP. Next training: Trained.
 10. Train Wits
    Costs 300 XP. Next training: +20.
-11. Buy Thick Hide
+11. Buy Case-Hardened
    Costs 100 XP.
-12. Buy Dock Sense
+12. Buy Thick Hide
    Costs 100 XP.
-13. Return to the Safe House
+13. Buy Dock Sense
+   Costs 100 XP.
+14. Return to the Safe House
 ```
 
 Chosen: Return to the Safe House
@@ -2490,13 +2494,13 @@ Chosen: Break the circle and take whoever is singing
 Tactical Grid
 You break the circle and take whoever is singing. Chalk smears, ash jumps, and the tide carries the first shout out from under the pier. Subtlety fell by 10 after that choice, and is now 20. Steel is drawn, and the talking is over.
 Objective: Defeat all hostile combatants (2 remaining)
-Shrine Under the Pier  ·  Round 1 · Turn Order: ★ YOU -> E1 -> E2 -> A2
+Shrine Under the Pier  ·  Round 1 · Turn Order: E1 -> ★ YOU -> E2 -> A2
 Your turn: YOU (Acolyte Vale) · Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)  ·  Ammo: 4/10 · Actions left: 2 Half (or 1 Full) | Reaction: Ready
 
 #   #   #   #   #   #   #   #   #   #   #   #   #   #   #   #
 #   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   #
-#   ·   #   #   ·   ·   ·   ◎E2 ·   E1  ·   ·   #   #   ·   #
-#   ·   #   #   ·   ·   c   c   c   c   ·   ·   #   #   ·   #
+#   ·   #   #   ·   ·   ·   E2  ·   ·   ·   ·   #   #   ·   #
+#   ·   #   #   ·   ·   c   c   ◎E1 c   ·   ·   #   #   ·   #
 #   ·   ·   ·   ·   ·   c   c   c   c   ·   ·   ·   ·   ·   #
 #   ,   ,   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ,   ,   #
 #   ,   ,   ·   ·   ·   ·   !   !   ·   ·   ·   ·   ,   ,   #
@@ -2512,8 +2516,8 @@ Actions left: 2 Half (or 1 Full) | Reaction: Ready
 Half actions spend one pip; a Full action spends two. Single / semi / full are firing modes: one shot, a short burst, or a long burst. Reaction: Ready means you can Dodge or Parry. Stance braces. Disengage leaves melee. Aim improves the next shot.
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)  ·  Ammo: 4/10
 Unit Roster
+E1  Ash-Preacher  12/12  in Low Cover  Melee
 YOU  Acolyte Vale  9/9  in Open  Ammo: 4/10
-E1  Ash-Preacher  12/12  in Open  Melee
 E2  Unlight Initiate  8/8  in Open  Melee
 A2  Acolyte Bren  11/11  in Open  Ammo: 5/10
 
@@ -2548,13 +2552,13 @@ Chosen: Attack [Half]
 Tactical Grid
 You break the circle and take whoever is singing. Chalk smears, ash jumps, and the tide carries the first shout out from under the pier. Subtlety fell by 10 after that choice, and is now 20. Steel is drawn, and the talking is over.
 Objective: Defeat all hostile combatants (2 remaining)
-Shrine Under the Pier  ·  Round 1 · Turn Order: ★ YOU -> E1 -> E2 -> A2
+Shrine Under the Pier  ·  Round 1 · Turn Order: E1 -> ★ YOU -> E2 -> A2
 Your turn: YOU (Acolyte Vale) · Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)  ·  Ammo: 3/10 · Actions left: 1 Half (no Full Action left) | Reaction: Ready
 
 #   #   #   #   #   #   #   #   #   #   #   #   #   #   #   #
 #   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   #
-#   ·   #   #   ·   ·   ·   E2  ·   ◎E1 ·   ·   #   #   ·   #
-#   ·   #   #   ·   ·   c   c   c   c   ·   ·   #   #   ·   #
+#   ·   #   #   ·   ·   ·   E2  ·   ·   ·   ·   #   #   ·   #
+#   ·   #   #   ·   ·   c   c   ◎E1 c   ·   ·   #   #   ·   #
 #   ·   ·   ·   ·   ·   c   c   c   c   ·   ·   ·   ·   ·   #
 #   ,   ,   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ,   ,   #
 #   ,   ,   ·   ·   ·   ·   !   !   ·   ·   ·   ·   ,   ,   #
@@ -2570,8 +2574,8 @@ Actions left: 1 Half (no Full Action left) | Reaction: Ready
 Half actions spend one pip; a Full action spends two. Single / semi / full are firing modes: one shot, a short burst, or a long burst. Reaction: Ready means you can Dodge or Parry. Stance braces. Disengage leaves melee. Aim improves the next shot.
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)  ·  Ammo: 3/10
 Unit Roster
+E1  Ash-Preacher  12/12  in Low Cover  Melee
 YOU  Acolyte Vale  9/9  in Open  Ammo: 3/10
-E1  Ash-Preacher  12/12  in Open  Melee
 E2  Unlight Initiate  8/8  in Open  Melee
 A2  Acolyte Bren  11/11  in Open  Ammo: 5/10
 
@@ -2611,35 +2615,35 @@ Tactical Grid
 VICTORY — All hostiles neutralized!
 You break the circle and take whoever is singing. Chalk smears, ash jumps, and the tide carries the first shout out from under the pier. Subtlety fell by 10 after that choice, and is now 20. Steel is drawn, and the talking is over.
 Objective: All hostiles neutralized
-Shrine Under the Pier  ·  Round 7 · Turn Order: ★ YOU -> E1 down -> E2 down -> A2
+Shrine Under the Pier  ·  Round 7 · Turn Order: E1 down -> ★ YOU -> E2 down -> A2
 
 
 #   #   #   #   #   #   #   #   #   #   #   #   #   #   #   #
 #   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   #
 #   ·   #   #   ·   ·   ·   ·   ·   ·   ·   ·   #   #   ·   #
-#   ·   #   #   ·   E2  c   c   c   c   ·   ·   #   #   ·   #
+#   ·   #   #   ·   ·   c   c   c   c   ·   ·   #   #   ·   #
 #   ·   ·   ·   ·   ·   c   c   c   c   ·   ·   ·   ·   ·   #
 #   ,   ,   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ,   ,   #
 #   ,   ,   ·   ·   ·   ·   !   !   ·   ·   ·   ·   ,   ,   #
 #   ·   ·   ·   ·   ·   ·   !   !   ·   ·   ·   ·   ·   ·   #
-#   ·   ·   ◎E1 c   ·   ·   ·   ·   ·   ·   c   c   ·   ·   #
-#   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   #
+#   ·   ·   c   c   E1  ·   ·   ·   ·   ·   c   c   ·   ·   #
+#   ·   ◎E2 ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   #
 #   ·   ·   ★YOU·   A2  ·   ·   ·   ·   ·   ·   ·   ·   ·   #
 #   #   #   #   #   #   #   #   #   #   #   #   #   #   #   #
 Terrain: # Wall  ·  H High Cover  ·  c Low Cover  ·  , Difficult  ·  ! Hazard  ·  · Open
 Units: ★ Active Turn  ·  Green = You/Allies  ·  Red = Hostiles  ·  ◎ Target
 
-Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)  ·  Ammo: 5/10
+Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)  ·  Ammo: 8/10
 Unit Roster
-YOU  Acolyte Vale  9/9  in Open  Ammo: 5/10
-E1  Ash-Preacher  0/12  in Low Cover  Melee  DOWN
+E1  Ash-Preacher  0/12  in Open  Melee  DOWN
+YOU  Acolyte Vale  9/9  in Open  Ammo: 8/10
 E2  Unlight Initiate  0/8  in Open  Melee  DOWN
 A2  Acolyte Bren  11/11  in Open  Ammo: 6/10
 
 Combat Log
 Round 7: YOU (Acolyte Vale) takes a turn.
 YOU (Acolyte Vale) uses Attack.
-YOU (Acolyte Vale) fires at E1 (Ash-Preacher) with Enforcer rifle — HIT (point blank range, cover) to the Right Leg! Rolled 9 damage before soak; soak 5 (Toughness, armour 1 on Right Leg, cover 2); 4 wounds after soak. Critical: A heavy strike bruises the right thigh and stiffens the knee. 0/12 Wounds left.
+YOU (Acolyte Vale) strikes E2 (Unlight Initiate) with Enforcer rifle — HIT to the Right Leg! Rolled 9 damage before soak; soak 2 (Toughness, armour 0 on Right Leg, cover 0); 7 wounds after soak. Critical: A heavy strike bruises the right thigh and stiffens the knee. 0/8 Wounds left.
 
 Actions
 1. Return to Case
@@ -2653,35 +2657,35 @@ Tactical Grid
 VICTORY — All hostiles neutralized!
 You break the circle and take whoever is singing. Chalk smears, ash jumps, and the tide carries the first shout out from under the pier. Subtlety fell by 10 after that choice, and is now 20. Steel is drawn, and the talking is over.
 Objective: All hostiles neutralized
-Shrine Under the Pier  ·  Round 7 · Turn Order: ★ YOU -> E1 down -> E2 down -> A2
+Shrine Under the Pier  ·  Round 7 · Turn Order: E1 down -> ★ YOU -> E2 down -> A2
 
 
 #   #   #   #   #   #   #   #   #   #   #   #   #   #   #   #
 #   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   #
 #   ·   #   #   ·   ·   ·   ·   ·   ·   ·   ·   #   #   ·   #
-#   ·   #   #   ·   E2  c   c   c   c   ·   ·   #   #   ·   #
+#   ·   #   #   ·   ·   c   c   c   c   ·   ·   #   #   ·   #
 #   ·   ·   ·   ·   ·   c   c   c   c   ·   ·   ·   ·   ·   #
 #   ,   ,   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ,   ,   #
 #   ,   ,   ·   ·   ·   ·   !   !   ·   ·   ·   ·   ,   ,   #
 #   ·   ·   ·   ·   ·   ·   !   !   ·   ·   ·   ·   ·   ·   #
-#   ·   ·   ◎E1 c   ·   ·   ·   ·   ·   ·   c   c   ·   ·   #
-#   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   #
+#   ·   ·   c   c   E1  ·   ·   ·   ·   ·   c   c   ·   ·   #
+#   ·   ◎E2 ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   #
 #   ·   ·   ★YOU·   A2  ·   ·   ·   ·   ·   ·   ·   ·   ·   #
 #   #   #   #   #   #   #   #   #   #   #   #   #   #   #   #
 Terrain: # Wall  ·  H High Cover  ·  c Low Cover  ·  , Difficult  ·  ! Hazard  ·  · Open
 Units: ★ Active Turn  ·  Green = You/Allies  ·  Red = Hostiles  ·  ◎ Target
 
-Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)  ·  Ammo: 5/10
+Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)  ·  Ammo: 8/10
 Unit Roster
-YOU  Acolyte Vale  9/9  in Open  Ammo: 5/10
-E1  Ash-Preacher  0/12  in Low Cover  Melee  DOWN
+E1  Ash-Preacher  0/12  in Open  Melee  DOWN
+YOU  Acolyte Vale  9/9  in Open  Ammo: 8/10
 E2  Unlight Initiate  0/8  in Open  Melee  DOWN
 A2  Acolyte Bren  11/11  in Open  Ammo: 6/10
 
 Combat Log
 Round 7: YOU (Acolyte Vale) takes a turn.
 YOU (Acolyte Vale) uses Attack.
-YOU (Acolyte Vale) fires at E1 (Ash-Preacher) with Enforcer rifle — HIT (point blank range, cover) to the Right Leg! Rolled 9 damage before soak; soak 5 (Toughness, armour 1 on Right Leg, cover 2); 4 wounds after soak. Critical: A heavy strike bruises the right thigh and stiffens the knee. 0/12 Wounds left.
+YOU (Acolyte Vale) strikes E2 (Unlight Initiate) with Enforcer rifle — HIT to the Right Leg! Rolled 9 damage before soak; soak 2 (Toughness, armour 0 on Right Leg, cover 0); 7 wounds after soak. Critical: A heavy strike bruises the right thigh and stiffens the knee. 0/8 Wounds left.
 
 Actions
 1. Return to Case

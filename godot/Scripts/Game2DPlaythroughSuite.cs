@@ -389,6 +389,16 @@ public partial class Game2DPlaythroughSuite : Control
             await ReachPlayerTurn(h);
             actor = TacticalLoop.CurrentCombatant(h.Shell.Encounter!)!;
         }
+        var ready = 0;
+        while (ready++ < 12 && h.Screen == ShellScreen.Battle && h.Shell.Encounter is { Status: "active" }
+            && (!IsEngaged(h) || TacticalLoop.CurrentCombatant(h.Shell.Encounter)!.HalfActionsLeft < 1))
+        {
+            if (h.Shell.Battle().PlayerTurn)
+                await h.Hotbar("end_turn");
+            h.Assert(await CloseToMelee(h), "could not re-engage a hostile with a Half Action left");
+            await ReachPlayerTurn(h);
+        }
+        actor = TacticalLoop.CurrentCombatant(h.Shell.Encounter!)!;
         h.Assert(IsEngaged(h), "active unit was not engaged before Disengage");
         h.Assert(actor.HalfActionsLeft >= 1, "active unit had no Half Action left for Disengage");
         var beforeX = actor.X;

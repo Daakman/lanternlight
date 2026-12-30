@@ -660,6 +660,28 @@ public static class Campaign
         };
     }
 
+    public static Dictionary<string, object?> DeclineCampaignReroll(CampaignCatalog campaign, CampaignRunState state, bool settleOnComplete = true)
+    {
+        Require(!state.Completed, "campaign_completed", "campaign is already completed");
+        Require(state.Phase == "case", "not_case_chapter", "current chapter is not a case");
+        Require(state.CaseState is not null, "no_active_case", "no case is active");
+        var caseDef = campaign.Cases[state.CurrentCaseId!];
+        var result = CaseEngine.DeclineReroll(caseDef, state.CaseState!);
+        state.Hub.Subtlety = state.CaseState!.Subtlety;
+        state.Seals = state.CaseState.Seals;
+        Dictionary<string, object?>? settled = null;
+        if (settleOnComplete && state.CaseState.Completed)
+            settled = SettleCompletedCase(campaign, state);
+        return new Dictionary<string, object?>
+        {
+            ["ok"] = true,
+            ["choice_id"] = result.ChoiceId,
+            ["narrative"] = result.Narrative,
+            ["settled"] = settled,
+            ["state"] = state,
+        };
+    }
+
     public static Dictionary<string, object?> RerollCampaignChoice(CampaignCatalog campaign, CampaignRunState state,
         int? roll = null, int? target = null, int qualifiedAssistants = 0, int lanternSparks = 0, bool settleOnComplete = true)
     {

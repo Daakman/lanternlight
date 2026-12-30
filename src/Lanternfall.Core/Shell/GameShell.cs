@@ -292,6 +292,18 @@ public sealed partial class GameShell
                 Label = "Finish speaking / Step back",
                 Description = $"End the conversation with {_openDialogueNpc} and return to the scene's main actions.",
             });
+            if (state.CaseState.PendingReroll is { } dialoguePending && LeadSparks() >= 1)
+            {
+                var sparks = LeadSparks();
+                var sparkWord = sparks == 1 ? "Spark" : "Sparks";
+                view.Choices.Insert(0, new ShellCaseChoice
+                {
+                    Id = $"reroll:{dialoguePending.ChoiceId}",
+                    Label = $"Spend Lantern-Spark to reroll: {dialoguePending.Label} ({sparks} {sparkWord} left)",
+                    NeedsTest = true,
+                    IsReroll = true,
+                });
+            }
             return view;
         }
         var openedNpcs = new HashSet<string>(StringComparer.Ordinal);
@@ -427,6 +439,7 @@ public sealed partial class GameShell
         Party = null;
         CampaignState = null;
         _battle.ResetForNewCampaign();
+        ResetSessionState();
         _brenDutyDecided = false;
         Screen = ShellScreen.CharGen;
         LastError = "";
@@ -517,46 +530,62 @@ public sealed partial class GameShell
                 return true;
             }
 
-            JsonElement choice = default;
-            if (state.CaseState.PendingReroll is null)
+            if (state.CaseState.PendingReroll is not null)
             {
-                choice = CaseEngine.GetAvailableChoices(caseDef, state.CaseState)
-                    .FirstOrDefault(c => c.GetProperty("id").GetString() == choiceId);
-                if (choice.ValueKind != JsonValueKind.Object)
+                var sceneForDecline = caseDef.GetProperty("scenes").GetProperty(state.CaseState.CurrentSceneId);
+                var knownChoice = false;
+                foreach (var entry in sceneForDecline.GetProperty("choices").EnumerateArray())
                 {
-                    var sceneNow = caseDef.GetProperty("scenes").GetProperty(state.CaseState.CurrentSceneId);
-                    foreach (var entry in sceneNow.GetProperty("choices").EnumerateArray())
-                    {
-                        if (entry.GetProperty("id").GetString() != choiceId) continue;
-                        var minSeals = entry.TryGetProperty("min_seals", out var sealGate) ? sealGate.GetInt32() : 0;
-                        if (minSeals > 0 && state.CaseState.Seals < minSeals)
-                        {
-                            Fail(SealStatusLabel(state.CaseState.Seals));
-                            return false;
-                        }
-                    }
-                    Fail("choice is not available");
-                    return false;
+                    if (entry.GetProperty("id").GetString() == choiceId) { knownChoice = true; break; }
                 }
-            }
-            else
-            {
-                var scene = caseDef.GetProperty("scenes").GetProperty(state.CaseState.CurrentSceneId);
-                foreach (var entry in scene.GetProperty("choices").EnumerateArray())
+                if (!knownChoice) { Fail("choice is not available"); return false; }
+                var declined = Campaign.DeclineCampaignReroll(_campaign, state, settleOnComplete: false);
+                SyncPartySeals();
+                LastMessage = Convert.ToString(declined.GetValueOrDefault("narrative")) ?? "";
+                if (state.CaseState.PendingEncounter is { } declinedEncounter)
                 {
-                    if (entry.GetProperty("id").GetString() == choiceId)
-                    {
-                        choice = entry;
-                        break;
-                    }
+                    _openDialogueNpc = "";
+                    _dialogueSceneId = "";
+                    _battle.StartBattle(MapForEncounter(state.CurrentCaseId, declinedEncounter), declinedEncounter.AdversaryIds, "case", LastMessage);
+                    if (!string.IsNullOrEmpty(LastError)) return false;
+                    LastError = "";
+                    return true;
                 }
-                if (choice.ValueKind != JsonValueKind.Object) { Fail("choice is not available"); return false; }
+                if (state.CaseState.Completed)
+                {
+                    _openDialogueNpc = "";
+                    _dialogueSceneId = "";
+                    Screen = ShellScreen.Case;
+                    LastError = "";
+                    return true;
+                }
             }
 
+            JsonElement choice = CaseEngine.GetAvailableChoices(caseDef, state.CaseState)
+                .FirstOrDefault(c => c.GetProperty("id").GetString() == choiceId);
+            if (choice.ValueKind != JsonValueKind.Object)
+            {
+                var sceneNow = caseDef.GetProperty("scenes").GetProperty(state.CaseState.CurrentSceneId);
+                foreach (var entry in sceneNow.GetProperty("choices").EnumerateArray())
+                {
+                    if (entry.GetProperty("id").GetString() != choiceId) continue;
+                    var minSeals = entry.TryGetProperty("min_seals", out var sealGate) ? sealGate.GetInt32() : 0;
+                    if (minSeals > 0 && state.CaseState.Seals < minSeals)
+                    {
+                        Fail(SealStatusLabel(state.CaseState.Seals));
+                        return false;
+                    }
+                }
+                Fail("choice is not available");
+                return false;
+            }
+
+            if (ChoiceTravels(choice, state.CaseState.CurrentSceneId) && !RequireBrenDutyDecided())
+                return false;
             int? roll = null;
             int? target = null;
             var assistants = 0;
-            if (choice.ValueKind == JsonValueKind.Object && choice.TryGetProperty("skill_check", out var skill) && skill.ValueKind == JsonValueKind.Object)
+            if (choice.TryGetProperty("skill_check", out var skill) && skill.ValueKind == JsonValueKind.Object)
             {
                 var skillId = skill.GetProperty("skill").GetString()!;
                 var characteristic = skill.GetProperty("characteristic").GetString()!;
@@ -567,8 +596,6 @@ public sealed partial class GameShell
             ForcedRoll = null;
             ForcedTarget = null;
             var cluesBefore = state.CaseState.CluesFound.ToList();
-            if (ChoiceTravels(choice, state.CaseState.CurrentSceneId) && !RequireBrenDutyDecided())
-                return false;
             var askedNpc = DialogueNpc(choice);
             var result = Campaign.ApplyCampaignChoice(_campaign, state, choiceId, roll, target, assistants, LeadSparks(), settleOnComplete: false);
             SyncPartySeals();
@@ -742,14 +769,18 @@ public sealed partial class GameShell
     {
         try
         {
+            LastError = "";
             var hub = RequireHub();
+            var allOk = true;
             foreach (var member in hub.ListMembers())
             {
                 var snapshot = SnapshotOf(member);
                 if (snapshot.Dead || !SaveLoad.Bool(member, "active", true)) continue;
-                AssignDowntime(SaveLoad.Str(member, "id"), actionId, actionId == "cultivate_contacts" ? "lanternate_curia" : null);
+                var id = SaveLoad.Str(member, "id");
+                if (hub.Assignments.ContainsKey(id)) continue;
+                allOk &= AssignDowntime(id, actionId, actionId == "cultivate_contacts" ? "lanternate_curia" : null);
             }
-            return LastError.Length == 0;
+            return allOk;
         }
         catch (ShellRuleException ex) { Fail(ex.Message); return false; }
     }
@@ -1096,6 +1127,15 @@ public sealed partial class GameShell
         var leadId = Party.Members.FirstOrDefault()?.Id;
         var brenName = _shellContent.CompanionName(CompanionBrenId);
         return Party.Members.FirstOrDefault(member => member.Name == brenName && member.Id != leadId);
+    }
+
+    internal void ResetSessionState()
+    {
+        _openDialogueNpc = "";
+        _dialogueSceneId = "";
+        _introducedMembers.Clear();
+        _pausedSceneId = null;
+        _pausedCaseId = null;
     }
 
     void ClearPausedScene()

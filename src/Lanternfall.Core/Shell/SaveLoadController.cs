@@ -160,7 +160,8 @@ public sealed partial class GameShell
                 _host.CampaignState = nextCampaign;
                 if (_host.CampaignState is not null)
                     _host.CampaignState.Hub.AttachParty(nextParty);
-                _host._battle.ClearEncounter();
+                _host.ResetSessionState();
+                _host._battle.ResetForNewCampaign();
                 _host.Seed = nextSeed;
                 _host._rng = nextRng;
                 _host._battle.BattleSerial = nextSerial;
@@ -348,8 +349,8 @@ public sealed partial class GameShell
                     if (memberId.Length > 0) _host._battle.WipeFighterIds.Add(memberId);
                 }
             }
-            _host._pausedSceneId = shellBlob is null ? _host._pausedSceneId : SaveLoad.Str(shellBlob, "paused_scene_id", _host._pausedSceneId ?? "");
-            _host._pausedCaseId = shellBlob is null ? _host._pausedCaseId : SaveLoad.Str(shellBlob, "paused_case_id", _host._pausedCaseId ?? "");
+            _host._pausedSceneId = shellBlob is null ? "" : SaveLoad.Str(shellBlob, "paused_scene_id", "");
+            _host._pausedCaseId = shellBlob is null ? "" : SaveLoad.Str(shellBlob, "paused_case_id", "");
             RestoreIntroduced(shellBlob);
             var encounterJson = shellBlob is null ? "" : SaveLoad.Str(shellBlob, "encounter_json");
             if (!string.IsNullOrEmpty(encounterJson))

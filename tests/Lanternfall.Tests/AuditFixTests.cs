@@ -170,6 +170,7 @@ static class AuditFixTests
         {
             var data = GameData.LoadFromDirectory(TestPaths.FindDataDir());
             var defender = Fixture("D");
+            defender.Inventory.Add("riveted_plate_cuirass");
             var equipped = Equipment.EquipArmour(defender, "riveted_plate_cuirass", data);
             True(equipped.Ok);
             Eq(6, defender.ArmourByLocation["body"]);

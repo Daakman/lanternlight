@@ -203,7 +203,10 @@ static class FateGearParity
                 if (c.TryGetProperty("equip", out var equip))
                     foreach (var armourId in equip.EnumerateArray())
                     {
-                        last = Equipment.EquipArmour(character, armourId.GetString()!, data);
+                        var idToEquip = armourId.GetString()!;
+                        if (!character.Inventory.Contains(idToEquip))
+                            character.Inventory.Add(idToEquip);
+                        last = Equipment.EquipArmour(character, idToEquip, data);
                         True(last.Ok, c.GetProperty("id").GetString() ?? "");
                     }
                 if (c.TryGetProperty("unequip", out var unequip))
@@ -213,7 +216,12 @@ static class FateGearParity
                         True(last.Ok, c.GetProperty("id").GetString() ?? "");
                     }
                 if (c.TryGetProperty("equip_fail", out var failId))
-                    last = Equipment.EquipArmour(character, failId.GetString()!, data);
+                {
+                    var failed = failId.GetString()!;
+                    if (!character.Inventory.Contains(failed))
+                        character.Inventory.Add(failed);
+                    last = Equipment.EquipArmour(character, failed, data);
+                }
                 var expected = c.GetProperty("expected");
                 var id = c.GetProperty("id").GetString() ?? "";
                 if (expected.TryGetProperty("ok", out var ok)) Eq(ok.GetBoolean(), last!.Ok, id);

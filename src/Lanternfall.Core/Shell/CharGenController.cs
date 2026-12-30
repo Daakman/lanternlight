@@ -131,7 +131,8 @@ public sealed partial class GameShell
         public void RollCharacteristics()
         {
             if (_draft.HomeworldId is null) { _host.Fail("choose a homeworld first"); return; }
-            var rolled = CharGen.RollCharacteristics(_host._chargenCatalog, _draft.HomeworldId, _host.Seed + _recruits.Count + _draft.Step);
+            _draft.RollSeed = _host.Seed + _recruits.Count + _draft.Step;
+            var rolled = CharGen.RollCharacteristics(_host._chargenCatalog, _draft.HomeworldId, _draft.RollSeed.Value);
             _draft.Characteristics = new Dictionary<string, int>((Dictionary<string, int>)rolled["characteristics"]!);
             _draft.StatMode = "rolled";
             _host.LastMessage = "Characteristics rolled.";
@@ -270,7 +271,7 @@ public sealed partial class GameShell
             Dictionary<string, int>? allocations = _draft.StatMode == "point_buy" ? _draft.PointBuy : null;
             var built = CharGen.BuildCharacter(
                 _host._chargenCatalog, _draft.Name, _draft.HomeworldId, _draft.BackgroundId, _draft.CareerId, _draft.StatMode,
-                allocations, seed: _host.Seed + _recruits.Count, talentChoice: _draft.TalentChoice, skillChoice: _draft.SkillChoice,
+                allocations, seed: _draft.RollSeed ?? (_host.Seed + _recruits.Count), talentChoice: _draft.TalentChoice, skillChoice: _draft.SkillChoice,
                 woundsRoll: _draft.WoundsRoll, sparksRoll: _draft.SparksRoll, omenRoll: _draft.OmenRoll,
                 loadoutId: _draft.LoadoutId);
             if (_recruits.Count > 0 && _draft.Step >= 7)
@@ -505,6 +506,7 @@ public sealed partial class GameShell
             public int? OmenRoll { get; set; }
             public bool OmenPackageRolled { get; set; }
             public string? LoadoutId { get; set; }
+            public int? RollSeed { get; set; }
         }
     }
 }
