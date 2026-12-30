@@ -134,6 +134,7 @@ public partial class Game2D : Node2D
                 || outcome.Contains(_shell.LastMessage, StringComparison.Ordinal)
                 || _shell.LastMessage.Contains(outcome, StringComparison.Ordinal));
         if (!confrontationUp
+            && !inDialogue
             && !dismissedOutcome
             && !string.IsNullOrEmpty(_shell.LastMessage)
             && !string.Equals(_shell.LastMessage, drawerText, StringComparison.Ordinal)

@@ -246,6 +246,15 @@ public sealed partial class GameShell
                 }
                 if (!string.IsNullOrEmpty(member.Snapshot.EquippedWeapon) && !knownItems.Contains(member.Snapshot.EquippedWeapon))
                     throw new SaveLoadException("unknown_weapon", $"unknown weapon id '{member.Snapshot.EquippedWeapon}'");
+                var owned = member.Snapshot.Inventory.Concat(member.Snapshot.Gear).ToHashSet(StringComparer.Ordinal);
+                if (!string.IsNullOrEmpty(member.Snapshot.EquippedWeapon) && !owned.Contains(member.Snapshot.EquippedWeapon))
+                    throw new SaveLoadException("unowned_equipment", $"{member.Name} has equipped weapon '{member.Snapshot.EquippedWeapon}' that is not in inventory or gear");
+                foreach (var armourId in member.Snapshot.EquippedArmour)
+                {
+                    if (string.IsNullOrWhiteSpace(armourId)) continue;
+                    if (!owned.Contains(armourId))
+                        throw new SaveLoadException("unowned_equipment", $"{member.Name} has equipped armour '{armourId}' that is not in inventory or gear");
+                }
             }
             if (!string.IsNullOrEmpty(campaign?.CurrentCaseId) && !_host._campaign.Cases.ContainsKey(campaign.CurrentCaseId))
                 throw new SaveLoadException("unknown_case", $"unknown case id '{campaign.CurrentCaseId}'");

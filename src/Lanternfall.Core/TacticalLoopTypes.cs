@@ -95,6 +95,7 @@ public sealed class LoopCombatant
     public List<Dictionary<string, object?>> CriticalInjuries { get; set; } = [];
     public List<string> DisabledLimbs { get; set; } = [];
     public bool Dead { get; set; }
+    public bool OpeningTurnDone { get; set; }
     public int X { get; set; }
     public int Y { get; set; }
     public string Facing { get; set; } = "n";
@@ -122,6 +123,7 @@ public sealed class LoopCombatant
         ["defensive_stance"] = DefensiveStance,
         ["conditions"] = Conditions.ToList(),
         ["alive"] = Alive,
+        ["opening_turn_done"] = OpeningTurnDone,
         ["ai_role"] = AiRole,
         ["wp"] = Wp,
         ["talents"] = Talents.ToList(),
@@ -219,6 +221,7 @@ public sealed class LoopCombatant
             Y = TacticalLoop.AsIntOr(payload, "y", 0),
             Facing = payload.TryGetProperty("facing", out var facing) ? facing.GetString() ?? "n" : "n",
         };
+        combatant.OpeningTurnDone = TacticalLoop.AsBoolOr(payload, "opening_turn_done", false);
         combatant.Dead = combatant.Dead || combatant.CriticalDamage >= combatant.MaxCriticalDamage;
         combatant.CriticalDamage = Math.Min(combatant.CriticalDamage, combatant.MaxCriticalDamage);
         combatant.Alive = combatant.Alive && !combatant.Dead;

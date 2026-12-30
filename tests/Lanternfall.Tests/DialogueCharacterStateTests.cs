@@ -264,6 +264,128 @@ static class DialogueCharacterStateTests
             Eq("lay_low", shell.CampaignState.Hub.Assignments[lead.Id]["action_id"]);
         });
 
+        Test("a bleeding wipe retry stays playable and stun duration carries", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell);
+            True(shell.ChooseCase("depart_for_pier_nine"), shell.LastError);
+            True(shell.ChooseCase("demand_escort"), shell.LastError);
+            True(shell.ChooseCase("go_warehouse_loud"), shell.LastError);
+            shell.ForcedRoll = 1;
+            True(shell.ChooseCase("force_warehouse") || shell.Screen == ShellScreen.Battle, shell.LastError);
+            Eq(ShellScreen.Battle, shell.Screen);
+            foreach (var unit in shell.Encounter!.Combatants.Values.Where(c => TacticalLoop.IsPlayerFaction(c.Faction)))
+            {
+                unit.Wounds = 0;
+                unit.Alive = false;
+                if (!unit.Conditions.Contains("bleeding")) unit.Conditions.Add("bleeding");
+                if (!unit.Conditions.Contains("stunned")) unit.Conditions.Add("stunned");
+                unit.ConditionRounds["stunned"] = 3;
+            }
+            Eq("defeat", TacticalLoop.RefreshStatus(shell.Encounter));
+            shell.LeaveBattle();
+            shell.OpenHub();
+            True(shell.Party!.Members.Where(m => m.Active).All(m => m.Snapshot.Wounds >= 1));
+            True(shell.Party.Members.Where(m => m.Active).All(m => !m.Snapshot.Conditions.ContainsKey("bleeding")), "wipe recovery should clear bleeding");
+            True(shell.Party.Members.Any(m => m.Snapshot.Conditions.GetValueOrDefault("stunned") == 3), "stun should survive wipe recovery");
+            True(shell.EnterPendingEncounter(), shell.LastError);
+            var stunned = shell.Encounter!.Combatants.Values.First(c => TacticalLoop.IsPlayerFaction(c.Faction) && c.Conditions.Contains("stunned"));
+            True(stunned.ConditionRounds.GetValueOrDefault("stunned") >= 1, "stun duration should carry into the retry");
+            True(shell.Encounter.Combatants.Values.Where(c => TacticalLoop.IsPlayerFaction(c.Faction)).All(c => c.Wounds >= 1));
+            if (!shell.Encounter.TurnBegun)
+                TacticalLoop.BeginTurn(shell.Encounter);
+            True(shell.Encounter.Combatants.Values.Where(c => TacticalLoop.IsPlayerFaction(c.Faction)).All(c => c.Wounds >= 1),
+                "a carried condition killed the unit before its first action");
+        });
+
+        Test("stun rounds survive leaving and re-entering battle", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell);
+            shell.StartHubSkirmish();
+            var combatant = shell.Encounter!.Combatants.Values.First(c => TacticalLoop.IsPlayerFaction(c.Faction));
+            if (!combatant.Conditions.Contains("stunned")) combatant.Conditions.Add("stunned");
+            combatant.ConditionRounds["stunned"] = 3;
+            foreach (var foe in shell.Encounter.Combatants.Values.Where(c => !TacticalLoop.IsPlayerFaction(c.Faction)))
+            {
+                foe.Wounds = 0;
+                foe.Alive = false;
+                foe.Dead = true;
+            }
+            Eq(3, combatant.ConditionRounds.GetValueOrDefault("stunned"));
+            TacticalLoop.RefreshStatus(shell.Encounter);
+            shell.LeaveBattle();
+            var carried = shell.Party!.Members.First(m => m.Snapshot.Conditions.ContainsKey("stunned"));
+            Eq(3, carried.Snapshot.Conditions.GetValueOrDefault("stunned"));
+            shell.StartHubSkirmish();
+            var again = shell.Encounter!.Combatants.Values.First(c => c.Conditions.Contains("stunned"));
+            True(again.ConditionRounds.GetValueOrDefault("stunned") is 3 or 2, "stun rounds should carry into the next battle");
+        });
+
+        Test("a crafted save cannot equip unowned armour", () =>
+        {
+            var dir = SaveDir();
+            var shell = new GameShell(TestPaths.FindDataDir(), seed: 42, saveDirectory: dir);
+            FinishWizard(shell);
+            True(shell.SaveGame("owned"), shell.LastError);
+            var lead = shell.Party!.Members[0];
+            lead.Snapshot.EquippedArmour.Add("riveted_plate_cuirass");
+            lead.Snapshot.Inventory.Remove("riveted_plate_cuirass");
+            lead.Snapshot.Gear.Remove("riveted_plate_cuirass");
+            True(shell.SaveGame("crafted"), shell.LastError);
+            True(!shell.LoadGame("crafted"));
+            True(shell.LastError.Contains("not in inventory or gear"), shell.LastError);
+            True(shell.LoadGame("owned"), shell.LastError);
+        });
+
+        Test("a pending reroll does not report Subtlety as already settled", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell);
+            True(shell.ChooseCase("depart_for_pier_nine"), shell.LastError);
+            var before = shell.CampaignState!.CaseState!.Subtlety;
+            shell.ForcedRoll = 100;
+            True(shell.ChooseCase("bribe_watch") || shell.CampaignState.CaseState.PendingReroll is not null, shell.LastError);
+            if (shell.CampaignState.CaseState.PendingReroll is null)
+                return;
+            True(!shell.LastMessage.Contains("is now"), shell.LastMessage);
+            True(shell.LastMessage.Contains("not settled"), shell.LastMessage);
+            Eq(before, shell.CampaignState.CaseState.Subtlety);
+        });
+
+        Test("menu wandering after a defeat is stuck when the case does not progress", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell);
+            True(shell.ChooseCase("depart_for_pier_nine"), shell.LastError);
+            True(shell.ChooseCase("demand_escort"), shell.LastError);
+            True(shell.ChooseCase("go_warehouse_loud"), shell.LastError);
+            shell.ForcedRoll = 1;
+            True(shell.ChooseCase("force_warehouse") || shell.Screen == ShellScreen.Battle, shell.LastError);
+            foreach (var unit in shell.Encounter!.Combatants.Values.Where(c => TacticalLoop.IsPlayerFaction(c.Faction)))
+            {
+                unit.Wounds = 0;
+                unit.Alive = false;
+            }
+            Eq("defeat", TacticalLoop.RefreshStatus(shell.Encounter));
+            var detector = new StuckDetector();
+            detector.Initialize(shell);
+            detector.Observe(shell, 0, 42, "defeat");
+            shell.LeaveBattle();
+            shell.OpenHub();
+            detector.Observe(shell, 1, 42, "Safe House");
+            detector.NoteFailedForward();
+            FuzzStuckReport? stuck = null;
+            for (var step = 0; step < 30 && stuck is null; step++)
+            {
+                if (step % 3 == 0) shell.OpenLoadout();
+                else if (step % 3 == 1) shell.CloseLoadout();
+                else shell.OpenSave();
+                stuck = detector.Observe(shell, step, 42, step % 3 == 2 ? "Save Game" : "Inspect Loadout");
+            }
+            True(stuck is not null, "menu wandering after defeat should count as stuck");
+        });
+
         Test("a failed forward action is reported by the action guard", () =>
         {
             var shell = Fresh();

@@ -817,6 +817,7 @@ public sealed partial class GameShell
                 WoundsMax = Math.Max(1, snap.MaxWounds),
                 Fatigue = Math.Max(0, snap.Fatigue),
                 Conditions = snap.Conditions.Keys.Where(id => !string.IsNullOrWhiteSpace(id)).Distinct(StringComparer.Ordinal).OrderBy(id => id, StringComparer.Ordinal).ToList(),
+                ConditionRounds = snap.Conditions.Where(pair => pair.Value > 0).ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal),
                 CriticalDamage = Math.Max(0, snap.CriticalDamage),
                 MaxCriticalDamage = snap.MaxCriticalDamage > 0 ? snap.MaxCriticalDamage : TacticalLoop.MaxCriticalDamage(),
                 Dead = snap.Dead,

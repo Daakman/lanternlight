@@ -11,6 +11,10 @@ Record every locked decision here, newest first. Format: date — decision — w
 - **Fatigue and conditions** carry between the party snapshot and the battle combatant. Weapon and armour swaps are refused during a battle.
 - **Armour** can be equipped only when the member owns it.
 - **Assign all downtime** skips members who already have an assignment and reports whether every assignment succeeded.
+- **Wipe recovery** also clears conditions that deal damage each round, such as bleeding and burning. Non-damaging conditions, including stun, prone, and fatigue, stay. A carried condition cannot deal damage on a combatant's first turn, so a 1-wound unit still gets its first action.
+- **Condition durations** carry between the snapshot and the combatant in both directions.
+- **A save** is rejected when equipped armour or the equipped weapon is not in that member's inventory or gear.
+- **A pending reroll** shows the failure once and does not report Subtlety as already changed.
 
 ## 2026-12-30 — Weapon damage keeps the dice count
 - **Battle spawn** reads the full `NdS+B` expression, including the dice count. A `2d10+2` weapon rolls two d10s and adds 2.
@@ -38,6 +42,7 @@ Record every locked decision here, newest first. Format: date — decision — w
 - **Player combatants** start a fight with the snapshot's critical damage and Dead state, so nonlethal crit carries into the next battle and a save during that fight writes the same total back.
 - **In-battle consumables** check and clear conditions on the combatant, then keep the snapshot in sync. Field Dressing can treat combatant bleeding at full wounds.
 - **A wiped retinue:** when every member who fought a battle ends it downed or dead, each of those members gets back up to at least 1 wound. Recovery never lowers wounds already restored after the fight. They keep their existing critical damage, capped at MaxCriticalDamage - 1 so they are alive. Members who were already Dead before that battle, and sat it out, stay Dead. Deaths in a battle the retinue survives stay permanent. This applies to campaign encounters and hub skirmishes alike.
+- **Wipe recovery** also clears conditions that deal damage each round, such as bleeding and burning. Non-damaging conditions, including stun, prone, and fatigue, stay.
 - **A refused consumable** decides refuse or allow before changing wounds, conditions, uses, or inventory.
 - **Safe House entry and wipe recovery** clear a stale LastError so the recovery message is not paired with an old retry refusal.
 

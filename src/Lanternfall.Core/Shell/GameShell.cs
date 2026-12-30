@@ -849,10 +849,31 @@ public sealed partial class GameShell
             if (member is null) continue;
             member.Snapshot.Wounds = Math.Max(member.Snapshot.Wounds, 1);
             member.Snapshot.CriticalDamage = Math.Min(member.Snapshot.CriticalDamage, Math.Max(0, member.Snapshot.MaxCriticalDamage - 1));
+            ClearRoundDamageConditions(member.Snapshot);
         }
         _battle.PendingWipeRecovery = false;
         _battle.WipeFighterIds.Clear();
         LastMessage = "The fallen are patched up enough to stand.";
+    }
+
+    void ClearRoundDamageConditions(MemberSnapshot snapshot)
+    {
+        Conditions.EnsureConditionState(snapshot);
+        foreach (var conditionId in snapshot.Conditions.Keys.ToList())
+        {
+            if (ConditionDealsRoundDamage(conditionId))
+                snapshot.Conditions.Remove(conditionId);
+        }
+    }
+
+    bool ConditionDealsRoundDamage(string conditionId)
+    {
+        if (!_gameData["conditions"].GetProperty("conditions").EnumerateArray().Any(entry => entry.GetProperty("id").GetString() == conditionId))
+            return conditionId is "bleeding" or "burning";
+        var spec = _gameData["conditions"].GetProperty("conditions").EnumerateArray()
+            .First(entry => entry.GetProperty("id").GetString() == conditionId);
+        var tick = spec.TryGetProperty("tick", out var tickEl) ? tickEl.GetString() : "";
+        return tick is "damage" or "damage_die";
     }
 
     public void CloseSave() => _saveLoad.CloseSave();
@@ -962,11 +983,13 @@ public sealed partial class GameShell
             if (last is not null)
             {
                 var delta = SubtletyDeltaForChoice(caseDef, last);
-                if (delta != 0)
+                if (delta != 0 && state.CaseState.PendingReroll is null)
                 {
                     var verb = delta > 0 ? "rose" : "fell";
                     narrative += $" Subtlety {verb} by {Math.Abs(delta)} after that choice, and is now {state.CaseState.Subtlety}.";
                 }
+                else if (state.CaseState.PendingReroll is not null)
+                    narrative += " The test failed, and the result is not settled yet.";
             }
         }
         if (result.GetValueOrDefault("settled") is Dictionary<string, object?> settled)

@@ -94,7 +94,10 @@ static class FuzzRunner
                         if (shell.Screen == ShellScreen.Battle)
                             failedForward = 0;
                         else if (standing && (!applied || shell.CampaignState?.CaseState?.PendingEncounter is not null))
+                        {
                             failedForward++;
+                            detector.NoteFailedForward();
+                        }
                     }
 
                     // Reuse the same action after the game changed context.
