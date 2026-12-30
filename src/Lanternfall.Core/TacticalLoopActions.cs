@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.RegularExpressions;
 
 namespace Lanternfall.Core;
 
@@ -15,6 +14,128 @@ public static partial class TacticalLoop
         if (combatant.WeaponSpent && combatant.HalfActionsLeft >= 1) act("reload", null, null, null);
     }
 
+    static TacticalLoopException WrapGrid(TacticalGridException ex) => new(ex.Code, ex.Message);
+
+    static PathResult RequireReachableMove(
+        TacticalEncounterState state, LoopCombatant combatant, int destX, int destY, int mp,
+        TurnOrderCatalog catalog, JsonElement grid)
+    {
+        Require(CanMove(combatant, catalog), "cannot_move", $"{combatant.Id} cannot move");
+        var unit = state.Board.GetUnit(combatant.Id);
+        Require(unit.X != destX || unit.Y != destY, "same_tile", $"{combatant.Id} is already on ({destX}, {destY})");
+        PathResult path;
+        try { path = TacticalGrid.FindPath(state.Board, combatant.Id, destX, destY, grid); }
+        catch (TacticalGridException ex) { throw WrapGrid(ex); }
+        Require(path.Ok, path.Reason ?? "no_path", $"{combatant.Id} cannot reach ({destX}, {destY})");
+        Require(path.Cost <= mp, "insufficient_mp",
+            $"{combatant.Id} needs {path.Cost} MP and has {mp}");
+        return path;
+    }
+
+    static bool IsEngagedWithLivingFoe(TacticalEncounterState state, LoopCombatant combatant, TurnOrderCatalog catalog)
+    {
+        var unit = state.Board.GetUnit(combatant.Id);
+        foreach (var other in state.Combatants.Values)
+        {
+            if (!other.Alive || other.Wounds <= 0 || other.Faction == combatant.Faction) continue;
+            var otherUnit = state.Board.GetUnit(other.Id);
+            if (TacticalGrid.ChebyshevDistance(unit.X, unit.Y, otherUnit.X, otherUnit.Y)
+                <= catalog.Rules.Combat.MeleeRange)
+                return true;
+        }
+        return false;
+    }
+
+    static void ValidateAttackTarget(
+        TacticalEncounterState state, LoopCombatant attacker, string? targetId, TurnOrderCatalog catalog,
+        JsonElement grid, string actionId, string fireMode)
+    {
+        Require(!string.IsNullOrEmpty(targetId), "missing_target", $"{actionId} needs target_id");
+        Require(state.Combatants.TryGetValue(targetId!, out var defender), "unknown_unit", $"unknown target {targetId}");
+        Require(!defender!.Dead, "unknown_unit", $"unknown target {targetId}");
+        Require(attacker.Faction != defender.Faction, "friendly_fire", $"{attacker.Id} cannot attack ally {defender.Id}");
+        var origin = state.Board.GetUnit(attacker.Id);
+        var dest = state.Board.GetUnit(defender.Id);
+        var distance = TacticalGrid.ChebyshevDistance(origin.X, origin.Y, dest.X, dest.Y);
+        var meleeRange = catalog.Rules.Combat.MeleeRange;
+        var useMelee = actionId == "standard_attack" && distance <= meleeRange;
+        if (useMelee)
+        {
+            var context = TacticalGrid.EvaluateMeleeEngagement(state.Board, attacker.Id, defender.Id, grid);
+            Require(context.Ok, context.Reason ?? "not_adjacent", $"{attacker.Id} cannot melee {defender.Id}");
+            return;
+        }
+        Require(attacker.WeaponRange > 1, "out_of_range", $"{defender.Id} is beyond {attacker.Id} weapon range");
+        Require(!attacker.Jammed, "weapon_jammed", $"{attacker.Id} must clear a jam before firing again");
+        Require(!attacker.WeaponSpent, "weapon_spent", $"{attacker.Id} must reload before firing again");
+        if (fireMode != "single")
+        {
+            Require(distance > meleeRange, "burst_requires_ranged", $"{attacker.Id} cannot burst while engaged in melee");
+            var rof = WeaponRof(attacker, fireMode);
+            Require(rof > 0, "fire_mode_unavailable", $"{attacker.Id} cannot use firing mode {fireMode}");
+        }
+        if (attacker.WeaponClip > 0)
+            Require(attacker.Ammo > 0, "weapon_spent", $"{attacker.Id} must reload before firing again");
+        Require(distance <= attacker.WeaponRange, "out_of_range", $"{defender.Id} is beyond {attacker.Id} weapon range");
+        var shot = TacticalGrid.EvaluateRangedShot(state.Board, attacker.Id, defender.Id, grid);
+        Require(shot.Ok, shot.Reason ?? "no_los", $"{attacker.Id} cannot shoot {defender.Id}");
+    }
+
+    static void ValidateActionPreconditions(
+        TacticalEncounterState state, LoopCombatant combatant, string actionId, TurnOrderActionRules action,
+        TurnOrderCatalog catalog, JsonElement grid, int? destX, int? destY, string? targetId)
+    {
+        if (actionId is "half_move" or "full_move" or "disengage")
+        {
+            Require(destX is not null && destY is not null, "missing_destination", $"{actionId} needs dest_x and dest_y");
+            if (actionId == "disengage")
+                Require(IsEngagedWithLivingFoe(state, combatant, catalog), "not_engaged", $"{combatant.Id} is not engaged");
+            var multiplier = actionId == "full_move" ? catalog.Rules.Movement.FullMoveMultiplier : 1;
+            var mp = HalfMovePoints(combatant, catalog) * multiplier;
+            RequireReachableMove(state, combatant, destX!.Value, destY!.Value, mp, catalog, grid);
+            return;
+        }
+        if (actionId is "standard_attack" or "semi_burst" or "full_burst")
+        {
+            var fireMode = actionId == "standard_attack"
+                ? "single"
+                : action.FireMode ?? (actionId == "semi_burst" ? "semi" : "full");
+            ValidateAttackTarget(state, combatant, targetId, catalog, grid, actionId, fireMode);
+            return;
+        }
+        if (actionId == "charge")
+        {
+            Require(!string.IsNullOrEmpty(targetId), "missing_target", "charge needs target_id");
+            Require(destX is not null && destY is not null, "missing_destination", "charge needs dest_x and dest_y");
+            Require(state.Combatants.TryGetValue(targetId!, out var target) && target.Alive, "unknown_unit", $"unknown target {targetId}");
+            Require(combatant.Faction != target!.Faction, "friendly_fire", $"{combatant.Id} cannot charge ally {target.Id}");
+            var targetUnit = state.Board.GetUnit(targetId!);
+            Require(TacticalGrid.ChebyshevDistance(destX!.Value, destY!.Value, targetUnit.X, targetUnit.Y)
+                == catalog.Rules.Combat.MeleeRange,
+                "invalid_charge", "charge destination must be adjacent to the target");
+            var mp = HalfMovePoints(combatant, catalog) * catalog.Rules.Movement.ChargeMultiplier;
+            RequireReachableMove(state, combatant, destX.Value, destY.Value, mp, catalog, grid);
+            return;
+        }
+        if (actionId == "reload")
+        {
+            Require(combatant.WeaponRange > 1, "cannot_reload", $"{combatant.Id} has no magazine to reload");
+            return;
+        }
+        if (actionId == "clear_jam")
+        {
+            Require(combatant.WeaponRange > 1, "cannot_clear_jam", $"{combatant.Id} has no ranged weapon to clear");
+            Require(combatant.Jammed, "not_jammed", $"{combatant.Id} weapon is not jammed");
+            return;
+        }
+        if (actionId == "use_power")
+        {
+            Require(!string.IsNullOrEmpty(targetId), "missing_target", "use_power needs target_id");
+            Require(state.Combatants.TryGetValue(targetId!, out var target) && !target.Dead, "unknown_unit", $"unknown target {targetId}");
+            Require(combatant.Faction != target!.Faction, "friendly_fire", $"{combatant.Id} cannot target ally {target.Id}");
+        }
+    }
+
     private static MoveActionResult DoMove(
         TacticalEncounterState state, LoopCombatant combatant, int destX, int destY, int mp,
         TurnOrderCatalog catalog, JsonElement grid, TurnOrderRng rng, TurnOrderActionRules action)
@@ -22,6 +143,7 @@ public static partial class TacticalLoop
         Require(CanMove(combatant, catalog), "cannot_move", $"{combatant.Id} cannot move");
         var unit = state.Board.GetUnit(combatant.Id);
         unit.MovementPoints = mp;
+        RequireReachableMove(state, combatant, destX, destY, mp, catalog, grid);
         var opportunity = new List<AttackResult>();
         if (action.TriggersOpportunity && !action.AvoidsOpportunity)
         {
@@ -72,20 +194,7 @@ public static partial class TacticalLoop
         Require(combatant is not null, "no_actor", "no current combatant");
         Require(CanAct(combatant!, data), "cannot_act", $"{combatant!.Id} cannot act");
         Require(data.Rules.TryAction(actionId, out var action), "unknown_action", $"unknown action {actionId}");
-        if (actionId is "standard_attack" or "semi_burst" or "full_burst" && !string.IsNullOrEmpty(targetId) && state.Combatants.ContainsKey(targetId))
-        {
-            var origin = state.Board.GetUnit(combatant.Id);
-            var dest = state.Board.GetUnit(targetId);
-            var distance = TacticalGrid.ChebyshevDistance(origin.X, origin.Y, dest.X, dest.Y);
-            var rangedShot = actionId != "standard_attack" || distance > data.Rules.Combat.MeleeRange;
-            if (rangedShot)
-            {
-                ReadyWeapon(combatant);
-                Require(!combatant.Jammed, "weapon_jammed", $"{combatant.Id} must clear a jam before firing again");
-            }
-        }
-        if (actionId == "reload")
-            Require(combatant.WeaponRange > 1, "cannot_reload", $"{combatant.Id} has no magazine to reload");
+        ValidateActionPreconditions(state, combatant, actionId, action, data, grid, destX, destY, targetId);
         SpendActions(combatant, action);
         if (actionId is not "delay" and not "end_turn")
             Log(state, new Dictionary<string, object?> { ["type"] = "action", ["unit_id"] = combatant.Id, ["action_id"] = actionId, ["ok"] = true });
@@ -110,24 +219,6 @@ public static partial class TacticalLoop
 
         if (actionId is "half_move" or "full_move" or "disengage")
         {
-            Require(destX is not null && destY is not null, "missing_destination", $"{actionId} needs dest_x and dest_y");
-            if (actionId == "disengage")
-            {
-                var engaged = false;
-                var unit = state.Board.GetUnit(combatant.Id);
-                foreach (var other in state.Combatants.Values)
-                {
-                    if (!other.Alive || other.Faction == combatant.Faction) continue;
-                    var otherUnit = state.Board.GetUnit(other.Id);
-                    if (TacticalGrid.ChebyshevDistance(unit.X, unit.Y, otherUnit.X, otherUnit.Y)
-                        <= data.Rules.Combat.MeleeRange)
-                    {
-                        engaged = true;
-                        break;
-                    }
-                }
-                Require(engaged, "not_engaged", $"{combatant.Id} is not engaged");
-            }
             var multiplier = actionId == "full_move" ? data.Rules.Movement.FullMoveMultiplier : 1;
             var mp = HalfMovePoints(combatant, data) * multiplier;
             ApplyMove(DoMove(state, combatant, destX!.Value, destY!.Value, mp, data, grid, rng, action));
@@ -139,8 +230,6 @@ public static partial class TacticalLoop
         }
         else if (actionId is "standard_attack" or "semi_burst" or "full_burst")
         {
-            Require(!string.IsNullOrEmpty(targetId), "missing_target", $"{actionId} needs target_id");
-            Require(state.Combatants.ContainsKey(targetId!), "unknown_unit", $"unknown target {targetId}");
             var fireMode = actionId == "standard_attack"
                 ? "single"
                 : action.FireMode ?? (actionId == "semi_burst" ? "semi" : "full");
@@ -149,15 +238,9 @@ public static partial class TacticalLoop
         }
         else if (actionId == "charge")
         {
-            Require(!string.IsNullOrEmpty(targetId), "missing_target", "charge needs target_id");
-            Require(destX is not null && destY is not null, "missing_destination", "charge needs dest_x and dest_y");
-            Require(state.Combatants.TryGetValue(targetId!, out var target) && target.Alive, "unknown_unit", $"unknown target {targetId}");
-            var targetUnit = state.Board.GetUnit(targetId!);
-            Require(TacticalGrid.ChebyshevDistance(destX!.Value, destY!.Value, targetUnit.X, targetUnit.Y)
-                == data.Rules.Combat.MeleeRange,
-                "invalid_charge", "charge destination must be adjacent to the target");
+            state.Combatants.TryGetValue(targetId!, out var target);
             var mp = HalfMovePoints(combatant, data) * data.Rules.Movement.ChargeMultiplier;
-            ApplyMove(DoMove(state, combatant, destX.Value, destY.Value, mp, data, grid, rng, action));
+            ApplyMove(DoMove(state, combatant, destX!.Value, destY!.Value, mp, data, grid, rng, action));
             if (combatant.Alive && target!.Alive)
                 result.Attack = ResolveAttack(state, combatant.Id, targetId!, rng, data, grid, melee: true, wsBonus: action.WsBonus ?? 0, reaction: reaction);
         }
@@ -169,7 +252,6 @@ public static partial class TacticalLoop
         else if (actionId == "reload")
         {
             ReadyWeapon(combatant);
-            Require(combatant.WeaponRange > 1, "cannot_reload", $"{combatant.Id} has no magazine to reload");
             combatant.Ammo = combatant.WeaponClip > 0 ? combatant.WeaponClip : combatant.Ammo;
             combatant.WeaponSpent = false;
             result.WeaponSpent = false;
@@ -180,16 +262,13 @@ public static partial class TacticalLoop
         else if (actionId == "clear_jam")
         {
             ReadyWeapon(combatant);
-            Require(combatant.WeaponRange > 1, "cannot_clear_jam", $"{combatant.Id} has no ranged weapon to clear");
-            Require(combatant.Jammed, "not_jammed", $"{combatant.Id} weapon is not jammed");
             combatant.Jammed = false;
             result.Jammed = false;
             Log(state, new Dictionary<string, object?> { ["type"] = "clear_jam", ["unit_id"] = combatant.Id, ["jammed"] = false });
         }
         else if (actionId == "use_power")
         {
-            Require(!string.IsNullOrEmpty(targetId), "missing_target", "use_power needs target_id");
-            Require(state.Combatants.TryGetValue(targetId!, out var target) && !target.Dead, "unknown_unit", $"unknown target {targetId}");
+            state.Combatants.TryGetValue(targetId!, out var target);
             var powerTarget = combatant.Wp;
             var roll = rng.D100();
             var success = ResolveTest(roll, powerTarget);

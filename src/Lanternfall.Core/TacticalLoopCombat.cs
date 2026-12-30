@@ -177,7 +177,10 @@ public static partial class TacticalLoop
         }
         combatant.Alive = !combatant.Dead && combatant.Wounds > 0;
         if (state.Board.Units.TryGetValue(combatant.Id, out var unit))
+        {
             unit.Alive = !combatant.Dead;
+            unit.Fighting = combatant.Alive;
+        }
     }
 
     private sealed record DamageApplyOutcome(int Dealt, int WoundsLost, int CriticalGained, int CriticalDamage, bool Incapacitated, bool Dead);

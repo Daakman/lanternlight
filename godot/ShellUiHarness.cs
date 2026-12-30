@@ -145,9 +145,10 @@ public sealed class ShellUiHarness : IDisposable
             }
             if (_shell.Battle().PlayerTurn)
             {
+                var attackable = _shell.AttackableEnemyIds();
                 var attack = FindButtons(_shellUi).FirstOrDefault(button =>
                     !button.Disabled && button.Text.StartsWith("Attack", StringComparison.OrdinalIgnoreCase));
-                if (attack is not null)
+                if (attackable.Count > 0 && attack is not null)
                 {
                     attack.EmitSignal(Button.SignalName.Pressed);
                     await Frames(2);

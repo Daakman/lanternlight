@@ -190,7 +190,10 @@ public sealed partial class GameShell
             {
                 var budget = MoveBudget(current, _pendingBattleAction);
                 foreach (var tile in TacticalGrid.ReachableTiles(encounter.Board, current.Id, _host._maps, budget))
+                {
+                    if (tile.X == current.X && tile.Y == current.Y) continue;
                     reachable.Add((tile.X, tile.Y));
+                }
             }
             for (var y = 0; y < encounter.Board.Height; y++)
             {
@@ -298,6 +301,11 @@ public sealed partial class GameShell
                     return ExecuteBattle(_pendingBattleAction, x, y, null);
                 if (_pendingBattleAction is "attack" or "semi_burst" or "full_burst" && occupant is not null)
                 {
+                    if (!TargetIsLivingFoe(occupant.Id))
+                    {
+                        _host.Fail("that target is not available");
+                        return false;
+                    }
                     var shot = _pendingBattleAction == "attack" ? "standard_attack" : _pendingBattleAction;
                     return ExecuteBattle(shot, null, null, occupant.Id);
                 }
@@ -343,9 +351,16 @@ public sealed partial class GameShell
                 _host.Fail("that target is not available");
                 return false;
             }
+            if (Encounter is null)
+                return ExecuteBattle("standard_attack", null, null, targetId);
             var id = targetId ?? _selectedTargetId ?? NearestEnemyId();
             if (!TargetIsLivingFoe(id))
                 id = NearestEnemyId();
+            if (string.IsNullOrEmpty(id) || (string.IsNullOrEmpty(targetId) && AttackableEnemyIds().Count == 0))
+            {
+                _host.Fail("No hostile is in range.");
+                return false;
+            }
             if (!string.IsNullOrEmpty(id))
                 _selectedTargetId = id;
             return ExecuteBattle("standard_attack", null, null, id);

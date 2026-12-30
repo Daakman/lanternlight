@@ -354,6 +354,7 @@ public static partial class TacticalLoop
             combatant.Dead = combatant.CriticalDamage >= combatant.MaxCriticalDamage;
             combatant.Alive = combatant.Alive && !combatant.Dead && combatant.Wounds > 0;
             unit.Alive = !combatant.Dead;
+            unit.Fighting = combatant.Alive;
         }
     }
 
@@ -422,6 +423,7 @@ public static partial class TacticalLoop
                 MovementPoints = HalfMovePoints(combatant, data),
                 Facing = combatant.Facing,
                 Alive = !combatant.Dead,
+                Fighting = combatant.Alive,
             }, grid);
         }
         var rng = new TurnOrderRng(MixSeed(seed, mapId, data), data);
