@@ -23,7 +23,7 @@ Record every locked decision here, newest first. Format: date — decision — w
 - **Non-heal consumables** are not refused on a Dead unit with `cannot heal the dead`.
 - **Player combatants** start a fight with the snapshot's critical damage and Dead state, so nonlethal crit carries into the next battle and a save during that fight writes the same total back.
 - **In-battle consumables** check and clear conditions on the combatant, then keep the snapshot in sync. Field Dressing can treat combatant bleeding at full wounds.
-- **A wiped retinue:** when every member who fought a battle ends it downed or dead, each of those members gets back up at 1 wound. They keep their existing critical damage, capped at MaxCriticalDamage - 1 so they are alive. Members who were already Dead before that battle, and sat it out, stay Dead. Deaths in a battle the retinue survives stay permanent. This applies to campaign encounters and hub skirmishes alike.
+- **A wiped retinue:** when every member who fought a battle ends it downed or dead, each of those members gets back up to at least 1 wound. Recovery never lowers wounds already restored after the fight. They keep their existing critical damage, capped at MaxCriticalDamage - 1 so they are alive. Members who were already Dead before that battle, and sat it out, stay Dead. Deaths in a battle the retinue survives stay permanent. This applies to campaign encounters and hub skirmishes alike.
 - **A refused consumable** decides refuse or allow before changing wounds, conditions, uses, or inventory.
 - **Safe House entry and wipe recovery** clear a stale LastError so the recovery message is not paired with an old retry refusal.
 

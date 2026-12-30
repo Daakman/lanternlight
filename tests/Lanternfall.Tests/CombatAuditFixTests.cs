@@ -616,8 +616,7 @@ static class CombatAuditFixTests
             True(allDead.Party!.Members.Where(m => m.Active).All(m => m.Snapshot.Dead), "all-dead wipe should leave every active member dead");
             True(!allDead.EnterPendingEncounter(), "wiped retinue should not enter the grid");
             True(allDead.LastError.Contains("Safe House", StringComparison.OrdinalIgnoreCase), allDead.LastError);
-            True(allDead.LastError.Contains("1 wound", StringComparison.OrdinalIgnoreCase)
-                || allDead.LastError.Contains("Safe House", StringComparison.OrdinalIgnoreCase), allDead.LastError);
+            Eq("No acolyte can take the grid. Return to the Safe House, where the fallen get back up at 1 wound, before the next fight.", allDead.LastError);
             allDead.OpenHub();
             foreach (var member in allDead.Party!.Members.Where(m => m.Active))
             {
@@ -855,6 +854,37 @@ static class CombatAuditFixTests
             shell.OpenHub();
             Eq("", shell.LastError);
             True(shell.LastMessage.Contains("patched up", StringComparison.OrdinalIgnoreCase), shell.LastMessage);
+        });
+
+        Test("Safe House recovery never lowers a heal given after a defeat", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell);
+            True(shell.ChooseCase("depart_for_pier_nine"), shell.LastError);
+            True(shell.ChooseCase("demand_escort"), shell.LastError);
+            True(shell.ChooseCase("go_warehouse_loud"), shell.LastError);
+            shell.ForcedRoll = 1;
+            True(shell.ChooseCase("force_warehouse") || shell.Screen == ShellScreen.Battle, shell.LastError);
+            Eq(ShellScreen.Battle, shell.Screen);
+            var leadUnit = shell.Encounter!.Combatants.Values.First(c => TacticalLoop.IsPlayerFaction(c.Faction));
+            foreach (var unit in shell.Encounter.Combatants.Values.Where(c => TacticalLoop.IsPlayerFaction(c.Faction)))
+            {
+                unit.Wounds = 0;
+                unit.Alive = false;
+                unit.CriticalDamage = 4;
+            }
+            Eq("defeat", TacticalLoop.RefreshStatus(shell.Encounter));
+            shell.LeaveBattle();
+            var lead = shell.Party!.Members[0];
+            Eq(0, lead.Snapshot.Wounds);
+            Eq(4, lead.Snapshot.CriticalDamage);
+            True(shell.UseConsumable(lead.Id, "field_apothecary_kit"), shell.LastError);
+            Eq(3, lead.Snapshot.Wounds);
+            shell.OpenHub();
+            Eq(3, lead.Snapshot.Wounds);
+            Eq(4, lead.Snapshot.CriticalDamage);
+            foreach (var member in shell.Party.Members.Where(m => m.Active && m.Id != lead.Id))
+                Eq(1, member.Snapshot.Wounds);
         });
 
         Test("a dead unit cannot be healed out of battle", () =>

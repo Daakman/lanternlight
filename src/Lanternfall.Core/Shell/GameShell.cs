@@ -803,7 +803,7 @@ public sealed partial class GameShell
     }
 
     /// <summary>When every member who fought a battle ends it downed or dead,
-    /// those fighters get back up at 1 wound and keep their critical damage,
+    /// those fighters get back up to at least 1 wound and keep their critical damage,
     /// capped at MaxCriticalDamage - 1 so they are alive. Members who sat the
     /// fight out, including anyone already Dead from an earlier battle, stay
     /// as they are. Deaths in a battle the retinue survives stay permanent.
@@ -816,7 +816,7 @@ public sealed partial class GameShell
         {
             var member = Party.MemberById(memberId);
             if (member is null) continue;
-            member.Snapshot.Wounds = 1;
+            member.Snapshot.Wounds = Math.Max(member.Snapshot.Wounds, 1);
             member.Snapshot.CriticalDamage = Math.Min(member.Snapshot.CriticalDamage, Math.Max(0, member.Snapshot.MaxCriticalDamage - 1));
         }
         _battle.PendingWipeRecovery = false;
