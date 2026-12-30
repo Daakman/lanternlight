@@ -11,9 +11,9 @@
       "repeatable": false,
       "effects": {
         "initiative_bonus": 2,
-        "notes": "Ready a carried weapon as a free action."
+        "notes": "Add +2 to Initiative rolls."
       },
-      "description": "Lets you ready a carried weapon as a free action."
+      "description": "The weapon is in hand before the shout finishes. Initiative comes sooner."
     },
     {
       "id": "lantern_gap",
@@ -29,7 +29,7 @@
       "repeatable": false,
       "effects": {
         "ranged_called_shot_bonus": 10,
-        "notes": "Called shots with a readied ranged weapon gain +10."
+        "notes": "Aimed ranged attacks gain +10."
       },
       "description": "You pick the gap in armour, the lantern-glass, or the hand on the fuse."
     },
@@ -65,7 +65,7 @@
       "repeatable": false,
       "effects": {
         "stun_resist_bonus": 10,
-        "notes": "Gain +10 on tests to shrug off stunning blows."
+        "notes": "Shortens how long a stunning blow holds you."
       },
       "description": "Helps you shrug off stunning blows."
     },
@@ -96,9 +96,9 @@
         "skill_bonus": {
           "wits": 10
         },
-        "notes": "Gain +10 on Wits tests made among criminals, dock crews, and undercity markets."
+        "notes": "Gain +10 on Wits tests."
       },
-      "description": "Improves Wits tests among criminals, dock crews, and undercity markets."
+      "description": "Improves Wits tests. The old dock habit of listening for the useful name still pays."
     },
     {
       "id": "lanternate_standing",
@@ -111,10 +111,10 @@
       },
       "repeatable": false,
       "effects": {
-        "fellowship_bonus_vs": "lanternate",
-        "notes": "Gain +10 on Fellowship tests when dealing with Lanternate officers and sworn acolytes."
+        "fellowship_bonus": 10,
+        "notes": "Gain +10 on Fellowship tests."
       },
-      "description": "The order's lesser seals open for you. Clerks lower their voices; archivists find the right ledger."
+      "description": "The order's lesser seals open for you. Fellowship tests come easier. Clerks lower their voices; archivists find the right ledger."
     },
     {
       "id": "swift_chamber",
@@ -144,10 +144,10 @@
       },
       "repeatable": false,
       "effects": {
-        "offhand_penalty_reduction": 10,
-        "notes": "Reduce the penalty for fighting with a weapon in each hand by 10."
+        "melee_attack_bonus": 10,
+        "notes": "Gain +10 on melee attacks."
       },
-      "description": "Left and right keep separate tempos and still arrive together."
+      "description": "Left and right keep separate tempos and still arrive together. Melee attacks land cleaner."
     },
     {
       "id": "leave_the_line",
@@ -180,10 +180,10 @@
       },
       "repeatable": false,
       "effects": {
-        "pinning_immune": true,
-        "notes": "You are immune to pinning from nearby fire."
+        "incoming_ranged_penalty": 10,
+        "notes": "Ranged attacks against you suffer -10."
       },
-      "description": "Rounds chew the masonry beside your ear. You keep counting exits."
+      "description": "Rounds chew the masonry beside your ear. You keep counting exits, and incoming fire is harder to place."
     },
     {
       "id": "last_wick",
@@ -231,7 +231,7 @@
       "repeatable": false,
       "effects": {
         "ranged_defence_bonus": 10,
-        "notes": "Ranged attacks against you suffer -10 while you moved this round."
+        "notes": "Ranged attacks against you suffer -10 after you have moved this round."
       },
       "description": "You never arrive where the sights last settled."
     },
@@ -323,9 +323,9 @@
         "skill_bonus": {
           "awareness": 10
         },
-        "notes": "Gain +10 on Awareness tests that rely on sight or hearing."
+        "notes": "Gain +10 on Awareness tests."
       },
-      "description": "Improves Awareness tests that rely on sight or hearing."
+      "description": "Improves Awareness tests."
     },
     {
       "id": "unlit_seam",
@@ -343,10 +343,12 @@
       },
       "repeatable": false,
       "effects": {
-        "stealth_move_bonus": 10,
-        "notes": "Gain +10 on Mobility tests made to slip past watchers in dim light."
+        "skill_bonus": {
+          "mobility": 10
+        },
+        "notes": "Gain +10 on Mobility tests."
       },
-      "description": "You travel the unlit seam of a room as if it were a corridor."
+      "description": "You travel the unlit seam of a room as if it were a corridor. Mobility tests come easier."
     },
     {
       "id": "quiet_bargain",
@@ -364,9 +366,9 @@
         "skill_bonus": {
           "diplomacy": 10
         },
-        "notes": "Gain +10 on Diplomacy tests when you have a minute to speak uninterrupted."
+        "notes": "Gain +10 on Diplomacy tests."
       },
-      "description": "Improves Diplomacy tests when you have a minute to speak uninterrupted."
+      "description": "Improves Diplomacy tests."
     },
     {
       "id": "roof_landing",
@@ -381,10 +383,12 @@
       },
       "repeatable": false,
       "effects": {
-        "fall_distance_ignore": 3,
-        "notes": "Ignore the first 3 metres of a fall when landing on your feet."
+        "skill_bonus": {
+          "athletics": 10
+        },
+        "notes": "Gain +10 on Athletics tests."
       },
-      "description": "Lets you ignore the first few metres of a fall when landing on your feet."
+      "description": "You land ready to climb, jump, and haul. Athletics tests come easier."
     },
     {
       "id": "refuse_the_warrant",
@@ -424,7 +428,7 @@
       "repeatable": false,
       "effects": {
         "rumour_bonus": 10,
-        "notes": "Once per investigation site, gain +10 on a Wits or Diplomacy test to harvest street rumour."
+        "notes": "Gain +10 on Wits tests made to follow a rumour lead."
       },
       "description": "A coin, a favour, a remembered name: the undercity talks if you know who is listening."
     }

@@ -23,6 +23,15 @@ static class PlayerScreen
     {
         actions = [];
         var text = new StringBuilder();
+        if (!string.IsNullOrEmpty(shell.PendingFateMemberId) && shell.Party?.MemberById(shell.PendingFateMemberId) is { } dying)
+        {
+            text.AppendLine(dying.Name + " is dying.");
+            text.AppendLine("A Lantern-Spark can pull them back. Burning one spends it.");
+            Add(actions, "Burn a Lantern-Spark", "", () => shell.ResolveFateChoice(true));
+            Add(actions, "Accept the death", "", () => shell.ResolveFateChoice(false));
+            WriteActions(text, actions);
+            return text.ToString().TrimEnd() + Environment.NewLine;
+        }
         switch (shell.Screen)
         {
             case ShellScreen.Title: RenderTitle(shell, text, actions); break;
@@ -31,6 +40,7 @@ static class PlayerScreen
             case ShellScreen.Hub: RenderHub(shell, text, actions); break;
             case ShellScreen.Loadout: RenderLoadout(shell, text, actions); break;
             case ShellScreen.SpendXp: RenderSpendXp(shell, text, actions); break;
+            case ShellScreen.Requisition: RenderRequisition(shell, text, actions); break;
             case ShellScreen.Battle: RenderBattle(shell, text, actions); break;
             case ShellScreen.Epilogue: RenderEpilogue(shell, text, actions); break;
             case ShellScreen.Load: RenderLoad(shell, text, actions); break;
@@ -322,6 +332,23 @@ static class PlayerScreen
         Add(actions, view.LeaveLabel, view.LeaveDetail, () => { shell.LeaveSafehouse(); return shell.Screen != ShellScreen.Hub || string.IsNullOrEmpty(shell.LastError); });
         Add(actions, "Inspect Loadout", view.InspectLoadoutDetail, () => { shell.OpenLoadout(); return true; });
         Add(actions, "Spend Experience", view.SpendXpDetail, () => { shell.OpenSpendXp(); return true; });
+        if (shell.RequisitionChoices().Count > 0)
+            Add(actions, "Requisition field stores", "", () => { shell.OpenRequisition(); return true; });
+        foreach (var power in shell.LearnablePowerChoices())
+        {
+            var powerId = power.Id;
+            Add(actions, "Learn " + power.Label, power.Detail, () => shell.LearnPower(powerId));
+        }
+        foreach (var power in shell.KnownPowerChoices())
+        {
+            var powerId = power.Id;
+            Add(actions, "Focus " + power.Label, power.Detail, () => shell.FocusPower(powerId));
+        }
+        foreach (var lead in shell.HubLeadChoices())
+        {
+            var leadId = lead.Id;
+            Add(actions, "Follow " + lead.Label, lead.Detail, () => shell.FollowLead(leadId));
+        }
         foreach (var member in view.Party)
         {
             var memberId = member.Id;
@@ -436,6 +463,20 @@ static class PlayerScreen
         WriteActions(text, actions);
     }
 
+    static void RenderRequisition(GameShell shell, StringBuilder text, List<ActionItem> actions)
+    {
+        text.AppendLine("Requisition");
+        text.AppendLine("Choose stores to request. The roll uses that item's availability.");
+        foreach (var item in shell.RequisitionChoices())
+        {
+            var itemId = item.Id;
+            Add(actions, "Request " + item.Label, item.Detail, () => shell.RequisitionItem(itemId));
+            actions[^1].Unavailable = !item.Enabled;
+        }
+        Add(actions, "Return to the Safe House", "", () => { shell.CloseRequisition(); return true; });
+        WriteActions(text, actions);
+    }
+
     static void RenderBattle(GameShell shell, StringBuilder text, List<ActionItem> actions)
     {
         var guard = 0;
@@ -535,6 +576,8 @@ static class PlayerScreen
             "half_move" => TryMove(shell, "half_move"),
             "full_move" => TryMove(shell, "full_move"),
             "disengage" => TryMove(shell, "disengage"),
+            _ when actionId.StartsWith("use_power:", StringComparison.Ordinal) => TryPower(shell, actionId["use_power:".Length..]),
+            _ when actionId.StartsWith("end_sustain:", StringComparison.Ordinal) => shell.EndSustainedPower(actionId["end_sustain:".Length..]),
             _ => false,
         };
     }
@@ -545,6 +588,16 @@ static class PlayerScreen
         var tile = shell.Battle().Tiles.FirstOrDefault(item => item.Reachable);
         if (tile is null) return false;
         return shell.ClickTile(tile.X, tile.Y);
+    }
+
+    static bool TryPower(GameShell shell, string powerId)
+    {
+        var view = shell.Battle();
+        var foe = view.Roster.FirstOrDefault(row => row.IsFoe && row.Alive);
+        if (foe is not null && shell.UsePower(powerId, foe.UnitId))
+            return true;
+        var ally = view.Roster.FirstOrDefault(row => !row.IsFoe && row.Alive);
+        return ally is not null && shell.UsePower(powerId, ally.UnitId);
     }
 
     static void RenderEpilogue(GameShell shell, StringBuilder text, List<ActionItem> actions)

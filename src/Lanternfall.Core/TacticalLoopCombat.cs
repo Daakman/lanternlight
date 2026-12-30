@@ -121,7 +121,7 @@ public static partial class TacticalLoop
     private static List<LoopCombatant> Living(TacticalEncounterState state, bool player, TurnOrderCatalog catalog)
     {
         return state.Combatants.Values
-            .Where(c => c.Alive && c.Wounds > 0 && IsPlayerFaction(c.Faction, catalog) == player)
+            .Where(c => c.Alive && (c.Wounds > 0 || c.Conditions.Contains("last_wick_standing")) && IsPlayerFaction(c.Faction, catalog) == player)
             .OrderBy(c => c.Id, StringComparer.Ordinal)
             .ToList();
     }
@@ -146,7 +146,7 @@ public static partial class TacticalLoop
 
     private static bool CanAct(LoopCombatant combatant, TurnOrderCatalog catalog)
     {
-        if (!combatant.Alive || combatant.Wounds <= 0) return false;
+        if (!combatant.Alive || (combatant.Wounds <= 0 && !combatant.Conditions.Contains("last_wick_standing"))) return false;
         foreach (var conditionId in combatant.Conditions)
         {
             if (!catalog.Rules.TryCondition(conditionId, out var rules)) continue;
@@ -167,6 +167,12 @@ public static partial class TacticalLoop
         return true;
     }
 
+    static void DropLastWick(TacticalEncounterState state, LoopCombatant combatant)
+    {
+        if (!combatant.Conditions.Remove("last_wick_standing")) return;
+        RefreshLife(state, combatant);
+    }
+
     internal static void RefreshLife(TacticalEncounterState state, LoopCombatant combatant)
     {
         combatant.Dead = combatant.Dead || combatant.CriticalDamage >= combatant.MaxCriticalDamage;
@@ -177,7 +183,7 @@ public static partial class TacticalLoop
         }
         if (combatant.Wounds > 0)
             combatant.Conditions.Remove("downed");
-        combatant.Alive = !combatant.Dead && combatant.Wounds > 0;
+        combatant.Alive = !combatant.Dead && (combatant.Wounds > 0 || combatant.Conditions.Contains("last_wick_standing"));
         if (state.Board.Units.TryGetValue(combatant.Id, out var unit))
         {
             unit.Alive = !combatant.Dead;
@@ -195,8 +201,27 @@ public static partial class TacticalLoop
         var woundsLost = Math.Min(dealt, Math.Max(combatant.Wounds, 0));
         var excess = dealt - woundsLost;
         combatant.Wounds = Math.Max(0, combatant.Wounds - woundsLost);
+        if (combatant.Wounds <= 0
+            && TalentRules.CombatEffectFlag(combatant.Talents, "survive_on_zero_wounds")
+            && !combatant.Conditions.Contains("last_wick_spent"))
+        {
+            combatant.Wounds = 0;
+            combatant.Conditions.Add("last_wick_spent");
+            combatant.Conditions.Add("last_wick_standing");
+        }
         var gained = Math.Min(excess, Math.Max(combatant.MaxCriticalDamage - combatant.CriticalDamage, 0));
         combatant.CriticalDamage += gained;
+        if (combatant.CriticalDamage >= combatant.MaxCriticalDamage
+            && !combatant.WarrantRefused
+            && TalentRules.CombatEffectFlag(combatant.Talents, "critical_survive"))
+        {
+            var rng = new TurnOrderRng(state.RngState, catalog);
+            var roll = rng.D100();
+            state.RngState = rng.State;
+            combatant.WarrantRefused = true;
+            if (ResolveTest(roll, combatant.Tgh))
+                combatant.CriticalDamage = Math.Max(0, combatant.MaxCriticalDamage - 1);
+        }
         RefreshLife(state, combatant);
         RefreshStatus(state, catalog);
         return new DamageApplyOutcome(dealt, woundsLost, gained, combatant.CriticalDamage, combatant.Wounds <= 0 || combatant.Dead, combatant.Dead);
@@ -251,7 +276,12 @@ public static partial class TacticalLoop
         var recorded = injury.Clone();
         combatant.CriticalInjuries.Add(recorded.ToDictionary());
         var effects = recorded.Effects;
-        if (effects.StunnedRounds > 0) AddCondition(combatant, "stunned", catalog, effects.StunnedRounds);
+        if (effects.StunnedRounds > 0)
+        {
+            var resist = TalentRules.CombatEffectInt(combatant.Talents, "stun_resist_bonus");
+            var rounds = resist >= 10 ? Math.Max(0, effects.StunnedRounds - 1) : effects.StunnedRounds;
+            if (rounds > 0) AddCondition(combatant, "stunned", catalog, rounds);
+        }
         if (effects.Bleeding) AddCondition(combatant, "bleeding", catalog);
         if (effects.Fatigue > 0)
         {

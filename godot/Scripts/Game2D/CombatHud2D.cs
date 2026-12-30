@@ -26,6 +26,7 @@ public partial class CombatHud2D : CanvasLayer
     VBoxContainer _log = null!;
     HBoxContainer _hotbar = null!;
     HBoxContainer _hotbarB = null!;
+    HBoxContainer _powerPicker = null!;
     PanelContainer _reaction = null!;
     Label _reactionPrompt = null!;
     HBoxContainer _reactionButtons = null!;
@@ -92,6 +93,8 @@ public partial class CombatHud2D : CanvasLayer
         bottomCol.AddChild(_hotbar);
         _hotbarB = new HBoxContainer();
         bottomCol.AddChild(_hotbarB);
+        _powerPicker = new HBoxContainer();
+        bottomCol.AddChild(_powerPicker);
 
         _hover = MakeLabel("", 12, Parchment);
         _hover.SetAnchorsPreset(Control.LayoutPreset.CenterTop);
@@ -289,6 +292,7 @@ public partial class CombatHud2D : CanvasLayer
             _hotbarB.AddChild(MakeButton(action.Label, () => ActionPressed?.Invoke(id), action.Enabled));
         }
 
+        Clear(_powerPicker);
         Clear(_reactionButtons);
         _reaction.Visible = battle.PendingReaction;
         _reaction.MouseFilter = battle.PendingReaction ? Control.MouseFilterEnum.Stop : Control.MouseFilterEnum.Ignore;
@@ -322,6 +326,7 @@ public partial class CombatHud2D : CanvasLayer
         Clear(_log);
         Clear(_hotbar);
         Clear(_hotbarB);
+        Clear(_powerPicker);
     }
 
     public void ShowTransition(string narrative, string objective, string callsigns, string legend, string roster, string enterLabel = "Enter the confrontation", bool enterEnabled = true)
@@ -382,6 +387,19 @@ public partial class CombatHud2D : CanvasLayer
 
     public bool TransitionVisible => _transition.Visible;
 
+    public void ShowPowerPicker(IReadOnlyList<ShellBattleAction> powers)
+    {
+        Clear(_powerPicker);
+        _powerPicker.Visible = false;
+        if (powers.Count == 0) return;
+        Clear(_hotbarB);
+        foreach (var power in powers)
+        {
+            var id = power.Id;
+            _hotbarB.AddChild(MakeButton("Cast " + power.Label.Replace("Focus ", ""), () => ActionPressed?.Invoke(id), power.Enabled));
+        }
+    }
+
     public IReadOnlyList<string> HotbarLabels()
     {
         var labels = new List<string>();
@@ -392,9 +410,24 @@ public partial class CombatHud2D : CanvasLayer
 
     static IEnumerable<ShellBattleAction> HotbarActions(BattleView battle)
     {
-        string[] order = ["attack", "semi_burst", "full_burst", "clear_jam", "aim", "reload", "stance", "disengage", "end_turn"];
+        string[] order = ["attack", "semi_burst", "full_burst", "clear_jam", "aim", "reload", "stance", "disengage", "focus_power", "end_turn"];
         foreach (var id in order)
         {
+            if (id == "focus_power")
+            {
+                var powers = battle.Actions.Where(a => a.Id.StartsWith("use_power:", StringComparison.Ordinal)).ToList();
+                if (powers.Count == 0) continue;
+                yield return new ShellBattleAction
+                {
+                    Id = "focus_power",
+                    Label = "Focus Power",
+                    Enabled = powers.Any(power => power.Enabled),
+                    Reason = powers.Any(power => power.Enabled) ? "" : powers[0].Reason,
+                };
+                foreach (var drop in battle.Actions.Where(a => a.Id.StartsWith("end_sustain:", StringComparison.Ordinal)))
+                    yield return drop;
+                continue;
+            }
             var action = battle.Actions.FirstOrDefault(a => a.Id == id);
             if (action is null) continue;
             if (id == "semi_burst" && action.Reason == "weapon cannot use that firing mode") continue;

@@ -217,6 +217,7 @@ public sealed partial class GameShell
         ClearPausedSceneIfCaseChanged();
         if (state.CaseState is null || state.CurrentCaseId is null)
             throw new ShellRuleException("no_active_case", "no active case");
+        state.CaseState.Heat = state.Hub.Heat;
         if (!_campaign.Cases[state.CurrentCaseId].GetProperty("scenes").TryGetProperty(state.CaseState.CurrentSceneId, out _))
             state.CaseState.CurrentSceneId = _campaign.Cases[state.CurrentCaseId].GetProperty("start_scene").GetString() ?? state.CaseState.CurrentSceneId;
         var caseDef = _campaign.Cases[state.CurrentCaseId];
@@ -324,6 +325,33 @@ public sealed partial class GameShell
             view.Choices.Add(BuildCaseChoice(choice, state.CaseState.CurrentSceneId, caseDef));
         }
         AddUnavailableSealChoices(view, caseDef, state.CaseState);
+        if (CampaignState?.Hub.Leads is { Count: > 0 } leads)
+        {
+            foreach (var lead in leads)
+            {
+                var leadId = Convert.ToString(lead.GetValueOrDefault("id")) ?? "";
+                var title = Convert.ToString(lead.GetValueOrDefault("title")) ?? "a rumour";
+                if (leadId.Length == 0) continue;
+                view.Choices.Add(new ShellCaseChoice
+                {
+                    Id = "follow_lead:" + leadId,
+                    Label = "Follow the rumour: " + title,
+                    Description = Convert.ToString(lead.GetValueOrDefault("hook")) ?? "Chase the rumour before it cools.",
+                    NeedsTest = true,
+                });
+            }
+        }
+        var leadSnap = LeadSnapshot();
+        foreach (var power in KnownPowerOptions(leadSnap))
+        {
+            view.Choices.Add(new ShellCaseChoice
+            {
+                Id = "focus_power:" + power.Id,
+                Label = "Focus " + power.Label,
+                Description = power.Detail,
+                NeedsTest = true,
+            });
+        }
         if (state.CaseState.PendingReroll is { } pending && LeadSparks() >= 1)
         {
             var sparks = LeadSparks();
@@ -497,6 +525,10 @@ public sealed partial class GameShell
             if (Screen != ShellScreen.Case && !brenDutyFromHub)
             { Fail("case choices are only available on the case screen"); return false; }
             var caseDef = _campaign.Cases[state.CurrentCaseId];
+            if (choiceId.StartsWith("follow_lead:", StringComparison.Ordinal))
+                return FollowLead(choiceId["follow_lead:".Length..]);
+            if (choiceId.StartsWith("focus_power:", StringComparison.Ordinal))
+                return FocusPower(choiceId["focus_power:".Length..]);
             if (choiceId == "continue_from_ending")
             {
                 LastError = "";
@@ -831,6 +863,7 @@ public sealed partial class GameShell
         _pausedCaseId = CampaignState.CurrentCaseId;
         Screen = ShellScreen.Hub;
         RecoverWipedRetinue();
+        OfferFateSurvival();
     }
 
     /// <summary>When every member who fought a battle ends it downed or dead,
@@ -854,6 +887,44 @@ public sealed partial class GameShell
         _battle.PendingWipeRecovery = false;
         _battle.WipeFighterIds.Clear();
         LastMessage = "The fallen are patched up enough to stand.";
+        PendingFateMemberId = null;
+    }
+
+    public string? PendingFateMemberId { get; private set; }
+    readonly HashSet<string> _fateDeclined = new(StringComparer.Ordinal);
+
+    public void OfferFateSurvival()
+    {
+        if (_battle.PendingWipeRecovery || Party is null)
+        {
+            PendingFateMemberId = null;
+            return;
+        }
+        var member = Party.Members.FirstOrDefault(entry =>
+            entry.Snapshot.Dead && entry.Snapshot.FateMax > 0 && !_fateDeclined.Contains(entry.Id));
+        PendingFateMemberId = member?.Id;
+    }
+
+    public bool ResolveFateChoice(bool burn)
+    {
+        if (string.IsNullOrEmpty(PendingFateMemberId) || Party?.MemberById(PendingFateMemberId) is not { } member)
+        {
+            Fail("no Lantern-Spark choice is waiting");
+            return false;
+        }
+        if (burn)
+        {
+            if (!BurnFate(member.Id)) return false;
+        }
+        else
+        {
+            _fateDeclined.Add(member.Id);
+            LastError = "";
+            LastMessage = $"{member.Name} does not burn a Lantern-Spark.";
+        }
+        PendingFateMemberId = null;
+        OfferFateSurvival();
+        return true;
     }
 
     void ClearRoundDamageConditions(MemberSnapshot snapshot)
@@ -906,6 +977,8 @@ public sealed partial class GameShell
     public bool ClearJam() => _battle.ClearJam();
     public bool DefensiveStance() => _battle.DefensiveStance();
     public bool EndTurn() => _battle.EndTurn();
+    public bool UsePower(string? powerId = null, string? targetId = null) => _battle.UsePower(powerId, targetId);
+    public bool EndSustainedPower(string powerId) => _battle.EndSustainedPower(powerId);
     public string? SelectedTargetId => _battle.SelectedTargetId;
 
     public List<(int X, int Y)> ReachableMoveTiles() => _battle.ReachableMoveTiles();
@@ -938,7 +1011,8 @@ public sealed partial class GameShell
     int LeadTarget(string characteristic, string skillId)
     {
         var lead = LeadSnapshot();
-        return lead.Characteristics.GetValueOrDefault(characteristic) + lead.Skills.GetValueOrDefault(skillId);
+        var covert = CampaignState?.CaseState?.Flags.Contains("loud_arrival") != true;
+        return SkillTarget(lead, characteristic, skillId, covert: covert);
     }
 
     string SkillLabel(string skillId, string characteristic)
@@ -1159,6 +1233,29 @@ public sealed partial class GameShell
         _introducedMembers.Clear();
         _pausedSceneId = null;
         _pausedCaseId = null;
+        _fateDeclined.Clear();
+        PendingFateMemberId = null;
+        _requisitionTried.Clear();
+        _requisitionCaseId = null;
+    }
+
+    internal IReadOnlyCollection<string> FateDeclinedIds => _fateDeclined;
+    internal string? PendingFateMemberIdValue => PendingFateMemberId;
+    internal IReadOnlyCollection<string> RequisitionTriedIds => _requisitionTried;
+    internal string? RequisitionCaseId => _requisitionCaseId;
+
+    internal void RestoreFateState(IEnumerable<string> declined, string? pending)
+    {
+        _fateDeclined.Clear();
+        foreach (var id in declined) _fateDeclined.Add(id);
+        PendingFateMemberId = pending;
+    }
+
+    internal void RestoreRequisitionState(IEnumerable<string> tried, string? caseId)
+    {
+        _requisitionTried.Clear();
+        foreach (var id in tried) _requisitionTried.Add(id);
+        _requisitionCaseId = caseId;
     }
 
     void ClearPausedScene()

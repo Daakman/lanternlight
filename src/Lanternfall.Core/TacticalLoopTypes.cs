@@ -97,6 +97,11 @@ public sealed class LoopCombatant
     public bool Dead { get; set; }
     public bool OpeningTurnDone { get; set; }
     public List<string> CarriedDamageConditions { get; set; } = [];
+    public bool MovedThisRound { get; set; }
+    public bool ExtraDodgeUsed { get; set; }
+    public bool WarrantRefused { get; set; }
+    public int SustainedDefenceBonus { get; set; }
+    public int InitiativeReroll { get; set; }
     public int X { get; set; }
     public int Y { get; set; }
     public string Facing { get; set; } = "n";
@@ -126,6 +131,10 @@ public sealed class LoopCombatant
         ["alive"] = Alive,
         ["opening_turn_done"] = OpeningTurnDone,
         ["carried_damage_conditions"] = CarriedDamageConditions.ToList(),
+        ["moved_this_round"] = MovedThisRound,
+        ["extra_dodge_used"] = ExtraDodgeUsed,
+        ["warrant_refused"] = WarrantRefused,
+        ["sustained_defence_bonus"] = SustainedDefenceBonus,
         ["ai_role"] = AiRole,
         ["wp"] = Wp,
         ["talents"] = Talents.ToList(),
@@ -226,6 +235,10 @@ public sealed class LoopCombatant
         combatant.OpeningTurnDone = TacticalLoop.AsBoolOr(payload, "opening_turn_done", false);
         if (payload.TryGetProperty("carried_damage_conditions", out var carried) && carried.ValueKind == JsonValueKind.Array)
             combatant.CarriedDamageConditions = carried.EnumerateArray().Select(v => v.GetString() ?? "").Where(v => v.Length > 0).ToList();
+        combatant.MovedThisRound = TacticalLoop.AsBoolOr(payload, "moved_this_round", false);
+        combatant.ExtraDodgeUsed = TacticalLoop.AsBoolOr(payload, "extra_dodge_used", false);
+        combatant.WarrantRefused = TacticalLoop.AsBoolOr(payload, "warrant_refused", false);
+        combatant.SustainedDefenceBonus = TacticalLoop.AsIntOr(payload, "sustained_defence_bonus", 0);
         combatant.Dead = combatant.Dead || combatant.CriticalDamage >= combatant.MaxCriticalDamage;
         combatant.CriticalDamage = Math.Min(combatant.CriticalDamage, combatant.MaxCriticalDamage);
         combatant.Alive = combatant.Alive && !combatant.Dead;

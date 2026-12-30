@@ -29,6 +29,7 @@ public static class ShellTransitions
         ShellScreen.Save => ctx.HasParty ? null : "nothing to save",
         ShellScreen.Loadout => ctx.HasParty ? null : "no retinue",
         ShellScreen.SpendXp => ctx.HasCampaign ? null : "no campaign",
+        ShellScreen.Requisition => ctx.HasParty ? null : "no retinue",
         _ => "unknown screen",
     };
 

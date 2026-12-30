@@ -1,5 +1,7 @@
 {
   "$comment": "Skill bonus is a multiple of 10 (10/20/30...). Test target = characteristic + skill_bonus - difficulty_penalty + modifiers.",
+  "untrained_penalty": -20,
+  "trained_bonus": 10,
   "skills": [
     {
       "id": "athletics",

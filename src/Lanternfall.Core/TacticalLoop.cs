@@ -142,7 +142,7 @@ public static partial class TacticalLoop
         return DefaultDataDir();
     }
 
-    internal static JsonElement BoundMaps() =>
+    public static JsonElement BoundMaps() =>
         TacticalGrid.LoadTacticalMaps(Path.Combine(ResolveCombatDataDir(null), "tactical_maps.json"));
 
     public static TacticalCombatCatalog CombatCatalog(string? dataDir = null)
@@ -364,8 +364,22 @@ public static partial class TacticalLoop
         if (catalog.Rules.Initiative.UseAgilityBonus)
             score += CharacteristicBonus(combatant.Agility);
         foreach (var talentId in combatant.Talents)
+        {
             if (catalog.Rules.Initiative.TalentModifiers.TryGetValue(talentId, out var bonus))
                 score += bonus;
+            else
+            {
+                var norm = TalentRules.Norm(talentId);
+                foreach (var pair in catalog.Rules.Initiative.TalentModifiers)
+                {
+                    if (TalentRules.Norm(pair.Key) == norm)
+                    {
+                        score += pair.Value;
+                        break;
+                    }
+                }
+            }
+        }
         if (combatant.Surprised)
             score += catalog.Rules.Initiative.SurpriseModifier;
         return score;
@@ -434,6 +448,15 @@ public static partial class TacticalLoop
         foreach (var combatant in parsed.OrderBy(c => c.Id, StringComparer.Ordinal))
         {
             var roll = rng.Die(data.Rules.Initiative.DieSides);
+            if (TalentRules.CombatEffectFlag(combatant.Talents, "reroll_initiative"))
+            {
+                var side = new TurnOrderRng(MixSeed(seed, mapId + ":" + combatant.Id + ":read_the_room", data), data);
+                side.Die(data.Rules.Initiative.DieSides);
+                side.Die(data.Rules.Initiative.DieSides);
+                var second = side.Die(data.Rules.Initiative.DieSides);
+                combatant.InitiativeReroll = second;
+                if (second > roll) roll = second;
+            }
             combatant.InitiativeRoll = roll;
             combatant.Initiative = InitiativeScore(combatant, roll, data);
         }

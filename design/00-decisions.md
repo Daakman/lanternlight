@@ -2,6 +2,40 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-30 — QA round 2: sustained powers, Focus hotbar, and final death choices
+- **Sustained power effects** are rebuilt from `sustained_powers` on battle start and on load. Marks are cleared before the bonus is applied, so a load cannot stack or skip the bonus.
+- **Drop** ends a sustained power and removes its effects. A downed or incapacitated caster loses every sustained power.
+- **Game2D combat** shows Focus Power when the active fighter knows a power. The picker and a target click cast it.
+- **Accepting a death** is saved and stays final after load. A pending death prompt is also saved and returns after load.
+- **Borrowed Face** stays self-only even though it is opposed.
+- **Requisition** allows one attempt per item per case. Leaving and re-entering the Safe House does not reset it.
+- **Layout:** the Game2D body minimum width stays 320. Loadout keeps its pinned return button. Requisition keeps its return button in the scrolling body, which is what stopped the footer covering the last request.
+
+## 2026-12-30 — QA round 1: wipe Sparks, power targets, and Last Wick
+- **A wipe never spends Lantern-Sparks.** Free wipe recovery stands. A Spark is spent only when the player chooses to burn one.
+- **A death with a Spark** prompts Burn or Accept in Game2D, the text Shell, and the playtester. Burning spends one Spark and returns the fighter at 1 wound with critical damage capped. Declining leaves them Dead. Zero Sparks gives no prompt.
+- **Combat powers** target from data: opposed or damaging powers need a foe; self-only powers need the channeler; other powers need a living ally. Opposed powers apply their effect only if the target fails the opposed test. Sustained armour and veil bonuses apply while the power is sustained.
+- **Last Wick** leaves the fighter standing at 0 wounds until the round ends, then they drop.
+- **Requisition** allows one attempt per item per Safe House visit and only from the requisition picker.
+- **Shell.tscn** remains a supported secondary front end, so its Safe House lists Learn, Focus, and Follow lead.
+
+## 2026-12-30 — Combat powers, requisition picker, and talent hooks
+- **Combat Focus Power** lists each known power. The player chooses the power and a living foe.
+- **Safe House requisition** opens one picker of unowned stores. The chosen item's availability is rolled.
+- **Twin Steel** adds a melee attack bonus. **Leave the Line** allows a second dodge after a failed dodge, once per round. **Unflinching Watch** penalizes incoming ranged attacks. **Read the Room** rerolls Initiative on a separate die and keeps the better roll, so the encounter attack stream stays intact. **Moving Mark** applies only after the defender has moved this round. **Roof Landing** adds an Athletics bonus. **Refuse the Warrant** allows a Toughness test to stay at the critical cap minus 1. **Whisper Network** adds a Wits bonus when following a rumour lead.
+- **Situational talent text** matches the tests the code applies. Dock Sense, Sharp Watch, Quiet Bargain, Lanternate Standing, Unlit Seam, and Moving Mark no longer promise a narrower scene than the engine checks.
+
+## 2026-12-30 — Unconnected systems wired into play
+- **Skill tests** add the trained bonus from `data/skills.json` when a skill is trained at +0, and apply the untrained penalty when the skill is not owned.
+- **Gear `skill_bonuses`** and starting talent skill bonuses add to the matching tests. Purchased talent skill bonuses stay on the snapshot so they are not counted twice.
+- **Wick Reflex** adds +3 Initiative, matching `data/talents.json`. Snap Draw adds +2.
+- **Wick-Listener powers** can be learned and focused in exploration and combat. Perils apply stun and fatigue to the channeler.
+- **Requisition** rolls Influence against availability and, on success, adds the item to inventory and gear.
+- **Prepared downtime bonuses** apply to the next matching skill test and are then spent. Rumour leads can be followed during a case.
+- **Cases** copy retinue Heat and apply the Heat band modifiers from `data/investigation.json`.
+- **Burning a Lantern-Spark** survives death or a wipe, spends `fate_max`, and leaves the acolyte at 1 wound.
+- **Loading a save** unequips unowned gear, strips that gear from a live combatant, and does not grant the default starter kit on a later load.
+
 ## 2026-12-30 — Dialogue rerolls, session reset, and battle carry-over
 - **A failed dialogue skill check** offers the Lantern-Spark reroll inside the conversation. Picking another choice declines the pending reroll first, then handles a spawned encounter or case ending before the next choice runs.
 - **A rejected case choice** is validated before any d100 roll. Forced rolls and the RNG stay unchanged.

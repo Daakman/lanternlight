@@ -317,12 +317,14 @@ public static class Investigation
         var skill = GameData.ById(data["skills"].GetProperty("skills"), skillId, "skill");
         var conditionModifier = Lanternfall.Core.Conditions.GetConditionTestModifier(character, data);
         var covertModifier = lead.Covert ? GetSubtletyBand(cell.Subtlety, data).CovertModifier : 0;
-        var target = character.Characteristics[skill.GetProperty("characteristic").GetString()!]
-                     + character.Skills.GetValueOrDefault(skillId)
-                     - data.DifficultyPenalty(difficulty)
-                     + conditionModifier
-                     + covertModifier
-                     + modifier;
+        var target = SkillTests.Target(
+            character,
+            skill.GetProperty("characteristic").GetString()!,
+            skillId,
+            data,
+            modifier - data.DifficultyPenalty(difficulty) + covertModifier,
+            cell.Heat,
+            lead.Covert);
         var result = Dice.RollTest(rng, target);
         string? clueId = null;
         string? insightId = null;

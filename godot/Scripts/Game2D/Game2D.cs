@@ -312,6 +312,8 @@ public partial class Game2D : Node2D
         _footer.Visible = true;
     }
 
+    public void Refresh() => Render();
+
     void Render()
     {
         _nameEdit = null;
@@ -340,6 +342,7 @@ public partial class Game2D : Node2D
             ShellScreen.Save => "Save Game",
             ShellScreen.Loadout => "Loadout",
             ShellScreen.SpendXp => "Spend Experience",
+            ShellScreen.Requisition => "Requisition",
             _ => "Lanternfall",
         };
 
@@ -403,10 +406,12 @@ public partial class Game2D : Node2D
                 case ShellScreen.Save: RenderSave(); break;
                 case ShellScreen.Loadout: RenderLoadout(); break;
                 case ShellScreen.SpendXp: RenderSpendXp(); break;
+                case ShellScreen.Requisition: RenderRequisition(); break;
             }
         }
         if (exploring)
             RenderExploration();
+        RenderFatePrompt();
         if (resetScroll)
             _bodyScroll.ScrollVertical = 0;
     }

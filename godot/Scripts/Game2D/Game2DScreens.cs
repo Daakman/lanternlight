@@ -172,6 +172,23 @@ public partial class Game2D : Node2D
         _body.AddChild(MakeButton("Spend Experience", () => { _shell.OpenSpendXp(); Render(); }));
         if (!string.IsNullOrEmpty(view.SpendXpDetail))
             _body.AddChild(MakeWrap(view.SpendXpDetail));
+        if (_shell.RequisitionChoices().Count > 0)
+            _body.AddChild(MakeButton("Requisition field stores", () => { _shell.OpenRequisition(); Render(); }));
+        foreach (var power in _shell.LearnablePowerChoices())
+        {
+            var powerId = power.Id;
+            _body.AddChild(MakeButton("Learn " + power.Label, () => { _shell.LearnPower(powerId); Render(); }, power.Enabled));
+        }
+        foreach (var power in _shell.KnownPowerChoices())
+        {
+            var powerId = power.Id;
+            _body.AddChild(MakeButton("Focus " + power.Label, () => { _shell.FocusPower(powerId); Render(); }, power.Enabled));
+        }
+        foreach (var lead in _shell.HubLeadChoices())
+        {
+            var leadId = lead.Id;
+            _body.AddChild(MakeButton("Follow " + lead.Label, () => { _shell.FollowLead(leadId); Render(); }, lead.Enabled));
+        }
         if (!string.IsNullOrEmpty(view.CompanionNote))
             _body.AddChild(MakeWrap(view.CompanionNote));
         foreach (var faction in view.Factions)
@@ -389,6 +406,35 @@ public partial class Game2D : Node2D
                 _body.AddChild(MakeWrap(talent.Detail));
         }
         PinFooter(MakeButton(view.ReturnLabel, () => { _shell.CloseSpendXp(); Render(); }));
+    }
+
+    void RenderFatePrompt()
+    {
+        var memberId = _shell.PendingFateMemberId;
+        if (string.IsNullOrEmpty(memberId) || _shell.Party?.MemberById(memberId) is not { } member)
+            return;
+        _overlayLayer.Visible = true;
+        _overlay.MouseFilter = Control.MouseFilterEnum.Stop;
+        _root.Visible = true;
+        _root.MouseFilter = Control.MouseFilterEnum.Stop;
+        _body.AddChild(MakeLabel(member.Name + " is dying.", 18, Gold));
+        _body.AddChild(MakeWrap("A Lantern-Spark can pull them back. Burning one spends it."));
+        _body.AddChild(MakeButton("Burn a Lantern-Spark", () => { _shell.ResolveFateChoice(true); Render(); }));
+        _body.AddChild(MakeButton("Accept the death", () => { _shell.ResolveFateChoice(false); Render(); }));
+    }
+
+    void RenderRequisition()
+    {
+        _body.AddChild(MakeLabel("Requisition", 20, Gold));
+        _body.AddChild(MakeWrap("Choose stores to request. The roll uses that item's availability."));
+        foreach (var item in _shell.RequisitionChoices())
+        {
+            var itemId = item.Id;
+            _body.AddChild(MakeButton("Request " + item.Label, () => { _shell.RequisitionItem(itemId); Render(); }, item.Enabled));
+            if (!string.IsNullOrEmpty(item.Detail))
+                _body.AddChild(MakeWrap(item.Detail));
+        }
+        _body.AddChild(MakeButton("Return to the Safe House", () => { _shell.CloseRequisition(); Render(); }));
     }
 
     void RenderEpilogue()

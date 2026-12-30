@@ -508,7 +508,7 @@ public static class Campaign
         var modifiers = EntryModifiers(campaign, state, caseId);
         var shift = modifiers.TryGetProperty("subtlety_shift", out var shiftEl) ? shiftEl.GetInt32() : 0;
         var subtlety = Clamp(state.Hub.Subtlety + shift, SubtletyMin, SubtletyMax);
-        var caseState = CaseEngine.StartCase(caseDef, subtlety, state.Seals);
+        var caseState = CaseEngine.StartCase(caseDef, subtlety, state.Seals, state.Hub.Heat);
         AddUnique(caseState.Flags, state.CampaignFlags);
         AddUnique(caseState.Flags, AsStrList(modifiers, "add_flags", "invalid_modifiers", "add_flags"));
         AddUnique(caseState.CluesFound, AsStrList(modifiers, "bonus_clues", "invalid_modifiers", "bonus_clues"));
@@ -645,6 +645,7 @@ public static class Campaign
         var caseDef = campaign.Cases[state.CurrentCaseId!];
         var result = CaseEngine.ApplyChoice(caseDef, state.CaseState!, choiceId, roll, target, qualifiedAssistants, lanternSparks);
         state.Hub.Subtlety = state.CaseState!.Subtlety;
+        state.CaseState.Heat = state.Hub.Heat;
         state.Seals = state.CaseState.Seals;
         Dictionary<string, object?>? settled = null;
         if (settleOnComplete && state.CaseState.Completed)

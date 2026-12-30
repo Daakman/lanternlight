@@ -50,7 +50,8 @@ public static partial class TacticalLoop
             var context = TacticalGrid.EvaluateMeleeEngagement(state.Board, attackerId, defenderId, grid);
             Require(context.Ok, context.Reason ?? "not_adjacent", $"{attackerId} cannot melee {defenderId}");
             gangBonus = context.GangBonus;
-            target = attacker.Ws + gangBonus + wsBonus + attacker.AimBonus;
+            target = attacker.Ws + gangBonus + wsBonus + attacker.AimBonus
+                + TalentRules.CombatEffectInt(attacker.Talents, "melee_attack_bonus");
             attackKind = "melee";
         }
         else
@@ -59,6 +60,12 @@ public static partial class TacticalLoop
             var context = TacticalGrid.EvaluateRangedShot(state.Board, attackerId, defenderId, grid);
             Require(context.Ok, context.Reason ?? "no_los", $"{attackerId} cannot shoot {defenderId}");
             target = attacker.Bs + context.TotalBsModifier + attacker.AimBonus + FiringModeConfig(mode).Modifier;
+            if (attacker.AimBonus > 0)
+                target += TalentRules.CombatEffectInt(attacker.Talents, "ranged_called_shot_bonus");
+            if (defender.MovedThisRound)
+                target -= TalentRules.CombatEffectInt(defender.Talents, "ranged_defence_bonus");
+            target -= TalentRules.CombatEffectInt(defender.Talents, "incoming_ranged_penalty");
+            target -= defender.SustainedDefenceBonus;
             coverAp = catalog.Rules.Combat.CoverAddsArmour ? context.CoverAp : 0;
             rangeBand = context.RangeBand;
             totalBs = context.TotalBsModifier;
@@ -186,6 +193,8 @@ public static partial class TacticalLoop
             {
                 locationAp = ArmourFor(defender, location);
                 var oneRoll = attacker.WeaponBonus;
+                if (aimUsed > 0)
+                    oneRoll += TalentRules.CombatEffectInt(attacker.Talents, "ranged_damage_bonus");
                 var dice = Math.Max(1, attacker.WeaponDamageCount);
                 for (var d = 0; d < dice; d++) oneRoll += rng.Die(attacker.WeaponDamageSides);
                 var oneSoak = CharacteristicBonus(defender.Tgh) + Math.Max(0, locationAp + coverAp - attacker.WeaponPen);

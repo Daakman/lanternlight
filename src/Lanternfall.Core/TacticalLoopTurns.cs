@@ -95,7 +95,7 @@ public static partial class TacticalLoop
         Require(combatant is not null, "no_actor", "no current combatant");
         if (state.TurnBegun)
         {
-            if (!combatant!.Alive || combatant.Wounds <= 0)
+            if (!combatant!.Alive)
             {
                 state.TurnBegun = false;
                 return new BeginTurnOutcome { Advance = AdvanceTurn(state, data, grid, combatant.Id) };
@@ -265,7 +265,13 @@ public static partial class TacticalLoop
                 nextIndex = 0;
                 wrapped = true;
                 state.RoundNumber += 1;
-                foreach (var combatant in state.Combatants.Values) combatant.Delayed = false;
+                foreach (var combatant in state.Combatants.Values)
+                {
+                    combatant.Delayed = false;
+                    combatant.MovedThisRound = false;
+                    combatant.ExtraDodgeUsed = false;
+                    DropLastWick(state, combatant);
+                }
             }
         }
 
@@ -280,6 +286,12 @@ public static partial class TacticalLoop
         {
             state.RoundNumber += 1;
             wrapped = true;
+            foreach (var combatant in state.Combatants.Values)
+            {
+                combatant.MovedThisRound = false;
+                combatant.ExtraDodgeUsed = false;
+                DropLastWick(state, combatant);
+            }
         }
         state.TurnIndex = livingIndex.Value;
         state.TurnBegun = false;

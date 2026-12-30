@@ -60,6 +60,7 @@ public sealed class CaseRunState
     public List<string> Flags { get; set; } = [];
     public List<string> CluesFound { get; set; } = [];
     public int Subtlety { get; set; } = 50;
+    public int Heat { get; set; }
     public int Seals { get; set; }
     public int InfluenceDelta { get; set; }
     public int CorruptionDelta { get; set; }
@@ -432,7 +433,7 @@ public static class CaseEngine
         return caseDef;
     }
 
-    public static CaseRunState StartCase(JsonElement caseDef, int subtlety = SubtletyDefault, int seals = 0)
+    public static CaseRunState StartCase(JsonElement caseDef, int subtlety = SubtletyDefault, int seals = 0, int heat = 0)
     {
         caseDef = ValidateCase(caseDef);
         subtlety = Clamp(subtlety, SubtletyMin, SubtletyMax);
@@ -444,6 +445,7 @@ public static class CaseEngine
             CurrentSceneId = start,
             VisitedScenes = [start],
             Subtlety = subtlety,
+            Heat = Math.Max(0, heat),
             Seals = seals,
         };
     }
@@ -491,6 +493,10 @@ public static class CaseEngine
         var minSubtlety = choice.TryGetProperty("min_subtlety", out var ms) ? ms.GetInt32() : 0;
         var minSeals = choice.TryGetProperty("min_seals", out var mse) ? mse.GetInt32() : 0;
         if (state.Subtlety < minSubtlety || state.Seals < minSeals)
+            return false;
+        if (choice.TryGetProperty("min_heat", out var minHeat) && state.Heat < minHeat.GetInt32())
+            return false;
+        if (choice.TryGetProperty("max_heat", out var maxHeat) && state.Heat > maxHeat.GetInt32())
             return false;
         return true;
     }
@@ -871,6 +877,7 @@ public static class CaseEngine
             ["flags"] = state.Flags.ToList(),
             ["clues_found"] = state.CluesFound.ToList(),
             ["subtlety"] = state.Subtlety,
+            ["heat"] = state.Heat,
             ["seals"] = state.Seals,
             ["influence_delta"] = state.InfluenceDelta,
             ["corruption_delta"] = state.CorruptionDelta,
@@ -1082,6 +1089,7 @@ public static class CaseEngine
             Flags = ReadStringArray(data, "flags"),
             CluesFound = ReadStringArray(data, "clues_found"),
             Subtlety = subtlety,
+            Heat = data.TryGetProperty("heat", out var heatEl) ? Math.Max(0, AsInt(heatEl, "invalid_progress", "heat must be an integer")) : 0,
             Seals = seals,
             InfluenceDelta = data.TryGetProperty("influence_delta", out var inf) ? inf.GetInt32() : 0,
             CorruptionDelta = data.TryGetProperty("corruption_delta", out var corr) ? corr.GetInt32() : 0,
