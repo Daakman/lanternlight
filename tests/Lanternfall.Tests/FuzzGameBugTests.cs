@@ -157,8 +157,12 @@ static class FuzzGameBugTests
             var reload = shell.Battle().Actions.Single(action => action.Id == "reload");
             True(!reload.Enabled, "reload stayed enabled for a melee weapon");
             True(reload.Reason.Contains("magazine", StringComparison.OrdinalIgnoreCase), reload.Reason);
+            var halves = actor.HalfActionsLeft;
+            var logCount = shell.Encounter!.CombatLog.Count;
             True(!shell.Reload(), "melee reload was accepted");
             True(shell.LastError.Contains("magazine", StringComparison.OrdinalIgnoreCase), shell.LastError);
+            Eq(halves, actor.HalfActionsLeft, "rejected reload spent a half action");
+            Eq(logCount, shell.Encounter.CombatLog.Count, "rejected reload wrote a combat log line");
         });
 
         Test("fuzz bug: jammed roster click selects the target and does not attack", () =>
@@ -176,9 +180,49 @@ static class FuzzGameBugTests
             True(shell.SelectTarget(target), shell.LastError);
             True(!BattleTargetClick.ShouldAttack(shell.Battle(), shell.AttackableEnemyIds(), target),
                 "jammed roster click would still attack");
+            True(shell.SelectTarget(target), shell.LastError);
+            Eq(target, shell.SelectedTargetId);
             var wounds = shell.Encounter!.Combatants[target].Wounds;
             True(!shell.Attack(target), "jammed attack was accepted");
             Eq(wounds, shell.Encounter.Combatants[target].Wounds);
+        });
+
+        Test("fuzz bug: unknown and dead burst targets are rejected without state change", () =>
+        {
+            var shell = CampaignBattle();
+            var actor = TacticalLoop.CurrentCombatant(shell.Encounter!)!;
+            actor.WeaponRofSemi = Math.Max(1, actor.WeaponRofSemi);
+            actor.WeaponRofFull = Math.Max(2, actor.WeaponRofFull);
+            var halves = actor.HalfActionsLeft;
+            var selected = shell.SelectedTargetId;
+            var wounds = shell.Encounter!.Combatants.ToDictionary(pair => pair.Key, pair => pair.Value.Wounds);
+            True(!shell.SemiBurst("zz_no_such_unit"), "unknown semi-burst target was accepted");
+            True(shell.LastError.Contains("not available", StringComparison.OrdinalIgnoreCase), shell.LastError);
+            True(!shell.FullBurst("zz_no_such_unit"), "unknown full-burst target was accepted");
+            Eq(halves, actor.HalfActionsLeft, "rejected burst spent actions");
+            Eq(selected, shell.SelectedTargetId, "rejected burst changed the selected target");
+            foreach (var (id, before) in wounds)
+                Eq(before, shell.Encounter.Combatants[id].Wounds, id + " wounds changed");
+
+            var attackable = shell.AttackableEnemyIds();
+            True(attackable.Count > 0, "no living foe to mark dead");
+            var foe = shell.Encounter.Combatants[attackable[0]];
+            foe.Wounds = 0;
+            foe.Alive = false;
+            True(!shell.SemiBurst(foe.Id), "dead semi-burst target was accepted");
+            True(!shell.FullBurst(foe.Id), "dead full-burst target was accepted");
+            Eq(halves, actor.HalfActionsLeft, "dead burst target spent actions");
+        });
+
+        Test("exit plate lifts above an overlapping drawer rect", () =>
+        {
+            var plate = IsoLabelLayout.PlaceExitPlate(6, 9, 180, 36, 14, 12,
+            [
+                new IsoScreenRect(0, 0, 0, 0),
+            ]);
+            var drawer = new IsoScreenRect(plate.X - 20, plate.Y - 10, plate.Width + 40, plate.Height + 80);
+            var lifted = IsoLabelLayout.PlaceExitPlate(6, 9, 180, 36, 14, 12, [drawer]);
+            True(!lifted.Intersects(drawer), "exit plate still intersects the drawer");
         });
 
         return tests;

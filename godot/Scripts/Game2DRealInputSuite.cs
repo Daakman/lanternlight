@@ -59,7 +59,7 @@ public partial class Game2DRealInputSuite : Node
 
                     var defeatName = $"defeat retry window {resolution.Width}x{resolution.Height}";
                     var defeat = await RunScenario(defeatName, options, resolution.Width, resolution.Height, options.Seed,
-                        harness => CheckDefeatClearsLeave(harness));
+                        harness => CheckDefeatClearsLeave(harness, report, true, resolution.Width, resolution.Height));
                     report.Scenarios.Add(defeat);
                     if (defeat.Status != "pass") failures++;
                 }
@@ -213,6 +213,12 @@ public partial class Game2DRealInputSuite : Node
         await h.ClickButton("Downtime");
         h.Assert(h.Ui.StationPanelVisible, "Safe House station panel did not open");
         h.Assert(h.ButtonLabels().Any(label => label == "Close"), "Safe House station Close button missing");
+        var brenToggle = h.VisibleButtons().FirstOrDefault(button => button.Text.Contains("Acolyte Bren"));
+        h.Assert(brenToggle is not null, "Safe House station panel hid the Bren duty toggle");
+        var stationView = h.ViewportSize();
+        h.Assert(brenToggle!.GetGlobalRect().Position.Y >= 0
+            && brenToggle.GetGlobalRect().End.Y <= stationView.Y,
+            "Bren duty toggle is outside the visible station panel: " + brenToggle.GetGlobalRect());
         await Milestone(h, report, capture, "02_station_panel.png", "station panel", width, height);
         await h.ClickButton("Close");
         h.Assert(!h.Ui.StationPanelVisible, "Close did not hide the Safe House station panel");
@@ -277,6 +283,7 @@ public partial class Game2DRealInputSuite : Node
         h.Assert(h.Shell.Case().PendingReroll, "failed test did not offer a Lantern-Spark reroll");
         h.Assert(h.ButtonLabels().Any(label => label.Contains("Lantern-Spark")), "Lantern-Spark reroll button missing");
         h.AssertOutcomeActionsUnclipped();
+        await CheckExitLabelsDrawerOpen(h, "Pier Nine");
         await Milestone(h, report, capture, "05_outcome_drawer.png", "outcome drawer", width, height);
         await CheckDrawerClickThrough(h);
         await h.ClickButton("Close");
@@ -328,6 +335,8 @@ public partial class Game2DRealInputSuite : Node
         h.Assert(h.Screen == ShellScreen.Case, "victory/defeat did not return to the case");
         h.Assert(h.Ui.ExploreVisible, "exploration room did not return after combat");
         await Milestone(h, report, capture, "08_after_combat.png", "after combat", width, height);
+        if (h.Ui.OutcomeDrawerVisible)
+            await CheckExitLabelsDrawerOpen(h, "Cinder Warehouse (after combat)");
         await CheckExitLabels(h, "Cinder Warehouse (after combat)");
 
         await h.OpenMenuAction("Return to Title");
@@ -372,7 +381,7 @@ public partial class Game2DRealInputSuite : Node
     // mouse-ignored while the retry window shows (ClearBattleResult, run
     // from ShowCombatTransition). Forces the defeat the same way the C#
     // wipe-recovery tests do, then drives Return with a real click.
-    async Task CheckDefeatClearsLeave(Game2DRealInputHarness h)
+    async Task CheckDefeatClearsLeave(Game2DRealInputHarness h, PlaytestReport report, bool capture, int width, int height)
     {
         await h.FinishCharGen();
         await AdvanceToWarehouse(h);
@@ -400,10 +409,11 @@ public partial class Game2DRealInputSuite : Node
         await h.ClickButton("Return");
         h.Assert(h.Screen == ShellScreen.Case, "defeat check: Return did not return to the case");
         h.Assert(h.Ui.BattleIntroVisible, "defeat check: retry window did not show after defeat");
-        h.Assert(h.ButtonLabels().Any(label => label.Contains("Enter the confrontation")),
-            "defeat check: retry window has no Enter the confrontation button");
+        h.Assert(h.ButtonLabels().Any(label => label.Contains("Retinue down: recover at the Safe House")),
+            "defeat check: wiped retry window has no recover-at-Safe-House button");
         h.Assert(!h.Ui.Hud.LeaveVisible, "defeat check: stale Return to Case stayed visible under the retry window");
         h.Assert(h.Ui.Hud.LeaveIgnoresMouse, "defeat check: stale Return to Case still intercepts the mouse");
+        await Milestone(h, report, capture, "09_wiped_retry.png", "wiped retry", width, height);
     }
 
     static async Task TravelToPierNine(Game2DRealInputHarness h)
@@ -1232,6 +1242,47 @@ public partial class Game2DRealInputSuite : Node
             }
         }
         GD.Print($"  EXIT LABELS {label} [{view.RoomId}]: {exits.Count} exit label(s) checked, pixels={pixels is not null}");
+    }
+
+    // Same exit-label readability checks, but with the outcome drawer left
+    // open. No exit plate may intersect the drawer, at either resolution.
+    async Task CheckExitLabelsDrawerOpen(Game2DRealInputHarness h, string label)
+    {
+        h.Assert(h.Ui.OutcomeDrawerVisible, $"EXIT LABELS {label}: outcome drawer is not open");
+        await h.Frames(4);
+        var board = h.Ui.Explore;
+        var view = board.View;
+        var drawn = board.DrawnExitLabels;
+        var exitTiles = view.Tiles
+            .Where(t => t.InteractableKind == "exit" && !string.IsNullOrEmpty(t.InteractableLabel))
+            .ToList();
+        h.Assert(drawn.Count == exitTiles.Count,
+            $"EXIT LABELS {label} drawer open: drawn {drawn.Count} labels for {exitTiles.Count} exit tiles in {view.RoomId}");
+        var drawer = h.Ui.OutcomeDrawerRect;
+        var pixels = await CaptureViewportImage(h);
+        var vp = h.ViewportSize();
+        foreach (var tile in exitTiles)
+        {
+            var entry = drawn.FirstOrDefault(d => d.X == tile.X && d.Y == tile.Y);
+            var expected = Concise(tile.InteractableLabel!);
+            h.Assert(entry.Text.Length > 0,
+                $"EXIT LABEL {label} drawer open [{view.RoomId}] {tile.X},{tile.Y}: no drawn label, expected='{expected}'");
+            h.Assert(!entry.ViewportRect.Intersects(drawer),
+                $"EXIT LABEL {label} drawer open [{view.RoomId}] {tile.X},{tile.Y}: plate {entry.ViewportRect} intersects drawer {drawer}");
+            var inside = entry.ViewportRect.Position.X >= -0.5f && entry.ViewportRect.Position.Y >= -0.5f
+                && entry.ViewportRect.End.X <= vp.X + 0.5f && entry.ViewportRect.End.Y <= vp.Y + 0.5f;
+            h.Assert(inside,
+                $"EXIT LABEL {label} drawer open [{view.RoomId}] {tile.X},{tile.Y}: plate {entry.ViewportRect} is outside the viewport");
+            if (pixels is not null)
+            {
+                var toImage = pixels.GetWidth() == (int)MathF.Round(vp.X) && pixels.GetHeight() == (int)MathF.Round(vp.Y)
+                    ? Transform2D.Identity
+                    : h.Ui.GetViewport().GetFinalTransform();
+                var (pixelOk, detail) = CheckExitLabelPixels(label + " drawer open", entry, pixels, toImage);
+                h.Assert(pixelOk, $"EXIT LABEL PIXELS {label} drawer open [{view.RoomId}] {tile.X},{tile.Y}: {detail}");
+            }
+        }
+        GD.Print($"  EXIT LABELS {label} drawer open [{view.RoomId}]: {exitTiles.Count} exit label(s) checked, pixels={pixels is not null}");
     }
 
     // Hover-plate check, headless (no screenshots): a hovered exit must

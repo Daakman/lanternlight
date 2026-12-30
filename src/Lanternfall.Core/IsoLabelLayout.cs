@@ -62,6 +62,13 @@ public static class IsoLabelLayout
             if (avoid.All(label => !candidate.Intersects(label)))
                 return candidate;
         }
+        var blocker = avoid.FirstOrDefault(label => candidates[0].Intersects(label));
+        if (blocker.Width > 0f && blocker.Height > 0f)
+        {
+            var lifted = PlateAt(centre.X, blocker.Y - plateHeight - 6f, plateWidth, plateHeight, bounds);
+            if (avoid.All(label => !lifted.Intersects(label)))
+                return lifted;
+        }
         return candidates[0];
     }
 

@@ -353,6 +353,11 @@ public sealed partial class GameShell
 
         public bool SemiBurst(string? targetId = null)
         {
+            if (!string.IsNullOrEmpty(targetId) && !TargetIsLivingFoe(targetId))
+            {
+                _host.Fail("that target is not available");
+                return false;
+            }
             var id = targetId ?? _selectedTargetId ?? NearestEnemyId();
             if (!TargetIsLivingFoe(id))
                 id = NearestEnemyId();
@@ -363,6 +368,11 @@ public sealed partial class GameShell
 
         public bool FullBurst(string? targetId = null)
         {
+            if (!string.IsNullOrEmpty(targetId) && !TargetIsLivingFoe(targetId))
+            {
+                _host.Fail("that target is not available");
+                return false;
+            }
             var id = targetId ?? _selectedTargetId ?? NearestEnemyId();
             if (!TargetIsLivingFoe(id))
                 id = NearestEnemyId();

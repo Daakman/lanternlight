@@ -57,6 +57,7 @@ public partial class Game2D : Node2D
         if (focus is not null)
             _camera.FocusTile(focus.X, focus.Y);
         FillExplorationHud(view, caseView);
+        _explore.SetDrawerAvoid(_exploreHud.OutcomeVisible ? _exploreHud.OutcomeRect : null);
         if (caseView is { PendingEncounter: true })
             ShowCombatTransition();
         else
@@ -126,11 +127,16 @@ public partial class Game2D : Node2D
         else
             _exploreHud.HidePopup();
 
-        if (!string.IsNullOrEmpty(_shell.LastMessage))
+        var drawerText = showOutcome ? outcome : "";
+        if (!string.IsNullOrEmpty(_shell.LastMessage)
+            && !string.Equals(_shell.LastMessage, drawerText, StringComparison.Ordinal)
+            && (string.IsNullOrEmpty(drawerText) || !drawerText.Contains(_shell.LastMessage, StringComparison.Ordinal)))
         {
             _exploreHud.ShowNotice(_shell.LastMessage);
             _noticeUntilMs = 0;
         }
+        else if (_noticeUntilMs == 0)
+            _exploreHud.HideNotice();
     }
 
     void FillJournal(CaseView? caseView)
@@ -185,7 +191,7 @@ public partial class Game2D : Node2D
         }
         if (caseView is { PendingEncounter: true })
         {
-            _exploreHud.OutcomeActions.AddChild(MakeButton("Enter the confrontation", EnterArmedCombat, CanFieldAcolyte()));
+            _exploreHud.OutcomeActions.AddChild(MakeButton(ConfrontationLabel(), EnterArmedCombat, CanFieldAcolyte()));
         }
         if (caseView is not null && caseView.Choices.Count == 0 && !caseView.PendingEncounter)
             _exploreHud.OutcomeActions.AddChild(MakeButton("Continue", () => { _shell.ContinueFromCase(); Render(); }));

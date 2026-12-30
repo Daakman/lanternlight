@@ -83,13 +83,13 @@ public partial class ExplorationHud2D : CanvasLayer
         _status.AutowrapMode = TextServer.AutowrapMode.Off;
         _notice = MakeLabel("", 14, Gold);
         _notice.Name = "ExploreNotice";
-        _notice.AutowrapMode = TextServer.AutowrapMode.Off;
+        _notice.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _notice.HorizontalAlignment = HorizontalAlignment.Center;
         _notice.SetAnchorsPreset(Control.LayoutPreset.CenterTop);
-        _notice.OffsetLeft = -200;
-        _notice.OffsetRight = 200;
+        _notice.OffsetLeft = -280;
+        _notice.OffsetRight = 280;
         _notice.OffsetTop = 64;
-        _notice.OffsetBottom = 88;
+        _notice.OffsetBottom = 112;
         _notice.Visible = false;
         _root.AddChild(_notice);
         titles.AddChild(_status);
@@ -298,10 +298,10 @@ public partial class ExplorationHud2D : CanvasLayer
         _journal.OffsetRight = _conversation.Visible || _station.Visible ? -(panel + 16) : -8;
         _outcome.OffsetLeft = -Mathf.Min(420f, view.X * 0.42f);
         _outcome.OffsetRight = Mathf.Min(420f, view.X * 0.42f);
-        // Keep the drawer above the south-wall exit plates so a two-line
-        // Pier Nine travel label stays readable while the drawer is open.
-        _outcome.OffsetTop = -220;
-        _outcome.OffsetBottom = -88;
+        // 192 px, matching the pre-#13 drawer, so a normal outcome is
+        // readable without scrolling. Exit plates lift above this rect.
+        _outcome.OffsetTop = -248;
+        _outcome.OffsetBottom = -56;
         if (_corners.GetChildCount() > 0 && _corners.GetChild(0) is CanvasItem loadoutCorner)
             loadoutCorner.Visible = !_station.Visible;
         // Sit fully above the bottom corner bar (Inspect Loadout / Save Game / Menu),

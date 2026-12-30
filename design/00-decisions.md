@@ -2,6 +2,13 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-30 — Outcome drawer height, exit plates, and QA follow-ups
+- **Outcome drawer** is 192 px again so a normal outcome is readable without scrolling. Exit plates lift above the open drawer.
+- **Notice strip** wraps, does not repeat the drawer text, and clears when the drawer closes.
+- **Wiped confrontation button** reads `Retinue down: recover at the Safe House`.
+- **Reload** checks for a magazine before spending actions. **Semi-burst and full-burst** reject unknown or dead targets with no state change.
+- **Bren duty toggle** sits at the top of the Downtime station panel.
+
 ## 2026-12-30 — Fuzz-found shell and battle guards
 - **Case choices** require the Case screen. A null or empty choice ID, an unknown NPC, and dialogue or travel from Hub, Loadout, or Battle are rejected through `LastError`.
 - **Attack** rejects an explicit unknown or dead target instead of falling back to the nearest living foe. Auto-fight picks a new living foe for a second shot when the first target falls.

@@ -27,6 +27,8 @@ public partial class ExplorationBoard2D : Node2D
     int? _hoverX;
     int? _hoverY;
     IsoRoomPick? _hoverPick;
+    IsoScreenRect? _drawerAvoid;
+    Rect2? _drawerViewport;
 
     public IsoRoomView View => _view;
 
@@ -95,6 +97,28 @@ public partial class ExplorationBoard2D : Node2D
         RebuildTokens();
         RebuildProps();
         ApplyHover();
+        RefreshLabelLayer();
+    }
+
+    /// <summary>Keeps exit plates off the open outcome drawer. Pass null
+    /// when the drawer is closed. The rect is in viewport coordinates.</summary>
+    public void SetDrawerAvoid(Rect2? viewportRect)
+    {
+        IsoScreenRect? next = null;
+        Rect2? nextViewport = null;
+        if (viewportRect is { } rect && rect.Size.X > 0f && rect.Size.Y > 0f && IsInsideTree())
+        {
+            nextViewport = rect;
+            var inv = GetGlobalTransformWithCanvas().AffineInverse();
+            var a = inv * rect.Position;
+            var b = inv * rect.End;
+            var left = Math.Min(a.X, b.X);
+            var top = Math.Min(a.Y, b.Y);
+            next = new IsoScreenRect(left, top, Math.Abs(b.X - a.X), Math.Abs(b.Y - a.Y));
+        }
+        if (Equals(_drawerAvoid, next) && _drawerViewport == nextViewport) return;
+        _drawerAvoid = next;
+        _drawerViewport = nextViewport;
         RefreshLabelLayer();
     }
 
@@ -232,8 +256,11 @@ public partial class ExplorationBoard2D : Node2D
                 var hovered = _hoverX == tile.X && _hoverY == tile.Y && HoverHighlightsBackgroundTile;
                 var avoid = _view.Actors.SelectMany(actor => IsoLabelLayout.TokenLabelRects(actor, (label, size) =>
                     font.GetStringSize(label, HorizontalAlignment.Left, -1, size).X)).ToList();
+                if (_drawerAvoid is { } drawer)
+                    avoid.Add(drawer);
                 var spec = ComputeExitPlate(font, centre, text, tile.X, tile.Y,
                     hovered ? new Color("f0d878") : new Color("e8dcc8"), avoid);
+                spec = LiftPlateAboveDrawer(spec);
                 specs.Add(spec);
                 _drawnExitLabels.Add(new DrawnExitLabel
                 {
@@ -284,6 +311,19 @@ public partial class ExplorationBoard2D : Node2D
         var plateHeight = lines.Count * LabelLineHeight + 8f;
         var placed = IsoLabelLayout.PlaceExitPlate(tileX, tileY, plateWidth, plateHeight, _view.Width, _view.Height, avoid);
         return new LabelPlateSpec(new Rect2(placed.X, placed.Y, placed.Width, placed.Height), lines, lineWidths, color);
+    }
+
+    LabelPlateSpec LiftPlateAboveDrawer(LabelPlateSpec spec)
+    {
+        if (_drawerViewport is not { } drawer || !IsInsideTree()) return spec;
+        var viewport = ToViewportRect(spec.WorldRect);
+        if (!viewport.Intersects(drawer)) return spec;
+        var targetTop = drawer.Position.Y - viewport.Size.Y - 8f;
+        var inv = GetGlobalTransformWithCanvas().AffineInverse();
+        var worldTop = inv * new Vector2(viewport.Position.X, targetTop);
+        var world = spec.WorldRect;
+        world.Position = new Vector2(world.Position.X, worldTop.Y);
+        return spec with { WorldRect = world };
     }
 
     static LabelPlateSpec ComputePlate(
