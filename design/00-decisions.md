@@ -10,6 +10,9 @@ Record every locked decision here, newest first. Format: date — decision — w
 - **The mover's own tile** is not a reachable destination.
 - **Melee controllers** close on the nearest reachable foe and attack when adjacent. Ranged hold-and-suppress behaviour is unchanged.
 - **Melee damage** still uses the weapon expression only. LoopCombatant has no Strength, so a Strength bonus is left as a later design decision.
+- **Reachable tiles** exclude the mover's own tile in `TacticalGrid.ReachableTiles`.
+- **Healing a downed combatant** above 0 wounds clears `downed`, restores `Alive`, and sets board `Fighting`.
+- **Charge** may target a downed foe, matching attacks, bursts, and powers. Dead targets stay refused.
 
 ## 2026-12-30 — Defeat screen notice, opaque Confrontation panel
 - **A pending confrontation** hides the notice strip so the defeat line is not repeated under the header.

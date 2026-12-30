@@ -107,7 +107,7 @@ public static partial class TacticalLoop
         {
             Require(!string.IsNullOrEmpty(targetId), "missing_target", "charge needs target_id");
             Require(destX is not null && destY is not null, "missing_destination", "charge needs dest_x and dest_y");
-            Require(state.Combatants.TryGetValue(targetId!, out var target) && target.Alive, "unknown_unit", $"unknown target {targetId}");
+            Require(state.Combatants.TryGetValue(targetId!, out var target) && !target.Dead, "unknown_unit", $"unknown target {targetId}");
             Require(combatant.Faction != target!.Faction, "friendly_fire", $"{combatant.Id} cannot charge ally {target.Id}");
             var targetUnit = state.Board.GetUnit(targetId!);
             Require(TacticalGrid.ChebyshevDistance(destX!.Value, destY!.Value, targetUnit.X, targetUnit.Y)
@@ -241,7 +241,7 @@ public static partial class TacticalLoop
             state.Combatants.TryGetValue(targetId!, out var target);
             var mp = HalfMovePoints(combatant, data) * data.Rules.Movement.ChargeMultiplier;
             ApplyMove(DoMove(state, combatant, destX!.Value, destY!.Value, mp, data, grid, rng, action));
-            if (combatant.Alive && target!.Alive)
+            if (combatant.Alive && target is { Dead: false })
                 result.Attack = ResolveAttack(state, combatant.Id, targetId!, rng, data, grid, melee: true, wsBonus: action.WsBonus ?? 0, reaction: reaction);
         }
         else if (actionId == "defensive_stance")

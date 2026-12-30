@@ -603,7 +603,8 @@ public static class TacticalGrid
                 }
             }
         }
-        return best.Select(kv => new ReachableTile(kv.Key.X, kv.Key.Y, kv.Value))
+        return best.Where(kv => kv.Key.X != start.X || kv.Key.Y != start.Y)
+            .Select(kv => new ReachableTile(kv.Key.X, kv.Key.Y, kv.Value))
             .OrderBy(t => t.Y).ThenBy(t => t.X).ToList();
     }
 

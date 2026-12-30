@@ -94,7 +94,11 @@ public sealed partial class GameShell
         {
             if (Encounter is not null && BattleMemberIds.FirstOrDefault(kv => kv.Value == memberId).Key is { } unitId
                 && Encounter.Combatants.TryGetValue(unitId, out var combatant))
+            {
                 combatant.Wounds = wounds;
+                TacticalLoop.RefreshLife(Encounter, combatant);
+                TacticalLoop.RefreshStatus(Encounter, _host._turnOrder);
+            }
         }
 
         public BattleView Battle()
@@ -190,10 +194,7 @@ public sealed partial class GameShell
             {
                 var budget = MoveBudget(current, _pendingBattleAction);
                 foreach (var tile in TacticalGrid.ReachableTiles(encounter.Board, current.Id, _host._maps, budget))
-                {
-                    if (tile.X == current.X && tile.Y == current.Y) continue;
                     reachable.Add((tile.X, tile.Y));
-                }
             }
             for (var y = 0; y < encounter.Board.Height; y++)
             {
@@ -422,10 +423,7 @@ public sealed partial class GameShell
                     : current.HalfActionsLeft >= 1 ? MoveBudget(current, "half_move") : 0;
             if (budget <= 0) return tiles;
             foreach (var tile in TacticalGrid.ReachableTiles(Encounter.Board, current.Id, _host._maps, budget))
-            {
-                if (tile.X == current.X && tile.Y == current.Y) continue;
                 tiles.Add((tile.X, tile.Y));
-            }
             return tiles;
         }
 

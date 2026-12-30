@@ -309,6 +309,67 @@ static class CombatAuditFixTests
             True(closed <= 1, $"ash_preacher stayed at distance {closed}");
         });
 
+        Test("healing a downed combatant restores Alive and Fighting", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell);
+            shell.QuickSkirmish();
+            True(shell.Encounter is not null, shell.LastError);
+            shell.StepAiUntilPlayer();
+            var lead = shell.Party!.Members[0];
+            foreach (var combatant in shell.Encounter!.Combatants.Values.Where(c => TacticalLoop.IsPlayerFaction(c.Faction)))
+            {
+                combatant.Wounds = 0;
+                combatant.Alive = false;
+                if (!combatant.Conditions.Contains("downed")) combatant.Conditions.Add("downed");
+                shell.Encounter.Board.GetUnit(combatant.Id).Fighting = false;
+            }
+            lead.Snapshot.Wounds = 0;
+            True(shell.UseConsumable(lead.Id, "field_apothecary_kit"), shell.LastError);
+            var revived = shell.Encounter.Combatants.Values.Where(c => TacticalLoop.IsPlayerFaction(c.Faction) && c.Wounds > 0).ToList();
+            Eq(1, revived.Count);
+            True(revived[0].Alive, "healed combatant should be alive");
+            True(!revived[0].Conditions.Contains("downed"), "healed combatant should leave downed");
+            True(shell.Encounter.Board.GetUnit(revived[0].Id).Fighting, "healed combatant should fight again");
+        });
+
+        Test("charge is allowed against a downed foe", () =>
+        {
+            var catalog = Catalog();
+            var maps = Maps();
+            var state = Start(
+            [
+                Fighter("acolyte_a", "lanternate", 5, 5, range: 1, agility: 40),
+                Fighter("knife_a", "opposition", 5, 7, range: 1),
+            ]);
+            AdvanceTo(state, "acolyte_a");
+            state.Combatants["knife_a"].Wounds = 0;
+            state.Combatants["knife_a"].Alive = false;
+            state.Board.GetUnit("knife_a").Fighting = false;
+            var result = TacticalLoop.ExecuteAction(state, "charge", catalog, maps, destX: 5, destY: 6, targetId: "knife_a");
+            True(result.Ok, result.Reason ?? "charge on a downed foe should resolve");
+            Eq(5, state.Combatants["acolyte_a"].X);
+            Eq(6, state.Combatants["acolyte_a"].Y);
+        });
+
+        Test("Clear Jam stays available while a rifle is jammed", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell);
+            shell.QuickSkirmish();
+            True(shell.Encounter is not null, shell.LastError);
+            shell.StepAiUntilPlayer();
+            var actor = TacticalLoop.CurrentCombatant(shell.Encounter!)!;
+            True(actor.WeaponRange > 1, "skirmish lead should carry a rifle");
+            actor.Jammed = true;
+            var battle = shell.Battle();
+            var clear = battle.Actions.First(action => action.Id == "clear_jam");
+            True(clear.Enabled, clear.Reason);
+            True(battle.Actions.First(action => action.Id == "attack").Enabled == false);
+            True(shell.ClearJam(), shell.LastError);
+            True(!actor.Jammed);
+        });
+
         Test("ranged hold-and-suppress AI still aims instead of closing like a melee controller", () =>
         {
             var catalog = Catalog();

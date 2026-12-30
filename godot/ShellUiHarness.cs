@@ -145,6 +145,20 @@ public sealed class ShellUiHarness : IDisposable
             }
             if (_shell.Battle().PlayerTurn)
             {
+                var battle = _shell.Battle();
+                var actor = _shell.Encounter is null ? null : TacticalLoop.CurrentCombatant(_shell.Encounter);
+                var jammed = actor is { Jammed: true, WeaponRange: > 1 };
+                var empty = actor is { WeaponSpent: true, WeaponRange: > 1 } || (actor is { WeaponRange: > 1 } && actor.Ammo <= 0);
+                if (jammed && battle.Actions.Any(action => action.Id == "clear_jam" && action.Enabled))
+                {
+                    await Press("Clear Jam");
+                    continue;
+                }
+                if (empty && battle.Actions.Any(action => action.Id == "reload" && action.Enabled))
+                {
+                    await Press("Reload");
+                    continue;
+                }
                 var attackable = _shell.AttackableEnemyIds();
                 var attack = FindButtons(_shellUi).FirstOrDefault(button =>
                     !button.Disabled && button.Text.StartsWith("Attack", StringComparison.OrdinalIgnoreCase));
