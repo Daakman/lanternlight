@@ -254,13 +254,13 @@ public partial class ExplorationBoard2D : Node2D
                 if (text.Length == 0) continue;
                 var centre = IsoMath.TileToScreen(tile.X, tile.Y);
                 var hovered = _hoverX == tile.X && _hoverY == tile.Y && HoverHighlightsBackgroundTile;
-                var avoid = _view.Actors.SelectMany(actor => IsoLabelLayout.TokenLabelRects(actor, (label, size) =>
+                var avoid = _view.Actors.SelectMany(actor => IsoLabelLayout.TokenAvoidRects(actor, (label, size) =>
                     font.GetStringSize(label, HorizontalAlignment.Left, -1, size).X)).ToList();
                 if (_drawerAvoid is { } drawer)
                     avoid.Add(drawer);
                 var spec = ComputeExitPlate(font, centre, text, tile.X, tile.Y,
                     hovered ? new Color("f0d878") : new Color("e8dcc8"), avoid);
-                spec = LiftPlateAboveDrawer(spec);
+                spec = LiftPlateAboveDrawer(spec, avoid);
                 specs.Add(spec);
                 _drawnExitLabels.Add(new DrawnExitLabel
                 {
@@ -313,17 +313,44 @@ public partial class ExplorationBoard2D : Node2D
         return new LabelPlateSpec(new Rect2(placed.X, placed.Y, placed.Width, placed.Height), lines, lineWidths, color);
     }
 
-    LabelPlateSpec LiftPlateAboveDrawer(LabelPlateSpec spec)
+    LabelPlateSpec LiftPlateAboveDrawer(LabelPlateSpec spec, IReadOnlyList<IsoScreenRect> avoid)
     {
-        if (_drawerViewport is not { } drawer || !IsInsideTree()) return spec;
-        var viewport = ToViewportRect(spec.WorldRect);
-        if (!viewport.Intersects(drawer)) return spec;
-        var targetTop = drawer.Position.Y - viewport.Size.Y - 8f;
-        var inv = GetGlobalTransformWithCanvas().AffineInverse();
-        var worldTop = inv * new Vector2(viewport.Position.X, targetTop);
+        if (!IsInsideTree()) return spec;
+        bool Clear(Rect2 rect)
+        {
+            var world = new IsoScreenRect(rect.Position.X, rect.Position.Y, rect.Size.X, rect.Size.Y);
+            if (avoid.Any(item => world.Intersects(item))) return false;
+            return _drawerViewport is not { } drawer || !ToViewportRect(rect).Intersects(drawer);
+        }
+
+        if (Clear(spec.WorldRect)) return spec;
         var world = spec.WorldRect;
-        world.Position = new Vector2(world.Position.X, worldTop.Y);
+        if (_drawerViewport is { } drawer)
+        {
+            var viewport = ToViewportRect(world);
+            var targetTop = drawer.Position.Y - viewport.Size.Y - 8f;
+            var inv = GetGlobalTransformWithCanvas().AffineInverse();
+            var worldTop = inv * new Vector2(viewport.Position.X, targetTop);
+            world.Position = new Vector2(world.Position.X, worldTop.Y);
+        }
+        if (Clear(world)) return spec with { WorldRect = world };
+        foreach (var dx in new[] { -world.Size.X - 8f, world.Size.X + 8f, -world.Size.X * 0.5f, world.Size.X * 0.5f })
+        {
+            var candidate = new Rect2(spec.WorldRect.Position.X + dx, world.Position.Y, world.Size.X, world.Size.Y);
+            if (Clear(candidate)) return spec with { WorldRect = candidate };
+            candidate.Position = new Vector2(candidate.Position.X, spec.WorldRect.Position.Y);
+            if (Clear(candidate)) return spec with { WorldRect = candidate };
+        }
         return spec with { WorldRect = world };
+    }
+
+    public IReadOnlyList<Rect2> TokenViewportRects()
+    {
+        var font = ThemeDB.FallbackFont;
+        return _view.Actors.SelectMany(actor => IsoLabelLayout.TokenAvoidRects(actor, (label, size) =>
+                font.GetStringSize(label, HorizontalAlignment.Left, -1, size).X))
+            .Select(rect => ToViewportRect(new Rect2(rect.X, rect.Y, rect.Width, rect.Height)))
+            .ToList();
     }
 
     static LabelPlateSpec ComputePlate(

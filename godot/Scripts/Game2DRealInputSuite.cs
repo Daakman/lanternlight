@@ -288,6 +288,8 @@ public partial class Game2DRealInputSuite : Node
         await CheckDrawerClickThrough(h);
         await h.ClickButton("Close");
         h.Assert(!h.Ui.OutcomeDrawerVisible, "Close did not dismiss the outcome drawer");
+        h.Assert(string.IsNullOrEmpty(h.Ui.ExploreNotice), "closing the drawer repeated the outcome in the notice strip: " + h.Ui.ExploreNotice);
+        await Milestone(h, report, capture, "05b_drawer_closed.png", "drawer closed", width, height);
         h.Assert(h.Shell.Case().PendingReroll, "dismissing the drawer spent or cleared the Lantern-Spark reroll");
         h.Assert(h.Ui.RerollRecoverVisible, "Lantern-Spark Reroll recover control missing after dismissing the drawer");
         h.Assert(h.ButtonLabels().Any(label => label == "Lantern-Spark Reroll"), "Lantern-Spark Reroll button missing from the exploration HUD");
@@ -335,8 +337,7 @@ public partial class Game2DRealInputSuite : Node
         h.Assert(h.Screen == ShellScreen.Case, "victory/defeat did not return to the case");
         h.Assert(h.Ui.ExploreVisible, "exploration room did not return after combat");
         await Milestone(h, report, capture, "08_after_combat.png", "after combat", width, height);
-        if (h.Ui.OutcomeDrawerVisible)
-            await CheckExitLabelsDrawerOpen(h, "Cinder Warehouse (after combat)");
+        await CheckExitLabelsDrawerOpen(h, "Cinder Warehouse (after combat)");
         await CheckExitLabels(h, "Cinder Warehouse (after combat)");
 
         await h.OpenMenuAction("Return to Title");
@@ -1269,6 +1270,9 @@ public partial class Game2DRealInputSuite : Node
                 $"EXIT LABEL {label} drawer open [{view.RoomId}] {tile.X},{tile.Y}: no drawn label, expected='{expected}'");
             h.Assert(!entry.ViewportRect.Intersects(drawer),
                 $"EXIT LABEL {label} drawer open [{view.RoomId}] {tile.X},{tile.Y}: plate {entry.ViewportRect} intersects drawer {drawer}");
+            foreach (var token in board.TokenViewportRects())
+                h.Assert(!entry.ViewportRect.Intersects(token),
+                    $"EXIT LABEL {label} drawer open [{view.RoomId}] {tile.X},{tile.Y}: plate {entry.ViewportRect} intersects token {token}");
             var inside = entry.ViewportRect.Position.X >= -0.5f && entry.ViewportRect.Position.Y >= -0.5f
                 && entry.ViewportRect.End.X <= vp.X + 0.5f && entry.ViewportRect.End.Y <= vp.Y + 0.5f;
             h.Assert(inside,

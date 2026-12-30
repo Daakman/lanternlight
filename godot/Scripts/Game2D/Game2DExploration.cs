@@ -112,7 +112,8 @@ public partial class Game2D : Node2D
         _exploreHud.SetMenuVisible(_menuOpen);
 
         var outcome = CurrentOutcome(caseView);
-        var showOutcome = !inDialogue && !string.IsNullOrEmpty(outcome) && !_outcomeDismissed;
+        var confrontationUp = caseView is { PendingEncounter: true };
+        var showOutcome = !inDialogue && !confrontationUp && !string.IsNullOrEmpty(outcome) && !_outcomeDismissed;
         if (showOutcome)
             FillOutcome(caseView, outcome);
         _exploreHud.SetOutcomeVisible(showOutcome);
@@ -128,7 +129,12 @@ public partial class Game2D : Node2D
             _exploreHud.HidePopup();
 
         var drawerText = showOutcome ? outcome : "";
-        if (!string.IsNullOrEmpty(_shell.LastMessage)
+        var dismissedOutcome = _outcomeDismissed && !string.IsNullOrEmpty(outcome)
+            && (string.Equals(_shell.LastMessage, outcome, StringComparison.Ordinal)
+                || outcome.Contains(_shell.LastMessage, StringComparison.Ordinal)
+                || _shell.LastMessage.Contains(outcome, StringComparison.Ordinal));
+        if (!dismissedOutcome
+            && !string.IsNullOrEmpty(_shell.LastMessage)
             && !string.Equals(_shell.LastMessage, drawerText, StringComparison.Ordinal)
             && (string.IsNullOrEmpty(drawerText) || !drawerText.Contains(_shell.LastMessage, StringComparison.Ordinal)))
         {

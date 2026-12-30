@@ -44,6 +44,16 @@ public static class IsoLabelLayout
         ];
     }
 
+    /// <summary>Token body, from the head at -28 to the footing at +10.</summary>
+    public static IsoScreenRect TokenBodyRect(IsoRoomActor actor)
+    {
+        var centre = IsoMath.TileToScreen(actor.X, actor.Y);
+        return new IsoScreenRect(centre.X - 18f, centre.Y - 28f, 36f, 38f);
+    }
+
+    public static IReadOnlyList<IsoScreenRect> TokenAvoidRects(IsoRoomActor actor, Func<string, int, float>? measure = null) =>
+        [TokenBodyRect(actor), .. TokenLabelRects(actor, measure)];
+
     public static IsoScreenRect PlaceExitPlate(
         int tileX, int tileY, float plateWidth, float plateHeight,
         int boardWidth, int boardHeight, IReadOnlyList<IsoScreenRect> avoid)
@@ -62,12 +72,17 @@ public static class IsoLabelLayout
             if (avoid.All(label => !candidate.Intersects(label)))
                 return candidate;
         }
-        var blocker = avoid.FirstOrDefault(label => candidates[0].Intersects(label));
-        if (blocker.Width > 0f && blocker.Height > 0f)
+        foreach (var blocker in avoid.Where(label => label.Width > 0f && label.Height > 0f))
         {
             var lifted = PlateAt(centre.X, blocker.Y - plateHeight - 6f, plateWidth, plateHeight, bounds);
             if (avoid.All(label => !lifted.Intersects(label)))
                 return lifted;
+            var left = PlateAt(blocker.X - plateWidth * 0.5f - 6f, centre.Y - plateHeight * 0.5f, plateWidth, plateHeight, bounds);
+            if (avoid.All(label => !left.Intersects(label)))
+                return left;
+            var right = PlateAt(blocker.Right + plateWidth * 0.5f + 6f, centre.Y - plateHeight * 0.5f, plateWidth, plateHeight, bounds);
+            if (avoid.All(label => !right.Intersects(label)))
+                return right;
         }
         return candidates[0];
     }

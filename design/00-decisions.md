@@ -2,6 +2,11 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-30 — Dismissed outcomes, token-safe exit plates, wipe window
+- **Closing the outcome drawer** does not repeat that outcome in the notice strip.
+- **Exit plates** avoid token bodies and name labels, including after a lift above the open drawer.
+- **A pending confrontation** hides the outcome drawer so the Confrontation window and its button stay clear.
+
 ## 2026-12-30 — Outcome drawer height, exit plates, and QA follow-ups
 - **Outcome drawer** is 192 px again so a normal outcome is readable without scrolling. Exit plates lift above the open drawer.
 - **Notice strip** wraps, does not repeat the drawer text, and clears when the drawer closes.

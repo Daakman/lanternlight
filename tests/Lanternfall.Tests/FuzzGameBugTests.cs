@@ -214,6 +214,15 @@ static class FuzzGameBugTests
             Eq(halves, actor.HalfActionsLeft, "dead burst target spent actions");
         });
 
+        Test("exit plate avoids a token body and name labels", () =>
+        {
+            var actor = new IsoRoomActor { X = 6, Y = 8, Name = "Night haulers", Callsign = "Night haulers" };
+            var avoid = IsoLabelLayout.TokenAvoidRects(actor).ToList();
+            var plate = IsoLabelLayout.PlaceExitPlate(6, 9, 180, 36, 14, 12, avoid);
+            foreach (var rect in avoid)
+                True(!plate.Intersects(rect), "exit plate intersects a token rect");
+        });
+
         Test("exit plate lifts above an overlapping drawer rect", () =>
         {
             var plate = IsoLabelLayout.PlaceExitPlate(6, 9, 180, 36, 14, 12,
