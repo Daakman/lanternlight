@@ -164,11 +164,16 @@ public partial class EmberreachPlaythroughSuite : Control
             var actor = TacticalLoop.CurrentCombatant(h.Shell.Encounter!)!;
             var foe = h.Shell.Encounter.Combatants.Values.Where(unit => unit.Faction != actor.Faction && unit.Wounds > 0)
                 .OrderBy(unit => Math.Abs(unit.X - actor.X) + Math.Abs(unit.Y - actor.Y)).Last();
-            var step = h.Shell.ReachableMoveTiles()
-                .OrderBy(tile => Math.Abs(tile.X - foe.X) + Math.Abs(tile.Y - foe.Y))
-                .FirstOrDefault();
-            if (step != default)
-                h.Shell.TryMoveTo(step.X, step.Y);
+            var reachable = h.Shell.ReachableMoveTiles();
+            if (reachable.Count > 0)
+            {
+                var step = reachable
+                    .OrderBy(tile => Math.Abs(tile.X - foe.X) + Math.Abs(tile.Y - foe.Y))
+                    .ThenBy(tile => tile.Y).ThenBy(tile => tile.X)
+                    .First();
+                if (!h.Shell.TryMoveTo(step.X, step.Y) && h.Shell.Battle().HalfActionsLeft > 0)
+                    h.Shell.EndTurn();
+            }
             else if (h.Shell.Battle().HalfActionsLeft > 0)
                 h.Shell.EndTurn();
             else
