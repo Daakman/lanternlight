@@ -795,31 +795,32 @@ public sealed partial class GameShell
     public void OpenHub()
     {
         if (CampaignState is null) { Fail("no campaign"); return; }
+        LastError = "";
         _pausedSceneId = CampaignState.CaseState?.CurrentSceneId;
         _pausedCaseId = CampaignState.CurrentCaseId;
         Screen = ShellScreen.Hub;
         RecoverWipedRetinue();
     }
 
-    /// <summary>After a mid-case defeat the pending encounter stays open but
-    /// downtime cannot be resolved until the case closes, so a wiped retinue
-    /// would be stuck. Returning to the Safe House patches the fallen up
-    /// barely enough to stand (exactly one wound left, critical damage
-    /// cleared) so the encounter can be retried. Only acts while a case
-    /// encounter is pending and every active, living member is down; dead
-    /// members stay dead and members left at the Safe House are untouched.</summary>
-    void RecoverWipedRetinue()
+    /// <summary>When every member who fought a battle ends it downed or dead,
+    /// those fighters get back up to at least 1 wound and keep their critical damage,
+    /// capped at MaxCriticalDamage - 1 so they are alive. Members who sat the
+    /// fight out, including anyone already Dead from an earlier battle, stay
+    /// as they are. Deaths in a battle the retinue survives stay permanent.
+    /// Campaign encounters and hub skirmishes use the same rule.</summary>
+    internal void RecoverWipedRetinue()
     {
-        if (CampaignState?.CaseState?.PendingEncounter is null || Party is null) return;
-        var active = Party.Members.Where(member => member.Active && !member.Snapshot.Dead).ToList();
-        if (active.Count == 0) return;
-        if (active.Any(member => member.Snapshot.Wounds > 0 && !member.Snapshot.Incapacitated)) return;
-        foreach (var member in active)
+        if (!_battle.PendingWipeRecovery || Party is null) return;
+        LastError = "";
+        foreach (var memberId in _battle.WipeFighterIds)
         {
-            if (member.Snapshot.Wounds > 0 && !member.Snapshot.Incapacitated) continue;
-            member.Snapshot.Wounds = 1;
-            member.Snapshot.CriticalDamage = 0;
+            var member = Party.MemberById(memberId);
+            if (member is null) continue;
+            member.Snapshot.Wounds = Math.Max(member.Snapshot.Wounds, 1);
+            member.Snapshot.CriticalDamage = Math.Min(member.Snapshot.CriticalDamage, Math.Max(0, member.Snapshot.MaxCriticalDamage - 1));
         }
+        _battle.PendingWipeRecovery = false;
+        _battle.WipeFighterIds.Clear();
         LastMessage = "The fallen are patched up enough to stand.";
     }
 

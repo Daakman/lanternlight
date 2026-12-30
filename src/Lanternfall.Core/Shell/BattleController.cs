@@ -25,6 +25,8 @@ public sealed partial class GameShell
         internal readonly Dictionary<string, string> BattleMemberIds = new(StringComparer.Ordinal);
         internal readonly Dictionary<string, int> ClipAmmo = new(StringComparer.Ordinal);
         internal int BattleSerial;
+        internal readonly List<string> WipeFighterIds = [];
+        internal bool PendingWipeRecovery;
 
         public BattleController(GameShell host) => _host = host;
 
@@ -82,6 +84,8 @@ public sealed partial class GameShell
         {
             Encounter = null;
             SkirmishOnly = false;
+            WipeFighterIds.Clear();
+            PendingWipeRecovery = false;
         }
 
         internal void ClearEncounter()
@@ -90,11 +94,53 @@ public sealed partial class GameShell
             BattleMemberIds.Clear();
         }
 
+        internal void SyncMemberWoundsFromBattle(string memberId)
+        {
+            if (Encounter is null || _host.Party is null) return;
+            if (BattleMemberIds.FirstOrDefault(kv => kv.Value == memberId).Key is not { } unitId) return;
+            if (!Encounter.Combatants.TryGetValue(unitId, out var combatant)) return;
+            var member = _host.Party.MemberById(memberId);
+            if (member is null) return;
+            member.Snapshot.Wounds = Math.Max(0, combatant.Wounds);
+            if (combatant.MaxCriticalDamage > 0)
+                member.Snapshot.MaxCriticalDamage = combatant.MaxCriticalDamage;
+            member.Snapshot.CriticalDamage = combatant.Dead
+                ? Math.Max(combatant.CriticalDamage, member.Snapshot.MaxCriticalDamage)
+                : Math.Max(0, combatant.CriticalDamage);
+            SyncBattleConditions(member.Snapshot, combatant);
+        }
+
+        static void SyncBattleConditions(MemberSnapshot snapshot, LoopCombatant combatant)
+        {
+            Conditions.EnsureConditionState(snapshot);
+            foreach (var conditionId in TacticalLoop.RequiredConditions)
+            {
+                if (combatant.Conditions.Contains(conditionId))
+                    snapshot.Conditions[conditionId] = Math.Max(1, snapshot.Conditions.GetValueOrDefault(conditionId));
+                else
+                    snapshot.Conditions.Remove(conditionId);
+            }
+        }
+
         internal void ApplyConsumableWounds(string memberId, int wounds)
         {
             if (Encounter is not null && BattleMemberIds.FirstOrDefault(kv => kv.Value == memberId).Key is { } unitId
                 && Encounter.Combatants.TryGetValue(unitId, out var combatant))
+            {
                 combatant.Wounds = wounds;
+                var member = _host.Party?.MemberById(memberId);
+                if (member is not null)
+                {
+                    foreach (var conditionId in TacticalLoop.RequiredConditions)
+                    {
+                        if (member.Snapshot.Conditions.ContainsKey(conditionId)) continue;
+                        combatant.Conditions.Remove(conditionId);
+                        combatant.ConditionRounds.Remove(conditionId);
+                    }
+                }
+                TacticalLoop.RefreshLife(Encounter, combatant);
+                TacticalLoop.RefreshStatus(Encounter, _host._turnOrder);
+            }
         }
 
         public BattleView Battle()
@@ -146,12 +192,12 @@ public sealed partial class GameShell
                 ? $"Defeat all hostile combatants ({enemiesRemaining} remaining)"
                 : encounter.Status == "victory"
                     ? "All hostiles neutralized"
-                    : "Fall back and regroup";
+                    : "Fall back to the Safe House";
             view.StatusBanner = encounter.Status switch
             {
                 "victory" => "VICTORY — All hostiles neutralized!",
-                "defeat" => "DEFEAT — Fall back to regroup",
-                "retreated" => "DEFEAT — Fall back to regroup",
+                "defeat" => "DEFEAT — Fall back to the Safe House",
+                "retreated" => "DEFEAT — Fall back to the Safe House",
                 _ => "",
             };
             var orderBits = encounter.InitiativeOrder.Select(id =>
@@ -298,6 +344,11 @@ public sealed partial class GameShell
                     return ExecuteBattle(_pendingBattleAction, x, y, null);
                 if (_pendingBattleAction is "attack" or "semi_burst" or "full_burst" && occupant is not null)
                 {
+                    if (!TargetIsLivingFoe(occupant.Id))
+                    {
+                        _host.Fail("that target is not available");
+                        return false;
+                    }
                     var shot = _pendingBattleAction == "attack" ? "standard_attack" : _pendingBattleAction;
                     return ExecuteBattle(shot, null, null, occupant.Id);
                 }
@@ -343,9 +394,16 @@ public sealed partial class GameShell
                 _host.Fail("that target is not available");
                 return false;
             }
+            if (Encounter is null)
+                return ExecuteBattle("standard_attack", null, null, targetId);
             var id = targetId ?? _selectedTargetId ?? NearestEnemyId();
             if (!TargetIsLivingFoe(id))
                 id = NearestEnemyId();
+            if (string.IsNullOrEmpty(id) || (string.IsNullOrEmpty(targetId) && AttackableEnemyIds().Count == 0))
+            {
+                _host.Fail("No hostile is in range.");
+                return false;
+            }
             if (!string.IsNullOrEmpty(id))
                 _selectedTargetId = id;
             return ExecuteBattle("standard_attack", null, null, id);
@@ -407,10 +465,7 @@ public sealed partial class GameShell
                     : current.HalfActionsLeft >= 1 ? MoveBudget(current, "half_move") : 0;
             if (budget <= 0) return tiles;
             foreach (var tile in TacticalGrid.ReachableTiles(Encounter.Board, current.Id, _host._maps, budget))
-            {
-                if (tile.X == current.X && tile.Y == current.Y) continue;
                 tiles.Add((tile.X, tile.Y));
-            }
             return tiles;
         }
 
@@ -601,6 +656,7 @@ public sealed partial class GameShell
         {
             FinishBattleIfOver();
             WriteBattleWounds();
+            RecordWipeIfNeeded();
             var status = Encounter?.Status;
             if (_skirmishOnly) { _host.Screen = ShellScreen.Title; Encounter = null; _battleMemberIds.Clear(); return; }
             if (_battleReturn == "case")
@@ -615,6 +671,25 @@ public sealed partial class GameShell
             else _host.Screen = ShellScreen.Title;
             Encounter = null;
             _battleMemberIds.Clear();
+            if (_host.Screen == ShellScreen.Hub)
+                _host.RecoverWipedRetinue();
+        }
+
+        internal void RecordWipeIfNeeded()
+        {
+            if (Encounter is null || _host.Party is null) return;
+            if (Encounter.Status is not ("defeat" or "retreated")) return;
+            var fighters = _battleMemberIds.Values.Distinct(StringComparer.Ordinal).ToList();
+            if (fighters.Count == 0) return;
+            if (fighters.Any(id =>
+            {
+                var member = _host.Party.MemberById(id);
+                return member is not null && member.Snapshot.Wounds > 0 && !member.Snapshot.Dead;
+            }))
+                return;
+            WipeFighterIds.Clear();
+            WipeFighterIds.AddRange(fighters);
+            PendingWipeRecovery = true;
         }
 
         public bool EnterPendingEncounter()
@@ -667,7 +742,7 @@ public sealed partial class GameShell
             var partyMembers = (_host.Party?.Members ?? []).Where(member => member.Active && member.Snapshot.Wounds > 0 && !member.Snapshot.Incapacitated).ToList();
             if (partyMembers.Count == 0)
             {
-                _host.Fail("No acolyte can take the grid. Return to the Safe House, where the fallen are patched up enough to stand, before the next fight.");
+                _host.Fail("No acolyte can take the grid. Return to the Safe House, where the fallen get back up at 1 wound, before the next fight.");
                 return;
             }
             _battleMemberIds.Clear();
@@ -732,7 +807,10 @@ public sealed partial class GameShell
                 Wounds = Math.Max(0, snap.Wounds),
                 WoundsMax = Math.Max(1, snap.MaxWounds),
                 Fatigue = Math.Max(0, snap.Fatigue),
-                MaxCriticalDamage = TacticalLoop.MaxCriticalDamage(),
+                CriticalDamage = Math.Max(0, snap.CriticalDamage),
+                MaxCriticalDamage = snap.MaxCriticalDamage > 0 ? snap.MaxCriticalDamage : TacticalLoop.MaxCriticalDamage(),
+                Dead = snap.Dead,
+                Alive = snap.Wounds > 0 && !snap.Dead,
                 Armour = byLocation.GetValueOrDefault("body", snap.ArmourRating),
                 ArmourByLocation = byLocation,
                 WeaponDamageCount = count,
@@ -815,7 +893,7 @@ public sealed partial class GameShell
                 WriteBattleWounds();
                 _host.LastMessage = Encounter.Status == "victory"
                     ? "VICTORY — All hostiles neutralized!"
-                    : "DEFEAT — Fall back to regroup";
+                    : "DEFEAT — Fall back to the Safe House";
                 return true;
             }
             return false;
@@ -1147,6 +1225,11 @@ public sealed partial class GameShell
                 var member = _host.Party.MemberById(memberId);
                 if (member is null) continue;
                 member.Snapshot.Wounds = Math.Max(0, combatant.Wounds);
+                if (combatant.MaxCriticalDamage > 0)
+                    member.Snapshot.MaxCriticalDamage = combatant.MaxCriticalDamage;
+                member.Snapshot.CriticalDamage = combatant.Dead
+                    ? Math.Max(combatant.CriticalDamage, member.Snapshot.MaxCriticalDamage)
+                    : Math.Max(0, combatant.CriticalDamage);
                 _clipAmmo[memberId] = Math.Max(0, combatant.Ammo);
             }
         }
@@ -1250,7 +1333,8 @@ public sealed partial class GameShell
                     : emptyClip ? blocked
                     : noMagazine ? "weapon has no magazine"
                     : noSemi || noFull ? "weapon cannot use that firing mode"
-                    : id == "clear_jam" ? "weapon is not jammed"
+                    : id == "clear_jam" && current is not { Jammed: true } ? "weapon is not jammed"
+                    : id == "clear_jam" && halves < need ? "no actions left"
                     : halves < need ? blocked : "";
                 return new ShellBattleAction
                 {

@@ -200,7 +200,13 @@ public partial class EmberreachPlaythroughSuite : Control
         {
             if (h.Shell.Battle().PlayerTurn)
             {
-                await h.Press("Attack", required: false);
+                var actor = TacticalLoop.CurrentCombatant(h.Shell.Encounter!)!;
+                if (actor.Jammed && actor.WeaponRange > 1)
+                    await h.Press("Clear Jam", required: false);
+                else if (actor.WeaponRange > 1 && (actor.WeaponSpent || actor.Ammo <= 0))
+                    await h.Press("Reload", required: false);
+                else
+                    await h.Press("Attack", required: false);
                 if (h.Screen == ShellScreen.Battle && h.Shell.Battle().PlayerTurn && !h.Shell.Battle().PendingReaction)
                     await h.Press("End Turn");
             }

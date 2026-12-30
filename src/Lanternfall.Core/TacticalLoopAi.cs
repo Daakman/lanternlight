@@ -43,6 +43,31 @@ public static partial class TacticalLoop
         return best;
     }
 
+    private static LoopCombatant? NearestReachableFoe(
+        TacticalEncounterState state, LoopCombatant combatant, JsonElement grid)
+    {
+        var unit = state.Board.GetUnit(combatant.Id);
+        LoopCombatant? best = null;
+        var bestDist = int.MaxValue;
+        foreach (var other in state.Combatants.Values.OrderBy(c => c.Id, StringComparer.Ordinal))
+        {
+            if (!other.Alive || other.Wounds <= 0 || other.Faction == combatant.Faction) continue;
+            var otherUnit = state.Board.GetUnit(other.Id);
+            var dist = TacticalGrid.ChebyshevDistance(unit.X, unit.Y, otherUnit.X, otherUnit.Y);
+            if (dist > 1)
+            {
+                var step = BestStepToward(state, combatant, otherUnit.X, otherUnit.Y, grid);
+                if (step is null) continue;
+            }
+            if (best is null || dist < bestDist || (dist == bestDist && string.CompareOrdinal(other.Id, best.Id) < 0))
+            {
+                best = other;
+                bestDist = dist;
+            }
+        }
+        return best ?? NearestEnemy(state, combatant);
+    }
+
     private static string ChooseIntent(TacticalEncounterState state, LoopCombatant combatant, LoopCombatant? enemy, TurnOrderCatalog catalog, BestiaryCatalog? bestiary = null)
     {
         if (enemy is null) return catalog.Rules.Ai.FallbackIntent;
@@ -193,6 +218,9 @@ public static partial class TacticalLoop
             }
         }
 
+        if (combatant.Jammed && combatant.WeaponRange > 1 && combatant.HalfActionsLeft >= 1)
+            PrepareAiShot(combatant, Act);
+
         if (intent == "fallback_and_regroup" && enemy is not null)
         {
             var cover = BestCoverTile(state, combatant, grid, data);
@@ -216,29 +244,57 @@ public static partial class TacticalLoop
         }
         else if (intent == "hold_and_suppress" && enemy is not null)
         {
-            var cover = BestCoverTile(state, combatant, grid, data);
-            var unit = state.Board.GetUnit(combatant.Id);
-            var preferred = data.Rules.Ai.PreferCoverTerrain.ToHashSet(StringComparer.Ordinal);
-            var onCover = preferred.Contains(state.Board.Tiles[unit.Y][unit.X]);
-            if (cover is not null && !onCover && CanMove(combatant, data))
+            if (combatant.WeaponRange <= 1)
             {
-                unit.MovementPoints = HalfMovePoints(combatant, data);
-                Act("half_move", cover.Value.X, cover.Value.Y);
-            }
-            else if (combatant.HalfActionsLeft >= 1)
-            {
-                Act("aim_half");
-            }
-            if (enemy.Alive && combatant.HalfActionsLeft >= 1)
-            {
-                var distance = TacticalGrid.ChebyshevDistance(
-                    state.Board.GetUnit(combatant.Id).X, state.Board.GetUnit(combatant.Id).Y,
-                    state.Board.GetUnit(enemy.Id).X, state.Board.GetUnit(enemy.Id).Y);
-                if (distance <= Math.Max(combatant.WeaponRange, 1))
+                enemy = NearestReachableFoe(state, combatant, grid) ?? enemy;
+                var unit = state.Board.GetUnit(combatant.Id);
+                var enemyUnit = state.Board.GetUnit(enemy.Id);
+                var distance = TacticalGrid.ChebyshevDistance(unit.X, unit.Y, enemyUnit.X, enemyUnit.Y);
+                if (distance > 1 && CanMove(combatant, data))
                 {
-                    PrepareAiShot(combatant, Act);
-                    if (combatant.HalfActionsLeft >= 1 && !ShotBlocked(combatant))
+                    var dest = AdjacentDestination(state, combatant, enemy, grid)
+                        ?? BestStepToward(state, combatant, enemyUnit.X, enemyUnit.Y, grid);
+                    if (dest is not null)
+                    {
+                        unit.MovementPoints = HalfMovePoints(combatant, data);
+                        Act("half_move", dest.Value.X, dest.Value.Y);
+                    }
+                }
+                if (enemy.Alive && combatant.HalfActionsLeft >= 1)
+                {
+                    var after = TacticalGrid.ChebyshevDistance(
+                        state.Board.GetUnit(combatant.Id).X, state.Board.GetUnit(combatant.Id).Y,
+                        state.Board.GetUnit(enemy.Id).X, state.Board.GetUnit(enemy.Id).Y);
+                    if (after <= 1)
                         Act("standard_attack", targetId: enemy.Id);
+                }
+            }
+            else
+            {
+                var cover = BestCoverTile(state, combatant, grid, data);
+                var unit = state.Board.GetUnit(combatant.Id);
+                var preferred = data.Rules.Ai.PreferCoverTerrain.ToHashSet(StringComparer.Ordinal);
+                var onCover = preferred.Contains(state.Board.Tiles[unit.Y][unit.X]);
+                if (cover is not null && !onCover && CanMove(combatant, data))
+                {
+                    unit.MovementPoints = HalfMovePoints(combatant, data);
+                    Act("half_move", cover.Value.X, cover.Value.Y);
+                }
+                else if (combatant.HalfActionsLeft >= 1)
+                {
+                    Act("aim_half");
+                }
+                if (enemy.Alive && combatant.HalfActionsLeft >= 1)
+                {
+                    var distance = TacticalGrid.ChebyshevDistance(
+                        state.Board.GetUnit(combatant.Id).X, state.Board.GetUnit(combatant.Id).Y,
+                        state.Board.GetUnit(enemy.Id).X, state.Board.GetUnit(enemy.Id).Y);
+                    if (distance <= Math.Max(combatant.WeaponRange, 1))
+                    {
+                        PrepareAiShot(combatant, Act);
+                        if (combatant.HalfActionsLeft >= 1 && !ShotBlocked(combatant))
+                            Act("standard_attack", targetId: enemy.Id);
+                    }
                 }
             }
         }

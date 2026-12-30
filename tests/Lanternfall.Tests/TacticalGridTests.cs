@@ -135,7 +135,9 @@ static class TacticalGridTests
             {
                 var board = Board(catalog, c);
                 var got = TacticalGrid.ReachableTiles(board, c.GetProperty("unit_id").GetString()!, catalog);
-                var expected = c.GetProperty("expected").EnumerateArray().ToList();
+                var expected = c.GetProperty("expected").EnumerateArray().Where(tile => tile.GetProperty("cost").GetInt32() > 0).ToList();
+                var unit = board.GetUnit(c.GetProperty("unit_id").GetString()!);
+                True(got.All(tile => tile.X != unit.X || tile.Y != unit.Y), "reachable tiles must exclude the mover's own tile");
                 Eq(expected.Count, got.Count, c.GetProperty("id").GetString() ?? "");
                 for (var i = 0; i < got.Count; i++)
                 {

@@ -351,9 +351,10 @@ public static partial class TacticalLoop
             combatant.X = unit.X;
             combatant.Y = unit.Y;
             combatant.Facing = unit.Facing;
-            combatant.Dead = combatant.CriticalDamage >= combatant.MaxCriticalDamage;
+            combatant.Dead = combatant.Dead || combatant.CriticalDamage >= combatant.MaxCriticalDamage;
             combatant.Alive = combatant.Alive && !combatant.Dead && combatant.Wounds > 0;
             unit.Alive = !combatant.Dead;
+            unit.Fighting = combatant.Alive;
         }
     }
 
@@ -407,7 +408,7 @@ public static partial class TacticalLoop
             Require(seen.Add(combatant.Id), "duplicate_id", $"duplicate combatant {combatant.Id}");
             if (combatant.MaxCriticalDamage <= 0) combatant.MaxCriticalDamage = MaxCriticalDamage();
             combatant.WeaponDamageType = NormalizeDamageType(combatant.WeaponDamageType);
-            combatant.Dead = combatant.CriticalDamage >= combatant.MaxCriticalDamage;
+            combatant.Dead = combatant.Dead || combatant.CriticalDamage >= combatant.MaxCriticalDamage;
             combatant.Alive = combatant.Wounds > 0 && !combatant.Dead;
             if (combatant.Wounds <= 0 && !combatant.Conditions.Contains("downed"))
                 combatant.Conditions.Add("downed");
@@ -422,6 +423,7 @@ public static partial class TacticalLoop
                 MovementPoints = HalfMovePoints(combatant, data),
                 Facing = combatant.Facing,
                 Alive = !combatant.Dead,
+                Fighting = combatant.Alive,
             }, grid);
         }
         var rng = new TurnOrderRng(MixSeed(seed, mapId, data), data);

@@ -304,6 +304,8 @@ public sealed class TacticalEncounterState
             TacticalLoop.Require(!combatants.ContainsKey(combatant.Id), "duplicate_id", $"duplicate combatant {combatant.Id}");
             TacticalLoop.Require(board.Units.ContainsKey(combatant.Id), "unknown_unit", $"combatant {combatant.Id} is not on the board");
             combatants[combatant.Id] = combatant;
+            if (board.Units.TryGetValue(combatant.Id, out var unit))
+                unit.Fighting = combatant.Alive && combatant.Wounds > 0 && !combatant.Dead;
         }
         var order = payload.GetProperty("initiative_order").EnumerateArray().Select(v => v.GetString() ?? "").ToList();
         foreach (var unitId in order)

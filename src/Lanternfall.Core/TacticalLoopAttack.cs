@@ -16,6 +16,7 @@ public static partial class TacticalLoop
         var attacker = state.Combatants[attackerId];
         var defender = state.Combatants[defenderId];
         Require(attacker.Alive && !defender.Dead, "unit_dead", "attacker and defender must be alive");
+        Require(attacker.Faction != defender.Faction, "friendly_fire", $"{attackerId} cannot attack ally {defenderId}");
         var attackerUnit = state.Board.GetUnit(attackerId);
         var defenderUnit = state.Board.GetUnit(defenderId);
         var distance = TacticalGrid.ChebyshevDistance(attackerUnit.X, attackerUnit.Y, defenderUnit.X, defenderUnit.Y);

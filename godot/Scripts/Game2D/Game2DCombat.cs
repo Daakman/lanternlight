@@ -58,6 +58,8 @@ public partial class Game2D : Node2D
                 var target = AttackTarget();
                 if (target is not null)
                     _shell.Attack(target);
+                else
+                    _shell.Attack();
                 break;
             }
             case "semi_burst":

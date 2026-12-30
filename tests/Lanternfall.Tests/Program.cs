@@ -808,6 +808,7 @@ tests.AddRange(QaPlaytestFixTests.RunAll());
 tests.AddRange(FuzzHardeningTests.RunAll());
 tests.AddRange(FuzzGameBugTests.RunAll());
 tests.AddRange(AuditBatchFixTests.RunAll());
+tests.AddRange(CombatAuditFixTests.RunAll());
 
 if (listOnly)
 {
