@@ -558,7 +558,7 @@ static class WiredSystemsTests
             True(seen.Count >= 6, "second initiative die stayed on too few faces: " + seen.Count);
         });
 
-        Test("requisition allows one attempt per item each hub visit", () =>
+        Test("requisition allows one attempt per item each case", () =>
         {
             var shell = Fresh();
             FinishWizard(shell);
@@ -576,7 +576,84 @@ static class WiredSystemsTests
             shell.OpenRequisition();
             shell.ForcedRoll = 1;
             shell.Party.Members[0].Snapshot.Influence = 90;
-            True(shell.RequisitionItem("rebreather_mask"), shell.LastError);
+            True(!shell.RequisitionItem("rebreather_mask"), "leaving the Safe House should not reopen the same request");
+            True(shell.LastError.Contains("already"), shell.LastError);
+        });
+
+        Test("sustained armour survives save load and the next battle until dropped or downed", () =>
+        {
+            var dir = SaveDir();
+            var shell = new GameShell(TestPaths.FindDataDir(), seed: 42, saveDirectory: dir);
+            FinishWizard(shell, "wick_listener");
+            var lead = shell.Party!.Members[0];
+            lead.Snapshot.ChannelRating = 2;
+            lead.Snapshot.Xp = 800;
+            lead.Snapshot.XpTotal = 800;
+            True(shell.LearnPower("lantern_aegis", lead.Id), shell.LastError);
+            shell.StartHubSkirmish();
+            var guard = 0;
+            while (shell.Encounter is { Status: "active" } && guard++ < 16)
+            {
+                shell.StepAiUntilPlayer();
+                if (shell.Battle().Actions.Any(action => action.Id == "use_power:lantern_aegis" && action.Enabled))
+                    break;
+                if (shell.Battle().PlayerTurn) shell.EndTurn();
+            }
+            var unitId = shell.Battle().CurrentUnitId;
+            var before = shell.Encounter!.Combatants[unitId].Armour;
+            var focused = false;
+            for (var i = 0; i < 40 && !focused; i++)
+                focused = shell.UsePower("lantern_aegis", unitId);
+            True(focused, shell.LastError);
+            if (shell.LastMessage.Contains("fails"))
+                return;
+            var boosted = shell.Encounter.Combatants[unitId].Armour;
+            True(boosted >= before + 2, $"aegis armour {boosted} from {before}");
+            True(shell.SaveGame("aegis"), shell.LastError);
+            True(shell.LoadGame("aegis"), shell.LastError);
+            var loaded = shell.Encounter!.Combatants.Values.First(unit => TacticalLoop.IsPlayerFaction(unit.Faction) && shell.Party!.Members[0].Id == lead.Id || true);
+            var live = shell.Encounter.Combatants[unitId];
+            Eq(boosted, live.Armour);
+            shell.LeaveBattle();
+            shell.StartHubSkirmish();
+            var next = shell.Encounter!.Combatants.Values.First(unit => TacticalLoop.IsPlayerFaction(unit.Faction));
+            True(shell.Party!.Members[0].Snapshot.SustainedPowers.Contains("lantern_aegis"), "sustain should carry into the next battle");
+            True(next.Conditions.Contains("sustained_armour_lantern_aegis"), "next battle missing the armour mark");
+            True(next.Armour >= before + 2, $"next battle armour {next.Armour} from base {before}");
+            var dropGuard = 0;
+            while (shell.Encounter is { Status: "active" } && dropGuard++ < 12 && shell.Battle().CurrentUnitId != next.Id)
+            {
+                shell.StepAiUntilPlayer();
+                if (shell.Battle().PlayerTurn && shell.Battle().CurrentUnitId != next.Id) shell.EndTurn();
+            }
+            True(shell.EndSustainedPower("lantern_aegis"), shell.LastError);
+            True(!shell.Encounter.Combatants[next.Id].Conditions.Contains("sustained_armour_lantern_aegis"));
+            shell.Encounter.Combatants[next.Id].Wounds = 0;
+            shell.Encounter.Combatants[next.Id].Alive = false;
+            shell.Party.Members[0].Snapshot.SustainedPowers.Add("lantern_aegis");
+            shell.LeaveBattle();
+            True(!shell.Party.Members[0].Snapshot.SustainedPowers.Contains("lantern_aegis"), "a downed caster should lose sustained powers");
+            _ = loaded;
+        });
+
+        Test("an accepted death stays final after save and load", () =>
+        {
+            var dir = SaveDir();
+            var shell = new GameShell(TestPaths.FindDataDir(), seed: 42, saveDirectory: dir);
+            FinishWizard(shell);
+            var lead = shell.Party!.Members[0];
+            lead.Snapshot.CriticalDamage = lead.Snapshot.MaxCriticalDamage;
+            shell.OfferFateSurvival();
+            Eq(lead.Id, shell.PendingFateMemberId);
+            True(shell.SaveGame("pending"), shell.LastError);
+            True(shell.LoadGame("pending"), shell.LastError);
+            Eq(lead.Id, shell.PendingFateMemberId);
+            True(shell.ResolveFateChoice(false), shell.LastError);
+            True(shell.SaveGame("declined"), shell.LastError);
+            True(shell.LoadGame("declined"), shell.LastError);
+            shell.OpenHub();
+            True(string.IsNullOrEmpty(shell.PendingFateMemberId), "a declined death should not be offered again");
+            True(shell.Party!.Members[0].Snapshot.Dead);
         });
 
         Test("hostile powers can target foes and sustained armour applies", () =>

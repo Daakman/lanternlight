@@ -2,6 +2,15 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-30 — QA round 2: sustained powers, Focus hotbar, and final death choices
+- **Sustained power effects** are rebuilt from `sustained_powers` on battle start and on load. Marks are cleared before the bonus is applied, so a load cannot stack or skip the bonus.
+- **Drop** ends a sustained power and removes its effects. A downed or incapacitated caster loses every sustained power.
+- **Game2D combat** shows Focus Power when the active fighter knows a power. The picker and a target click cast it.
+- **Accepting a death** is saved and stays final after load. A pending death prompt is also saved and returns after load.
+- **Borrowed Face** stays self-only even though it is opposed.
+- **Requisition** allows one attempt per item per case. Leaving and re-entering the Safe House does not reset it.
+- **Layout:** the Game2D body minimum width stays 320. Loadout keeps its pinned return button. Requisition keeps its return button in the scrolling body, which is what stopped the footer covering the last request.
+
 ## 2026-12-30 — QA round 1: wipe Sparks, power targets, and Last Wick
 - **A wipe never spends Lantern-Sparks.** Free wipe recovery stands. A Spark is spent only when the player chooses to burn one.
 - **A death with a Spark** prompts Burn or Accept in Game2D, the text Shell, and the playtester. Burning spends one Spark and returns the fighter at 1 wound with critical damage capped. Declining leaves them Dead. Zero Sparks gives no prompt.

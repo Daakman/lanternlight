@@ -8,6 +8,7 @@ using System.Text.Json;
 
 public partial class Game2D : Node2D
 {
+    bool _powerPickerOpen;
     Dictionary<string, string> UnitStatus()
     {
         var result = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -29,7 +30,10 @@ public partial class Game2D : Node2D
     public void ClickTarget(string unitId)
     {
         _shell.SelectTarget(unitId);
-        if (_shell.Screen == ShellScreen.Battle
+        var pending = _shell.Battle().PendingAction;
+        if (pending.StartsWith("use_power:", StringComparison.Ordinal))
+            _shell.UsePower(pending["use_power:".Length..], unitId);
+        else if (_shell.Screen == ShellScreen.Battle
             && BattleTargetClick.ShouldAttack(_shell.Battle(), _shell.AttackableEnemyIds(), unitId))
             _shell.Attack(unitId);
         Render();
@@ -87,15 +91,17 @@ public partial class Game2D : Node2D
             case "use_power":
                 _shell.UsePower();
                 break;
+            case "focus_power":
+                _powerPickerOpen = !_powerPickerOpen;
+                break;
             default:
                 if (actionId.StartsWith("use_power:", StringComparison.Ordinal))
                 {
-                    var powerId = actionId["use_power:".Length..];
+                    _powerPickerOpen = false;
                     _shell.BeginPendingAction(actionId);
-                    var selected = _shell.SelectedTargetId;
-                    if (!string.IsNullOrEmpty(selected))
-                        _shell.UsePower(powerId, selected);
                 }
+                else if (actionId.StartsWith("end_sustain:", StringComparison.Ordinal))
+                    _shell.EndSustainedPower(actionId["end_sustain:".Length..]);
                 break;
             case "end_turn":
                 _shell.EndTurn();
@@ -220,6 +226,7 @@ public partial class Game2D : Node2D
         _board.Bind(board);
         _board.SetHover(_hoverX, _hoverY);
         _hud.Bind(view, hoverTile?.HoverText ?? _board.HoverText, UnitStatus());
+        _hud.ShowPowerPicker(_powerPickerOpen ? view.Actions.Where(action => action.Id.StartsWith("use_power:", StringComparison.Ordinal)).ToList() : []);
         _camera.SetBoard(view.Width, view.Height);
         var key = $"{view.CurrentUnitId}:{view.Round}:{view.Status}";
         if (key != _lastBoardKey)

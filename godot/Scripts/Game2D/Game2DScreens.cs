@@ -367,7 +367,7 @@ public partial class Game2D : Node2D
             var id = item.Id;
             _body.AddChild(MakeButton(item.Label, () => { _shell.UseConsumable(view.MemberId, id); Render(); }, item.Enabled));
         }
-        _body.AddChild(MakeButton(view.ReturnLabel, () => { _shell.CloseLoadout(); Render(); }));
+        PinFooter(MakeButton(view.ReturnLabel, () => { _shell.CloseLoadout(); Render(); }));
     }
 
     void RenderSpendXp()

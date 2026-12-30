@@ -862,7 +862,6 @@ public sealed partial class GameShell
         _pausedSceneId = CampaignState.CaseState?.CurrentSceneId;
         _pausedCaseId = CampaignState.CurrentCaseId;
         Screen = ShellScreen.Hub;
-        _requisitionTried.Clear();
         RecoverWipedRetinue();
         OfferFateSurvival();
     }
@@ -979,6 +978,7 @@ public sealed partial class GameShell
     public bool DefensiveStance() => _battle.DefensiveStance();
     public bool EndTurn() => _battle.EndTurn();
     public bool UsePower(string? powerId = null, string? targetId = null) => _battle.UsePower(powerId, targetId);
+    public bool EndSustainedPower(string powerId) => _battle.EndSustainedPower(powerId);
     public string? SelectedTargetId => _battle.SelectedTargetId;
 
     public List<(int X, int Y)> ReachableMoveTiles() => _battle.ReachableMoveTiles();
@@ -1233,6 +1233,29 @@ public sealed partial class GameShell
         _introducedMembers.Clear();
         _pausedSceneId = null;
         _pausedCaseId = null;
+        _fateDeclined.Clear();
+        PendingFateMemberId = null;
+        _requisitionTried.Clear();
+        _requisitionCaseId = null;
+    }
+
+    internal IReadOnlyCollection<string> FateDeclinedIds => _fateDeclined;
+    internal string? PendingFateMemberIdValue => PendingFateMemberId;
+    internal IReadOnlyCollection<string> RequisitionTriedIds => _requisitionTried;
+    internal string? RequisitionCaseId => _requisitionCaseId;
+
+    internal void RestoreFateState(IEnumerable<string> declined, string? pending)
+    {
+        _fateDeclined.Clear();
+        foreach (var id in declined) _fateDeclined.Add(id);
+        PendingFateMemberId = pending;
+    }
+
+    internal void RestoreRequisitionState(IEnumerable<string> tried, string? caseId)
+    {
+        _requisitionTried.Clear();
+        foreach (var id in tried) _requisitionTried.Add(id);
+        _requisitionCaseId = caseId;
     }
 
     void ClearPausedScene()

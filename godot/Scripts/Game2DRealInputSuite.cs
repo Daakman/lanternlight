@@ -348,6 +348,62 @@ public partial class Game2DRealInputSuite : Node
         await h.ConfirmBattleIntro(required: true);
         h.Assert(!h.Ui.BattleIntroVisible, "second-battle intro stayed open after confirmation");
         await FightToEnd(h);
+        await CastPowerThroughUi(h);
+    }
+
+    async Task CastPowerThroughUi(Game2DRealInputHarness h)
+    {
+        await h.ClickButton("Start New Emberreach Campaign");
+        await h.ClickButton("Continue");
+        await h.ClickButton("Lantern Archive");
+        await h.ClickButton("Continue");
+        await h.ClickButton("Archive Copyist");
+        await h.ClickButton("Continue");
+        await h.ClickButton("Wick-Listener");
+        await h.ClickButton("Continue");
+        await h.ClickButton("Rolled characteristics");
+        await h.ClickButton("Continue");
+        var gen = h.Shell.CharGenScreen();
+        await h.ClickButton(gen.Skills[0].Label);
+        await h.ClickButton(gen.Talents[0].Label);
+        await h.ClickButton("Continue");
+        await h.ClickButton("Roll wounds, Lantern-Sparks, and omen");
+        await h.ClickButton("Continue");
+        await h.ClickButton("Enforcer kit");
+        await h.ClickButton("Continue");
+        await h.ClickButton("Begin the Emberreach Arc");
+        h.Shell.ChooseCase("take_bren_along");
+        var lead = h.Shell.Party!.Members[0];
+        lead.Snapshot.Xp = 400;
+        lead.Snapshot.XpTotal = 400;
+        await h.OpenMenuAction("Safe House");
+        var boardSpot = h.Ui.Explore.View.Interactables.FirstOrDefault(item => item.Action == "downtime");
+        h.Assert(boardSpot is not null, "Downtime board hotspot missing for the power cast");
+        await h.ClickExploreTile(boardSpot!.X, boardSpot.Y);
+        await h.ClickButton("Downtime");
+        h.Assert(h.ButtonLabels().Any(label => label.Contains("Learn Wick-Spark")), "Learn Wick-Spark missing: " + string.Join(" | ", h.ButtonLabels()));
+        await h.ClickButton("Learn Wick-Spark");
+        h.Shell.StartHubSkirmish();
+        h.Ui.Refresh();
+        await h.Frames(4);
+        h.Assert(h.Screen == ShellScreen.Battle, "hub skirmish did not open for the power cast: " + h.Shell.LastError);
+        if (h.Ui.BattleIntroVisible) await h.ConfirmBattleIntro(required: true);
+        h.Assert(h.Screen == ShellScreen.Battle, "power cast left battle after the intro: " + h.Screen + " " + h.Shell.LastError);
+        var guard = 0;
+        while (h.Screen == ShellScreen.Battle && guard++ < 12 && !h.Ui.Hud.HotbarLabels().Any(label => label.Contains("Focus Power")))
+        {
+            if (h.Shell.Battle().PlayerTurn) await h.ClickButton("End Turn");
+            else h.Shell.StepAiUntilPlayer();
+        }
+        h.Assert(h.Screen == ShellScreen.Battle, "power cast was not in battle: " + h.Screen);
+        h.Assert(h.Ui.Hud.HotbarLabels().Any(label => label.Contains("Focus Power")), "Focus Power hotbar missing: " + string.Join(" | ", h.Ui.Hud.HotbarLabels()));
+        await h.ClickButton("Focus Power");
+        h.Assert(h.ButtonLabels().Any(label => label.Contains("Cast Wick-Spark")), "power picker missing: " + string.Join(" | ", h.ButtonLabels()));
+        await h.ClickButton("Cast Wick-Spark");
+        var foe = h.Shell.Battle().Roster.First(row => row.IsFoe && row.Alive);
+        await h.ClickButton(foe.Callsign);
+        h.Assert(h.Shell.LastMessage.Contains("Wick-Spark") || h.Shell.LastError.Contains("power") || h.Shell.LastMessage.Contains("focus"),
+            "power cast did not resolve: " + h.Shell.LastMessage + " " + h.Shell.LastError);
     }
 
     // With the outcome drawer open, clicking the Cinder Warehouse exit

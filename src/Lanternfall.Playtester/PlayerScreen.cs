@@ -577,6 +577,7 @@ static class PlayerScreen
             "full_move" => TryMove(shell, "full_move"),
             "disengage" => TryMove(shell, "disengage"),
             _ when actionId.StartsWith("use_power:", StringComparison.Ordinal) => TryPower(shell, actionId["use_power:".Length..]),
+            _ when actionId.StartsWith("end_sustain:", StringComparison.Ordinal) => shell.EndSustainedPower(actionId["end_sustain:".Length..]),
             _ => false,
         };
     }

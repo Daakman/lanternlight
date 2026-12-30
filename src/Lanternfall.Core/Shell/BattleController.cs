@@ -525,8 +525,7 @@ public sealed partial class GameShell
                         chosenTarget.Alive = chosenTarget.Wounds > 0 && !chosenTarget.Dead;
                     }
                 }
-                if (result.Sustained)
-                    ApplySustainedPowerEffects(current, member);
+                RefreshSustainedEffects();
                 if (current.Wounds <= 0)
                 {
                     current.Alive = false;
@@ -551,6 +550,7 @@ public sealed partial class GameShell
 
         static bool PowerIsHostile(JsonElement power)
         {
+            if (PowerSelfOnly(power)) return false;
             if (power.TryGetProperty("opposed_characteristic", out var opposed) && opposed.ValueKind == JsonValueKind.String)
                 return true;
             if (power.TryGetProperty("damage_expr", out var damage) && damage.ValueKind == JsonValueKind.String)
@@ -622,18 +622,55 @@ public sealed partial class GameShell
             _ = caster;
         }
 
+        internal void RefreshSustainedEffects()
+        {
+            if (Encounter is null || _host.Party is null) return;
+            foreach (var pair in _battleMemberIds)
+            {
+                var member = _host.Party.MemberById(pair.Value);
+                if (member is null || !Encounter.Combatants.TryGetValue(pair.Key, out var combatant)) continue;
+                if (combatant.Dead || combatant.Wounds <= 0)
+                    member.Snapshot.SustainedPowers.Clear();
+                ApplySustainedPowerEffects(combatant, member);
+            }
+        }
+
+        public bool EndSustainedPower(string powerId)
+        {
+            try
+            {
+                var encounter = Encounter ?? throw new ShellRuleException("no_encounter", "no encounter");
+                var current = TacticalLoop.CurrentCombatant(encounter) ?? throw new ShellRuleException("no_actor", "no current combatant");
+                if (!_battleMemberIds.TryGetValue(current.Id, out var memberId) || _host.Party?.MemberById(memberId) is not { } member)
+                { _host.Fail("no channeler is acting"); return false; }
+                if (!member.Snapshot.SustainedPowers.Remove(powerId))
+                { _host.Fail("that power is not being sustained"); return false; }
+                ApplySustainedPowerEffects(current, member);
+                _host.LastError = "";
+                _host.LastMessage = $"{member.Name} lets {PowerLabel(powerId)} fade.";
+                return true;
+            }
+            catch (ShellRuleException ex) { _host.Fail(ex.Message); return false; }
+        }
+
+        string PowerLabel(string powerId) => TryPower(powerId, out var power) ? power.GetProperty("name").GetString() ?? powerId : powerId;
+
         void ApplySustainedPowerEffects(LoopCombatant combatant, PartyMember member)
         {
-            foreach (var powerId in member.Snapshot.SustainedPowers)
+            StripSustainedEffects(combatant);
+            if (combatant.Dead || combatant.Wounds <= 0)
+            {
+                member.Snapshot.SustainedPowers.Clear();
+                return;
+            }
+            foreach (var powerId in member.Snapshot.SustainedPowers.ToList())
             {
                 if (!TryPower(powerId, out var power) || !power.TryGetProperty("effects", out var effects) || effects.ValueKind != JsonValueKind.Object)
                     continue;
                 if (effects.TryGetProperty("armour_bonus", out var armour) && armour.ValueKind == JsonValueKind.Number)
                 {
                     var bonus = armour.GetInt32();
-                    var mark = "sustained_armour_" + powerId;
-                    if (combatant.Conditions.Contains(mark)) continue;
-                    combatant.Conditions.Add(mark);
+                    combatant.Conditions.Add("sustained_armour_" + powerId);
                     combatant.Armour += bonus;
                     foreach (var location in combatant.ArmourByLocation.Keys.ToList())
                         combatant.ArmourByLocation[location] += bonus;
@@ -647,14 +684,29 @@ public sealed partial class GameShell
                     veil = 10;
                 if (veil > 0)
                 {
-                    var mark = "sustained_veil_" + powerId;
-                    if (!combatant.Conditions.Contains(mark))
-                    {
-                        combatant.Conditions.Add(mark);
-                        combatant.SustainedDefenceBonus += veil;
-                    }
+                    combatant.Conditions.Add("sustained_veil_" + powerId);
+                    combatant.SustainedDefenceBonus += veil;
                 }
             }
+        }
+
+        void StripSustainedEffects(LoopCombatant combatant)
+        {
+            foreach (var mark in combatant.Conditions.Where(id => id.StartsWith("sustained_armour_", StringComparison.Ordinal)).ToList())
+            {
+                var powerId = mark["sustained_armour_".Length..];
+                if (TryPower(powerId, out var power) && power.TryGetProperty("effects", out var effects)
+                    && effects.TryGetProperty("armour_bonus", out var armour) && armour.ValueKind == JsonValueKind.Number)
+                {
+                    var bonus = armour.GetInt32();
+                    combatant.Armour = Math.Max(0, combatant.Armour - bonus);
+                    foreach (var location in combatant.ArmourByLocation.Keys.ToList())
+                        combatant.ArmourByLocation[location] = Math.Max(0, combatant.ArmourByLocation[location] - bonus);
+                }
+                combatant.Conditions.Remove(mark);
+            }
+            combatant.Conditions.RemoveAll(id => id.StartsWith("sustained_veil_", StringComparison.Ordinal));
+            combatant.SustainedDefenceBonus = 0;
         }
 
         bool TryPower(string powerId, out JsonElement power)
@@ -721,6 +773,8 @@ public sealed partial class GameShell
                     combatant.Ammo = Math.Clamp(combatant.Ammo, 0, combatant.WeaponClip);
                 else
                     combatant.Ammo = 0;
+                combatant.Conditions.RemoveAll(id => id.StartsWith("sustained_armour_", StringComparison.Ordinal) || id.StartsWith("sustained_veil_", StringComparison.Ordinal));
+                combatant.SustainedDefenceBonus = 0;
                 ApplySustainedPowerEffects(combatant, member);
             }
         }
@@ -1032,6 +1086,9 @@ public sealed partial class GameShell
                 var spawn = playerSpawns[i];
                 var member = i < partyMembers.Count ? partyMembers[i] : partyMembers.LastOrDefault();
                 var combatant = PlayerCombatant(spawn, member, i);
+                combatant.Conditions.RemoveAll(id => id.StartsWith("sustained_armour_", StringComparison.Ordinal) || id.StartsWith("sustained_veil_", StringComparison.Ordinal));
+                combatant.SustainedDefenceBonus = 0;
+                if (member is not null) ApplySustainedPowerEffects(combatant, member);
                 combatants.Add(combatant);
                 if (member is not null)
                     _battleMemberIds[combatant.Id] = member.Id;
@@ -1501,6 +1558,7 @@ public sealed partial class GameShell
 
         internal void WriteBattleWounds()
         {
+            RefreshSustainedEffects();
             if (Encounter is null || _host.Party is null) return;
             foreach (var combatant in Encounter.Combatants.Values.Where(c => TacticalLoop.IsPlayerFaction(c.Faction, _host._turnOrder)))
             {
@@ -1642,6 +1700,25 @@ public sealed partial class GameShell
             var attackBlock = current is { Jammed: true, WeaponRange: > 1 } ? "weapon jammed — Clear Jam first"
                 : current is { WeaponSpent: true, WeaponRange: > 1 } ? "clip empty — Reload first"
                 : "needs 1 Half Action";
+            IEnumerable<ShellBattleAction> SustainActions(LoopCombatant? actor, bool playerTurn)
+            {
+                if (actor is null || !_battleMemberIds.TryGetValue(actor.Id, out var memberId))
+                    yield break;
+                var member = _host.Party?.MemberById(memberId);
+                if (member is null) yield break;
+                foreach (var powerId in member.Snapshot.SustainedPowers)
+                {
+                    yield return new ShellBattleAction
+                    {
+                        Id = "end_sustain:" + powerId,
+                        Label = "Drop " + PowerLabel(powerId),
+                        Cost = "Free",
+                        Enabled = playerTurn,
+                        Reason = playerTurn ? "" : "not your turn",
+                    };
+                }
+            }
+
             IEnumerable<ShellBattleAction> PowerActions(LoopCombatant? actor, bool playerTurn, int halfActions)
             {
                 if (actor is null || !_battleMemberIds.TryGetValue(actor.Id, out var memberId))
@@ -1679,6 +1756,7 @@ public sealed partial class GameShell
                 Make("stance", "Stance", "Full", 2, "needs 1 Full Action"),
                 Make("disengage", "Disengage", "Half", 1, "needs 1 Half Action"),
                 ..PowerActions(current, player, halves),
+                ..SustainActions(current, player),
                 Make("end_turn", "End Turn", "Free", 0, ""),
             ];
         }

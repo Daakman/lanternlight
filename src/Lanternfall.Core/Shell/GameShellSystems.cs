@@ -249,12 +249,19 @@ public sealed partial class GameShell
 
     ShellScreen _requisitionReturn = ShellScreen.Hub;
     readonly HashSet<string> _requisitionTried = new(StringComparer.Ordinal);
+    string? _requisitionCaseId;
 
     public void OpenRequisition()
     {
         try
         {
             if (Party is null) { Fail("no retinue"); return; }
+            var caseId = CampaignState?.CurrentCaseId ?? "";
+            if (_requisitionCaseId != caseId)
+            {
+                _requisitionTried.Clear();
+                _requisitionCaseId = caseId;
+            }
             _requisitionReturn = Screen is ShellScreen.Requisition ? _requisitionReturn : Screen;
             Screen = ShellScreen.Requisition;
             LastError = "";

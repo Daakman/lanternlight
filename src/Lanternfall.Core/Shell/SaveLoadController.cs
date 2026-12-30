@@ -74,6 +74,10 @@ public sealed partial class GameShell
                     ["wipe_fighter_ids"] = _host._battle.WipeFighterIds.ToList(),
                     ["pending_wipe_recovery"] = _host._battle.PendingWipeRecovery,
                     ["bren_duty_decided"] = _host.BrenDutyDecided,
+                    ["fate_declined"] = _host.FateDeclinedIds.ToList(),
+                    ["pending_fate_member"] = _host.PendingFateMemberIdValue,
+                    ["requisition_tried"] = _host.RequisitionTriedIds.ToList(),
+                    ["requisition_case_id"] = _host.RequisitionCaseId,
                 };
                 if (_host._rng.State is uint rngState)
                     shellBlob["rng_state"] = (long)rngState;
@@ -377,12 +381,23 @@ public sealed partial class GameShell
             _host._pausedSceneId = shellBlob is null ? "" : SaveLoad.Str(shellBlob, "paused_scene_id", "");
             _host._pausedCaseId = shellBlob is null ? "" : SaveLoad.Str(shellBlob, "paused_case_id", "");
             RestoreIntroduced(shellBlob);
+            var declined = new List<string>();
+            if (shellBlob?.GetValueOrDefault("fate_declined") is List<object?> declinedRows)
+                declined.AddRange(declinedRows.Select(item => Convert.ToString(item) ?? "").Where(id => id.Length > 0));
+            var pendingFate = shellBlob is null ? null : SaveLoad.Str(shellBlob, "pending_fate_member", "");
+            _host.RestoreFateState(declined, string.IsNullOrEmpty(pendingFate) ? null : pendingFate);
+            var tried = new List<string>();
+            if (shellBlob?.GetValueOrDefault("requisition_tried") is List<object?> triedRows)
+                tried.AddRange(triedRows.Select(item => Convert.ToString(item) ?? "").Where(id => id.Length > 0));
+            var requisitionCase = shellBlob is null ? null : SaveLoad.Str(shellBlob, "requisition_case_id", "");
+            _host.RestoreRequisitionState(tried, string.IsNullOrEmpty(requisitionCase) ? null : requisitionCase);
             var encounterJson = shellBlob is null ? "" : SaveLoad.Str(shellBlob, "encounter_json");
             if (!string.IsNullOrEmpty(encounterJson))
             {
                 _host._battle.Encounter = TacticalLoop.DeserializeEncounter(encounterJson, _host._turnOrder, _host._maps, _host._dataDir);
                 _host._battle.RemapBattleMembers(shellBlob);
                 _host._battle.SyncCombatantGearFromParty();
+                _host._battle.RefreshSustainedEffects();
                 _host.Screen = ShellScreen.Battle;
                 return;
             }
