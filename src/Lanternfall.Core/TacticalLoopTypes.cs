@@ -96,6 +96,7 @@ public sealed class LoopCombatant
     public List<string> DisabledLimbs { get; set; } = [];
     public bool Dead { get; set; }
     public bool OpeningTurnDone { get; set; }
+    public List<string> CarriedDamageConditions { get; set; } = [];
     public int X { get; set; }
     public int Y { get; set; }
     public string Facing { get; set; } = "n";
@@ -124,6 +125,7 @@ public sealed class LoopCombatant
         ["conditions"] = Conditions.ToList(),
         ["alive"] = Alive,
         ["opening_turn_done"] = OpeningTurnDone,
+        ["carried_damage_conditions"] = CarriedDamageConditions.ToList(),
         ["ai_role"] = AiRole,
         ["wp"] = Wp,
         ["talents"] = Talents.ToList(),
@@ -222,6 +224,8 @@ public sealed class LoopCombatant
             Facing = payload.TryGetProperty("facing", out var facing) ? facing.GetString() ?? "n" : "n",
         };
         combatant.OpeningTurnDone = TacticalLoop.AsBoolOr(payload, "opening_turn_done", false);
+        if (payload.TryGetProperty("carried_damage_conditions", out var carried) && carried.ValueKind == JsonValueKind.Array)
+            combatant.CarriedDamageConditions = carried.EnumerateArray().Select(v => v.GetString() ?? "").Where(v => v.Length > 0).ToList();
         combatant.Dead = combatant.Dead || combatant.CriticalDamage >= combatant.MaxCriticalDamage;
         combatant.CriticalDamage = Math.Min(combatant.CriticalDamage, combatant.MaxCriticalDamage);
         combatant.Alive = combatant.Alive && !combatant.Dead;

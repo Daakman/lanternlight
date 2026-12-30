@@ -48,7 +48,7 @@ public static partial class TacticalLoop
                 continue;
             }
             var tick = rules.Tick;
-            if (skipDamage && tick is "damage" or "damage_die")
+            if (skipDamage && combatant.CarriedDamageConditions.Contains(conditionId) && tick is "damage" or "damage_die")
             {
                 remaining.Add(conditionId);
                 continue;
@@ -115,7 +115,8 @@ public static partial class TacticalLoop
             TickHazards(state, combatant, rng, data, grid);
         var skipped = !CanAct(combatant, data);
         if (combatant.Alive && combatant.Wounds > 0)
-            TickConditions(state, combatant, rng, data, skipDamage: !combatant.OpeningTurnDone);
+            TickConditions(state, combatant, rng, data, skipDamage: combatant.CarriedDamageConditions.Count > 0);
+        combatant.CarriedDamageConditions.Clear();
         combatant.OpeningTurnDone = true;
         state.RngState = rng.State;
         state.TurnBegun = true;

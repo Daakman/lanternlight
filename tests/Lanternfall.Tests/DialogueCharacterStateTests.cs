@@ -322,19 +322,26 @@ static class DialogueCharacterStateTests
             True(again.ConditionRounds.GetValueOrDefault("stunned") is 3 or 2, "stun rounds should carry into the next battle");
         });
 
-        Test("a crafted save cannot equip unowned armour", () =>
+        Test("a crafted save unequips unowned armour and names the character and item", () =>
         {
             var dir = SaveDir();
             var shell = new GameShell(TestPaths.FindDataDir(), seed: 42, saveDirectory: dir);
             FinishWizard(shell);
             True(shell.SaveGame("owned"), shell.LastError);
             var lead = shell.Party!.Members[0];
+            var leadName = lead.Name;
             lead.Snapshot.EquippedArmour.Add("riveted_plate_cuirass");
             lead.Snapshot.Inventory.Remove("riveted_plate_cuirass");
             lead.Snapshot.Gear.Remove("riveted_plate_cuirass");
             True(shell.SaveGame("crafted"), shell.LastError);
-            True(!shell.LoadGame("crafted"));
-            True(shell.LastError.Contains("not in inventory or gear"), shell.LastError);
+            True(shell.LoadGame("crafted"), shell.LastError);
+            var loaded = shell.Party!.Members.First(m => m.Name == leadName);
+            True(!loaded.Snapshot.EquippedArmour.Contains("riveted_plate_cuirass"), "unowned armour should be unequipped");
+            True(!loaded.Snapshot.Inventory.Contains("riveted_plate_cuirass"), "unowned armour should not be added to inventory");
+            True(!loaded.Snapshot.Gear.Contains("riveted_plate_cuirass"), "unowned armour should not be added to gear");
+            True(shell.LastMessage.Contains(leadName), shell.LastMessage);
+            True(shell.LastMessage.Contains("riveted_plate_cuirass"), shell.LastMessage);
+            True(shell.LastMessage.Contains("unequipped"), shell.LastMessage);
             True(shell.LoadGame("owned"), shell.LastError);
         });
 
@@ -346,11 +353,108 @@ static class DialogueCharacterStateTests
             var before = shell.CampaignState!.CaseState!.Subtlety;
             shell.ForcedRoll = 100;
             True(shell.ChooseCase("bribe_watch") || shell.CampaignState.CaseState.PendingReroll is not null, shell.LastError);
-            if (shell.CampaignState.CaseState.PendingReroll is null)
-                return;
+            True(shell.CampaignState.CaseState.PendingReroll is not null, "failed bribe should wait for a reroll");
             True(!shell.LastMessage.Contains("is now"), shell.LastMessage);
             True(shell.LastMessage.Contains("not settled"), shell.LastMessage);
             Eq(before, shell.CampaignState.CaseState.Subtlety);
+        });
+
+        LoopCombatant Fighter(string id, string faction, int x, int y, int agility) => new()
+        {
+            Id = id,
+            Faction = faction,
+            Agility = agility,
+            Ws = 40,
+            Bs = 40,
+            Tgh = 35,
+            Wp = 40,
+            Wounds = 12,
+            WoundsMax = 12,
+            Armour = 0,
+            WeaponDamageSides = 10,
+            WeaponBonus = 0,
+            WeaponPen = 0,
+            WeaponRange = 1,
+            AiRole = "bruiser",
+            X = x,
+            Y = y,
+            Facing = faction == "lanternate" ? "n" : "s",
+        };
+
+        void AdvanceTo(TacticalEncounterState state, string unitId, TurnOrderCatalog catalog)
+        {
+            var guard = 0;
+            while (state.Status == "active" && TacticalLoop.CurrentCombatant(state)!.Id != unitId && guard++ < 8)
+            {
+                if (TacticalLoop.IsPlayerFaction(TacticalLoop.CurrentCombatant(state)!.Faction))
+                    TacticalLoop.ExecuteAction(state, "end_turn", catalog);
+                else
+                    TacticalLoop.RunAiTurn(state, catalog);
+            }
+            True(TacticalLoop.CurrentCombatant(state)!.Id == unitId, "expected " + unitId + " to act");
+            if (!state.TurnBegun)
+                TacticalLoop.BeginTurn(state, catalog);
+        }
+
+        Test("a carried bleeding condition skips only the first turn", () =>
+        {
+            var catalog = TacticalLoop.LoadTurnOrder();
+            var maps = TacticalGrid.LoadTacticalMaps();
+            var player = Fighter("acolyte_a", "lanternate", 3, 10, 90);
+            player.Conditions.Add("bleeding");
+            var foe = Fighter("mark_a", "opposition", 7, 2, 10);
+            var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", [player, foe], 7, catalog, maps);
+            AdvanceTo(state, "acolyte_a", catalog);
+            Eq(12, state.Combatants["acolyte_a"].Wounds, "carried bleeding should skip the first turn");
+            True(state.Combatants["acolyte_a"].OpeningTurnDone, "first turn should be marked done");
+            True(state.Combatants["acolyte_a"].CarriedDamageConditions.Count == 0, "carried skip should clear after the first turn");
+            state.TurnBegun = false;
+            TacticalLoop.BeginTurn(state, catalog, maps);
+            Eq(11, state.Combatants["acolyte_a"].Wounds, "carried bleeding should tick on the next turn");
+        });
+
+        Test("bleeding applied mid-battle ticks on the next turn", () =>
+        {
+            var catalog = TacticalLoop.LoadTurnOrder();
+            var maps = TacticalGrid.LoadTacticalMaps();
+            var player = Fighter("acolyte_a", "lanternate", 3, 10, 10);
+            var foe = Fighter("mark_a", "opposition", 7, 2, 90);
+            var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", [player, foe], 7, catalog, maps);
+            True(TacticalLoop.CurrentCombatant(state)!.Id == "mark_a", "foe should act before the player");
+            True(!state.Combatants["acolyte_a"].OpeningTurnDone, "player should not have opened yet");
+            state.Combatants["acolyte_a"].Conditions.Add("bleeding");
+            var before = state.Combatants["acolyte_a"].Wounds;
+            var guard = 0;
+            while (state.Status == "active" && TacticalLoop.CurrentCombatant(state)!.Id != "acolyte_a" && guard++ < 8)
+                TacticalLoop.RunAiTurn(state, catalog, maps);
+            True(TacticalLoop.CurrentCombatant(state)!.Id == "acolyte_a");
+            if (!state.TurnBegun)
+                TacticalLoop.BeginTurn(state, catalog, maps);
+            Eq(before - 1, state.Combatants["acolyte_a"].Wounds, "mid-battle bleeding should tick on the next turn");
+        });
+
+        Test("an older mid-battle save without carried marks does not skip bleeding again", () =>
+        {
+            var catalog = TacticalLoop.LoadTurnOrder();
+            var maps = TacticalGrid.LoadTacticalMaps();
+            var player = Fighter("acolyte_a", "lanternate", 3, 10, 10);
+            player.Conditions.Add("bleeding");
+            var foe = Fighter("mark_a", "opposition", 7, 2, 90);
+            var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", [player, foe], 7, catalog, maps);
+            True(TacticalLoop.CurrentCombatant(state)!.Id == "mark_a", "foe should act before the player");
+            True(!state.Combatants["acolyte_a"].OpeningTurnDone);
+            var blob = TacticalLoop.SerializeEncounter(state);
+            using var doc = System.Text.Json.JsonDocument.Parse(blob);
+            var loaded = TacticalLoop.DeserializeEncounter(StripLegacyTurnMarks(doc.RootElement), catalog, maps);
+            var guard = 0;
+            while (loaded.Status == "active" && TacticalLoop.CurrentCombatant(loaded)!.Id != "acolyte_a" && guard++ < 8)
+                TacticalLoop.RunAiTurn(loaded, catalog, maps);
+            True(TacticalLoop.CurrentCombatant(loaded)!.Id == "acolyte_a");
+            if (loaded.TurnBegun)
+                loaded.TurnBegun = false;
+            var before = loaded.Combatants["acolyte_a"].Wounds;
+            TacticalLoop.BeginTurn(loaded, catalog, maps);
+            Eq(before - 1, loaded.Combatants["acolyte_a"].Wounds, "legacy save should tick bleeding instead of skipping again");
         });
 
         Test("menu wandering after a defeat is stuck when the case does not progress", () =>
@@ -398,6 +502,39 @@ static class DialogueCharacterStateTests
         });
 
         return tests;
+    }
+
+    static string StripLegacyTurnMarks(System.Text.Json.JsonElement root)
+    {
+        using var stream = new MemoryStream();
+        using (var writer = new System.Text.Json.Utf8JsonWriter(stream))
+        {
+            writer.WriteStartObject();
+            foreach (var prop in root.EnumerateObject())
+            {
+                if (prop.Name != "combatants")
+                {
+                    prop.WriteTo(writer);
+                    continue;
+                }
+                writer.WritePropertyName("combatants");
+                writer.WriteStartArray();
+                foreach (var combatant in prop.Value.EnumerateArray())
+                {
+                    writer.WriteStartObject();
+                    foreach (var field in combatant.EnumerateObject())
+                    {
+                        if (field.Name is "opening_turn_done" or "carried_damage_conditions")
+                            continue;
+                        field.WriteTo(writer);
+                    }
+                    writer.WriteEndObject();
+                }
+                writer.WriteEndArray();
+            }
+            writer.WriteEndObject();
+        }
+        return System.Text.Encoding.UTF8.GetString(stream.ToArray());
     }
 
     static void Eq<T>(T expected, T actual, string what = "")
