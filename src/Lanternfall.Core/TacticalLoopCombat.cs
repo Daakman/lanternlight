@@ -169,7 +169,7 @@ public static partial class TacticalLoop
 
     internal static void RefreshLife(TacticalEncounterState state, LoopCombatant combatant)
     {
-        combatant.Dead = combatant.CriticalDamage >= combatant.MaxCriticalDamage;
+        combatant.Dead = combatant.Dead || combatant.CriticalDamage >= combatant.MaxCriticalDamage;
         if (combatant.Wounds <= 0 && !combatant.Conditions.Contains("downed"))
         {
             combatant.Conditions.Add("downed");

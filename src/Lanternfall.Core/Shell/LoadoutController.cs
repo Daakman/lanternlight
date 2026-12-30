@@ -123,6 +123,7 @@ public sealed partial class GameShell
                 var member = RequireMember(memberId);
                 var snap = member.Snapshot;
                 if (GearById(gearId) is null) { _host.Fail("unknown gear"); return false; }
+                _host._battle.SyncMemberWoundsFromBattle(memberId);
                 var result = Equipment.UseConsumableGear(new ShellRng(_host._rng), snap, gearId, _host._gameData);
                 if (!result.Ok) { _host.Fail(result.Reason ?? "cannot use that item"); return false; }
                 _host._battle.ApplyConsumableWounds(memberId, snap.Wounds);

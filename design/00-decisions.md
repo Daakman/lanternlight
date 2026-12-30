@@ -13,6 +13,10 @@ Record every locked decision here, newest first. Format: date — decision — w
 - **Reachable tiles** exclude the mover's own tile in `TacticalGrid.ReachableTiles`.
 - **Healing a downed combatant** above 0 wounds clears `downed`, restores `Alive`, and sets board `Fighting`.
 - **Charge** may target a downed foe, matching attacks, bursts, and powers. Dead targets stay refused.
+- **Mid-fight consumable heals** sync the combatant's current wounds onto the party snapshot first, so a kit adds its listed amount and a downed unit returns at that healed total, not max wounds.
+- **Dead** stays sticky. Refreshing life never clears an explicit Dead flag.
+- **A jammed AI rifle** clears the jam before it tries to fire.
+- **Clear Jam** with no Half Actions left reports that no actions remain, and Game2D keeps the disabled button visible.
 
 ## 2026-12-30 — Defeat screen notice, opaque Confrontation panel
 - **A pending confrontation** hides the notice strip so the defeat line is not repeated under the header.

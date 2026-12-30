@@ -324,13 +324,83 @@ static class CombatAuditFixTests
                 if (!combatant.Conditions.Contains("downed")) combatant.Conditions.Add("downed");
                 shell.Encounter.Board.GetUnit(combatant.Id).Fighting = false;
             }
-            lead.Snapshot.Wounds = 0;
+            True(lead.Snapshot.Wounds > 0, "snapshot should still hold the pre-fight wound total");
             True(shell.UseConsumable(lead.Id, "field_apothecary_kit"), shell.LastError);
             var revived = shell.Encounter.Combatants.Values.Where(c => TacticalLoop.IsPlayerFaction(c.Faction) && c.Wounds > 0).ToList();
             Eq(1, revived.Count);
+            Eq(3, revived[0].Wounds);
+            True(revived[0].Wounds < revived[0].WoundsMax, "kit must not restore max wounds from a stale snapshot");
             True(revived[0].Alive, "healed combatant should be alive");
             True(!revived[0].Conditions.Contains("downed"), "healed combatant should leave downed");
             True(shell.Encounter.Board.GetUnit(revived[0].Id).Fighting, "healed combatant should fight again");
+            True(shell.LastMessage.Contains("recovers 3"), shell.LastMessage);
+        });
+
+        Test("a wounded living unit gains exactly the kit heal mid-fight", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell);
+            shell.QuickSkirmish();
+            True(shell.Encounter is not null, shell.LastError);
+            shell.StepAiUntilPlayer();
+            var lead = shell.Party!.Members[0];
+            var players = shell.Encounter!.Combatants.Values.Where(c => TacticalLoop.IsPlayerFaction(c.Faction) && c.Alive).ToList();
+            True(players.Count > 0);
+            var wounded = Math.Max(1, players[0].WoundsMax - 5);
+            foreach (var combatant in players)
+                combatant.Wounds = Math.Max(1, combatant.WoundsMax - 5);
+            True(shell.UseConsumable(lead.Id, "field_apothecary_kit"), shell.LastError);
+            var healed = shell.Encounter.Combatants.Values.Where(c => TacticalLoop.IsPlayerFaction(c.Faction) && c.Wounds == Math.Min(c.WoundsMax, Math.Max(1, c.WoundsMax - 5) + 3)).ToList();
+            Eq(1, healed.Count);
+        });
+
+        Test("an explicitly dead unit is not revived by RefreshLife or a kit", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell);
+            shell.QuickSkirmish();
+            True(shell.Encounter is not null, shell.LastError);
+            var lead = shell.Party!.Members[0];
+            var combatant = shell.Encounter!.Combatants.Values.First(c => TacticalLoop.IsPlayerFaction(c.Faction));
+            combatant.Dead = true;
+            combatant.Alive = false;
+            combatant.Wounds = 0;
+            combatant.CriticalDamage = 0;
+            lead.Snapshot.Wounds = 0;
+            True(shell.UseConsumable(lead.Id, "field_apothecary_kit"), shell.LastError);
+            True(combatant.Dead, "explicit Dead must stay sticky");
+            True(!combatant.Alive);
+        });
+
+        Test("a jammed AI rifle clears the jam and does not keep picking a rejected attack", () =>
+        {
+            var catalog = Catalog();
+            var maps = Maps();
+            var shooter = Fighter("mark_a", "opposition", 8, 1, range: 24, agility: 30, role: "sniper");
+            var player = Fighter("acolyte_a", "lanternate", 3, 10, range: 24);
+            var state = Start([player, shooter], seed: 3);
+            AdvanceTo(state, "mark_a");
+            state.Combatants["mark_a"].Jammed = true;
+            var result = TacticalLoop.RunAiTurn(state, catalog, maps);
+            True(result.Actions.Any(a => a.ActionId == "clear_jam" && a.Ok), "jammed AI should clear the jam");
+            True(!state.Combatants["mark_a"].Jammed);
+            True(!result.Actions.Any(a => a.ActionId == "standard_attack" && !a.Ok && a.Reason == "weapon_jammed"),
+                "jammed AI must not keep choosing a rejected attack");
+        });
+
+        Test("jammed Clear Jam with no actions left reports the action budget", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell);
+            shell.QuickSkirmish();
+            True(shell.Encounter is not null, shell.LastError);
+            shell.StepAiUntilPlayer();
+            var actor = TacticalLoop.CurrentCombatant(shell.Encounter!)!;
+            actor.Jammed = true;
+            actor.HalfActionsLeft = 0;
+            var clear = shell.Battle().Actions.First(action => action.Id == "clear_jam");
+            True(!clear.Enabled);
+            Eq("no actions left", clear.Reason);
         });
 
         Test("charge is allowed against a downed foe", () =>

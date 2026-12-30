@@ -218,6 +218,9 @@ public static partial class TacticalLoop
             }
         }
 
+        if (combatant.Jammed && combatant.WeaponRange > 1 && combatant.HalfActionsLeft >= 1)
+            PrepareAiShot(combatant, Act);
+
         if (intent == "fallback_and_regroup" && enemy is not null)
         {
             var cover = BestCoverTile(state, combatant, grid, data);

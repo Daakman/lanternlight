@@ -90,6 +90,16 @@ public sealed partial class GameShell
             BattleMemberIds.Clear();
         }
 
+        internal void SyncMemberWoundsFromBattle(string memberId)
+        {
+            if (Encounter is null || _host.Party is null) return;
+            if (BattleMemberIds.FirstOrDefault(kv => kv.Value == memberId).Key is not { } unitId) return;
+            if (!Encounter.Combatants.TryGetValue(unitId, out var combatant)) return;
+            var member = _host.Party.MemberById(memberId);
+            if (member is null) return;
+            member.Snapshot.Wounds = Math.Max(0, combatant.Wounds);
+        }
+
         internal void ApplyConsumableWounds(string memberId, int wounds)
         {
             if (Encounter is not null && BattleMemberIds.FirstOrDefault(kv => kv.Value == memberId).Key is { } unitId
@@ -1258,7 +1268,8 @@ public sealed partial class GameShell
                     : emptyClip ? blocked
                     : noMagazine ? "weapon has no magazine"
                     : noSemi || noFull ? "weapon cannot use that firing mode"
-                    : id == "clear_jam" ? "weapon is not jammed"
+                    : id == "clear_jam" && current is not { Jammed: true } ? "weapon is not jammed"
+                    : id == "clear_jam" && halves < need ? "no actions left"
                     : halves < need ? blocked : "";
                 return new ShellBattleAction
                 {
