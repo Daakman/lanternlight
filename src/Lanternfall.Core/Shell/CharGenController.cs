@@ -220,6 +220,11 @@ public sealed partial class GameShell
         {
             try
             {
+                if (_host.CampaignState is not null || _host.Screen != ShellScreen.CharGen)
+                {
+                    _host.Fail("character creation is already finished");
+                    return false;
+                }
                 if (_recruits.Count == 0 || _draft.Step == 7) CommitRecruit();
                 var party = BuildParty(_recruits);
                 _host.Party = party;

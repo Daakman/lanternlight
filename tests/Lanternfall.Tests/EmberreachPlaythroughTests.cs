@@ -438,6 +438,7 @@ static class EmberreachPlaythroughTests
         {
             var beforeBudget = battle.ActionBudget;
             var foeId = shell.AttackableEnemyIds().FirstOrDefault();
+            True(foeId is not null, "no attackable enemy on the opening player turn");
             if (foeId is not null)
             {
                 True(shell.Attack(foeId), shell.LastError);

@@ -169,6 +169,15 @@ public partial class Game2DPlaythroughSuite : Control
         h.Assert(h.VisibleText().Contains("Downtime action"), "Downtime board did not show downtime options");
         h.Assert(h.Ui.StationPanelVisible, "Safe House station panel did not open");
         h.Assert(h.ButtonLabels().Any(label => label == "Close"), "Safe House station Close button missing");
+        var station = h.VisibleText();
+        var hub = h.Shell.Hub();
+        var locked = hub.Upgrades.Where(upgrade => !upgrade.Enabled && !hub.Installed.Contains(upgrade.Id)).ToList();
+        h.Assert(locked.Count > 0, "starting Safe House had no locked upgrades");
+        foreach (var upgrade in locked)
+        {
+            h.Assert(station.Contains($"{upgrade.Label} (locked)"), "locked upgrade missing locked label: " + upgrade.Label);
+            h.Assert(!station.Contains($"{upgrade.Label} (installed)"), "locked upgrade shown as installed: " + upgrade.Label);
+        }
         await h.Press("Inspect Loadout");
         h.Assert(h.VisibleText().Contains("Weapon:"), "safe house loadout missing weapon");
         await h.Press("Return to the Safe House");
@@ -209,6 +218,21 @@ public partial class Game2DPlaythroughSuite : Control
         h.Assert(intro.Contains("Enter the confrontation"), "combat transition banner missing: " + intro);
         h.Assert(intro.Contains("Objective"), "combat objective missing: " + intro);
         h.Assert(intro.Contains("Callsigns"), "combat callsigns missing: " + intro);
+        h.Assert(h.Ui.BattleIntroVisible, "combat intro was not visible");
+        var introActor = TacticalLoop.CurrentCombatant(h.Shell.Encounter!)!;
+        var introX = introActor.X;
+        var introY = introActor.Y;
+        var introBudget = h.Shell.Battle().ActionBudget;
+        var introReachable = h.Shell.ReachableMoveTiles();
+        var introTile = introReachable.Count > 0
+            ? introReachable[0]
+            : (h.Shell.Battle().Tiles.First(tile => tile.UnitId == introActor.Id).X,
+               h.Shell.Battle().Tiles.First(tile => tile.UnitId == introActor.Id).Y);
+        await h.ClickTile(introTile.X, introTile.Y);
+        introActor = h.Shell.Encounter!.Combatants[introActor.Id];
+        h.Assert(h.Ui.BattleIntroVisible, "board click dismissed the combat intro");
+        h.Assert(introActor.X == introX && introActor.Y == introY, "board click moved a unit while the combat intro was open");
+        h.Assert(h.Shell.Battle().ActionBudget == introBudget, "board click spent actions while the combat intro was open");
         await h.ConfirmBattleIntro();
         h.Assert(h.Ui.BoardVisible, "isometric board was not shown");
         h.Assert(h.Ui.Board.View.Width > 0 && h.Ui.Board.View.Height > 0, "board dimensions missing");

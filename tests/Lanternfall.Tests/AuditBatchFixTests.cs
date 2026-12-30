@@ -95,13 +95,15 @@ static class AuditBatchFixTests
 
         Test("save-load Long and Bool reject invalid values as SaveLoadException", () =>
         {
-            var payload = new Dictionary<string, object?>
-            {
-                ["n"] = "nope",
-                ["flag"] = "yes",
-            };
-            Throws<SaveLoadException>(() => SaveLoad.Long(payload, "n"));
-            Throws<SaveLoadException>(() => SaveLoad.Bool(payload, "flag"));
+            Throws<SaveLoadException>(() => SaveLoad.Long(new Dictionary<string, object?> { ["n"] = "nope" }, "n"));
+            Throws<SaveLoadException>(() => SaveLoad.Long(new Dictionary<string, object?> { ["n"] = "12" }, "n"));
+            Throws<SaveLoadException>(() => SaveLoad.Long(new Dictionary<string, object?> { ["n"] = 1.5 }, "n"));
+            Throws<SaveLoadException>(() => SaveLoad.Long(new Dictionary<string, object?> { ["n"] = 1.5f }, "n"));
+            Throws<SaveLoadException>(() => SaveLoad.Long(
+                new Dictionary<string, object?> { ["n"] = JsonDocument.Parse("1e20").RootElement.Clone() }, "n"));
+            Throws<SaveLoadException>(() => SaveLoad.Bool(new Dictionary<string, object?> { ["flag"] = "yes" }, "flag"));
+            Throws<SaveLoadException>(() => SaveLoad.Bool(new Dictionary<string, object?> { ["flag"] = 1 }, "flag"));
+            Throws<SaveLoadException>(() => SaveLoad.Bool(new Dictionary<string, object?> { ["flag"] = 0 }, "flag"));
             Eq(7L, SaveLoad.Long(new Dictionary<string, object?> { ["n"] = 7 }, "n"));
             True(SaveLoad.Bool(new Dictionary<string, object?> { ["flag"] = true }, "flag"));
         });
@@ -112,10 +114,17 @@ static class AuditBatchFixTests
             FinishWizard(shell);
             shell.OpenHub();
             var hub = shell.CampaignState!.Hub;
-            var member = hub.ListMembers()[0];
-            var before = JsonSerializer.Serialize(member);
-            Downtime.ListMemberAdvances(hub, SaveLoad.Str(member, "id"), dataDir: TestPaths.FindDataDir());
-            Eq(before, JsonSerializer.Serialize(hub.ListMembers()[0]));
+            var live = shell.Party!.Members[0].Snapshot;
+            live.CareerRank = 0;
+            live.CareerRankTitle = "";
+            live.SkillTiers.Clear();
+            Downtime.ListMemberAdvances(hub, shell.Party.Members[0].Id, dataDir: TestPaths.FindDataDir());
+            Eq(0, shell.Party.Members[0].Snapshot.CareerRank, "listing advances wrote career rank back onto the live party");
+            Eq("", shell.Party.Members[0].Snapshot.CareerRankTitle, "listing advances wrote career rank title back onto the live party");
+            Eq(0, shell.Party.Members[0].Snapshot.SkillTiers.Count, "listing advances wrote skill tiers back onto the live party");
+            var stored = (Dictionary<string, object?>)hub.ListMembers()[0]["snapshot"]!;
+            Eq(0, SaveLoad.Int(stored, "career_rank"));
+            True(!stored.ContainsKey("skill_tiers"), "listing advances wrote skill_tiers back onto the hub snapshot");
         });
 
         Test("chargen back from step 0 with recruits returns to the retinue step", () =>
@@ -178,6 +187,21 @@ static class AuditBatchFixTests
             shell.SelectLoadout("pistol_kit");
             True(shell.FinishCharGen(), shell.LastError);
             Eq("venom_pistol", shell.Party!.Members[0].Snapshot.EquippedWeapon);
+        });
+
+        Test("finish chargen rejects a second call", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell);
+            var caseId = shell.CampaignState!.CurrentCaseId;
+            var lead = shell.Party!.Members[0].Id;
+            var scene = shell.Case().SceneId;
+            True(!shell.FinishCharGen(), "second FinishCharGen succeeded");
+            True(shell.LastError.Contains("already finished", StringComparison.OrdinalIgnoreCase), shell.LastError);
+            Eq(ShellScreen.Case, shell.Screen);
+            Eq(caseId, shell.CampaignState!.CurrentCaseId);
+            Eq(lead, shell.Party!.Members[0].Id);
+            Eq(scene, shell.Case().SceneId);
         });
 
         Test("pending reaction keeps the aim bonus for the resumed attack log", () =>
@@ -255,6 +279,42 @@ static class AuditBatchFixTests
             Eq(2, choir.WeaponDamageCount);
             Eq(10, choir.WeaponDamageSides);
             Eq(0, choir.WeaponBonus);
+        });
+
+        Test("two-dice weapon damage can exceed a single d10", () =>
+        {
+            var catalog = TacticalLoop.LoadTurnOrder();
+            var maps = TacticalGrid.LoadTacticalMaps(Path.Combine(TestPaths.FindDataDir(), "tactical_maps.json"));
+            var maxRoll = 0;
+            var hits = 0;
+            for (var seed = 1; seed <= 80; seed++)
+            {
+                var roster = new List<LoopCombatant>
+                {
+                    new()
+                    {
+                        Id = "acolyte_a", Faction = "lanternate", Agility = 40, Ws = 90, Bs = 99, Tgh = 35,
+                        Wounds = 20, WoundsMax = 20, Armour = 0, WeaponDamageCount = 2, WeaponDamageSides = 10,
+                        WeaponBonus = 0, WeaponPen = 0, WeaponRange = 24, WeaponClip = 10, Ammo = 10, ReloadActions = 1,
+                        X = 3, Y = 5, Facing = "n",
+                    },
+                    new()
+                    {
+                        Id = "mark_a", Faction = "opposition", Agility = 20, Ws = 20, Bs = 20, Tgh = 11,
+                        Wounds = 80, WoundsMax = 80, Armour = 0, WeaponDamageSides = 10, WeaponBonus = 0,
+                        WeaponPen = 0, WeaponRange = 1, X = 3, Y = 2, Facing = "s",
+                    },
+                };
+                var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", roster, seed, catalog, maps);
+                var rng = new TurnOrderRng(state.RngState, catalog);
+                var attack = TacticalLoop.ResolveAttack(state, "acolyte_a", "mark_a", rng, catalog, maps, melee: false, reaction: "");
+                if (!attack.Hit) continue;
+                hits++;
+                True(attack.DamageRoll >= 2 && attack.DamageRoll <= 20, $"2d10 roll {attack.DamageRoll} outside 2..20");
+                if (attack.DamageRoll > maxRoll) maxRoll = attack.DamageRoll;
+            }
+            True(hits >= 10, "too few hits to judge 2d10 damage");
+            True(maxRoll > 10, $"2d10 damage never exceeded a single d10; max roll {maxRoll}");
         });
 
         Test("locked hub upgrades stay distinct from installed upgrades", () =>

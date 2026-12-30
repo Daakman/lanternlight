@@ -183,9 +183,15 @@ static class PartyHubDriftTests
                 Check(shell, $"seed {seed} downtime install armoury locker", found);
             }
             if (shell.CampaignState?.Phase == "downtime")
+            {
                 True(shell.ResolveDowntime(), shell.LastError);
+                True(shell.CampaignState.Phase != "downtime", $"seed {seed} downtime did not resolve");
+            }
             else
-                shell.ResolveDowntime();
+            {
+                True(!shell.ResolveDowntime(), $"seed {seed} resolved downtime outside the downtime phase");
+                True(shell.LastError.Length > 0, $"seed {seed} downtime rejection left no error");
+            }
             Check(shell, $"seed {seed} downtime resolve", found);
             if (shell.Screen == ShellScreen.Case || shell.CampaignState?.Phase == "case")
             {

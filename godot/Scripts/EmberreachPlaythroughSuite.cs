@@ -66,6 +66,14 @@ public partial class EmberreachPlaythroughSuite : Control
         h.Assert(!text.Contains("Acolyte Sera") && !text.Contains("Acolyte Holt"), "unintroduced companions shown");
         h.Assert(h.Shell.Hub().Upgrades.All(upgrade => upgrade.Detail.Length > 20), "upgrade description empty");
         h.Assert(h.Shell.Hub().Actions.All(action => action.Detail.Length > 20), "downtime description empty");
+        var hub = h.Shell.Hub();
+        var locked = hub.Upgrades.Where(upgrade => !upgrade.Enabled && !hub.Installed.Contains(upgrade.Id)).ToList();
+        h.Assert(locked.Count > 0, "starting Safe House had no locked upgrades");
+        foreach (var upgrade in locked)
+        {
+            h.Assert(text.Contains($"{upgrade.Label} (locked)"), "locked upgrade missing locked label: " + upgrade.Label);
+            h.Assert(!text.Contains($"{upgrade.Label} (installed)"), "locked upgrade shown as installed: " + upgrade.Label);
+        }
         await h.Press("Leave the Safe House");
         h.Assert(h.Screen == ShellScreen.Case, "Leave did not return to the case");
         h.Assert(h.Shell.Case().SceneId == "magister_briefing", "Leave did not restore the Magister's Study");
@@ -137,11 +145,52 @@ public partial class EmberreachPlaythroughSuite : Control
         h.Assert(text.Contains("Combat Log"), "combat log missing");
         h.Assert(text.Contains("High Cover") || text.Contains("Terrain:"), "legend missing");
 
+        if (!h.Shell.Battle().PlayerTurn)
+            h.Shell.StepAiUntilPlayer();
+        var closeGuard = 0;
+        while (h.Shell.AttackableEnemyIds().Count < 2 && h.Screen == ShellScreen.Battle
+               && h.Shell.Encounter is { Status: "active" } && closeGuard++ < 12)
+        {
+            if (h.Shell.Battle().PendingReaction)
+            {
+                await h.Press(h.Shell.Battle().CanParry ? "Parry" : "Dodge");
+                continue;
+            }
+            if (!h.Shell.Battle().PlayerTurn)
+            {
+                h.Shell.StepAiUntilPlayer();
+                continue;
+            }
+            var actor = TacticalLoop.CurrentCombatant(h.Shell.Encounter!)!;
+            var foe = h.Shell.Encounter.Combatants.Values.Where(unit => unit.Faction != actor.Faction && unit.Wounds > 0)
+                .OrderBy(unit => Math.Abs(unit.X - actor.X) + Math.Abs(unit.Y - actor.Y)).Last();
+            var step = h.Shell.ReachableMoveTiles()
+                .OrderBy(tile => Math.Abs(tile.X - foe.X) + Math.Abs(tile.Y - foe.Y))
+                .FirstOrDefault();
+            if (step != default)
+                h.Shell.TryMoveTo(step.X, step.Y);
+            else if (h.Shell.Battle().HalfActionsLeft > 0)
+                h.Shell.EndTurn();
+            else
+                break;
+        }
+        var attackable = h.Shell.AttackableEnemyIds();
+        h.Assert(attackable.Count >= 2, "warehouse fight needs two attackable foes to prove target selection");
+        var foes = h.Shell.Battle().Roster.Where(row => row.IsFoe && row.Alive && attackable.Contains(row.UnitId)).ToList();
+        var chosen = foes[^1];
+        var other = foes[0];
+        await h.Press($"{chosen.Callsign}  {chosen.Name}");
+        h.Assert(h.Shell.SelectedTargetId == chosen.UnitId, "roster target click did not select " + chosen.UnitId);
         var before = h.Shell.Battle().ActionBudget;
-        await h.Press("Attack", required: false);
+        await h.Press("Attack");
         var after = h.VisibleText();
         h.Assert(h.Shell.Battle().ActionBudget != before || h.Shell.Battle().PendingReaction || h.Screen != ShellScreen.Battle || after.Contains("HIT") || after.Contains("MISS") || after.Contains("Dodge"),
             "action budget did not update");
+        var attackLog = string.Join("\n", h.Shell.Battle().CombatLog);
+        h.Assert(attackLog.Contains("fires at " + chosen.Callsign) || attackLog.Contains("strikes " + chosen.Callsign),
+            "attack did not use the selected roster target " + chosen.Callsign + ": " + attackLog);
+        h.Assert(!attackLog.Contains("fires at " + other.Callsign) && !attackLog.Contains("strikes " + other.Callsign),
+            "attack used the first roster foe instead of the selected target: " + attackLog);
 
         var guard = 0;
         while (h.Screen == ShellScreen.Battle && h.Shell.Encounter is { Status: "active" } && !h.Shell.Battle().PendingReaction && guard++ < 40)

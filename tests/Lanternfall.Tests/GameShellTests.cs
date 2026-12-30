@@ -295,12 +295,14 @@ static class GameShellTests
                 "tally_to_warehouse", "infiltrate_stacks", "warehouse_to_shrine", "read_rite",
                 "shrine_to_confrontation", "quiet_purge");
             var before = shell.CampaignState!.Hub.Influence;
-            if (before >= 8)
-            {
-                True(shell.UpgradeSafehouse() || shell.LastError.Length > 0);
-            }
-            if (shell.CampaignState.Hub.Influence >= 5)
-                shell.InstallUpgrade("armoury_locker");
+            True(before >= 8, $"influence {before} cannot buy the dockside loft");
+            var tier = shell.CampaignState.Hub.SafehouseTier;
+            True(shell.UpgradeSafehouse(), shell.LastError);
+            True(shell.CampaignState.Hub.SafehouseTier != tier, "safe house tier did not change");
+            Eq(before - 8, shell.CampaignState.Hub.Influence);
+            True(shell.CampaignState.Hub.Influence >= 5, "influence too low to install armoury locker");
+            True(shell.InstallUpgrade("armoury_locker"), shell.LastError);
+            True(shell.Hub().Installed.Contains("armoury_locker"), "armoury locker was not installed");
             True(shell.Hub().SafehouseTier.Length > 0);
         });
 
