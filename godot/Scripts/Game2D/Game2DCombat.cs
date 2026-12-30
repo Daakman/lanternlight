@@ -29,8 +29,8 @@ public partial class Game2D : Node2D
     public void ClickTarget(string unitId)
     {
         _shell.SelectTarget(unitId);
-        if (_shell.Screen == ShellScreen.Battle && _shell.Battle().PlayerTurn && !_shell.Battle().PendingReaction
-            && _shell.AttackableEnemyIds().Contains(unitId))
+        if (_shell.Screen == ShellScreen.Battle
+            && BattleTargetClick.ShouldAttack(_shell.Battle(), _shell.AttackableEnemyIds(), unitId))
             _shell.Attack(unitId);
         Render();
     }

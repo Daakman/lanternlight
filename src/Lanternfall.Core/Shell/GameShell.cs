@@ -373,6 +373,15 @@ public sealed partial class GameShell
             ? npc.GetString() ?? ""
             : "";
 
+    bool DialogueNpcAvailable(string npc, CampaignRunState state, JsonElement caseDef)
+    {
+        if (string.IsNullOrEmpty(npc) || state.CaseState is null) return false;
+        if (npc == "Acolyte Bren")
+            return state.CaseState.CurrentSceneId == "magister_briefing" && BrenMember() is not null;
+        return CaseEngine.GetAvailableChoices(caseDef, state.CaseState)
+            .Any(choice => DialogueNpc(choice) == npc);
+    }
+
     ShellCaseChoice BuildCaseChoice(JsonElement choice, string sceneId, JsonElement caseDef)
     {
         var entry = new ShellCaseChoice
@@ -466,9 +475,14 @@ public sealed partial class GameShell
     {
         try
         {
+            if (string.IsNullOrEmpty(choiceId))
+            { Fail("choice is not available"); return false; }
             var state = RequireCampaign();
             if (state.Phase != "case" || state.CaseState is null || state.CurrentCaseId is null)
             { Fail("no case is active"); return false; }
+            var brenDutyFromHub = Screen == ShellScreen.Hub && choiceId == "dialogue:open:Acolyte Bren";
+            if (Screen != ShellScreen.Case && !brenDutyFromHub)
+            { Fail("case choices are only available on the case screen"); return false; }
             var caseDef = _campaign.Cases[state.CurrentCaseId];
             if (choiceId == "continue_from_ending")
             {
@@ -480,19 +494,12 @@ public sealed partial class GameShell
                 return RerollCase(choiceId["reroll:".Length..]);
             if (choiceId is "take_bren_along" or "leave_bren_at_safehouse")
                 return SetBrenAccompanying(choiceId == "take_bren_along");
-            if (choiceId.StartsWith("dialogue:open:Acolyte Bren", StringComparison.Ordinal)
-                || choiceId == "dialogue:open:Acolyte Bren")
-            {
-                _openDialogueNpc = "Acolyte Bren";
-                _dialogueSceneId = state.CaseState.CurrentSceneId;
-                LastMessage = "";
-                LastError = "";
-                Screen = ShellScreen.Case;
-                return true;
-            }
             if (choiceId.StartsWith("dialogue:open:", StringComparison.Ordinal))
             {
-                _openDialogueNpc = choiceId["dialogue:open:".Length..];
+                var npc = choiceId["dialogue:open:".Length..];
+                if (!DialogueNpcAvailable(npc, state, caseDef))
+                { Fail("that person is not here to speak with"); return false; }
+                _openDialogueNpc = npc;
                 _dialogueSceneId = state.CaseState.CurrentSceneId;
                 LastMessage = "";
                 LastError = "";

@@ -48,6 +48,8 @@ static class GameShellTests
                     True(shell.Encounter is { Status: "victory" }, $"case fight ended {shell.Encounter?.Status}");
                     shell.LeaveBattle();
                 }
+                if (shell.Screen == ShellScreen.Hub && shell.CampaignState?.Phase == "case")
+                    shell.LeaveSafehouse();
                 shell.ForcedRoll = 1;
                 True(shell.ChooseCase(choiceId), $"{choiceId}: {shell.LastError}");
                 if (shell.Screen == ShellScreen.Case && shell.CampaignState?.CaseState is { Completed: true })

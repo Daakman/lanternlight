@@ -280,22 +280,11 @@ public static class InvalidActionProbes
 {
     const string Accepted = "invalid call was accepted (returned true)";
 
-    // Existing game bugs, reproduced on main at 452e41a. They remain in every
-    // report. Any other violation, or a changed or fixed known violation,
-    // fails the run. Set LANTERNFALL_FUZZ_STRICT=1 to fail on known bugs too.
-    static readonly Dictionary<string, string> KnownIssues = new(StringComparer.Ordinal)
-    {
-        ["null_choice_id"] = "unhandled NullReferenceException: Object reference not set to an instance of an object.",
-        ["unknown_npc_dialogue"] = Accepted,
-        ["unknown_npc_on_hub"] = Accepted,
-        ["unknown_npc_in_battle"] = Accepted,
-        ["close_dialogue_in_battle"] = Accepted,
-        ["case_choice_on_hub"] = Accepted,
-        ["case_choice_on_loadout"] = Accepted,
-        ["unknown_attack_target_in_battle"] = Accepted,
-        ["unknown_consumable"] = "unhandled KeyNotFoundException: unknown gear: 'zz_no_such_item'",
-        ["unknown_armour"] = "unhandled KeyNotFoundException: unknown armour: 'zz_no_such_armour'",
-    };
+    // Known game bugs still open on this build. They remain in every report.
+    // Any other violation, or a changed or fixed known violation, fails the
+    // run. Set LANTERNFALL_FUZZ_STRICT=1 to fail on known bugs too. Remove an
+    // entry when the matching game bug is fixed.
+    static readonly Dictionary<string, string> KnownIssues = new(StringComparer.Ordinal);
 
     public static bool FailsRun(FuzzProbeResult result) =>
         result.KnownIssue

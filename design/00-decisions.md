@@ -2,6 +2,13 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-30 — Fuzz-found shell and battle guards
+- **Case choices** require the Case screen. A null or empty choice ID, an unknown NPC, and dialogue or travel from Hub, Loadout, or Battle are rejected through `LastError`.
+- **Attack** rejects an explicit unknown or dead target instead of falling back to the nearest living foe. Auto-fight picks a new living foe for a second shot when the first target falls.
+- **Unknown consumables and armour** fail with `unknown gear` / `unknown armour` instead of throwing.
+- **Reload** stays visible but disabled when the current weapon has no magazine.
+- **Roster and board target clicks** select the foe and attack only when the Attack action is enabled.
+
 ## 2026-12-30 — Game2D QA: stay-behind Bren, wipe recovery, labels, tags, stretch
 - **Stay-behind Bren** is drawn on the Safe House board with the rest of the retinue so the player can see he remained there.
 - **A wiped retinue** cannot enter the pending confrontation. The enter control is disabled and labelled `Return to the Safe House to recover`. Game2D shows `LastMessage` the same way it shows `LastError`.

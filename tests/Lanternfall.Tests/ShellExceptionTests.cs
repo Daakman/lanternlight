@@ -203,7 +203,8 @@ static class ShellExceptionTests
                 var shell = Fresh(dir);
                 FinishWizard(shell);
                 var lead = shell.Party!.Members[0];
-                Throws<KeyNotFoundException>(() => shell.EquipArmourPiece(lead.Id, "not_a_real_armour"));
+                True(!shell.EquipArmourPiece(lead.Id, "not_a_real_armour"), "unknown armour was accepted");
+                True(shell.LastError.Contains("unknown armour", StringComparison.OrdinalIgnoreCase), shell.LastError);
             }
             finally
             {
@@ -219,7 +220,8 @@ static class ShellExceptionTests
                 var shell = Fresh(dir);
                 FinishWizard(shell);
                 var lead = shell.Party!.Members[0];
-                Throws<KeyNotFoundException>(() => shell.UseConsumable(lead.Id, "not_a_real_gear"));
+                True(!shell.UseConsumable(lead.Id, "not_a_real_gear"), "unknown consumable was accepted");
+                True(shell.LastError.Contains("unknown gear", StringComparison.OrdinalIgnoreCase), shell.LastError);
             }
             finally
             {

@@ -806,6 +806,7 @@ tests.AddRange(WipeRecoveryTests.RunAll());
 tests.AddRange(TransitionGuardTests.RunAll());
 tests.AddRange(QaPlaytestFixTests.RunAll());
 tests.AddRange(FuzzHardeningTests.RunAll());
+tests.AddRange(FuzzGameBugTests.RunAll());
 
 if (listOnly)
 {
