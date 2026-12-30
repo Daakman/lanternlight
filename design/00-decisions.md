@@ -2,6 +2,12 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-30 — Split Game2D and TacticalLoop; one shell transition guard
+- **`TacticalLoop` is a partial class** split by job: types in `TacticalLoopTypes.cs`, catalog/start/serialize in `TacticalLoop.cs`, hit locations/wounds/criticals in `TacticalLoopCombat.cs`, turn begin/advance in `TacticalLoopTurns.cs`, attack resolution in `TacticalLoopAttack.cs`, reactions in `TacticalLoopReactions.cs`, actions/movement in `TacticalLoopActions.cs`, and AI in `TacticalLoopAi.cs`. Public method names and seeded outcomes stay the same.
+- **`Game2D` is a partial class** split into lifecycle/`Render` (`Game2D.cs`), combat input and battle transitions (`Game2DCombat.cs`), exploration input and HUD (`Game2DExploration.cs`), overlay screens (`Game2DScreens.cs`), and widgets (`Game2DWidgets.cs`).
+- **`ShellTransitions` is the only screen/phase gate.** `GameShell.Screen` writes call `ShellTransitions.Require`. Case requires an active case; Hub requires a campaign; Battle requires an encounter; downtime resolve requires phase `downtime`. Changing Bren's duty between cases stays on the Safe House. After a mid-case wipe, Hub remains legal so the retinue can be patched and the pending encounter retried.
+- **Why:** the two largest files were hard to change safely, and scattered screen writes caused a Case screen with no active case and a wiped retinue stuck because downtime could not resolve mid-case.
+
 ## 2026-12-29 — Python prototype retired
 - **The Python prototype is removed:** `prototype/` and its tests, the Python lint config (`pyproject.toml`, `uv.lock`), the Python CI jobs, the Python/C# differential parity job, and the Python golden-transcript script (`tests/check_golden_transcript.py`, `tests/run_differential.py`) are deleted. The C# Core is the only rules engine.
 - **The protections that still matter stay in C#:** the golden transcript check is now a Playtester mode (`--check-golden` / `--write-golden`), and the differential dump is pinned by the "differential dump is stable json" C# test. The `tests/*parity_fixtures.json` files stay as expected values for the C# tests.

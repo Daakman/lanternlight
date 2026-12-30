@@ -202,7 +202,7 @@ public sealed partial class GameShell
                 _host.Party = previousParty;
                 _host.CampaignState = previousCampaign;
                 _host._battle.Encounter = previousEncounter;
-                _host.Screen = previousScreen;
+                _host.RestoreScreen(previousScreen);
                 _host.Seed = previousSeed;
                 _host._rng = previousRng;
                 _host._battle.BattleSerial = previousSerial;

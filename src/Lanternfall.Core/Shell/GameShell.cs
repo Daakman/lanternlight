@@ -27,7 +27,16 @@ public sealed partial class GameShell
     readonly LoadoutController _loadout;
     readonly ProgressionController _progression;
 
-    public ShellScreen Screen { get; private set; } = ShellScreen.Title;
+    ShellScreen _screen = ShellScreen.Title;
+    public ShellScreen Screen
+    {
+        get => _screen;
+        private set
+        {
+            ShellTransitions.Require(value, TransitionContext());
+            _screen = value;
+        }
+    }
     public string LastError { get; private set; } = "";
     public string LastMessage { get; private set; } = "";
     public int Seed { get; private set; }
@@ -673,9 +682,7 @@ public sealed partial class GameShell
             if (!string.IsNullOrEmpty(meterSummary))
                 LastMessage = meterSummary;
         }
-        if (state.Completed || state.Phase is "epilogue" or "complete") Screen = ShellScreen.Epilogue;
-        else if (state.Phase == "downtime") Screen = ShellScreen.Hub;
-        else Screen = ShellScreen.Case;
+        Screen = ShellTransitions.ScreenForCampaign(TransitionContext());
     }
 
     public bool UpgradeSafehouse()
@@ -745,7 +752,7 @@ public sealed partial class GameShell
         try
         {
             var state = RequireCampaign();
-            if (state.Phase != "downtime") { Fail("the retinue is not in downtime"); return false; }
+            if (!ShellTransitions.CanResolveDowntime(state.Phase)) { Fail("the retinue is not in downtime"); return false; }
             foreach (var member in state.Hub.ListMembers())
             {
                 var snapshot = SnapshotOf(member);
@@ -978,6 +985,15 @@ public sealed partial class GameShell
     CampaignRunState RequireCampaign() =>
         CampaignState ?? throw new ShellRuleException("no_campaign", "no campaign is active");
 
+    public ShellTransitionContext TransitionContext() => new(
+        CampaignState is not null,
+        CampaignState?.Phase,
+        CampaignState?.CaseState is not null && CampaignState.CurrentCaseId is not null,
+        CampaignState?.Completed == true,
+        Party is not null,
+        Encounter is not null,
+        CampaignState?.CaseState?.PendingEncounter is not null);
+
     JsonElement? NextTier(string currentId)
     {
         var current = Downtime.TierById(_downtime, currentId);
@@ -998,6 +1014,11 @@ public sealed partial class GameShell
         LastError = message;
         LastMessage = message;
     }
+
+    /// <summary>Used only to roll a failed load back to the screen that was
+    /// already showing. Live transitions go through the <see cref="Screen"/>
+    /// setter and <see cref="ShellTransitions"/>.</summary>
+    internal void RestoreScreen(ShellScreen screen) => _screen = screen;
 
     static MemberSnapshot SnapshotOf(Dictionary<string, object?> member)
     {
@@ -1139,7 +1160,7 @@ public sealed partial class GameShell
             ? "Acolyte Bren checks his field kit and falls in with the retinue."
             : "Acolyte Bren stays at the Safe House to keep the grate and the lamp.";
         LastError = "";
-        if (CampaignState?.Phase == "case" && CampaignState.CaseState is not null)
+        if (ShellTransitions.CanEnter(ShellScreen.Case, TransitionContext()))
             Screen = ShellScreen.Case;
         return true;
     }
