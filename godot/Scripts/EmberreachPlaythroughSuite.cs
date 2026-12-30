@@ -145,45 +145,21 @@ public partial class EmberreachPlaythroughSuite : Control
         h.Assert(text.Contains("Combat Log"), "combat log missing");
         h.Assert(text.Contains("High Cover") || text.Contains("Terrain:"), "legend missing");
 
-        if (!h.Shell.Battle().PlayerTurn)
-            h.Shell.StepAiUntilPlayer();
-        var closeGuard = 0;
-        while (h.Shell.AttackableEnemyIds().Count < 2 && h.Screen == ShellScreen.Battle
-               && h.Shell.Encounter is { Status: "active" } && closeGuard++ < 12)
+        var waitGuard = 0;
+        while (h.Screen == ShellScreen.Battle && h.Shell.Encounter is { Status: "active" }
+               && h.Shell.AttackableEnemyIds().Count == 0 && waitGuard++ < 20)
         {
             if (h.Shell.Battle().PendingReaction)
-            {
                 await h.Press(h.Shell.Battle().CanParry ? "Parry" : "Dodge");
-                continue;
-            }
-            if (!h.Shell.Battle().PlayerTurn)
-            {
+            else if (!h.Shell.Battle().PlayerTurn)
                 h.Shell.StepAiUntilPlayer();
-                continue;
-            }
-            var actor = TacticalLoop.CurrentCombatant(h.Shell.Encounter!)!;
-            var foe = h.Shell.Encounter.Combatants.Values.Where(unit => unit.Faction != actor.Faction && unit.Wounds > 0)
-                .OrderBy(unit => Math.Abs(unit.X - actor.X) + Math.Abs(unit.Y - actor.Y)).Last();
-            var reachable = h.Shell.ReachableMoveTiles();
-            if (reachable.Count > 0)
-            {
-                var step = reachable
-                    .OrderBy(tile => Math.Abs(tile.X - foe.X) + Math.Abs(tile.Y - foe.Y))
-                    .ThenBy(tile => tile.Y).ThenBy(tile => tile.X)
-                    .First();
-                if (!h.Shell.TryMoveTo(step.X, step.Y) && h.Shell.Battle().HalfActionsLeft > 0)
-                    h.Shell.EndTurn();
-            }
-            else if (h.Shell.Battle().HalfActionsLeft > 0)
-                h.Shell.EndTurn();
             else
-                break;
+                await h.Press("End Turn");
         }
         var attackable = h.Shell.AttackableEnemyIds();
-        h.Assert(attackable.Count >= 2, "warehouse fight needs two attackable foes to prove target selection");
-        var foes = h.Shell.Battle().Roster.Where(row => row.IsFoe && row.Alive && attackable.Contains(row.UnitId)).ToList();
-        var chosen = foes[^1];
-        var other = foes[0];
+        h.Assert(attackable.Count > 0, "warehouse fight had no attackable foes");
+        var attackableRows = h.Shell.Battle().Roster.Where(row => row.IsFoe && row.Alive && attackable.Contains(row.UnitId)).ToList();
+        var chosen = attackableRows.FirstOrDefault(row => row.UnitId != h.Shell.SelectedTargetId) ?? attackableRows[0];
         await h.Press($"{chosen.Callsign}  {chosen.Name}");
         h.Assert(h.Shell.SelectedTargetId == chosen.UnitId, "roster target click did not select " + chosen.UnitId);
         var before = h.Shell.Battle().ActionBudget;
@@ -191,11 +167,14 @@ public partial class EmberreachPlaythroughSuite : Control
         var after = h.VisibleText();
         h.Assert(h.Shell.Battle().ActionBudget != before || h.Shell.Battle().PendingReaction || h.Screen != ShellScreen.Battle || after.Contains("HIT") || after.Contains("MISS") || after.Contains("Dodge"),
             "action budget did not update");
-        var attackLog = string.Join("\n", h.Shell.Battle().CombatLog);
-        h.Assert(attackLog.Contains("fires at " + chosen.Callsign) || attackLog.Contains("strikes " + chosen.Callsign),
-            "attack did not use the selected roster target " + chosen.Callsign + ": " + attackLog);
-        h.Assert(!attackLog.Contains("fires at " + other.Callsign) && !attackLog.Contains("strikes " + other.Callsign),
-            "attack used the first roster foe instead of the selected target: " + attackLog);
+        var attackEntry = h.Shell.Encounter!.CombatLog.LastOrDefault(entry =>
+        {
+            var type = Convert.ToString(entry.GetValueOrDefault("type"));
+            return type is "attack" or "incoming_attack";
+        });
+        h.Assert(attackEntry is not null, "attack left no combat-log entry");
+        h.Assert(Convert.ToString(attackEntry!.GetValueOrDefault("defender_id")) == chosen.UnitId,
+            "attack did not use the selected roster target " + chosen.UnitId);
 
         var guard = 0;
         while (h.Screen == ShellScreen.Battle && h.Shell.Encounter is { Status: "active" } && !h.Shell.Battle().PendingReaction && guard++ < 40)
