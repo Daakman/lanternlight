@@ -11,6 +11,12 @@ static class PlayerScreen
         public string Label { get; init; } = "";
         public string Detail { get; init; } = "";
         public Func<bool> Apply { get; init; } = () => false;
+        /// <summary>The screen this action was rendered from. An action is
+        /// stale once the shell has moved to another screen, because the
+        /// render that produced it no longer describes the game.</summary>
+        public ShellScreen ScreenAtRender { get; set; }
+        public string? ContextAtRender { get; set; }
+        public bool Unavailable { get; set; }
     }
 
     public static string Render(GameShell shell, out List<ActionItem> actions)
@@ -33,6 +39,11 @@ static class PlayerScreen
         }
         if (!string.IsNullOrEmpty(shell.LastError))
             text.AppendLine().AppendLine("Note: " + shell.LastError);
+        foreach (var action in actions)
+        {
+            action.ScreenAtRender = shell.Screen;
+            action.ContextAtRender = ActionGuard.Context(shell);
+        }
         return text.ToString().TrimEnd() + Environment.NewLine;
     }
 
@@ -491,6 +502,7 @@ static class PlayerScreen
             {
                 var captured = action;
                 Add(actions, captured.Label + (captured.Enabled ? "" : " (unavailable)"), captured.Reason, () => ApplyBattle(shell, captured.Id));
+                actions[^1].Unavailable = !captured.Enabled;
             }
             foreach (var foe in view.Roster.Where(row => row.IsFoe && row.Alive))
             {
