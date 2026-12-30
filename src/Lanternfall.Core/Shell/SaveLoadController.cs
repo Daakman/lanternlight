@@ -12,6 +12,7 @@ public sealed partial class GameShell
         readonly GameShell _host;
         ShellScreen _saveReturn = ShellScreen.Hub;
         string _pendingOverwriteSlot = "";
+        readonly List<string> _loadNotices = [];
 
         public SaveLoadController(GameShell host) => _host = host;
 
@@ -117,6 +118,7 @@ public sealed partial class GameShell
             var previousSkirmish = _host._battle.SkirmishOnly;
             var previousReturn = _host._battle.BattleReturn;
             var previousBrenDutyDecided = _host.BrenDutyDecided;
+            _loadNotices.Clear();
             try
             {
                 var loaded = SaveLoad.LoadSlot(_host.SaveDirectory, slotName);
@@ -160,7 +162,8 @@ public sealed partial class GameShell
                 _host.CampaignState = nextCampaign;
                 if (_host.CampaignState is not null)
                     _host.CampaignState.Hub.AttachParty(nextParty);
-                _host._battle.ClearEncounter();
+                _host.ResetSessionState();
+                _host._battle.ResetForNewCampaign();
                 _host.Seed = nextSeed;
                 _host._rng = nextRng;
                 _host._battle.BattleSerial = nextSerial;
@@ -179,7 +182,9 @@ public sealed partial class GameShell
                     if (_host.Screen is ShellScreen.Title or ShellScreen.Load)
                         _host.Screen = _host.Encounter is null ? ShellScreen.Title : ShellScreen.Battle;
                 }
-                _host.LastMessage = $"Loaded slot {slotName}.";
+                _host.LastMessage = _loadNotices.Count == 0
+                    ? $"Loaded slot {slotName}."
+                    : $"Loaded slot {slotName}. " + string.Join(" ", _loadNotices);
                 _host.LastError = "";
                 return true;
             }
@@ -245,6 +250,24 @@ public sealed partial class GameShell
                 }
                 if (!string.IsNullOrEmpty(member.Snapshot.EquippedWeapon) && !knownItems.Contains(member.Snapshot.EquippedWeapon))
                     throw new SaveLoadException("unknown_weapon", $"unknown weapon id '{member.Snapshot.EquippedWeapon}'");
+                var owned = member.Snapshot.Inventory.Concat(member.Snapshot.Gear).ToHashSet(StringComparer.Ordinal);
+                if (!string.IsNullOrEmpty(member.Snapshot.EquippedWeapon) && !owned.Contains(member.Snapshot.EquippedWeapon))
+                {
+                    var weaponId = member.Snapshot.EquippedWeapon;
+                    _loadNotices.Add($"{member.Name} had equipped weapon '{weaponId}' that is not in inventory or gear, so it was unequipped.");
+                    member.Snapshot.EquippedWeapon = "";
+                    member.Snapshot.EquippedGear.Remove(weaponId);
+                }
+                var unequippedArmour = false;
+                foreach (var armourId in member.Snapshot.EquippedArmour.ToList())
+                {
+                    if (string.IsNullOrWhiteSpace(armourId) || owned.Contains(armourId)) continue;
+                    Equipment.UnequipArmour(member.Snapshot, armourId, _host._gameData);
+                    unequippedArmour = true;
+                    _loadNotices.Add($"{member.Name} had equipped armour '{armourId}' that is not in inventory or gear, so it was unequipped.");
+                }
+                if (unequippedArmour)
+                    Equipment.SyncCharacterArmour(member.Snapshot, _host._gameData);
             }
             if (!string.IsNullOrEmpty(campaign?.CurrentCaseId) && !_host._campaign.Cases.ContainsKey(campaign.CurrentCaseId))
                 throw new SaveLoadException("unknown_case", $"unknown case id '{campaign.CurrentCaseId}'");
@@ -348,8 +371,8 @@ public sealed partial class GameShell
                     if (memberId.Length > 0) _host._battle.WipeFighterIds.Add(memberId);
                 }
             }
-            _host._pausedSceneId = shellBlob is null ? _host._pausedSceneId : SaveLoad.Str(shellBlob, "paused_scene_id", _host._pausedSceneId ?? "");
-            _host._pausedCaseId = shellBlob is null ? _host._pausedCaseId : SaveLoad.Str(shellBlob, "paused_case_id", _host._pausedCaseId ?? "");
+            _host._pausedSceneId = shellBlob is null ? "" : SaveLoad.Str(shellBlob, "paused_scene_id", "");
+            _host._pausedCaseId = shellBlob is null ? "" : SaveLoad.Str(shellBlob, "paused_case_id", "");
             RestoreIntroduced(shellBlob);
             var encounterJson = shellBlob is null ? "" : SaveLoad.Str(shellBlob, "encounter_json");
             if (!string.IsNullOrEmpty(encounterJson))

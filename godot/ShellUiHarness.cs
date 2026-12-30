@@ -45,8 +45,11 @@ public sealed class ShellUiHarness : IDisposable
     {
         if (_disposed) return;
         _disposed = true;
-        _shellUi.GetParent()?.RemoveChild(_shellUi);
-        _shellUi.QueueFree();
+        if (GodotObject.IsInstanceValid(_shellUi))
+        {
+            _shellUi.GetParent()?.RemoveChild(_shellUi);
+            _shellUi.QueueFree();
+        }
     }
 
     public async Task Frames(int n = 2)

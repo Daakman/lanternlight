@@ -70,15 +70,22 @@ public sealed partial class GameShell
                 else
                 {
                     var gear = GearById(itemId);
-                    var uses = snap.ConsumableUses.GetValueOrDefault(itemId);
+                    var owned = snap.Inventory.Contains(itemId) || snap.Gear.Contains(itemId);
+                    var uses = snap.ConsumableUses.TryGetValue(itemId, out var recorded)
+                        ? recorded
+                        : owned && gear is { } ownedSpec && ownedSpec.TryGetProperty("uses", out var specUses) && specUses.ValueKind == JsonValueKind.Number
+                            ? specUses.GetInt32()
+                            : 0;
+                    if (gear is { } consumable && consumable.TryGetProperty("consumable", out var flag) && flag.GetBoolean() && uses <= 0)
+                        continue;
                     view.Gear.Add(new ShellOption
                     {
                         Id = itemId,
                         Label = gear?.GetProperty("name").GetString() ?? Pretty(itemId),
                         Detail = gear is { } spec && spec.TryGetProperty("description", out var desc) ? desc.GetString() ?? "" : "",
                     });
-                    if (gear is { } consumable && consumable.TryGetProperty("consumable", out var flag) && flag.GetBoolean())
-                        view.Consumables.Add(new ShellOption { Id = itemId, Label = $"Use {consumable.GetProperty("name").GetString()}", Detail = $"{Math.Max(uses, 1)} use(s) ready", Enabled = uses != 0 });
+                    if (gear is { } ready && ready.TryGetProperty("consumable", out var readyFlag) && readyFlag.GetBoolean())
+                        view.Consumables.Add(new ShellOption { Id = itemId, Label = $"Use {ready.GetProperty("name").GetString()}", Detail = $"{uses} use(s) ready", Enabled = uses != 0 });
                 }
             }
             return view;
@@ -91,6 +98,7 @@ public sealed partial class GameShell
                 var snap = RequireMember(memberId).Snapshot;
                 if (!snap.Inventory.Contains(weaponId) && !snap.Gear.Contains(weaponId)) { _host.Fail("that weapon is not in inventory"); return false; }
                 if (WeaponById(weaponId) is null) { _host.Fail("unknown weapon"); return false; }
+                if (_host.Encounter is not null) { _host.Fail("cannot change weapons or armour during a battle"); return false; }
                 snap.EquippedWeapon = weaponId;
                 if (!snap.EquippedGear.Contains(weaponId)) snap.EquippedGear.Add(weaponId);
                 _host.LastMessage = $"Readied {WeaponById(weaponId)!.Value.GetProperty("name").GetString()}.";
@@ -106,6 +114,8 @@ public sealed partial class GameShell
             {
                 var snap = RequireMember(memberId).Snapshot;
                 if (ArmourById(armourId) is null) { _host.Fail("unknown armour"); return false; }
+                if (!snap.Inventory.Contains(armourId) && !snap.Gear.Contains(armourId)) { _host.Fail("that armour is not in inventory"); return false; }
+                if (_host.Encounter is not null) { _host.Fail("cannot change weapons or armour during a battle"); return false; }
                 var result = Equipment.EquipArmour(snap, armourId, _host._gameData);
                 if (!result.Ok) { _host.Fail(result.Reason ?? "cannot equip that armour"); return false; }
                 if (!snap.Inventory.Contains(armourId)) snap.Inventory.Add(armourId);
@@ -154,8 +164,12 @@ public sealed partial class GameShell
                 : "Unarmed · 1d5 · melee";
             var armour = snap.EquippedArmour.Count == 0 ? "no armour" : string.Join(", ", snap.EquippedArmour.Select(id => ArmourById(id)?.GetProperty("name").GetString() ?? id));
             var ap = snap.ArmourByLocation.GetValueOrDefault("body", snap.ArmourRating);
-            var kit = snap.Inventory.Contains("field_apothecary_kit") || snap.Gear.Contains("field_apothecary_kit")
-                ? $"Field Apothecary Kit ({snap.ConsumableUses.GetValueOrDefault("field_apothecary_kit", 3)} uses)"
+            var kitOwned = snap.Inventory.Contains("field_apothecary_kit") || snap.Gear.Contains("field_apothecary_kit");
+            var kitUses = snap.ConsumableUses.TryGetValue("field_apothecary_kit", out var recordedKit)
+                ? recordedKit
+                : kitOwned ? 3 : 0;
+            var kit = kitOwned && kitUses > 0
+                ? $"Field Apothecary Kit ({kitUses} uses)"
                 : "no med-pack";
             return $"Weapon: {weaponText}  ·  Armour: {armour} (Body AP {ap})  ·  {kit}";
         }

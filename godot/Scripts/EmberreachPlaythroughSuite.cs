@@ -291,6 +291,11 @@ public partial class EmberreachPlaythroughSuite : Control
                 harness?.Dispose();
             }
         }
+        await CleanupAndQuit(failures, strategies.Count);
+    }
+
+    async Task CleanupAndQuit(int failures, int total)
+    {
         foreach (var child in GetChildren())
             child.QueueFree();
         for (var i = 0; i < 3; i++)
@@ -302,7 +307,7 @@ public partial class EmberreachPlaythroughSuite : Control
         }
         else
         {
-            GD.Print($"EMBERREACH SUITE FAILED: {failures}/{strategies.Count} strategies failed");
+            GD.Print($"EMBERREACH SUITE FAILED: {failures}/{total} strategies failed");
             GetTree().Quit(1);
         }
     }

@@ -86,6 +86,15 @@ public sealed partial class GameShell
             SkirmishOnly = false;
             WipeFighterIds.Clear();
             PendingWipeRecovery = false;
+            ClipAmmo.Clear();
+            BattleSerial = 0;
+            BattleMemberIds.Clear();
+            UnitNames.Clear();
+            SelectedTargetIdValue = null;
+            PendingBattleAction = "";
+            ShellLog.Clear();
+            SelectedX = null;
+            SelectedY = null;
         }
 
         internal void ClearEncounter()
@@ -807,6 +816,8 @@ public sealed partial class GameShell
                 Wounds = Math.Max(0, snap.Wounds),
                 WoundsMax = Math.Max(1, snap.MaxWounds),
                 Fatigue = Math.Max(0, snap.Fatigue),
+                Conditions = snap.Conditions.Keys.Where(id => !string.IsNullOrWhiteSpace(id)).Distinct(StringComparer.Ordinal).OrderBy(id => id, StringComparer.Ordinal).ToList(),
+                ConditionRounds = snap.Conditions.Where(pair => pair.Value > 0).ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal),
                 CriticalDamage = Math.Max(0, snap.CriticalDamage),
                 MaxCriticalDamage = snap.MaxCriticalDamage > 0 ? snap.MaxCriticalDamage : TacticalLoop.MaxCriticalDamage(),
                 Dead = snap.Dead,
@@ -1230,6 +1241,14 @@ public sealed partial class GameShell
                 member.Snapshot.CriticalDamage = combatant.Dead
                     ? Math.Max(combatant.CriticalDamage, member.Snapshot.MaxCriticalDamage)
                     : Math.Max(0, combatant.CriticalDamage);
+                member.Snapshot.Fatigue = Math.Max(0, combatant.Fatigue);
+                Conditions.EnsureConditionState(member.Snapshot);
+                member.Snapshot.Conditions.Clear();
+                foreach (var conditionId in combatant.Conditions)
+                {
+                    if (string.IsNullOrWhiteSpace(conditionId) || conditionId == "downed") continue;
+                    member.Snapshot.Conditions[conditionId] = Math.Max(1, combatant.ConditionRounds.GetValueOrDefault(conditionId));
+                }
                 _clipAmmo[memberId] = Math.Max(0, combatant.Ammo);
             }
         }

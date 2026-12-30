@@ -136,6 +136,10 @@ public sealed class StuckDetector
     bool _reportedCycle;
     bool _reportedRecoveries;
     bool _awaitingRecovery;
+    string? _caseProgress;
+    int _stepsWithoutCaseProgress;
+    bool _watchCaseProgress;
+    bool _reportedCaseStall;
 
     public StuckDetector(int maxBattles = 8, int maxStepsInScene = 60, int maxRecoveries = 4)
     {
@@ -152,6 +156,14 @@ public sealed class StuckDetector
         if (state.Phase == "case" && state.CaseState is not null)
             return $"case:{state.CurrentCaseId}/{state.CaseState.CurrentSceneId}";
         return $"campaign:{state.Phase}:{state.CurrentCaseId}";
+    }
+
+    public static string CaseProgressKey(GameShell shell)
+    {
+        var scene = SceneKey(shell);
+        if (shell.CampaignState?.CaseState is { } caseState)
+            return $"{scene}|done{caseState.Completed}|pend{caseState.PendingEncounter?.EncounterId}|flags{caseState.Flags.Count}|clues{caseState.CluesFound.Count}|battle{shell.Screen == ShellScreen.Battle}";
+        return $"{scene}|{shell.Screen}|{shell.CampaignState?.Phase}";
     }
 
     public static string ProgressKey(GameShell shell)
@@ -201,6 +213,11 @@ public sealed class StuckDetector
         return $"{scene}|{shell.CampaignState?.Phase}|party{shell.Party?.Members.Count ?? 0}";
     }
 
+    public void NoteFailedForward()
+    {
+        _watchCaseProgress = true;
+    }
+
     public FuzzStuckReport? Observe(GameShell shell, int step, int seed, string action)
     {
         var inBattle = shell.Screen == ShellScreen.Battle;
@@ -228,7 +245,26 @@ public sealed class StuckDetector
             _awaitingRecovery = false;
             _recoveriesInScene++;
         }
+        var caseProgress = CaseProgressKey(shell);
+        if (_caseProgress is null || caseProgress != _caseProgress)
+        {
+            _caseProgress = caseProgress;
+            _stepsWithoutCaseProgress = 0;
+            _reportedCaseStall = false;
+            if (shell.Screen == ShellScreen.Battle)
+                _watchCaseProgress = false;
+        }
+        else if (_watchCaseProgress)
+            _stepsWithoutCaseProgress++;
         var report = Observe(step, seed, SceneKey(shell), shell.Screen.ToString(), action, entered, ProgressKey(shell), CycleState(shell));
+        if (report is null && _watchCaseProgress && !_reportedCaseStall && _stepsWithoutCaseProgress >= 24)
+        {
+            _reportedCaseStall = true;
+            report = new FuzzStuckReport(seed, step, SceneKey(shell), shell.Screen.ToString(),
+                _battlesInScene, _stepsWithoutCaseProgress,
+                "case state did not progress after defeat while menus stayed available",
+                _recent.ToList());
+        }
         if (report is null && !_reportedRecoveries && _recoveriesInScene > _maxRecoveries)
         {
             _reportedRecoveries = true;

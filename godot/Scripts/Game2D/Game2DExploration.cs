@@ -133,7 +133,9 @@ public partial class Game2D : Node2D
             && (string.Equals(_shell.LastMessage, outcome, StringComparison.Ordinal)
                 || outcome.Contains(_shell.LastMessage, StringComparison.Ordinal)
                 || _shell.LastMessage.Contains(outcome, StringComparison.Ordinal));
+        var hideDialogueRerollNotice = inDialogue && caseView is { PendingReroll: true };
         if (!confrontationUp
+            && !hideDialogueRerollNotice
             && !dismissedOutcome
             && !string.IsNullOrEmpty(_shell.LastMessage)
             && !string.Equals(_shell.LastMessage, drawerText, StringComparison.Ordinal)

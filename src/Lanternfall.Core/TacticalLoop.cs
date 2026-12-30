@@ -412,6 +412,10 @@ public static partial class TacticalLoop
             combatant.Alive = combatant.Wounds > 0 && !combatant.Dead;
             if (combatant.Wounds <= 0 && !combatant.Conditions.Contains("downed"))
                 combatant.Conditions.Add("downed");
+            combatant.CarriedDamageConditions = combatant.Conditions
+                .Where(id => data.Rules.TryCondition(id, out var rules) && rules.Tick is "damage" or "damage_die")
+                .Distinct(StringComparer.Ordinal)
+                .ToList();
             ReadyWeapon(combatant);
             parsed.Add(combatant);
             board.PlaceUnit(new GridUnit

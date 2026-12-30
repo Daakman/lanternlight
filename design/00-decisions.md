@@ -2,6 +2,19 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-30 — Dialogue rerolls, session reset, and battle carry-over
+- **A failed dialogue skill check** offers the Lantern-Spark reroll inside the conversation. Picking another choice declines the pending reroll first, then handles a spawned encounter or case ending before the next choice runs.
+- **A rejected case choice** is validated before any d100 roll. Forced rolls and the RNG stay unchanged.
+- **New Campaign and Load** clear dialogue, introduced members, paused scene, and battle session fields.
+- **Chargen** records one characteristic roll seed on the draft and uses it for both the preview and the committed recruit.
+- **A depleted consumable** leaves Gear. Loadout hides items with 0 uses and defaults missing uses from the item spec only while the item is owned.
+- **Fatigue and conditions** carry between the party snapshot and the battle combatant. Weapon and armour swaps are refused during a battle.
+- **Armour** can be equipped only when the member owns it.
+- **Assign all downtime** skips members who already have an assignment and reports whether every assignment succeeded.
+- **Condition durations** carry between the snapshot and the combatant in both directions.
+- **A save** that equips armour or a weapon not in that member's inventory or gear unequips the item, leaves it out of inventory, and names the character and item.
+- **A pending reroll** shows the failure once and does not report Subtlety as already changed. The dialogue notice banner hides only while that reroll is pending.
+
 ## 2026-12-30 — Weapon damage keeps the dice count
 - **Battle spawn** reads the full `NdS+B` expression, including the dice count. A `2d10+2` weapon rolls two d10s and adds 2.
 - **Why:** dropping the count treated `2d10+2` as `1d10+2`, which understated several bestiary weapons.
@@ -28,6 +41,7 @@ Record every locked decision here, newest first. Format: date — decision — w
 - **Player combatants** start a fight with the snapshot's critical damage and Dead state, so nonlethal crit carries into the next battle and a save during that fight writes the same total back.
 - **In-battle consumables** check and clear conditions on the combatant, then keep the snapshot in sync. Field Dressing can treat combatant bleeding at full wounds.
 - **A wiped retinue:** when every member who fought a battle ends it downed or dead, each of those members gets back up to at least 1 wound. Recovery never lowers wounds already restored after the fight. They keep their existing critical damage, capped at MaxCriticalDamage - 1 so they are alive. Members who were already Dead before that battle, and sat it out, stay Dead. Deaths in a battle the retinue survives stay permanent. This applies to campaign encounters and hub skirmishes alike.
+- **Wipe recovery** also clears conditions that deal damage each round, such as bleeding and burning. Non-damaging conditions, including stun, prone, and fatigue, stay. A damage condition carried in from before the battle cannot deal damage on that combatant's first turn, so a 1-wound unit still gets its first action. A damage condition applied mid-battle ticks on the unit's next turn. Older mid-battle saves that lack the carried-condition mark do not get an extra skip.
 - **A refused consumable** decides refuse or allow before changing wounds, conditions, uses, or inventory.
 - **Safe House entry and wipe recovery** clear a stale LastError so the recovery message is not paired with an old retry refusal.
 

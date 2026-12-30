@@ -35,8 +35,7 @@ static class ActionGuard
         }
         try
         {
-            action!.Apply();
-            return true;
+            return action!.Apply();
         }
         catch (Exception ex)
         {

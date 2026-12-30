@@ -809,6 +809,7 @@ tests.AddRange(FuzzHardeningTests.RunAll());
 tests.AddRange(FuzzGameBugTests.RunAll());
 tests.AddRange(AuditBatchFixTests.RunAll());
 tests.AddRange(CombatAuditFixTests.RunAll());
+tests.AddRange(DialogueCharacterStateTests.RunAll());
 
 if (listOnly)
 {

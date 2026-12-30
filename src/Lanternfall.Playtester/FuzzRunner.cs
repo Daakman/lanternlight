@@ -52,6 +52,7 @@ static class FuzzRunner
             var consecutiveHarnessErrors = 0;
             var consecutiveDefeats = 0;
             var sawDefeat = false;
+            var failedForward = 0;
             var progressScene = StuckDetector.SceneKey(shell);
 
             for (var step = 0; step < steps; step++)
@@ -86,7 +87,18 @@ static class FuzzRunner
 
                     var chosen = PickAction(shell, actions, rng, consecutiveDefeats, step);
                     description = $"step {step} {start}: {chosen.Label}";
-                    ActionGuard.Apply(shell, chosen, report, step, seed);
+                    var applied = ActionGuard.Apply(shell, chosen, report, step, seed);
+                    if (chosen.Label == "Enter the confrontation")
+                    {
+                        var standing = shell.Party?.Members.Any(member => member.Active && !member.Snapshot.Dead && !member.Snapshot.Incapacitated) == true;
+                        if (shell.Screen == ShellScreen.Battle)
+                            failedForward = 0;
+                        else if (standing && (!applied || shell.CampaignState?.CaseState?.PendingEncounter is not null))
+                        {
+                            failedForward++;
+                            detector.NoteFailedForward();
+                        }
+                    }
 
                     // Reuse the same action after the game changed context.
                     // Only send a stale action to the guard, never repeat a still-valid action.
@@ -125,7 +137,15 @@ static class FuzzRunner
                 if (sceneNow != progressScene)
                 {
                     consecutiveDefeats = 0;
+                    failedForward = 0;
                     progressScene = sceneNow;
+                }
+
+                if (failedForward >= 3)
+                {
+                    report.StuckReports.Add(new FuzzStuckReport(seed, step, sceneNow, shell.Screen.ToString(), 0, failedForward,
+                        "forward action failed repeatedly with no progress", [description]));
+                    break;
                 }
 
                 if (detector.Observe(shell, step, seed, description) is { } stuck)
