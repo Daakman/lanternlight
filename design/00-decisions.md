@@ -2,6 +2,14 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-30 — Game2D QA: stay-behind Bren, wipe recovery, labels, tags, stretch
+- **Stay-behind Bren** is drawn on the Safe House board with the rest of the retinue so the player can see he remained there.
+- **A wiped retinue** cannot enter the pending confrontation. The enter control is disabled and labelled `Return to the Safe House to recover`. Game2D shows `LastMessage` the same way it shows `LastError`.
+- **Exit plates** sit higher above south-wall tiles, and the outcome drawer sits higher, so a two-line Pier Nine travel label stays readable while the drawer is open.
+- **Companion exploration tags** use a short name such as `Bren`, never a lone roster index.
+- **Safe House spawn slots** move one row north so the `Leave the Safe House` plate no longer covers the YOU/Bren name tags.
+- **Godot stretch** uses `canvas_items` with aspect `keep` from the 1280×720 base so the UI scales up at 1920×1080. Headless real-input runs disable content scale so the existing harness mouse warp still lands at both resolutions.
+
 ## 2026-12-30 — Split Game2D and TacticalLoop; one shell transition guard
 - **`TacticalLoop` is a partial class** split by job: types in `TacticalLoopTypes.cs`, catalog/start/serialize in `TacticalLoop.cs`, hit locations/wounds/criticals in `TacticalLoopCombat.cs`, turn begin/advance in `TacticalLoopTurns.cs`, attack resolution in `TacticalLoopAttack.cs`, reactions in `TacticalLoopReactions.cs`, actions/movement in `TacticalLoopActions.cs`, and AI in `TacticalLoopAi.cs`. Public method names and seeded outcomes stay the same.
 - **`Game2D` is a partial class** split into lifecycle/`Render` (`Game2D.cs`), combat input and battle transitions (`Game2DCombat.cs`), exploration input and HUD (`Game2DExploration.cs`), overlay screens (`Game2DScreens.cs`), and widgets (`Game2DWidgets.cs`).

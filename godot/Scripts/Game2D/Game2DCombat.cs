@@ -131,12 +131,19 @@ public partial class Game2D : Node2D
         _hud.Visible = true;
         _hud.SetExplorationChrome(true);
         _hud.ClearBattleResult();
+        var canField = CanFieldAcolyte();
+        if (!canField)
+            narrative = string.IsNullOrEmpty(narrative)
+                ? "Return to the Safe House to recover."
+                : narrative + "\n\nReturn to the Safe House to recover.";
         _hud.ShowTransition(
             narrative,
             "Defeat all hostile combatants",
             names,
             "Half cover · Full cover · Wall · Open ground",
-            "Retinue: " + names);
+            "Retinue: " + names,
+            "Enter the confrontation",
+            canField);
         _combatArmed = true;
     }
 
@@ -176,8 +183,6 @@ public partial class Game2D : Node2D
         }
         _hud.HideTransition();
         _combatArmed = false;
-        if (!CanFieldAcolyte())
-            return;
         _shell.EnterPendingEncounter();
         Render();
     }

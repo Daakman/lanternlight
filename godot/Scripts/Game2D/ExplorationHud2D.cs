@@ -298,8 +298,10 @@ public partial class ExplorationHud2D : CanvasLayer
         _journal.OffsetRight = _conversation.Visible || _station.Visible ? -(panel + 16) : -8;
         _outcome.OffsetLeft = -Mathf.Min(420f, view.X * 0.42f);
         _outcome.OffsetRight = Mathf.Min(420f, view.X * 0.42f);
-        _outcome.OffsetTop = -248;
-        _outcome.OffsetBottom = -56;
+        // Keep the drawer above the south-wall exit plates so a two-line
+        // Pier Nine travel label stays readable while the drawer is open.
+        _outcome.OffsetTop = -220;
+        _outcome.OffsetBottom = -88;
         if (_corners.GetChildCount() > 0 && _corners.GetChild(0) is CanvasItem loadoutCorner)
             loadoutCorner.Visible = !_station.Visible;
         // Sit fully above the bottom corner bar (Inspect Loadout / Save Game / Menu),

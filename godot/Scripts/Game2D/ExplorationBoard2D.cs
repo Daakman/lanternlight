@@ -232,7 +232,7 @@ public partial class ExplorationBoard2D : Node2D
                 var hovered = _hoverX == tile.X && _hoverY == tile.Y && HoverHighlightsBackgroundTile;
                 var spec = ComputePlate(font, centre, text, ExitLabelMaxWidth,
                     hovered ? new Color("f0d878") : new Color("e8dcc8"),
-                    plateHeight => centre.Y - 34f - plateHeight);
+                    plateHeight => centre.Y - 58f - plateHeight);
                 specs.Add(spec);
                 _drawnExitLabels.Add(new DrawnExitLabel
                 {

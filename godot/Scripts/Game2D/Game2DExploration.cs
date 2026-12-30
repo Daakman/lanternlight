@@ -16,7 +16,7 @@ public partial class Game2D : Node2D
         if (_shell.Screen == ShellScreen.Hub || _exploreSafehouse)
         {
             var room = IsoRoomCatalog.Resolve(_isoRooms, null, null, "Safe House", safehouse: true);
-            view = IsoRoomCatalog.BuildSafehouseView(room, retinue);
+            view = IsoRoomCatalog.BuildSafehouseView(room, SafehouseRetinueRows());
         }
         else if (_shell.CampaignState?.CurrentCaseId is string caseId && _shell.CampaignState.CaseState is not null)
         {
@@ -45,7 +45,7 @@ public partial class Game2D : Node2D
         else
         {
             var room = IsoRoomCatalog.Resolve(_isoRooms, null, null, "Safe House", safehouse: true);
-            view = IsoRoomCatalog.BuildSafehouseView(room, retinue);
+            view = IsoRoomCatalog.BuildSafehouseView(room, SafehouseRetinueRows());
         }
         SyncExploreActors(view);
         _explore.SelectedActorId = _walkerId;
@@ -125,6 +125,12 @@ public partial class Game2D : Node2D
             ShowActionPopup(_popupPick);
         else
             _exploreHud.HidePopup();
+
+        if (!string.IsNullOrEmpty(_shell.LastMessage))
+        {
+            _exploreHud.ShowNotice(_shell.LastMessage);
+            _noticeUntilMs = 0;
+        }
     }
 
     void FillJournal(CaseView? caseView)
@@ -178,7 +184,9 @@ public partial class Game2D : Node2D
             }
         }
         if (caseView is { PendingEncounter: true })
+        {
             _exploreHud.OutcomeActions.AddChild(MakeButton("Enter the confrontation", EnterArmedCombat, CanFieldAcolyte()));
+        }
         if (caseView is not null && caseView.Choices.Count == 0 && !caseView.PendingEncounter)
             _exploreHud.OutcomeActions.AddChild(MakeButton("Continue", () => { _shell.ContinueFromCase(); Render(); }));
         _exploreHud.OutcomeActions.AddChild(MakeButton("Close", () => { _outcomeDismissed = true; Render(); }));
@@ -219,6 +227,15 @@ public partial class Game2D : Node2D
         if (_shell.Party is null) return [];
         return _shell.Party.Members
             .Where(member => member.Active)
+            .Select(member => (member.Id, string.IsNullOrEmpty(member.Name) ? member.Snapshot.Name : member.Name, member.Role))
+            .ToList();
+    }
+
+    List<(string Id, string Name, string Role)> SafehouseRetinueRows()
+    {
+        if (_shell.Party is null) return [];
+        return _shell.Party.Members
+            .OrderByDescending(member => member.Active)
             .Select(member => (member.Id, string.IsNullOrEmpty(member.Name) ? member.Snapshot.Name : member.Name, member.Role))
             .ToList();
     }
@@ -291,7 +308,8 @@ public partial class Game2D : Node2D
         if (_noticeUntilMs > 0 && Time.GetTicksMsec() >= _noticeUntilMs)
         {
             _noticeUntilMs = 0;
-            _exploreHud.HideNotice();
+            if (_exploreHud.NoticeText != _shell.LastMessage)
+                _exploreHud.HideNotice();
         }
     }
 
