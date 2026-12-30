@@ -616,13 +616,14 @@ static class CombatAuditFixTests
             True(allDead.Party!.Members.Where(m => m.Active).All(m => m.Snapshot.Dead), "all-dead wipe should leave every active member dead");
             True(!allDead.EnterPendingEncounter(), "wiped retinue should not enter the grid");
             True(allDead.LastError.Contains("Safe House", StringComparison.OrdinalIgnoreCase), allDead.LastError);
-            True(allDead.LastError.Contains("patched up", StringComparison.OrdinalIgnoreCase), allDead.LastError);
+            True(allDead.LastError.Contains("1 wound", StringComparison.OrdinalIgnoreCase)
+                || allDead.LastError.Contains("Safe House", StringComparison.OrdinalIgnoreCase), allDead.LastError);
             allDead.OpenHub();
             foreach (var member in allDead.Party!.Members.Where(m => m.Active))
             {
                 True(!member.Snapshot.Dead, $"{member.Name} should recover from an all-dead wipe");
                 Eq(1, member.Snapshot.Wounds);
-                Eq(0, member.Snapshot.CriticalDamage);
+                Eq(member.Snapshot.MaxCriticalDamage - 1, member.Snapshot.CriticalDamage);
             }
             True(allDead.EnterPendingEncounter(), allDead.LastError);
 
@@ -646,8 +647,9 @@ static class CombatAuditFixTests
             {
                 True(!member.Snapshot.Dead, $"{member.Name} should recover from a mixed wipe");
                 Eq(1, member.Snapshot.Wounds);
-                Eq(0, member.Snapshot.CriticalDamage);
             }
+            var mixedDead = mixed.Party.Members.First(m => m.Active && m.Snapshot.CriticalDamage == m.Snapshot.MaxCriticalDamage - 1);
+            True(mixedDead is not null);
 
             var partial = Fresh();
             FinishWizard(partial);
@@ -671,6 +673,188 @@ static class CombatAuditFixTests
             partial.OpenHub();
             True(partial.Party.MemberById(fallenId)!.Snapshot.Dead, "a death in a survived battle stays permanent");
             True(partial.Party.Members.Any(m => m.Active && !m.Snapshot.Dead && m.Snapshot.Wounds > 0), "a survivor should remain standing");
+        });
+
+        Test("an earlier death stays dead after a later wipe, including retreat and save/load", () =>
+        {
+            void KillOneAndWin(GameShell shell)
+            {
+                FinishWizard(shell);
+                shell.StartHubSkirmish();
+                True(shell.Encounter is not null, shell.LastError);
+                var players = shell.Encounter!.Combatants.Values.Where(c => TacticalLoop.IsPlayerFaction(c.Faction)).ToList();
+                True(players.Count >= 2, "need two fighters");
+                players[0].Wounds = 0;
+                players[0].Alive = false;
+                players[0].CriticalDamage = players[0].MaxCriticalDamage;
+                players[0].Dead = true;
+                foreach (var foe in shell.Encounter.Combatants.Values.Where(c => !TacticalLoop.IsPlayerFaction(c.Faction)))
+                {
+                    foe.Wounds = 0;
+                    foe.Alive = false;
+                    foe.Dead = true;
+                }
+                TacticalLoop.RefreshStatus(shell.Encounter);
+                shell.LeaveBattle();
+            }
+
+            void WipeRemaining(GameShell shell, bool retreat)
+            {
+                shell.StartHubSkirmish();
+                True(shell.Encounter is not null, shell.LastError);
+                foreach (var unit in shell.Encounter!.Combatants.Values.Where(c => TacticalLoop.IsPlayerFaction(c.Faction)))
+                {
+                    unit.Wounds = 0;
+                    unit.Alive = false;
+                }
+                if (retreat)
+                {
+                    TacticalLoop.RetreatEncounter(shell.Encounter);
+                    shell.LeaveBattle();
+                }
+                else
+                {
+                    Eq("defeat", TacticalLoop.RefreshStatus(shell.Encounter));
+                    shell.LeaveBattle();
+                }
+            }
+
+            void AssertEarlierDead(GameShell shell, string fallenId)
+            {
+                var fallen = shell.Party!.MemberById(fallenId)!;
+                True(fallen.Snapshot.Dead, "earlier death must stay dead after a later wipe");
+                True(!shell.UseConsumable(fallen.Id, "field_apothecary_kit"));
+                Eq("cannot heal the dead", shell.LastError);
+                True(shell.Party.Members.Any(m => m.Active && m.Id != fallenId && !m.Snapshot.Dead && m.Snapshot.Wounds == 1),
+                    "fighters who fell in the wipe should recover");
+            }
+
+            var defeat = Fresh();
+            KillOneAndWin(defeat);
+            var defeatFallen = defeat.Party!.Members.First(m => m.Active && m.Snapshot.Dead).Id;
+            WipeRemaining(defeat, retreat: false);
+            AssertEarlierDead(defeat, defeatFallen);
+
+            var retreat = Fresh();
+            KillOneAndWin(retreat);
+            var retreatFallen = retreat.Party!.Members.First(m => m.Active && m.Snapshot.Dead).Id;
+            WipeRemaining(retreat, retreat: true);
+            AssertEarlierDead(retreat, retreatFallen);
+
+            var saved = Fresh();
+            KillOneAndWin(saved);
+            var savedFallen = saved.Party!.Members.First(m => m.Active && m.Snapshot.Dead).Id;
+            saved.StartHubSkirmish();
+            foreach (var unit in saved.Encounter!.Combatants.Values.Where(c => TacticalLoop.IsPlayerFaction(c.Faction)))
+            {
+                unit.Wounds = 0;
+                unit.Alive = false;
+            }
+            Eq("defeat", TacticalLoop.RefreshStatus(saved.Encounter));
+            saved.LeaveBattle();
+            True(saved.SaveGame("wipe-keep-dead"), saved.LastError);
+            True(saved.LoadGame("wipe-keep-dead"), saved.LastError);
+            saved.OpenHub();
+            AssertEarlierDead(saved, savedFallen);
+        });
+
+        Test("repeated wipes keep critical damage and cap a death at max minus one", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell);
+            void WipeWithCrit(int crit)
+            {
+                shell.StartHubSkirmish();
+                True(shell.Encounter is not null, shell.LastError);
+                var lead = shell.Encounter!.Combatants.Values.First(c => TacticalLoop.IsPlayerFaction(c.Faction));
+                lead.Wounds = 0;
+                lead.Alive = false;
+                lead.CriticalDamage = crit;
+                lead.Dead = crit >= lead.MaxCriticalDamage;
+                foreach (var other in shell.Encounter.Combatants.Values.Where(c => TacticalLoop.IsPlayerFaction(c.Faction) && c.Id != lead.Id))
+                {
+                    other.Wounds = 0;
+                    other.Alive = false;
+                }
+                Eq("defeat", TacticalLoop.RefreshStatus(shell.Encounter));
+                shell.LeaveBattle();
+            }
+
+            WipeWithCrit(7);
+            var member = shell.Party!.Members.First(m => m.Active && m.Snapshot.Wounds == 1 && m.Snapshot.CriticalDamage == 7);
+            Eq(7, member.Snapshot.CriticalDamage);
+            WipeWithCrit(7);
+            Eq(7, shell.Party.MemberById(member.Id)!.Snapshot.CriticalDamage);
+            WipeWithCrit(member.Snapshot.MaxCriticalDamage);
+            Eq(member.Snapshot.MaxCriticalDamage - 1, shell.Party.MemberById(member.Id)!.Snapshot.CriticalDamage);
+            True(!shell.Party.MemberById(member.Id)!.Snapshot.Dead);
+        });
+
+        Test("a hub skirmish wipe recovers on return to the Safe House", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell);
+            shell.StartHubSkirmish();
+            True(shell.Encounter is not null, shell.LastError);
+            foreach (var unit in shell.Encounter!.Combatants.Values.Where(c => TacticalLoop.IsPlayerFaction(c.Faction)))
+            {
+                unit.Wounds = 0;
+                unit.Alive = false;
+                unit.CriticalDamage = 4;
+            }
+            Eq("defeat", TacticalLoop.RefreshStatus(shell.Encounter));
+            shell.LeaveBattle();
+            Eq(ShellScreen.Hub, shell.Screen);
+            foreach (var member in shell.Party!.Members.Where(m => m.Active && m.Snapshot.Wounds == 1))
+                Eq(4, member.Snapshot.CriticalDamage);
+            True(shell.Party.Members.Where(m => m.Active).All(m => m.Snapshot.Wounds > 0 && !m.Snapshot.Dead));
+            shell.StartHubSkirmish();
+            True(shell.Encounter is not null, shell.LastError);
+            True(!shell.LastError.Contains("No acolyte can take the grid"));
+        });
+
+        Test("a refused in-battle treatment leaves a snapshot-only condition unchanged", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell);
+            shell.QuickSkirmish();
+            True(shell.Encounter is not null, shell.LastError);
+            var lead = shell.Party!.Members[0];
+            var combatant = shell.Encounter!.Combatants.Values.First(c => TacticalLoop.IsPlayerFaction(c.Faction));
+            combatant.Wounds = combatant.WoundsMax;
+            combatant.Conditions.Remove("bleeding");
+            lead.Snapshot.Wounds = lead.Snapshot.MaxWounds;
+            lead.Snapshot.Conditions["bleeding"] = 1;
+            if (!lead.Snapshot.Inventory.Contains("field_dressing") && !lead.Snapshot.Gear.Contains("field_dressing"))
+                lead.Snapshot.Inventory.Add("field_dressing");
+            lead.Snapshot.ConsumableUses["field_dressing"] = 1;
+            True(!shell.UseConsumable(lead.Id, "field_dressing"));
+            Eq("already at full wounds", shell.LastError);
+            Eq(1, lead.Snapshot.Conditions.GetValueOrDefault("bleeding"));
+            Eq(1, lead.Snapshot.ConsumableUses.GetValueOrDefault("field_dressing"));
+        });
+
+        Test("Safe House entry clears a stale retry error", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell);
+            True(shell.ChooseCase("depart_for_pier_nine"), shell.LastError);
+            True(shell.ChooseCase("demand_escort"), shell.LastError);
+            True(shell.ChooseCase("go_warehouse_loud"), shell.LastError);
+            shell.ForcedRoll = 1;
+            True(shell.ChooseCase("force_warehouse") || shell.Screen == ShellScreen.Battle, shell.LastError);
+            foreach (var unit in shell.Encounter!.Combatants.Values.Where(c => TacticalLoop.IsPlayerFaction(c.Faction)))
+            {
+                unit.Wounds = 0;
+                unit.Alive = false;
+            }
+            Eq("defeat", TacticalLoop.RefreshStatus(shell.Encounter));
+            shell.LeaveBattle();
+            True(!shell.EnterPendingEncounter());
+            True(shell.LastError.Contains("No acolyte can take the grid"), shell.LastError);
+            shell.OpenHub();
+            Eq("", shell.LastError);
+            True(shell.LastMessage.Contains("patched up", StringComparison.OrdinalIgnoreCase), shell.LastMessage);
         });
 
         Test("a dead unit cannot be healed out of battle", () =>

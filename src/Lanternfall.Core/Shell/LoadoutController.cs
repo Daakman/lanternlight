@@ -123,9 +123,15 @@ public sealed partial class GameShell
                 var member = RequireMember(memberId);
                 var snap = member.Snapshot;
                 if (GearById(gearId) is null) { _host.Fail("unknown gear"); return false; }
+                var before = CaptureConsumableState(snap);
                 _host._battle.SyncMemberWoundsFromBattle(memberId);
                 var result = Equipment.UseConsumableGear(new ShellRng(_host._rng), snap, gearId, _host._gameData);
-                if (!result.Ok) { _host.Fail(result.Reason ?? "cannot use that item"); return false; }
+                if (!result.Ok)
+                {
+                    RestoreConsumableState(snap, before);
+                    _host.Fail(result.Reason ?? "cannot use that item");
+                    return false;
+                }
                 _host._battle.ApplyConsumableWounds(memberId, snap.Wounds);
                 _host.LastMessage = $"{member.Name} uses {GearById(gearId)?.GetProperty("name").GetString() ?? gearId} and recovers {result.Healed} wound(s).";
                 _host.LastError = "";
@@ -210,6 +216,21 @@ public sealed partial class GameShell
                         return weapon;
             }
             return null;
+        }
+
+        static (int Wounds, int CriticalDamage, int Fatigue, Dictionary<string, int> Conditions, Dictionary<string, int> Uses, List<string> Inventory, List<string> EquippedGear) CaptureConsumableState(MemberSnapshot snap) =>
+            (snap.Wounds, snap.CriticalDamage, snap.Fatigue, new Dictionary<string, int>(snap.Conditions),
+                new Dictionary<string, int>(snap.ConsumableUses), snap.Inventory.ToList(), snap.EquippedGear.ToList());
+
+        static void RestoreConsumableState(MemberSnapshot snap, (int Wounds, int CriticalDamage, int Fatigue, Dictionary<string, int> Conditions, Dictionary<string, int> Uses, List<string> Inventory, List<string> EquippedGear) before)
+        {
+            snap.Wounds = before.Wounds;
+            snap.CriticalDamage = before.CriticalDamage;
+            snap.Fatigue = before.Fatigue;
+            snap.Conditions = new Dictionary<string, int>(before.Conditions);
+            snap.ConsumableUses = new Dictionary<string, int>(before.Uses);
+            snap.Inventory = before.Inventory.ToList();
+            snap.EquippedGear = before.EquippedGear.ToList();
         }
 
         JsonElement? WeaponById(string id)
