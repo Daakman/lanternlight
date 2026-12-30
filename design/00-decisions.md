@@ -8,7 +8,7 @@ Record every locked decision here, newest first. Format: date — decision — w
 - **Exit plates** sit higher above south-wall tiles, and the outcome drawer sits higher, so a two-line Pier Nine travel label stays readable while the drawer is open.
 - **Companion exploration tags** use a short name such as `Bren`, never a lone roster index.
 - **Safe House spawn slots** sit off the door column, and the leave plate is placed so it does not intersect any token callsign or name sub-label.
-- **Godot stretch** uses `canvas_items` with aspect `keep` from the 1280×720 base so the UI scales up at 1920×1080. Headless real-input runs disable content scale so the existing harness mouse warp still lands at both resolutions.
+- **Godot stretch** uses `canvas_items` with aspect `keep` from the 1280×720 base so the UI scales up at 1920×1080. Headless and visual runs keep stretch on. The real-input harness maps viewport points through the viewport final transform, so clicks land at both resolutions.
 
 ## 2026-12-30 — Split Game2D and TacticalLoop; one shell transition guard
 - **`TacticalLoop` is a partial class** split by job: types in `TacticalLoopTypes.cs`, catalog/start/serialize in `TacticalLoop.cs`, hit locations/wounds/criticals in `TacticalLoopCombat.cs`, turn begin/advance in `TacticalLoopTurns.cs`, attack resolution in `TacticalLoopAttack.cs`, reactions in `TacticalLoopReactions.cs`, actions/movement in `TacticalLoopActions.cs`, and AI in `TacticalLoopAi.cs`. Public method names and seeded outcomes stay the same.
