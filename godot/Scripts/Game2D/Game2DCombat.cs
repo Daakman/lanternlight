@@ -127,9 +127,11 @@ public partial class Game2D : Node2D
         var battle = _shell.Battle();
         if (battle.PendingReaction || battle.Status != "active") return;
         var tile = battle.Tiles.FirstOrDefault(t => t.X == x && t.Y == y);
+        var reachable = _shell.ReachableMoveTiles();
         if (battle.PendingAction == "disengage")
         {
-            _shell.Disengage(x, y);
+            if (reachable.Any(t => t.X == x && t.Y == y))
+                _shell.Disengage(x, y);
             Render();
             return;
         }
@@ -140,10 +142,9 @@ public partial class Game2D : Node2D
         }
         if (battle.PendingAction is "attack" or "semi_burst" or "full_burst")
             return;
-        var reachable = _shell.ReachableMoveTiles();
         if (reachable.Any(t => t.X == x && t.Y == y))
             _shell.TryMoveTo(x, y);
-        else
+        else if (battle.PendingAction is not ("half_move" or "full_move" or "disengage"))
             _shell.ClickTile(x, y);
         Render();
     }

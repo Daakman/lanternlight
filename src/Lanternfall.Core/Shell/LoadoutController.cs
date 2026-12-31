@@ -35,6 +35,7 @@ public sealed partial class GameShell
             if (string.IsNullOrEmpty(_loadoutMemberId) || _host.Party.MemberById(_loadoutMemberId) is null)
                 _loadoutMemberId = _host.Party.Members[0].Id;
             var member = _host.Party.MemberById(_loadoutMemberId)!;
+            _host._battle.SyncMemberWoundsFromBattle(member.Id);
             var snap = member.Snapshot;
             var view = new LoadoutView
             {
@@ -85,7 +86,7 @@ public sealed partial class GameShell
                         Detail = gear is { } spec && spec.TryGetProperty("description", out var desc) ? desc.GetString() ?? "" : "",
                     });
                     if (gear is { } ready && ready.TryGetProperty("consumable", out var readyFlag) && readyFlag.GetBoolean())
-                        view.Consumables.Add(new ShellOption { Id = itemId, Label = $"Use {ready.GetProperty("name").GetString()}", Detail = $"{uses} use(s) ready", Enabled = uses != 0 });
+                        view.Consumables.Add(new ShellOption { Id = itemId, Label = $"Use {ready.GetProperty("name").GetString()}", Detail = $"{uses} use(s) ready", Enabled = uses != 0 && ConsumableUsable(ready, snap) });
                 }
             }
             return view;
@@ -198,6 +199,21 @@ public sealed partial class GameShell
             if (snap.ArmourRating <= 0) snap.ArmourRating = 2;
             if (!snap.ArmourByLocation.ContainsKey("body")) snap.ArmourByLocation["body"] = 2;
             if (!snap.ConsumableUses.ContainsKey("field_apothecary_kit")) snap.ConsumableUses["field_apothecary_kit"] = 3;
+        }
+
+        // Mirrors the guards in Equipment.UseConsumableGear: a healing consumable
+        // cannot be used on a dead member, and not at full wounds unless it also
+        // clears a condition the member actually has. Non-healing consumables
+        // stay usable regardless of wounds.
+        static bool ConsumableUsable(JsonElement spec, MemberSnapshot snap)
+        {
+            var hasEffect = spec.TryGetProperty("effect", out var effect) && effect.ValueKind == JsonValueKind.Object;
+            var healAmount = hasEffect ? JsonHelpers.IntOr(effect, "heal_wounds", 0) : 0;
+            if (healAmount == 0) return true;
+            if (snap.Dead) return false;
+            if (snap.Wounds >= snap.MaxWounds)
+                return hasEffect && JsonHelpers.StringList(effect, "clears_conditions").Any(snap.Conditions.ContainsKey);
+            return true;
         }
 
         PartyMember RequireMember(string memberId) =>

@@ -698,9 +698,7 @@ Gear
 Actions
 1. Equip Combat stick
    1d10+2 · pen 0 · range melee · melee
-2. Use Field Apothecary Kit
-   3 use(s) ready
-3. Return to the Safe House
+2. Return to the Safe House
 ```
 
 ## Loadout — return
@@ -723,9 +721,7 @@ Gear
 Actions
 1. Equip Combat stick
    1d10+2 · pen 0 · range melee · melee
-2. Use Field Apothecary Kit
-   3 use(s) ready
-3. Return to the Safe House
+2. Return to the Safe House
 ```
 
 Chosen: Return to the Safe House
@@ -1154,9 +1150,7 @@ Gear
 Actions
 1. Equip Combat stick
    1d10+2 · pen 0 · range melee · melee
-2. Use Field Apothecary Kit
-   3 use(s) ready
-3. Return to the case
+2. Return to the case
 ```
 
 ## Loadout — return to case
@@ -1179,9 +1173,7 @@ Gear
 Actions
 1. Equip Combat stick
    1d10+2 · pen 0 · range melee · melee
-2. Use Field Apothecary Kit
-   3 use(s) ready
-3. Return to the case
+2. Return to the case
 ```
 
 Chosen: Return to the case
