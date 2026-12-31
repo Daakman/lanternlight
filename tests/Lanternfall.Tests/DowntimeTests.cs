@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using Lanternfall.Core;
 
 static class DowntimeTests
@@ -70,17 +69,6 @@ static class DowntimeTests
             Eq(5, catalog.Root.GetProperty("factions").GetArrayLength());
             True(catalog.Root.GetProperty("safehouse_tiers").EnumerateArray().Select(t => t.GetProperty("id").GetString())
                 .SequenceEqual(new[] { "cellar_bolt_hole", "dockside_loft", "parish_crypt", "sanctified_manor" }));
-        });
-
-        Test("downtime text stays original", () =>
-        {
-            var root = TestPaths.FindRepoRoot();
-            var blob = File.ReadAllText(Path.Combine(root, "data", "downtime.json"))
-                       + File.ReadAllText(Path.Combine(root, "design", "14-downtime-and-safehouse-spec.md"));
-            var forbidden = new Regex(
-                @"\b(warhammer|dark heresy|games workshop|bolter|lasgun|psyker|warp|chaos|imperium|inquisitor|adeptus|servitor|ork|eldar|tyranid|astartes|" + "auto" + "gun|" + "data" + "slate|" + "tech" + "-use|" + "medi" + @"cae)\b",
-                RegexOptions.IgnoreCase);
-            True(!forbidden.IsMatch(blob), "forbidden term in downtime text");
         });
 
         Test("validation rejects missing lcg and duplicate factions", () =>

@@ -1,13 +1,13 @@
-# Fate, Conditions, Fatigue & Gear Spec
+# Lantern-Sparks, Conditions, Fatigue & Gear Spec
 
-Vesper Inquest survival sits on three additive engines: **Lantern-Sparks**
-(Fate), tactical **Conditions** and **Fatigue**, and **Equipment /
+Vesper Inquest survival sits on three additive engines: **Lantern-Sparks**,
+tactical **Conditions** and **Fatigue**, and **Equipment /
 Armour Loadouts**. All numbers live in `data/fate.json`,
 `data/conditions.json`, `data/armour.json`, and `data/gear.json`.
 Engines never hard-code those values.
 
 Adventure rerolls, CLI, GUI, and campaign spends all use
-`fate_max` / `fate_current` and the APIs below. Hit-location combat can
+`sparks_max` / `sparks_current` and the APIs below. Hit-location combat can
 later read `compute_location_armour` without this spec changing combat
 files.
 
@@ -15,8 +15,8 @@ files.
 
 | Field | Meaning |
 |---|---|
-| `fate_max` | Permanent Lantern-Spark capacity. Default `2`. |
-| `fate_current` | Sparks remaining this mission. Default `2`. |
+| `sparks_max` | Permanent Lantern-Spark capacity. Default `2`. |
+| `sparks_current` | Sparks remaining this mission. Default `2`. |
 | `fatigue` | Fatigue level, integer `>= 0`. Default `0`. |
 | `conditions` | Map of active condition id → remaining rounds (`0` = until treated). |
 | `inventory` | Carried item ids (armour or gear). |
@@ -25,16 +25,16 @@ files.
 | `crowns` | Coin on hand. Default `0`. |
 | `consumable_uses` | Remaining uses keyed by consumable gear id. |
 
-Saves write `fate_max` and `fate_current`. Loading an older save that
+Saves write `sparks_max` and `sparks_current`. Loading an older save that
 lacks them hydrates the defaults above. A payload that only has the
-legacy `fate_points` key fills both `fate_current` and `fate_max` from
+pre-rename `fate_points` key fills both `sparks_current` and `sparks_max` from
 that value.
 
-## 2. Lantern-Sparks (Fate)
+## 2. Lantern-Sparks
 
-Starting capacity is `starting_fate_max` in `data/fate.json` (2).
+Starting capacity is `starting_sparks_max` in `data/fate.json` (2).
 
-`spend_fate(rng, character, use_id, data)` requires `fate_current > 0`.
+`Fate.SpendFate(rng, character, use_id, data)` requires `sparks_current > 0`.
 On success it deducts 1 and applies the use:
 
 | Use | Immediate effect |
@@ -45,14 +45,14 @@ On success it deducts 1 and applies the use:
 | `shrug_stun_and_fatigue` | Clears Stun, sets Fatigue to 0, lifts Fatigue-unconsciousness. |
 | `auto_win_initiative` | Returns an initiative token for the combat caller. |
 
-If `fate_current` is 0, the spend is rejected and nothing changes.
+If `sparks_current` is 0, the spend is rejected and nothing changes.
 
-`burn_fate_to_survive(character)` requires `fate_max > 0`. It permanently
-decrements `fate_max` by 1, clamps `fate_current` to the new maximum,
+`Fate.BurnFateToSurvive(character)` requires `sparks_max > 0`. It permanently
+decrements `sparks_max` by 1, clamps `sparks_current` to the new maximum,
 sets wounds to 1, clears a full critical-damage pool so the character
 is no longer dead, and removes Bleeding and Stunned.
 
-`refresh_fate(character)` restores `fate_current = fate_max` between
+`Fate.RefreshFate(character)` restores `sparks_current = sparks_max` between
 missions.
 
 ## 3. Conditions

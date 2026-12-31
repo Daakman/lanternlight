@@ -1,7 +1,7 @@
-# Corruption & Insanity Spec — Hollow-Taint and Mental Fracture
+# Corruption & Fracture Spec — Hollow-Taint and Mental Fracture
 
 Vesper Inquest tracks two 0–100 deterioration meters. **Corruption** is
-Hollow-Taint: the soul taking on the colour of the Hollow. **Insanity**
+Hollow-Taint: the soul taking on the colour of the Hollow. **Fracture**
 is Mental Fracture: the mind cracking under what the Reach asks an
 acolyte to witness. All thresholds, tables, Fear ratings, and
 purification costs live in `data/corruption.json` and
@@ -18,11 +18,11 @@ Willpower tests, Blights, Trauma, Disorders, Fear, and Shock.
 | Field | Meaning |
 |---|---|
 | `corruption` | Hollow-Taint, clamped to 0–100. |
-| `insanity` | Mental Fracture, clamped to 0–100. |
+| `fracture` | Mental Fracture, clamped to 0–100. |
 | `blights` | List of Blight ids. They persist when Corruption is reduced. |
 | `disorders` | List of `{id, severity}` with severity `minor`, `severe`, or `acute`. |
 | `lost_to_hollow` | True at Corruption 100. The character is removed from play. |
-| `mind_shattered` | True at Insanity 100. The character is permanently incapacitated. |
+| `mind_shattered` | True at Fracture 100. The character is permanently incapacitated. |
 
 Saves write the new fields. Loading an older save that lacks them
 hydrates empty lists and false flags.
@@ -82,10 +82,10 @@ Reducing Corruption never silently lifts a Blight.
 | 80–99 | Deranged | At 80: Trauma, then an Acute Disorder |
 | 100 | Shattered Mind | Character permanently incapacitated |
 
-`get_insanity_stage(insanity, data)` returns the stage id, label, and
+`get_fracture_stage(fracture, data)` returns the stage id, label, and
 threshold info.
 
-`gain_insanity(rng, character, points, data, test_modifier=0)` clamps
+`gain_fracture(rng, character, points, data, test_modifier=0)` clamps
 the meter, then for every newly crossed threshold in `{10, 40, 60, 80}`:
 
 1. Roll the Trauma table. Some Trauma entries then ask for a Willpower
@@ -94,7 +94,7 @@ the meter, then for every newly crossed threshold in `{10, 40, 60, 80}`:
 3. If the rolled Disorder is already owned, escalate its severity.
    At the Disturbed threshold, a failed test escalates an existing
    Disorder even when the roll names a different one.
-4. Trauma may award extra Insanity. Those points are applied afterwards
+4. Trauma may award extra Fracture. Those points are applied afterwards
    and can cross further thresholds.
 5. At 100, set `mind_shattered`.
 
@@ -118,8 +118,8 @@ Fear ratings:
 Willpower against `WP + rating modifier + modifier`, plus **Resistance
 (Fear)** and **Lantern Oath** when those talents are present. On
 failure, Shock is `d100 + 10 × Degrees of Failure`. Severe Shock awards
-Insanity; **Case-Hardened** reduces that award by 1, to a minimum of 0. Awarded
-Insanity is applied through `gain_insanity`.
+Fracture; **Case-Hardened** reduces that award by 1, to a minimum of 0. Awarded
+Fracture is applied through `gain_fracture`.
 
 ## 7. RNG order
 
@@ -128,9 +128,9 @@ Every d100 uses the shared tens/units pair (`randint(0, 9)` then
 
 - Corruption threshold: Willpower d100, then Blight d100 on failure
   (repeat while the Blight is already owned).
-- Insanity threshold: Trauma d100, optional Trauma Willpower d100,
+- Fracture threshold: Trauma d100, optional Trauma Willpower d100,
   Disorder Willpower d100, Disorder d100 on failure.
-- Fear: Willpower d100; on failure, Shock d100; then any Insanity
+- Fear: Willpower d100; on failure, Shock d100; then any Fracture
   resolution those points trigger.
 
 ## 8. Parity

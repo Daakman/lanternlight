@@ -28,8 +28,8 @@ consume.
 |---|---|---|---|---|
 | `open` | 1 | yes | no | none |
 | `difficult` | 2 | yes | no | none |
-| `low_cover` | 2 | yes | no | AP 2, BS −10 |
-| `high_cover` | — | no | yes | AP 4, BS −20 when peeked from an adjacent tile |
+| `low_cover` | 2 | yes | no | AP 2, MRK −10 |
+| `high_cover` | — | no | yes | AP 4, MRK −20 when peeked from an adjacent tile |
 | `hazard` | 2 | yes | no | none; applies the map hazard profile on enter |
 | `impassable` | — | no | yes | none |
 
@@ -42,7 +42,7 @@ application stays with the combat engines.
 
 Distance is Chebyshev tiles between attacker and defender.
 
-| Band | Distance | BS modifier |
+| Band | Distance | MRK modifier |
 |---|---|---|
 | Point-Blank | 1–2 | +30 |
 | Short | 3–6 | +10 |
@@ -126,7 +126,7 @@ line of one tile; ranged shots still reject distance 0.
 
 - `has_los`, `distance`, `range_band`, `range_bs_modifier`
 - `cover_terrain`, `cover_ap`, `cover_bs_modifier`
-- `total_bs_modifier` = range BS + cover BS
+- `total_bs_modifier` = range MRK + cover MRK
 - `ok` is false when LoS is blocked, the units share a tile, a unit is
   missing or dead, or the distance is outside the band table
 
@@ -149,7 +149,7 @@ defender peeks from an adjacent front-arc tile.
 1. `allies_engaging` counts living units of the attacker's faction,
 including the attacker, that are adjacent to the defender.
 
-| Allies engaging the defender | WS bonus |
+| Allies engaging the defender | MEL bonus |
 |---|---|
 | 1 | 0 |
 | 2 | +10 |

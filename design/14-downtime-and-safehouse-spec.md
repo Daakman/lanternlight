@@ -1,6 +1,6 @@
 # Between-Case Downtime, Safe House & Campaign Hub Spec
 
-Vesper Inquest cells spend a week between cases at a safe house. Tiers,
+Vesper Inquest retinue spend a week between cases at a safe house. Tiers,
 upgrades, downtime actions, faction standing, rumour hooks, and LCG
 constants live in `data/downtime.json`. C#
 (`src/Lanternfall.Core/Downtime.cs`) is the only rules engine. It must
@@ -14,7 +14,7 @@ Callers resolve a downtime cycle against the same roster the rest of the
 campaign uses.
 
 The Safe House screen reads `hub_copy` for the place description, the
-Influence earning note, the Leave labels, and the bottom-control
+Sway earning note, the Leave labels, and the bottom-control
 descriptions for Assign Remaining to Recuperate, Resolve Cycle, Inspect
 Loadout, Spend Experience, Save Game, and Return to Title. Each downtime
 action lists `description`, `benefits`, and `costs` so the UI can show
@@ -29,9 +29,9 @@ what the week does and what it spends.
 | `campaign_id` | Campaign key mixed into the cycle seed. |
 | `cycle` | Completed downtime weeks. Starts at 0. |
 | `seed` | Caller seed for the shared 32-bit LCG. |
-| `influence` | Cell Influence used for upkeep and purchases. Default 25. |
-| `subtlety` | Cell Subtlety 0–100. Default 50. |
-| `heat` | Cell heat 0–20. Default 0. |
+| `sway` | Retinue Sway used for upkeep and purchases. Default 25. |
+| `discretion` | Retinue Discretion 0–100. Default 50. |
+| `heat` | Retinue heat 0–20. Default 0. |
 | `safehouse_tier` | Current tier id. Starts at `cellar_bolt_hole`. |
 | `upgrades` | Installed upgrade ids, in install order. |
 | `faction_standing` | Reputation per faction, −100 to +100. |
@@ -41,11 +41,11 @@ what the week does and what it spends.
 | `prepared_bonuses` | Next-case skill bonuses from `drill_and_study`. |
 | `damaged_gear` | `member_id` → damaged item ids. |
 | `stash` | Shared restocked item ids. |
-| `upkeep_unpaid` | True when the last cycle could not pay Influence upkeep. |
+| `upkeep_unpaid` | True when the last cycle could not pay Sway upkeep. |
 
 `hub_from_party` / `hub_from_save` attach a `CellParty` or a deserialized
 save party as the hub's member store. `investigation_patch` returns
-`{subtlety, heat}` for the investigation board.
+`{discretion, heat}` for the investigation board.
 
 ## 2. Safe-house tiers
 
@@ -59,13 +59,13 @@ Four ordered tiers:
 | `sanctified_manor` | 6 | 10 | 18 | 6 |
 
 Each tier also grants recuperation, Fatigue, Taint, Fracture, heat, and
-Subtlety bonuses. `upgrade_safehouse` may advance only to the next rank
+Discretion bonuses. `upgrade_safehouse` may advance only to the next rank
 and spends the destination `upgrade_cost`. If living active members
 exceed capacity, recuperation healing is halved.
 
 ## 3. Modular upgrades
 
-Six upgrades, each with a minimum tier and Influence cost:
+Six upgrades, each with a minimum tier and Sway cost:
 
 | Id | Minimum tier | Install cost | Weekly upkeep | Role |
 |---|---|---|---|---|
@@ -74,11 +74,11 @@ Six upgrades, each with a minimum tier and Influence cost:
 | `cipher_desk` | dockside loft | 7 | 1 | Study XP, rumour tests, prepared bonuses |
 | `armoury_locker` | cellar bolt-hole | 5 | 1 | Repair and restock counts |
 | `watch_post` | dockside loft | 6 | 1 | Heat decay and laying low |
-| `whisper_relay` | parish crypt | 9 | 1 | Contacts, rumours, Influence |
+| `whisper_relay` | parish crypt | 9 | 1 | Contacts, rumours, Sway |
 
 `install_upgrade` rejects unknown ids, duplicates, unmet tier, full
-slots, and short Influence. Each upgrade `description` states the
-Influence cost and the mechanical benefit the Safe House UI must show.
+slots, and short Sway. Each upgrade `description` states the
+Sway cost and the mechanical benefit the Safe House UI must show.
 
 ## 4. Faction standing
 
@@ -106,11 +106,11 @@ Each living active investigator takes one action per cycle:
 | `recuperate` | TGH + Resistance | Heal wounds, clear Fatigue, ease critical damage |
 | `purge_taint` | WP + Mettle | Reduce Hollow-Taint; dramatic failure adds Fracture |
 | `steady_mind` | WP + Mettle | Reduce Mental Fracture |
-| `lay_low` | PER + Awareness | Extra heat decay and Subtlety recovery |
+| `lay_low` | PER + Awareness | Extra heat decay and Discretion recovery |
 | `drill_and_study` | INT + chosen skill | XP and a prepared skill bonus |
 | `field_maintenance` | INT craft test | Repair damaged gear and restock consumables |
-| `cultivate_contacts` | FEL + Diplomacy | Faction standing and Influence |
-| `gather_rumors` | PER + Awareness | Deterministic rumour lead; failure risks Subtlety |
+| `cultivate_contacts` | PRS + Diplomacy | Faction standing and Sway |
+| `gather_rumors` | PER + Awareness | Deterministic rumour lead; failure risks Discretion |
 
 Tests use the standard d100 roll-under engine. Target is
 `characteristic + skill + safe-house test modifier + upgrade test
@@ -123,10 +123,10 @@ skip without needing an assignment.
 
 `purge_taint` success reduces Hollow-Taint through
 `Corruption.ReduceCorruption` / `reduce_corruption`. A dramatic failure
-adds Mental Fracture through `Insanity.GainInsanity` / `gain_insanity`,
+adds Mental Fracture through `Insanity.GainInsanity` / `gain_fracture`,
 so a crossing of 10 / 40 / 60 / 80 resolves Trauma and Disorders.
 `steady_mind` success reduces Mental Fracture through
-`Insanity.ReduceInsanity` / `reduce_insanity`. Reducing a meter never
+`Insanity.ReduceInsanity` / `reduce_fracture`. Reducing a meter never
 lifts a Blight or Disorder. Cycle summaries include any newly acquired
 Blight, Disorder, or threshold crossing, and player-facing copy names
 the **retinue**.
@@ -156,7 +156,7 @@ save/load schema v2.
 `resolve_downtime_cycle` runs in this order:
 
 1. Require an assignment for every living active member.
-2. Sum safe-house and upgrade Influence upkeep. If the hub cannot pay,
+2. Sum safe-house and upgrade Sway upkeep. If the hub cannot pay,
    set `upkeep_unpaid`, disable safe-house and upgrade bonuses for the
    cycle, and add unpaid-upkeep heat.
 3. Apply passive heat decay plus paid heat-decay bonuses.

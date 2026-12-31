@@ -4,10 +4,10 @@
 
 Every name, faction, place, item, and line of text in this project is
 invented here. Never copy names, factions, planets, villains, mottos,
-weapon or armour names, rulebook text, tables, artwork, or logos from
-any published game or other third-party work. Mechanics *ideas* (a
-d100 roll-under test, a career-path structure) are fine to study and
-re-express in our own words and numbers; proper nouns are not.
+weapon or armour names, text, tables, artwork, or logos from any
+third-party work. Mechanics *ideas* (a d100 roll-under test, a
+career-path structure) are fine to study and re-express in Vesper
+Inquest's own words and numbers; proper nouns are not.
 
 If a name is famous, assume it belongs to someone else. When in doubt,
 invent a new one.
@@ -35,9 +35,9 @@ invent a new one.
 | Machine priest | **Artificer** | |
 | Tower city world | **Spire City** | |
 | Forge world | **Foundry World** | |
-| Death world | **Blight World** | |
+| Toxic predatory world | **Blight World** | |
 | Rural world | **Stead World** | |
-| Ship-born world | **Voidborn** | Generic term — keep |
+| Ship-born world | **Shipborn** | Born and raised aboard ships and stations |
 | Rifle | **Sunlance rifle** | |
 | Assault gun | **Stormgun** | |
 | Rending rifle | **Rending rifle** | |
@@ -47,7 +47,7 @@ invent a new one.
 | Alien peoples | **The Other-Kin** | Generic hostiles |
 | Hollow horrors | **Hollow-touched horrors** | |
 | The enemy doctrine | **the Fall** | Renegade rites and quiet treason |
-| The immaterium | **The Hollow** | Our name for the psychic sea |
+| The psychic sea | **The Hollow** | Our name for it |
 
 ## Writing rules
 

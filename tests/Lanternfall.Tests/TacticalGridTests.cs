@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using Lanternfall.Core;
 
 static class TacticalGridTests
@@ -39,17 +38,6 @@ static class TacticalGridTests
             True(!catalog.GetProperty("terrain").GetProperty("impassable").GetProperty("passable").GetBoolean());
             Eq(10, catalog.GetProperty("flanking").GetProperty("bonus_2v1").GetInt32());
             Eq(20, catalog.GetProperty("flanking").GetProperty("bonus_3v1_plus").GetInt32());
-        });
-
-        Test("tactical grid text stays original", () =>
-        {
-            var root = TestPaths.FindRepoRoot();
-            var blob = File.ReadAllText(Path.Combine(root, "data", "tactical_maps.json"))
-                       + File.ReadAllText(Path.Combine(root, "design", "16-tactical-grid-and-cover-spec.md"));
-            var forbidden = new Regex(
-                @"\b(warhammer|games workshop|dark heresy|bolter|lasgun|psyker|warp|chaos|imperium|inquisitor|adeptus|servitor|ork|eldar|tyranid|astartes)\b",
-                RegexOptions.IgnoreCase);
-            True(!forbidden.IsMatch(blob), "forbidden term in tactical grid text");
         });
 
         Test("validation rejects bad terrain and ragged rows", () =>

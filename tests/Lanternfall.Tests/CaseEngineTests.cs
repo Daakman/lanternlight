@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using Lanternfall.Core;
 
 static class CaseEngineTests
@@ -70,17 +69,6 @@ static class CaseEngineTests
             True(search.Success == true);
             True(search.Narrative.Length > 40, search.Narrative);
             True(!search.Narrative.Contains("target", StringComparison.OrdinalIgnoreCase));
-        });
-
-        Test("case text stays original", () =>
-        {
-            var root = TestPaths.FindRepoRoot();
-            var blob = File.ReadAllText(Path.Combine(root, "data", "cases", "ash_ledger.json"))
-                       + File.ReadAllText(Path.Combine(root, "design", "12-narrative-case-engine-spec.md"));
-            var forbidden = new Regex(
-                @"\b(bolter|lasgun|psyker|warp|chaos|imperium|inquisitor|adeptus|servitor|ork|eldar|tyranid|astartes|" + "auto" + "gun|" + "data" + "slate|" + "tech" + "-use|" + "medi" + @"cae)\b",
-                RegexOptions.IgnoreCase);
-            True(!forbidden.IsMatch(blob), "forbidden term in case text");
         });
 
         Test("validation rejects unknown start and next scenes", () =>

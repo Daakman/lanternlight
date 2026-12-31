@@ -31,7 +31,7 @@ sets `ending: true`, carries an empty `choices` list, and includes a
 | Debrief field | Meaning |
 |---|---|
 | `xp_reward` | Experience granted at close. |
-| `influence_reward` | Influence granted at close. |
+| `sway_reward` | Sway granted at close. |
 | `ending_tier` | `clean`, `compromised`, or `exposed`. |
 | `summary` | Magister-facing close text. |
 
@@ -67,7 +67,7 @@ scene whose gates all pass:
 | `requires_flags` | Every listed flag is present. |
 | `forbids_flags` | None of the listed flags is present. |
 | `requires_clues` | Every listed clue is present. |
-| `min_subtlety` | Cell Subtlety is at least this value. |
+| `min_discretion` | Retinue Discretion is at least this value. |
 | `min_seals` | Remaining Lanternate seals are at least this value. |
 
 A completed case offers no choices.
@@ -92,11 +92,11 @@ the choice is consumed.
 | `visited_scenes` | Scene ids in first-visit order. |
 | `flags` | Case flags, unique, insertion order. |
 | `clues_found` | Discovered clue ids, unique, insertion order. |
-| `subtlety` | Cell Subtlety, caller-supplied, default 50, clamped 0–100. |
+| `discretion` | Retinue Discretion, caller-supplied, default 50, clamped 0–100. |
 | `seals` | Remaining seals, caller-supplied, clamped `>= 0`. |
-| `influence_delta` | Accumulated Influence change. |
+| `sway_delta` | Accumulated Sway change. |
 | `corruption_delta` | Accumulated Corruption change. |
-| `insanity_delta` | Accumulated Insanity change. |
+| `fracture_delta` | Accumulated Fracture change. |
 | `pending_encounter` | Optional `{encounter_id, adversary_ids, difficulty, conflict_id}`. |
 | `resolved_encounters` | Encounter ids already won. |
 | `resolved_conflicts` | Scene or finale conflict ids already cleared. Alternate choices cannot restart them. |
@@ -108,7 +108,7 @@ the choice is consumed.
 | `pending_reroll` | Deferred failed test waiting on a Lantern-Spark reroll. |
 | `rerolled_choices` | Choice ids that already spent a Lantern-Spark reroll. |
 
-`start_case(case_def, subtlety=50, seals=0)` opens the start scene.
+`start_case(case_def, discretion=50, seals=0)` opens the start scene.
 
 ## 4. Applying a choice
 
@@ -124,9 +124,9 @@ the choice is consumed.
 6. If the new scene is an ending, sets `completed`, `ending_id`, and
    `debrief`.
 
-Branch effects may add or remove flags, add clues, shift Subtlety
-(clamped 0–100), shift seals (clamped `>= 0`), accumulate Influence /
-Corruption / Insanity deltas, and set `pending_encounter`.
+Branch effects may add or remove flags, add clues, shift Discretion
+(clamped 0–100), shift seals (clamped `>= 0`), accumulate Sway /
+Corruption / Fracture deltas, and set `pending_encounter`.
 
 ## 5. Skill checks
 
@@ -174,7 +174,7 @@ sit in a Speak with Magister Ivelle dialogue submenu, then
 Quiet work, a flashed seal, and a Lawkeeper escort are pier choices.
 
 The case exercises every gate, assisted and unassisted skill checks,
-Subtlety / seals / Influence / Corruption / Insanity shifts, clue
+Discretion / seals / Sway / Corruption / Fracture shifts, clue
 discovery, and bestiary encounters (`gutter_knife_pack`,
 `ash_broker_runner`, `unlight_initiate`, `ash_preacher`,
 `hollow_channeler`, `candle_flayer`, `cinder_pit_boss`,

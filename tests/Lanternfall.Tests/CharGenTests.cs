@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using Lanternfall.Core;
 
 static class CharGenTests
@@ -43,17 +42,6 @@ static class CharGenTests
                 True(!string.IsNullOrWhiteSpace(career.GetProperty("rank_1_title").GetString()));
                 Eq(3, career.GetProperty("aptitudes").GetArrayLength());
             }
-        });
-
-        Test("chargen text stays original", () =>
-        {
-            var root = TestPaths.FindRepoRoot();
-            var blob = File.ReadAllText(Path.Combine(root, "data", "chargen.json"))
-                       + File.ReadAllText(Path.Combine(root, "design", "13-character-creation-spec.md"));
-            var forbidden = new Regex(
-                @"\b(bolter|lasgun|psyker|warp|chaos|imperium|inquisitor|adeptus|servitor|ork|eldar|tyranid|astartes|" + "auto" + "gun|" + "data" + "slate|" + "tech" + "-use|" + "medi" + @"cae)\b",
-                RegexOptions.IgnoreCase);
-            True(!forbidden.IsMatch(blob), "forbidden term in chargen text");
         });
 
         Test("chargen validation rejects duplicate ids and broken omen ranges", () =>

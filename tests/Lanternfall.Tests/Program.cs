@@ -812,6 +812,7 @@ tests.AddRange(AuditBatchFixTests.RunAll());
 tests.AddRange(CombatAuditFixTests.RunAll());
 tests.AddRange(DialogueCharacterStateTests.RunAll());
 tests.AddRange(WiredSystemsTests.RunAll());
+tests.AddRange(ForbiddenTermsTests.RunAll());
 
 if (listOnly)
 {

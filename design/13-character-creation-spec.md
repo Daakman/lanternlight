@@ -36,7 +36,7 @@ characteristic modifier, plus `wounds_base`, `sparks_base`, a
 |---|---|---|
 | `ash_hab_stacks` | Ash-Hab Stacks | PER +5, TGH −5 |
 | `cinder_parish` | Cinder Parish | WP +5, AGIL −5 |
-| `keel_hold` | Keel-Hold | AGIL +5, FEL −5 |
+| `keel_hold` | Keel-Hold | AGIL +5, PRS −5 |
 | `glass_waste` | Glass-Waste | TGH +5, INT −5 |
 | `lantern_archive` | Lantern Archive | INT +5, STR −5 |
 | `undercroft_warrens` | Undercroft Warrens | AGIL +5, WP −5 |
@@ -46,7 +46,7 @@ minimum 1.
 
 Starting Lantern-Sparks = `sparks_base + 1` when
 `sparks_roll >= sparks_threshold`, otherwise `sparks_base`. The same
-value fills `fate_max` and `fate_current`.
+value fills `sparks_max` and `sparks_current`.
 
 ## 3. Backgrounds
 
@@ -114,19 +114,19 @@ other than 60 are rejected.
 
 A 10-band d100 table covers `01–100` with no gaps or overlaps. Omens
 apply small characteristic adjustments, `+1` wound, or a little
-starting Corruption / Insanity paired with a bonus.
+starting Corruption / Fracture paired with a bonus.
 
 | Roll | Id | Effect |
 |---|---|---|
 | 01–10 | `lantern_holds` | WP +5 |
 | 11–20 | `glass_nerve` | AGIL +5, STR −5 |
-| 21–30 | `crowded_dreams` | PER +5, Insanity +2 |
+| 21–30 | `crowded_dreams` | PER +5, Fracture +2 |
 | 31–40 | `ash_in_the_veins` | TGH +5, Corruption +2 |
 | 41–50 | `steady_wick` | +1 wound |
 | 51–60 | `uneasy_hands` | INT +5, AGIL −5 |
-| 61–70 | `borrowed_courage` | WS +5, Insanity +1 |
-| 71–80 | `quiet_favour` | FEL +5 |
-| 81–90 | `hollow_echo` | WP +5, Insanity +3 |
+| 61–70 | `borrowed_courage` | MEL +5, Fracture +1 |
+| 71–80 | `quiet_favour` | PRS +5 |
+| 81–90 | `hollow_echo` | WP +5, Fracture +3 |
 | 91–100 | `magister_mark` | +1 wound, Corruption +2 |
 
 Characteristics clamp to 1–100 after every modifier.
@@ -158,10 +158,10 @@ The five starting kits are balanced so none is strictly better:
 
 - identity: `name`, `homeworld_id`, `career_id`
 - `characteristics`, `skills`, `talents`, `traits`, `gear`
-- `max_wounds` / `wounds`, `corruption`, `insanity`
-- Lantern-Sparks on `fate_max` and `fate_current`
+- `max_wounds` / `wounds`, `corruption`, `fracture`
+- Lantern-Sparks on `sparks_max` and `sparks_current`
 - `xp` / `xp_total` 400, `career_rank` 1, `career_rank_title`
-- `psychic`, `channel_rating`, `influence` 25
+- `psychic`, `channel_rating`, `sway` 25
 - `inventory` and `equipped_gear` match `gear`
 
 `summary` (`CharGenSummary`) records the wizard choices, omen, seals,

@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using Lanternfall.Core;
 
 static class TacticalLoopTests
@@ -64,17 +63,6 @@ static class TacticalLoopTests
             True(actionIds.SequenceEqual(TacticalLoop.RequiredActions));
             True(catalog.Rules.Ai.Roles.SequenceEqual(TacticalLoop.RequiredAiRoles));
             Eq(1664525, catalog.Rules.Lcg.Multiplier);
-        });
-
-        Test("tactical loop text stays original", () =>
-        {
-            var root = TestPaths.FindRepoRoot();
-            var blob = File.ReadAllText(Path.Combine(root, "data", "turn_order.json"))
-                       + File.ReadAllText(Path.Combine(root, "design", "17-tactical-turn-order-spec.md"));
-            var forbidden = new Regex(
-                @"\b(warhammer|games workshop|dark heresy|bolter|lasgun|psyker|warp|chaos|imperium|inquisitor|adeptus|servitor|ork|eldar|tyranid|astartes)\b",
-                RegexOptions.IgnoreCase);
-            True(!forbidden.IsMatch(blob), "forbidden term in tactical loop text");
         });
 
         Test("validation rejects bad schema and missing lcg", () =>

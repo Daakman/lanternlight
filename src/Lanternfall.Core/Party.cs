@@ -149,13 +149,7 @@ public sealed class MemberSnapshot
         // Legacy save compatibility: pre-rename saves carry `insanity`,
         // `influence`, and old homeworld ids. Prefer the new keys, fall back
         // to the legacy ones, and normalize homeworld ids on the way in.
-        var homeworldId = SaveLoad.Str(payload, "homeworld_id");
-        homeworldId = homeworldId switch
-        {
-            "feral_world" => "bracken_world",
-            "voidborn" => "shipborn",
-            _ => homeworldId,
-        };
+        var homeworldId = SaveLoad.NormalizeHomeworldId(SaveLoad.Str(payload, "homeworld_id"));
         var snap = new MemberSnapshot
         {
             Name = SaveLoad.Str(payload, "name"),

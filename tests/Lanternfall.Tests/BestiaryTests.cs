@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using Lanternfall.Core;
 
 static class BestiaryTests
@@ -30,17 +29,6 @@ static class BestiaryTests
                 True(catalog.ArmourLocations.All(entry.ArmourByLocation.ContainsKey), entry.Id);
                 True(entry.Wounds > 0 && entry.ThreatRating > 0 && entry.Weapons.Count > 0, entry.Id);
             }
-        });
-
-        Test("bestiary text stays original", () =>
-        {
-            var root = TestPaths.FindRepoRoot();
-            var blob = File.ReadAllText(Path.Combine(root, "data", "bestiary.json"))
-                       + File.ReadAllText(Path.Combine(root, "design", "11-bestiary-and-encounters-spec.md"));
-            var forbidden = new Regex(
-                @"\b(bolter|lasgun|psyker|warp|chaos|imperium|inquisitor|adeptus|servitor|ork|eldar|tyranid|astartes|" + "auto" + "gun|" + "data" + "slate|" + "tech" + "-use|" + "medi" + @"cae)\b",
-                RegexOptions.IgnoreCase);
-            True(!forbidden.IsMatch(blob), "forbidden term in bestiary text");
         });
 
         Test("get and filter adversaries", () =>

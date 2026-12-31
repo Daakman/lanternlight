@@ -53,7 +53,7 @@ Each turn grants **2 Half Actions** (or **1 Full Action**) and the unit's
 | `standard_attack` | Half | Melee if adjacent, otherwise Single Shot if in weapon range |
 | `semi_burst` | Half | Semi-Auto Burst. Requires semi RoF > 0, a ranged target, and at least 1 round in the clip |
 | `full_burst` | Full | Full-Auto Burst. Requires full RoF > 0, a ranged target, and at least 1 round in the clip |
-| `charge` | Full | Full move to a tile adjacent to the target, then a melee attack at +20 WS |
+| `charge` | Full | Full move to a tile adjacent to the target, then a melee attack at +20 MEL |
 | `defensive_stance` | Full | Incoming attacks suffer −20 until the unit's next turn |
 | `reload` | Half or Full | Refills the weapon clip. Cost follows `reload_actions` on the weapon (1 = Half, otherwise Full). Empty clips cannot fire. Reload does not clear a jam. |
 | `clear_jam` | Half | Clears a jammed ranged weapon so it can fire again |
@@ -62,7 +62,7 @@ Each turn grants **2 Half Actions** (or **1 Full Action**) and the unit's
 | `delay` | Half | Ends the turn and acts after the remaining units this round |
 | `end_turn` | Free | Discards leftover Half Actions |
 
-Reactions: `dodge` (Agility −20), `parry` (Weapon Skill, melee only),
+Reactions: `dodge` (Agility −20), `parry` (Melee, melee only),
 `opportunity_attack` (melee strike that spends the reactor's Reaction).
 When `interactive_player_reactions` is set, an enemy hit on a player
 unit with a Reaction remaining pauses in `pending_reaction` until
@@ -120,7 +120,7 @@ living opposition. Defeat is no living player-faction combatant.
   updates victory or defeat.
 
 Attack resolution is self-contained. Ranged shots read
-`evaluate_ranged_shot` for LoS, range-band BS, and cover. Melee reads
+`evaluate_ranged_shot` for LoS, range-band MRK, and cover. Melee reads
 `evaluate_melee_engagement` for adjacency and ganging-up.
 
 On a hit that is not dodged or parried, reverse the two digits of the
@@ -166,9 +166,9 @@ each `hit_details` row, and the combat log include `critical_gained`,
 `critical_damage`, and `critical_injuries`.
 
 Ranged fire reads `data/combat.json` `firing_modes`. Single Shot adds
-+0 BS and spends 1 round. Semi-Auto Burst adds +10 BS, spends the semi
++0 MRK and spends 1 round. Semi-Auto Burst adds +10 MRK, spends the semi
 RoF (or remaining rounds), and scores 1 hit plus 1 extra hit per 2
-degrees of success. Full-Auto Burst adds +20 BS, spends the full RoF
+degrees of success. Full-Auto Burst adds +20 MRK, spends the full RoF
 (or remaining rounds), and scores 1 hit plus 1 extra hit per degree of
 success. Hits are capped at min(mode RoF, rounds spent). A mode with
 RoF 0 is rejected. An empty clip is rejected and consumes no dice.

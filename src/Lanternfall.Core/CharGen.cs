@@ -379,13 +379,9 @@ public static class CharGen
     }
 
     /// <summary>Maps pre-rename homeworld ids onto their current ids so legacy
-    /// saves and old chargen inputs still resolve.</summary>
-    internal static string NormalizeHomeworldId(string homeworldId) => homeworldId switch
-    {
-        "feral_world" => "bracken_world",
-        "voidborn" => "shipborn",
-        _ => homeworldId,
-    };
+    /// saves and old chargen inputs still resolve. Delegates to the single
+    /// normalization site in <see cref="SaveLoad"/>.</summary>
+    internal static string NormalizeHomeworldId(string homeworldId) => SaveLoad.NormalizeHomeworldId(homeworldId);
 
     public static Dictionary<string, object?> RollCharacteristics(
         CharGenCatalog data, string homeworldId, int? seed = null, IReadOnlyList<int>? dice = null,

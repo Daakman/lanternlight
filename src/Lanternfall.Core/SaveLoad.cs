@@ -376,6 +376,16 @@ public static class SaveLoad
         ["ripple_bonus_per_push"] = "ripple_bonus_per_overdrive",
     };
 
+    /// <summary>Maps pre-rename homeworld ids onto their current ids so legacy
+    /// saves and old chargen inputs still resolve. The only homeworld-id
+    /// normalization site: <see cref="CharGen"/> and <see cref="Party"/> delegate here.</summary>
+    internal static string NormalizeHomeworldId(string homeworldId) => homeworldId switch
+    {
+        "feral_world" => "bracken_world",
+        "voidborn" => "shipborn",
+        _ => homeworldId,
+    };
+
     static Dictionary<string, object?> RenameLegacyKeys(Dictionary<string, object?> node)
     {
         var renamed = new Dictionary<string, object?>();
@@ -395,12 +405,7 @@ public static class SaveLoad
                     Dictionary<string, object?> dict => (object?)RenameLegacyKeys(dict),
                     _ => item,
                 }).ToList(),
-                string text when pair.Key is "homeworld_id" or "homeworld" => text switch
-                {
-                    "feral_world" => "bracken_world",
-                    "voidborn" => "shipborn",
-                    _ => text,
-                },
+                string text when pair.Key is "homeworld_id" or "homeworld" => NormalizeHomeworldId(text),
                 _ => pair.Value,
             };
             renamed[key] = value;
