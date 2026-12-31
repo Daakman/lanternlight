@@ -895,12 +895,12 @@ public static class Campaign
             foreach (var record in endingEl.EnumerateArray())
             {
                 Require(record.ValueKind == JsonValueKind.Object, "invalid_progress", "completed_endings entries must be objects");
-                endings.Add((Dictionary<string, object?>)SaveLoad.FromJsonElement(record)!);
+                endings.Add(SaveLoad.RenameLegacyKeys((Dictionary<string, object?>)SaveLoad.FromJsonElement(record)!));
             }
         }
         Dictionary<string, object?>? epilogue = null;
         if (data.TryGetProperty("epilogue", out var epi) && epi.ValueKind == JsonValueKind.Object)
-            epilogue = (Dictionary<string, object?>)SaveLoad.FromJsonElement(epi)!;
+            epilogue = SaveLoad.RenameLegacyKeys((Dictionary<string, object?>)SaveLoad.FromJsonElement(epi)!);
         var deltas = FactionIds.ToDictionary(id => id, _ => 0);
         if (data.TryGetProperty("faction_standing_deltas", out var deltaEl) && deltaEl.ValueKind == JsonValueKind.Object)
             foreach (var pair in deltaEl.EnumerateObject())
@@ -912,13 +912,13 @@ public static class Campaign
             foreach (var item in flagsEl.EnumerateArray())
             {
                 Require(item.ValueKind == JsonValueKind.String, "invalid_progress", "campaign_flags must be a list of strings");
-                flags.Add(item.GetString() ?? "");
+                flags.Add(SaveLoad.NormalizeLegacyId(item.GetString() ?? ""));
             }
         }
         var stepLog = new List<Dictionary<string, object?>>();
         if (data.TryGetProperty("step_log", out var logEl) && logEl.ValueKind == JsonValueKind.Array)
             foreach (var entry in logEl.EnumerateArray())
-                stepLog.Add((Dictionary<string, object?>)SaveLoad.FromJsonElement(entry)!);
+                stepLog.Add(SaveLoad.RenameLegacyKeys((Dictionary<string, object?>)SaveLoad.FromJsonElement(entry)!));
         var corruptionTotal = 0;
         if (data.TryGetProperty("corruption_total", out var corr))
             corruptionTotal = AsInt(corr, "invalid_progress", "corruption_total must be an integer");

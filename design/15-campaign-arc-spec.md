@@ -164,7 +164,7 @@ priority. The first matching tier wins. Exactly one fallback exists.
 | Id | Close |
 |---|---|
 | `hollow_collapse` / `hollow_collapse_fracture` | Retinue Hollow-Taint or Mental Fracture 50+, or a member lost / shattered. |
-| `cell_burned` / `cell_burned_vault` | Discretion 24 or lower, or Case 3 exposed. |
+| `retinue_burned` / `retinue_burned_vault` | Discretion 24 or lower, or Case 3 exposed. |
 | `quiet_lantern` | All three cases clean, Discretion 50+, low meters, Curia standing 20+. |
 | `curia_reckoning` | Vault sealed, Discretion 35+, Curia standing 20+. |
 | `parish_watch` | Choir silenced cleanly, vault not exposed, parish standing 10+. |

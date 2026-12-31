@@ -167,7 +167,7 @@ resolved choices, any pending Lantern-Spark reroll, and spent reroll ids.
 
 Nine scenes: `magister_briefing`, `pier_nine`, `tally_office`,
 `cinder_warehouse`, `unlight_shrine`, `confrontation`, and three
-endings — `clean_purge`, `compromised_victory`, and `cell_exposed`.
+endings — `clean_purge`, `compromised_victory`, and `retinue_exposed`.
 The case opens in the Magister's Study. Optional briefing questions
 sit in a Speak with Magister Ivelle dialogue submenu, then
 `Depart for Pier Nine` sends the retinue to the harbour.

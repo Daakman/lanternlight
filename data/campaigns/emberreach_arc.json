@@ -75,7 +75,7 @@
           }
         }
       },
-      "cell_exposed": {
+      "retinue_exposed": {
         "flags": ["ash_ledger_exposed"],
         "heat_delta": 4,
         "faction_deltas": {
@@ -90,7 +90,7 @@
             "bonus_clues": [],
             "discretion_shift": -10,
             "sway_stipend": 0,
-            "add_flags": ["pier_nine_cell_named"]
+            "add_flags": ["pier_nine_retinue_named"]
           }
         }
       }
@@ -149,7 +149,7 @@
             "bonus_clues": [],
             "discretion_shift": -10,
             "sway_stipend": 0,
-            "add_flags": ["choir_cell_named"]
+            "add_flags": ["choir_retinue_named"]
           }
         }
       }
@@ -213,7 +213,7 @@
       }
     },
     {
-      "id": "cell_burned",
+      "id": "retinue_burned",
       "priority": 80,
       "title": "The Retinue Is Burned",
       "summary": "Discretion is gone, or the vault closed on an exposed retinue. Magister Ivelle pulls the warrant and does not send this retinue back into Emberreach.",
@@ -222,7 +222,7 @@
       }
     },
     {
-      "id": "cell_burned_vault",
+      "id": "retinue_burned_vault",
       "priority": 79,
       "title": "The Retinue Is Burned",
       "summary": "Discretion is gone, or the vault closed on an exposed retinue. Magister Ivelle pulls the warrant and does not send this retinue back into Emberreach.",

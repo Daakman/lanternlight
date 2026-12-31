@@ -82,7 +82,12 @@ public sealed partial class GameShell
             if (Screen != ShellScreen.Requisition)
             { Fail("open the requisition list first"); return false; }
             if (!_requisitionTried.Add(itemId))
-            { Fail("that store has already been asked for this case"); return false; }
+            {
+                Fail(CampaignState is { Phase: "downtime" }
+                    ? "that store has already been asked for this downtime"
+                    : "that store has already been asked for this case");
+                return false;
+            }
             var member = string.IsNullOrEmpty(memberId) ? Party.Members[0] : Party.MemberById(memberId) ?? throw new ShellRuleException("unknown_member", "unknown member");
             CellState? cell = null;
             if (CampaignState is not null)

@@ -40,7 +40,7 @@ Lanternfall.sln       Solution for Core, Tests, and Playtester
 ## Running it
 
 ```
-# Godot build — use the launchers in godot/ ("Launch Lanternfall Game.bat"
+# Godot build — use the launchers in godot/ ("Launch Vesper Inquest.bat"
 # runs the game, "Launch Godot Editor.bat" opens the editor)
 
 # Blind playtester

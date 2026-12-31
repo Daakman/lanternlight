@@ -60,7 +60,7 @@
           "dialogue_npc": "Magister Ivelle"
         },
         {
-          "id": "ask_if_cell_burns",
+          "id": "ask_if_retinue_burns",
           "label": "Ask what happens if the retinue is named",
           "next_scene": "magister_briefing",
           "outcome_text": "If the harbour can describe your coats, Ivelle will not send this retinue back to the docks until the names cool. A burned retinue starts the next case from a colder room.",
@@ -318,7 +318,7 @@
         {
           "id": "abandon_case",
           "label": "Withdraw and report the retinue burned",
-          "next_scene": "cell_exposed",
+          "next_scene": "retinue_exposed",
           "effects": {
             "add_flags": [
               "withdrew_early"
@@ -848,19 +848,19 @@
             "text": "The broker takes the quiet exit and leaves the ledger. The book is yours. The pier is not clean, but it is closed."
           },
           "on_failure": {
-            "next_scene": "cell_exposed",
+            "next_scene": "retinue_exposed",
             "add_flags": [
               "bargain_failed"
             ],
             "discretion_delta": -25,
             "encounter": {
-              "encounter_id": "exposed_cell",
+              "encounter_id": "retinue_exposed",
               "adversary_ids": [
                 "cinder_pit_boss",
                 "ash_vat_hulk"
               ],
               "difficulty": "deadly",
-              "conflict_id": "exposed_cell"
+              "conflict_id": "retinue_exposed"
             },
             "text": "The bargain sours in the rain. The broker whistles, the pit boss answers, and the retinue's names go onto the harbour rolls in a hand that is not yours."
           },
@@ -869,7 +869,7 @@
         {
           "id": "withdraw_exposed",
           "label": "Withdraw before the retinue is named in the harbour rolls",
-          "next_scene": "cell_exposed",
+          "next_scene": "retinue_exposed",
           "effects": {
             "add_flags": [
               "withdrew_late"
@@ -907,8 +907,8 @@
         "summary": "The ash trade on Pier Nine is broken for a season. The retinue's cover is thinner, and the harbour will remember the noise."
       }
     },
-    "cell_exposed": {
-      "id": "cell_exposed",
+    "retinue_exposed": {
+      "id": "retinue_exposed",
       "title": "The Retinue Is Named",
       "text": "The ledger is gone, burned, or never found, and the rain does not care which. What remains is a pier full of people who can describe your coats, the watch-lamp, and the Lawkeeper boots if you brought them. Night haulers talk now, because silence is no longer worth a sealed tin. Magister Ivelle will not send this retinue back to the docks until the names cool. Pier Nine keeps its book, and the next investigation will start from a colder room.",
       "ending": true,

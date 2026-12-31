@@ -569,7 +569,7 @@ static class WiredSystemsTests
             shell.ForcedRoll = 100;
             True(!shell.RequisitionItem("rebreather_mask"), shell.LastMessage);
             True(!shell.RequisitionItem("rebreather_mask"), "a second attempt should be refused");
-            True(shell.LastError.Contains("already"), shell.LastError);
+            Eq("that store has already been asked for this case", shell.LastError);
             shell.CloseRequisition();
             shell.LeaveSafehouse();
             shell.OpenHub();
@@ -577,7 +577,7 @@ static class WiredSystemsTests
             shell.ForcedRoll = 1;
             shell.Party.Members[0].Snapshot.Sway = 90;
             True(!shell.RequisitionItem("rebreather_mask"), "leaving the Safe House should not reopen the same request");
-            True(shell.LastError.Contains("already"), shell.LastError);
+            Eq("that store has already been asked for this case", shell.LastError);
         });
 
         Test("requisition downtime key holds within a downtime and resets in the next one", () =>
@@ -618,7 +618,7 @@ static class WiredSystemsTests
             lead.Snapshot.Sway = 90;
             shell.ForcedRoll = 1;
             True(!shell.RequisitionItem("rebreather_mask"), "same downtime should still block the retry");
-            True(shell.LastError.Contains("this case"), shell.LastError);
+            Eq("that store has already been asked for this downtime", shell.LastError);
             shell.CloseRequisition();
             // Advance through the second case into a second downtime period.
             shell.AssignAllDowntime("lay_low");

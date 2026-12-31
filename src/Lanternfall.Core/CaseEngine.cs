@@ -991,7 +991,7 @@ public static class CaseEngine
     {
         Require(data.ValueKind == JsonValueKind.Object, "invalid_progress", "progress payload must be an object");
         var caseId = AsStr(data.TryGetProperty("case_id", out var cid) ? cid : default, "invalid_progress", "progress needs case_id");
-        var sceneId = AsStr(data.TryGetProperty("current_scene_id", out var sid) ? sid : default, "invalid_progress", "progress needs current_scene_id");
+        var sceneId = SaveLoad.NormalizeLegacyId(AsStr(data.TryGetProperty("current_scene_id", out var sid) ? sid : default, "invalid_progress", "progress needs current_scene_id"));
         var discretion = Clamp(data.TryGetProperty("discretion", out var sub) ? AsInt(sub, "invalid_progress", "discretion must be an integer") : DiscretionDefault,
             DiscretionMin, DiscretionMax);
         var seals = Math.Max(SealsMin, data.TryGetProperty("seals", out var sealsEl) ? AsInt(sealsEl, "invalid_progress", "seals must be an integer") : 0);
@@ -1000,11 +1000,11 @@ public static class CaseEngine
         {
             pending = new CaseEncounter
             {
-                EncounterId = pendingEl.GetProperty("encounter_id").GetString()!,
+                EncounterId = SaveLoad.NormalizeLegacyId(pendingEl.GetProperty("encounter_id").GetString()!),
                 AdversaryIds = AsStrList(pendingEl, "adversary_ids", "invalid_progress", "adversary_ids"),
                 Difficulty = pendingEl.TryGetProperty("difficulty", out var diff) ? diff.GetString() ?? "standard" : "standard",
-                ConflictId = pendingEl.TryGetProperty("conflict_id", out var conflict) && conflict.ValueKind == JsonValueKind.String
-                    ? conflict.GetString() ?? "" : pendingEl.GetProperty("encounter_id").GetString() ?? "",
+                ConflictId = SaveLoad.NormalizeLegacyId(pendingEl.TryGetProperty("conflict_id", out var conflict) && conflict.ValueKind == JsonValueKind.String
+                    ? conflict.GetString() ?? "" : pendingEl.GetProperty("encounter_id").GetString() ?? ""),
                 MapId = pendingEl.TryGetProperty("map_id", out var pendingMap) && pendingMap.ValueKind == JsonValueKind.String
                     ? pendingMap.GetString() ?? "" : "",
             };
@@ -1030,20 +1030,20 @@ public static class CaseEngine
                 {
                     stepEncounter = new CaseEncounter
                     {
-                        EncounterId = pe.GetProperty("encounter_id").GetString()!,
+                        EncounterId = SaveLoad.NormalizeLegacyId(pe.GetProperty("encounter_id").GetString()!),
                         AdversaryIds = AsStrList(pe, "adversary_ids", "invalid_progress", "adversary_ids"),
                         Difficulty = pe.TryGetProperty("difficulty", out var d) ? d.GetString() ?? "standard" : "standard",
-                        ConflictId = pe.TryGetProperty("conflict_id", out var stepConflict) && stepConflict.ValueKind == JsonValueKind.String
-                            ? stepConflict.GetString() ?? "" : pe.GetProperty("encounter_id").GetString() ?? "",
+                        ConflictId = SaveLoad.NormalizeLegacyId(pe.TryGetProperty("conflict_id", out var stepConflict) && stepConflict.ValueKind == JsonValueKind.String
+                            ? stepConflict.GetString() ?? "" : pe.GetProperty("encounter_id").GetString() ?? ""),
                         MapId = pe.TryGetProperty("map_id", out var stepMap) && stepMap.ValueKind == JsonValueKind.String
                             ? stepMap.GetString() ?? "" : "",
                     };
                 }
                 stepLog.Add(new CaseStepLogEntry
                 {
-                    ChoiceId = entry.GetProperty("choice_id").GetString()!,
-                    FromScene = entry.GetProperty("from_scene").GetString()!,
-                    NextScene = entry.GetProperty("next_scene").GetString()!,
+                    ChoiceId = SaveLoad.NormalizeLegacyId(entry.GetProperty("choice_id").GetString()!),
+                    FromScene = SaveLoad.NormalizeLegacyId(entry.GetProperty("from_scene").GetString()!),
+                    NextScene = SaveLoad.NormalizeLegacyId(entry.GetProperty("next_scene").GetString()!),
                     Success = entry.TryGetProperty("success", out var success) && success.ValueKind is JsonValueKind.True or JsonValueKind.False
                         ? success.GetBoolean() : null,
                     Roll = entry.TryGetProperty("roll", out var roll) && roll.ValueKind == JsonValueKind.Number ? roll.GetInt32() : null,
@@ -1052,7 +1052,7 @@ public static class CaseEngine
                     PendingEncounter = stepEncounter,
                     Completed = entry.TryGetProperty("completed", out var completed) && completed.ValueKind == JsonValueKind.True,
                     EndingId = entry.TryGetProperty("ending_id", out var endingId) && endingId.ValueKind == JsonValueKind.String
-                        ? endingId.GetString() : null,
+                        ? SaveLoad.NormalizeLegacyId(endingId.GetString() ?? "") : null,
                     Rerolled = entry.TryGetProperty("rerolled", out var rerolled) && rerolled.ValueKind == JsonValueKind.True,
                 });
             }
@@ -1063,7 +1063,9 @@ public static class CaseEngine
             foreach (var pair in resolvedEl.EnumerateObject())
             {
                 if (pair.Value.ValueKind != JsonValueKind.Array) continue;
-                resolved[pair.Name] = pair.Value.EnumerateArray().Select(item => item.GetString() ?? "").Where(id => id.Length > 0).ToList();
+                resolved[SaveLoad.NormalizeLegacyId(pair.Name)] = pair.Value.EnumerateArray()
+                    .Select(item => SaveLoad.NormalizeLegacyId(item.GetString() ?? ""))
+                    .Where(id => id.Length > 0).ToList();
             }
         }
         CasePendingReroll? pendingReroll = null;
@@ -1071,8 +1073,8 @@ public static class CaseEngine
         {
             pendingReroll = new CasePendingReroll
             {
-                SceneId = pendingRerollEl.TryGetProperty("scene_id", out var ps) ? ps.GetString() ?? "" : "",
-                ChoiceId = pendingRerollEl.TryGetProperty("choice_id", out var pc) ? pc.GetString() ?? "" : "",
+                SceneId = SaveLoad.NormalizeLegacyId(pendingRerollEl.TryGetProperty("scene_id", out var ps) ? ps.GetString() ?? "" : ""),
+                ChoiceId = SaveLoad.NormalizeLegacyId(pendingRerollEl.TryGetProperty("choice_id", out var pc) ? pc.GetString() ?? "" : ""),
                 Label = pendingRerollEl.TryGetProperty("label", out var pl) ? pl.GetString() ?? "" : "",
                 Roll = pendingRerollEl.TryGetProperty("roll", out var pr) && pr.ValueKind == JsonValueKind.Number ? pr.GetInt32() : 0,
                 Target = pendingRerollEl.TryGetProperty("target", out var pt) && pt.ValueKind == JsonValueKind.Number ? pt.GetInt32() : 0,
@@ -1085,8 +1087,8 @@ public static class CaseEngine
         {
             CaseId = caseId,
             CurrentSceneId = sceneId,
-            VisitedScenes = ReadStringArray(data, "visited_scenes"),
-            Flags = ReadStringArray(data, "flags"),
+            VisitedScenes = SaveLoad.NormalizeLegacyIds(ReadStringArray(data, "visited_scenes")),
+            Flags = SaveLoad.NormalizeLegacyIds(ReadStringArray(data, "flags")),
             CluesFound = ReadStringArray(data, "clues_found"),
             Discretion = discretion,
             Heat = data.TryGetProperty("heat", out var heatEl) ? Math.Max(0, AsInt(heatEl, "invalid_progress", "heat must be an integer")) : 0,
@@ -1096,14 +1098,14 @@ public static class CaseEngine
             FractureDelta = data.TryGetProperty("fracture_delta", out var ins) ? ins.GetInt32() : 0,
             PendingEncounter = pending,
             Completed = data.TryGetProperty("completed", out var done) && done.ValueKind == JsonValueKind.True,
-            EndingId = data.TryGetProperty("ending_id", out var eid) && eid.ValueKind == JsonValueKind.String ? eid.GetString() : null,
+            EndingId = data.TryGetProperty("ending_id", out var eid) && eid.ValueKind == JsonValueKind.String ? SaveLoad.NormalizeLegacyId(eid.GetString() ?? "") : null,
             Debrief = debrief,
             StepLog = stepLog,
             ResolvedChoices = resolved,
             PendingReroll = pendingReroll,
-            RerolledChoices = ReadStringArray(data, "rerolled_choices"),
-            ResolvedEncounters = ReadStringArray(data, "resolved_encounters"),
-            ResolvedConflicts = ReadStringArray(data, "resolved_conflicts"),
+            RerolledChoices = SaveLoad.NormalizeLegacyIds(ReadStringArray(data, "rerolled_choices")),
+            ResolvedEncounters = SaveLoad.NormalizeLegacyIds(ReadStringArray(data, "resolved_encounters")),
+            ResolvedConflicts = SaveLoad.NormalizeLegacyIds(ReadStringArray(data, "resolved_conflicts")),
         };
     }
 

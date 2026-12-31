@@ -2,6 +2,12 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-31 — QA follow-up: retinue wording, forbidden-term scan, launcher rename
+- **Requisition refusal** says "this case" during a case and "this downtime" during downtime, matching the per-period attempt limit.
+- **Party-sense ids become retinue ids** in data and parity fixtures (scene, ending, epilogue, choice, encounter, and flag ids). `SaveLoad` migrates exact old id values and keys on load, and the case/campaign progress importers normalize them directly, so old saves keep resolving. Room uses and one technical loot tag stay, allowlisted narrowly in the forbidden-terms test.
+- **Forbidden-term scan** now covers `CLAUDE.md`, `godot/project.godot`, and all `godot/**/*.cs` (excluding `bin/`, `obj/`, `.godot/`), and flags the shorthand token for the other franchise (case-insensitive, underscore/hyphen-joined, but not longer unrelated numbers). The party word is scanned only in player-facing data and docs, where the party sense is forbidden.
+- **Launcher** is `Launch Vesper Inquest.bat`; the old launcher name is no longer allowlisted. `godot/project.godot` keeps only the retained assembly name, never the old game title in `config/name`.
+
 ## 2026-12-31 — Preserve saves across the project rename
 - **One-time save-directory migration:** after the project rename changed the name the engine uses to derive the user-data directory, both Godot front ends call `LegacySaveDirectoryMigration.Migrate(OS.GetUserDataDir())` before constructing `GameShell`. The core copies `*.json` files from the sibling previous project saves directory into the current saves directory, never overwriting an existing file and never modifying the originals.
 - **Once only:** a marker file in the current user-data directory records completion, so a deleted save is not resurrected. The marker has no `.json` extension and does not live in the saves directory, so `SaveLoad.ListSlots` never treats it as a slot. Copy or I/O failures leave no marker and retry on the next launch; a missing previous directory is a no-op.
@@ -527,8 +533,9 @@ Record every locked decision here, newest first. Format: date — decision — w
   utility, Warden heavy armour. No kit is strictly better than another.
 - **Character creation step 9** tells the player the Magister may assign
   other acolytes to the retinue as deemed necessary.
-- **Player-facing party language** uses `retinue`. Grid retinue, the
-  choir-master's room, and internal ids such as `cell_exposed` stay.
+- **Player-facing party language** uses `retinue`. Grid tiles and the
+  choir-master's room stay; party-sense internal ids were renamed to
+  retinue wording (see 2026-12-31).
 - **Case choices** describe the action, mark travel as
   `[Travel → Destination]`, and hide results, target numbers, and odds.
 - **NPC questions** open a dialogue submenu. Answers stay on screen

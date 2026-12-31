@@ -286,6 +286,96 @@ static class LegacySaveMigrationTests
             Eq(5, points.SparksCurrent);
         });
 
+        Test("legacy cell ids migrate to retinue ids on load", () =>
+        {
+            var payload = new Dictionary<string, object?>
+            {
+                ["party"] = LegacyParty(),
+                ["investigation_state"] = LegacyInvestigation(),
+                ["world_flags"] = new List<object?> { "pier_nine_cell_named", "choir_cell_named" },
+                ["encounter_log"] = new List<object?>(),
+                ["campaign"] = new Dictionary<string, object?>
+                {
+                    ["case_progress"] = new Dictionary<string, object?>
+                    {
+                        ["current_scene_id"] = "cell_exposed",
+                        ["ending_id"] = "cell_exposed",
+                        ["flags"] = new List<object?> { "pier_nine_cell_named" },
+                        ["visited_scenes"] = new List<object?> { "cell_exposed" },
+                        ["resolved_choices"] = new Dictionary<string, object?>
+                        {
+                            ["cell_exposed"] = new List<object?> { "ask_if_cell_burns" },
+                        },
+                        ["pending_encounter"] = new Dictionary<string, object?>
+                        {
+                            ["encounter_id"] = "exposed_cell",
+                            ["conflict_id"] = "exposed_cell",
+                            ["adversary_ids"] = new List<object?>(),
+                            ["difficulty"] = "standard",
+                        },
+                    },
+                    ["completed_endings"] = new List<object?>
+                    {
+                        new Dictionary<string, object?> { ["case_id"] = "ash_ledger", ["ending_id"] = "cell_exposed" },
+                    },
+                    ["campaign_flags"] = new List<object?> { "choir_cell_named" },
+                    ["epilogue"] = new Dictionary<string, object?> { ["id"] = "cell_burned_vault" },
+                    ["step_log"] = new List<object?>
+                    {
+                        new Dictionary<string, object?> { ["epilogue_id"] = "cell_burned" },
+                    },
+                },
+                ["shell"] = new Dictionary<string, object?>(),
+            };
+            var envelope = new Dictionary<string, object?>
+            {
+                ["schema_version"] = 2,
+                ["campaign_id"] = "emberreach_arc",
+                ["slot_name"] = "legacy_cell_ids",
+                ["saved_at_utc"] = "2026-12-20T00:00:00Z",
+                ["checksum"] = SaveLoad.PayloadChecksum(payload),
+                ["payload"] = payload,
+            };
+            var loadedPayload = (Dictionary<string, object?>)SaveLoad.DeserializeSave(envelope)["payload"]!;
+            True(((List<object?>)loadedPayload["world_flags"]!).Contains("pier_nine_retinue_named"), "world flag migrated");
+            True(((List<object?>)loadedPayload["world_flags"]!).Contains("choir_retinue_named"), "choir flag migrated");
+            var campaign = (Dictionary<string, object?>)loadedPayload["campaign"]!;
+            var progress = (Dictionary<string, object?>)campaign["case_progress"]!;
+            Eq("retinue_exposed", SaveLoad.Str(progress, "current_scene_id"));
+            Eq("retinue_exposed", SaveLoad.Str(progress, "ending_id"));
+            True(((List<object?>)progress["flags"]!).Contains("pier_nine_retinue_named"), "case flag migrated");
+            var resolved = (Dictionary<string, object?>)progress["resolved_choices"]!;
+            True(resolved.ContainsKey("retinue_exposed"), "resolved scene key migrated");
+            True(((List<object?>)resolved["retinue_exposed"]!).Contains("ask_if_retinue_burns"), "resolved choice migrated");
+            var pending = (Dictionary<string, object?>)progress["pending_encounter"]!;
+            Eq("retinue_exposed", SaveLoad.Str(pending, "encounter_id"));
+            Eq("retinue_exposed", SaveLoad.Str(pending, "conflict_id"));
+            var endings = ((List<object?>)campaign["completed_endings"]!).Cast<Dictionary<string, object?>>().ToList();
+            Eq("retinue_exposed", SaveLoad.Str(endings[0], "ending_id"));
+            True(((List<object?>)campaign["campaign_flags"]!).Contains("choir_retinue_named"), "campaign flag migrated");
+            Eq("retinue_burned_vault", SaveLoad.Str((Dictionary<string, object?>)campaign["epilogue"]!, "id"));
+            var stepLog = ((List<object?>)campaign["step_log"]!).Cast<Dictionary<string, object?>>().ToList();
+            Eq("retinue_burned", SaveLoad.Str(stepLog[0], "epilogue_id"));
+
+            // Direct progress import (no envelope) migrates the same ids.
+            var restored = CaseEngine.ImportCaseProgressJson(
+                "{\"case_id\":\"ash_ledger\",\"current_scene_id\":\"cell_exposed\",\"ending_id\":\"cell_exposed\"," +
+                "\"flags\":[\"pier_nine_cell_named\"],\"visited_scenes\":[\"cell_exposed\"]," +
+                "\"resolved_choices\":{\"cell_exposed\":[\"ask_if_cell_burns\"]}," +
+                "\"pending_encounter\":{\"encounter_id\":\"exposed_cell\",\"conflict_id\":\"exposed_cell\",\"adversary_ids\":[],\"difficulty\":\"standard\"}," +
+                "\"resolved_encounters\":[\"exposed_cell\"],\"resolved_conflicts\":[\"exposed_cell\"]," +
+                "\"rerolled_choices\":[\"ask_if_cell_burns\"]}");
+            Eq("retinue_exposed", restored.CurrentSceneId);
+            Eq("retinue_exposed", restored.EndingId);
+            True(restored.Flags.Contains("pier_nine_retinue_named"), "direct import flag migrated");
+            True(restored.ResolvedChoices.ContainsKey("retinue_exposed"), "direct import resolved key migrated");
+            True(restored.ResolvedChoices["retinue_exposed"].Contains("ask_if_retinue_burns"), "direct import choice migrated");
+            Eq("retinue_exposed", restored.PendingEncounter!.EncounterId);
+            Eq("retinue_exposed", restored.PendingEncounter.ConflictId);
+            True(restored.ResolvedEncounters.Contains("retinue_exposed"), "direct import encounter migrated");
+            True(restored.RerolledChoices.Contains("ask_if_retinue_burns"), "direct import rerolled choice migrated");
+        });
+
         return tests;
     }
 

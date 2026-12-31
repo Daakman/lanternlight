@@ -950,7 +950,7 @@
       }
     },
     {
-      "id": "cell_burned",
+      "id": "retinue_burned",
       "discretion": 50,
       "seals": 0,
       "seed": 1,
@@ -1003,7 +1003,7 @@
         "completed_endings": [
           {
             "case_id": "ash_ledger",
-            "ending_id": "cell_exposed",
+            "ending_id": "retinue_exposed",
             "ending_tier": "exposed"
           },
           {
@@ -1040,7 +1040,7 @@
           "ash_brokers": 13,
           "hollow_watchers": -12
         },
-        "epilogue_id": "cell_burned",
+        "epilogue_id": "retinue_burned",
         "epilogue_title": "The Retinue Is Burned",
         "step_count": 6,
         "downtime_cycles": [
@@ -1103,7 +1103,7 @@
         "completed_endings": [
           {
             "case_id": "ash_ledger",
-            "ending_id": "cell_exposed",
+            "ending_id": "retinue_exposed",
             "ending_tier": "exposed"
           },
           {

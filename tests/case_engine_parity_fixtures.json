@@ -8,7 +8,7 @@
     "ending_ids": [
       "clean_purge",
       "compromised_victory",
-      "cell_exposed"
+      "retinue_exposed"
     ]
   },
   "assist": [
@@ -68,7 +68,7 @@
       "expected_choice_ids": [
         "ask_why_pier_nine",
         "ask_seal_authority",
-        "ask_if_cell_burns",
+        "ask_if_retinue_burns",
         "ask_about_acolyte_bren",
         "depart_for_pier_nine"
       ]
@@ -478,7 +478,7 @@
       }
     },
     {
-      "id": "cell_exposed",
+      "id": "retinue_exposed",
       "discretion": 50,
       "seals": 0,
       "steps": [
@@ -507,13 +507,13 @@
         }
       ],
       "expected": {
-        "current_scene_id": "cell_exposed",
+        "current_scene_id": "retinue_exposed",
         "visited_scenes": [
           "magister_briefing",
           "pier_nine",
           "cinder_warehouse",
           "confrontation",
-          "cell_exposed"
+          "retinue_exposed"
         ],
         "flags": [
           "loud_arrival",
@@ -528,7 +528,7 @@
         "fracture_delta": 0,
         "pending_encounter": null,
         "completed": true,
-        "ending_id": "cell_exposed",
+        "ending_id": "retinue_exposed",
         "debrief": {
           "xp_reward": 120,
           "sway_reward": 0,

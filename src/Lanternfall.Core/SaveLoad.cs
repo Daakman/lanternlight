@@ -376,6 +376,34 @@ public static class SaveLoad
         ["ripple_bonus_per_push"] = "ripple_bonus_per_overdrive",
     };
 
+    /// <summary>Pre-rename party-sense ids (scene, ending, epilogue, choice,
+    /// encounter, flag, and resolved-choice ids) mapped onto their retinue
+    /// wording. Unlike <see cref="LegacyKeyRenames"/>, these appear as string
+    /// values and as resolved-choice dictionary keys, not only as payload
+    /// keys, so <see cref="RenameLegacyKeys"/> maps them wherever an exact
+    /// string match occurs. Only exact id matches are renamed; prose is
+    /// never rewritten.</summary>
+    static readonly Dictionary<string, string> LegacyIdRenames = new()
+    {
+        ["cell_exposed"] = "retinue_exposed",
+        ["cell_burned"] = "retinue_burned",
+        ["cell_burned_vault"] = "retinue_burned_vault",
+        ["exposed_cell"] = "retinue_exposed",
+        ["ask_if_cell_burns"] = "ask_if_retinue_burns",
+        ["pier_nine_cell_named"] = "pier_nine_retinue_named",
+        ["choir_cell_named"] = "choir_retinue_named",
+    };
+
+    /// <summary>Maps a pre-rename party-sense id onto its retinue wording,
+    /// leaving every other id unchanged. Used by the save-load migration
+    /// and by the direct case/campaign progress importers so old saves and
+    /// old progress JSON keep resolving against the current data ids.</summary>
+    internal static string NormalizeLegacyId(string id) =>
+        LegacyIdRenames.TryGetValue(id, out var current) ? current : id;
+
+    internal static List<string> NormalizeLegacyIds(IEnumerable<string> ids) =>
+        ids.Select(NormalizeLegacyId).ToList();
+
     /// <summary>Maps pre-rename homeworld ids onto their current ids so legacy
     /// saves and old chargen inputs still resolve. The only homeworld-id
     /// normalization site: <see cref="CharGen"/> and <see cref="Party"/> delegate here.</summary>
@@ -386,7 +414,7 @@ public static class SaveLoad
         _ => homeworldId,
     };
 
-    static Dictionary<string, object?> RenameLegacyKeys(Dictionary<string, object?> node)
+    internal static Dictionary<string, object?> RenameLegacyKeys(Dictionary<string, object?> node)
     {
         var renamed = new Dictionary<string, object?>();
         foreach (var pair in node)
@@ -397,15 +425,22 @@ public static class SaveLoad
                 if (node.ContainsKey(newKey)) continue;
                 key = newKey;
             }
+            else if (LegacyIdRenames.TryGetValue(pair.Key, out var idKey))
+            {
+                if (node.ContainsKey(idKey)) continue;
+                key = idKey;
+            }
             object? value = pair.Value switch
             {
                 Dictionary<string, object?> dict => RenameLegacyKeys(dict),
                 List<object?> list => list.Select(item => item switch
                 {
                     Dictionary<string, object?> dict => (object?)RenameLegacyKeys(dict),
+                    string text => NormalizeLegacyId(text),
                     _ => item,
                 }).ToList(),
-                string text when pair.Key is "homeworld_id" or "homeworld" => NormalizeHomeworldId(text),
+                string text when pair.Key is "homeworld_id" or "homeworld" => NormalizeHomeworldId(NormalizeLegacyId(text)),
+                string text => NormalizeLegacyId(text),
                 _ => pair.Value,
             };
             renamed[key] = value;
