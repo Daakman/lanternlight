@@ -17,28 +17,40 @@ static class ForbiddenTermsTests
     // "40k" therefore match "40k", "40K", "_40k", and "40k-thing", but
     // not "140k" (the preceding digit is alphanumeric) or "40kb".
     //
-    // Documented exceptions (kept minimal and explicit):
-    //  1. "lanternfall" is allowed only on the single fallback-prefix
-    //     declaration in VesperEnvironment (src/VesperInquest.Playtester/
-    //     FuzzSupport.cs), which reads the pre-rename prefix when the
-    //     VESPER_ name is unset or empty; see
+    // Documented exceptions (kept minimal and explicit). There is no
+    // identifier, namespace, or project-file exception for "lanternfall":
+    // namespaces, assemblies, project/file names, and project.godot
+    // already use VesperInquest, so every such occurrence is flagged.
+    // "Lanternlight" needs no exception at all: it is current lore (the
+    // god-figure in design/03-ip-and-naming.md), not the pre-rename
+    // working title, and it is not a forbidden term. Scene .tscn files
+    // are not scanned either: their uid values are engine-generated
+    // identifiers, not player-facing text, and the uid://lanternfall_*
+    // values still load (see the Pass 4 Godot check).
+    //  1. Legacy env-var fallback prefix: "lanternfall" is allowed only
+    //     on the single fallback-prefix declaration in VesperEnvironment
+    //     (src/VesperInquest.Playtester/FuzzSupport.cs), which reads the
+    //     pre-rename prefix when the VESPER_ name is unset or empty; see
     //     IsAllowedLegacyEnvFallbackLine. Every other occurrence — an
     //     env var read, a namespace, prose naming the old working
     //     title, a bare quoted "Lanternfall", or
     //     `config/name="Lanternfall"` in project.godot — is flagged.
     //     The old launcher name is not allowed; the launcher is now
     //     "Launch Vesper Inquest.bat".
-    //  2. Pre-rename save key literals are allowed only inside the two
-    //     legacy-migration blocks of src/VesperInquest.Core/SaveLoad.cs:
-    //     the LegacyKeyRenames dictionary and NormalizeHomeworldId. Those
-    //     lines exist solely to read saves written before the rename; all
-    //     other code must use current names. (Party.cs still falls back to
-    //     legacy "fracture"/"influence" keys, which are not forbidden
-    //     terms.)
+    //  2. Legacy-migration maps in src/VesperInquest.Core/SaveLoad.cs:
+    //     the LegacyKeyRenames and LegacyIdRenames dictionaries and
+    //     NormalizeHomeworldId. Those lines exist solely to read saves
+    //     written before the rename; all other code must use current
+    //     names, so old stat names such as "weapon skill",
+    //     "ballistic skill", "fellowship", "feral world", and "voidborn"
+    //     are flagged everywhere outside these ranges. (Party.cs still
+    //     falls back to legacy "fracture"/"influence" keys, which are
+    //     not forbidden terms.)
     //  3. design/03-ip-and-naming.md and design/IP-PROVENANCE.md carry no
     //     exception: they were cleaned to original-content phrasing.
-    //  4. The previous project directory name is allowed only on the
-    //     single declaration of LegacyProjectDirectoryName in
+    //  4. Legacy save-directory constant: the previous project directory
+    //     name is allowed only on the single declaration of
+    //     LegacyProjectDirectoryName in
     //     src/VesperInquest.Core/LegacySaveDirectoryMigration.cs. That
     //     constant locates pre-rename saves so they can be copied once;
     //     no prose, comment, or other code may use the old name.
@@ -48,6 +60,9 @@ static class ForbiddenTermsTests
     //     (the retinue) must be written as "retinue"; party-sense ids
     //     such as the old cell_exposed have been renamed. The only
     //     allowances are the room and technical uses in AllowedCell below.
+    // The single-line allowances (1 and 4) excuse only "lanternfall" on
+    // that one line: any other forbidden term on the same line, and any
+    // second "lanternfall" occurrence on it, is still flagged.
     static readonly string[] ForbiddenTerms =
     [
         "warhammer", "dark heresy", "games workshop", "bolter", "lasgun",
@@ -95,16 +110,13 @@ static class ForbiddenTermsTests
                 {
                     if (legacyRanges.Any(range => i >= range.Start && i <= range.End))
                         continue;
-                    if (IsAllowedLegacyDirectoryNameLine(file, lines[i]))
-                        continue;
-                    if (IsAllowedLegacyEnvFallbackLine(file, lines[i]))
-                        continue;
-                    foreach (var term in ForbiddenTerms)
-                    {
-                        var count = PatternFor(term).Matches(lines[i]).Count;
-                        if (count == 0) continue;
+                    // Single-line legacy allowances excuse only
+                    // "lanternfall"; other terms on the line still count.
+                    var lanternfallAllowed =
+                        IsAllowedLegacyDirectoryNameLine(file, lines[i]) ||
+                        IsAllowedLegacyEnvFallbackLine(file, lines[i]);
+                    foreach (var term in TermHits(lines[i], lanternfallAllowed))
                         hits.Add($"{relative}:{i + 1} [{term}] {lines[i].Trim()}");
-                    }
                 }
             }
             True(hits.Count == 0,
@@ -161,6 +173,15 @@ static class ForbiddenTermsTests
                 "    var value = read(\"LANTERNFALL_FUZZ_STRICT\");"), "direct legacy env read flagged");
             True(!IsAllowedLegacyEnvFallbackLine("src/VesperInquest.Playtester/FuzzSupport.cs",
                 "    // LANTERNFALL_FUZZ_STRICT was the old name"), "prose legacy env name flagged");
+            // The allowance is the bare prefix declaration only: a full
+            // legacy variable name, or a second occurrence on the line,
+            // is not the fallback declaration.
+            True(!IsAllowedLegacyEnvFallbackLine("src/VesperInquest.Playtester/FuzzSupport.cs",
+                "    const string LegacyPrefix = \"LANTERNFALL_FUZZ_STRICT\";"), "full legacy var name is not the bare prefix");
+            True(!IsAllowedLegacyEnvFallbackLine("src/VesperInquest.Playtester/FuzzSupport.cs",
+                "    const string LegacyPrefix = \"LANTERNFALL_\"; // LANTERNFALL_ again"), "second lanternfall token defeats the allowance");
+            True(!IsAllowedLegacyEnvFallbackLine("src/VesperInquest.Playtester/FuzzSupport.cs",
+                "    const string NewPrefix = \"LANTERNFALL_\";"), "allowance requires the LegacyPrefix name");
             Eq(1, UnallowedLanternfallCount("""var name = "Lanternfall";"""), "bare quoted lanternfall flagged");
             True(IsAllowedLegacyDirectoryNameLine("src/VesperInquest.Core/LegacySaveDirectoryMigration.cs",
                 "    public const string LegacyProjectDirectoryName = \"Lanternfall\";"), "legacy directory constant allowed");
@@ -168,6 +189,76 @@ static class ForbiddenTermsTests
                 "// Lanternfall was the old name"), "prose in migration file flagged");
             True(!IsAllowedLegacyDirectoryNameLine("src/VesperInquest.Core/SaveLoad.cs",
                 "    public const string LegacyProjectDirectoryName = \"Lanternfall\";"), "constant allowed only in migration file");
+            True(!IsAllowedLegacyDirectoryNameLine("src/VesperInquest.Core/LegacySaveDirectoryMigration.cs",
+                "    public const string LegacyProjectDirectoryName = \"Lanternfall\"; // Lanternfall again"), "second lanternfall token defeats the allowance");
+            True(!IsAllowedLegacyDirectoryNameLine("src/VesperInquest.Core/LegacySaveDirectoryMigration.cs",
+                "    public const string LegacyProjectDirectoryName = \"lanternfall\";"), "lowercase directory name is not the constant");
+            // The single-line allowances excuse only "lanternfall":
+            // another forbidden term on the same line is still a hit,
+            // and without the allowance the prefix line itself is a hit.
+            Eq(0, TermHits("    const string LegacyPrefix = \"LANTERNFALL_\";", lanternfallAllowed: true).Count,
+                "allowed fallback line has no hits");
+            True(TermHits("    const string LegacyPrefix = \"LANTERNFALL_\"; // weapon skill", lanternfallAllowed: true)
+                    .Contains("weapon skill"), "other forbidden term on an allowed line still flagged");
+            Eq(1, TermHits("    const string LegacyPrefix = \"LANTERNFALL_\";", lanternfallAllowed: false).Count,
+                "fallback line is a hit without the allowance");
+        });
+
+        Test("Lanternlight is current lore and old stat names stay forbidden outside the migration maps", () =>
+        {
+            // No exception is needed for Lanternlight: it is not a
+            // forbidden term, and lore lines produce no lanternfall hit.
+            True(!ForbiddenTerms.Contains("lanternlight", StringComparer.OrdinalIgnoreCase), "lanternlight not forbidden");
+            True(ForbiddenTerms.Contains("lanternfall"), "lanternfall is forbidden");
+            Eq(0, UnallowedLanternfallCount("The Lanternlight is kept behind locked chapel doors."), "Lanternlight lore spared");
+            Eq(0, UnallowedLanternfallCount("Lanternlight dies at the rim of the well."), "Lanternlight lore spared (2)");
+            Eq(0, TermHits("Lanternlight channeling uses Willpower tests.", lanternfallAllowed: false).Count,
+                "Lanternlight lore line has no forbidden hits");
+
+            // Old stat names are forbidden terms, in every joined form.
+            foreach (var (term, joined) in new[]
+            {
+                ("weapon skill", "weapon_skill"), ("ballistic skill", "ballistic-skill"),
+                ("fellowship", "fellowship_penalty"), ("feral world", "feral_world"),
+                ("voidborn", "voidborn"), ("death world", "death-world"),
+                ("underhive", "underhive"), ("hab-block", "hab_block"),
+                ("fettered", "fettered"), ("unfettered", "unfettered"),
+                ("subtlety", "subtlety"), ("perils of the", "perils_of_the_fall"),
+            })
+            {
+                True(PatternFor(term).IsMatch(joined), $"{term} matches {joined}");
+                True(TermHits(joined, lanternfallAllowed: false).Contains(term), $"{term} is a hit outside the migration maps");
+            }
+
+            // Only the three SaveLoad.cs migration maps get ranges, each
+            // ending at its "};"; the following line is not covered and
+            // other files get no ranges at all.
+            var sample = new[]
+            {
+                "    static readonly Dictionary<string, string> LegacyKeyRenames = new()",
+                "        [\"fellowship_penalty\"] = \"presence_penalty\",",
+                "    };",
+                "        [\"fellowship\"] = \"presence\",",
+                "    static readonly Dictionary<string, string> LegacyIdRenames = new()",
+                "        [\"cell_exposed\"] = \"retinue_exposed\",",
+                "    };",
+                "    internal static string NormalizeHomeworldId(string homeworldId) => homeworldId switch",
+                "        \"feral_world\" => \"bracken_world\",",
+                "        _ => homeworldId,",
+                "    };",
+                "        \"feral_world\" => \"bracken_world\",",
+            };
+            var ranges = LegacyMigrationRanges("src/VesperInquest.Core/SaveLoad.cs", sample);
+            Eq(3, ranges.Count, "three migration-map ranges in SaveLoad.cs");
+            Eq((0, 2), ranges[0], "LegacyKeyRenames range ends at its closing brace");
+            Eq((4, 6), ranges[1], "LegacyIdRenames range ends at its closing brace");
+            Eq((7, 10), ranges[2], "NormalizeHomeworldId range ends at its closing brace");
+            True(!ranges.Any(range => range.Start <= 3 && range.End >= 3), "line after LegacyKeyRenames is not covered");
+            True(!ranges.Any(range => range.Start <= 11 && range.End >= 11), "line after NormalizeHomeworldId is not covered");
+            Eq(0, LegacyMigrationRanges("src/VesperInquest.Core/Party.cs", sample).Count,
+                "no migration ranges outside SaveLoad.cs");
+            Eq(0, LegacyMigrationRanges("src/VesperInquest.Core/SaveLoad.cs",
+                new[] { "    \"weapon_skill\" = \"mel\"," }).Count, "no range without a migration-map marker");
         });
 
         Test("40k matcher catches joined forms and spares unrelated numbers", () =>
@@ -274,30 +365,50 @@ static class ForbiddenTermsTests
         return tests;
     }
 
+    // Forbidden terms present on one line. When lanternfallAllowed is
+    // true (one of the two single-line legacy declarations), only the
+    // "lanternfall" term is excused; every other term is still reported.
+    static List<string> TermHits(string line, bool lanternfallAllowed)
+    {
+        var hits = new List<string>();
+        foreach (var term in ForbiddenTerms)
+        {
+            if (term == "lanternfall" && lanternfallAllowed) continue;
+            if (PatternFor(term).IsMatch(line)) hits.Add(term);
+        }
+        return hits;
+    }
+
     // Documented exception 4: only the constant declaration line in
     // LegacySaveDirectoryMigration.cs may name the previous project
     // directory. Everything else in that file, and the same line
-    // anywhere else, is still flagged.
+    // anywhere else, is still flagged. The line must carry exactly one
+    // "lanternfall" occurrence, so a second one cannot hide behind the
+    // allowance.
     static bool IsAllowedLegacyDirectoryNameLine(string file, string line)
     {
         if (!file.EndsWith("src/VesperInquest.Core/LegacySaveDirectoryMigration.cs", StringComparison.OrdinalIgnoreCase) &&
             !file.EndsWith(Path.Combine("src", "VesperInquest.Core", "LegacySaveDirectoryMigration.cs"), StringComparison.OrdinalIgnoreCase))
             return false;
         return line.Contains("const string LegacyProjectDirectoryName", StringComparison.Ordinal)
-            && line.Contains("\"Lanternfall\"", StringComparison.Ordinal);
+            && line.Contains("\"Lanternfall\"", StringComparison.Ordinal)
+            && PatternFor("lanternfall").Matches(line).Count == 1;
     }
 
-    // Documented exception 1 (Pass 2): only the LegacyPrefix declaration
-    // in VesperEnvironment may carry the pre-rename prefix. That single
+    // Documented exception 1: only the LegacyPrefix declaration in
+    // VesperEnvironment may carry the pre-rename prefix. That single
     // line is the fallback read for renamed environment variables; the
-    // same token on any other line, in any other file, is flagged.
+    // same token on any other line, in any other file, is flagged. The
+    // declaration must use the bare prefix ("LANTERNFALL_"), not a full
+    // legacy variable name, and carry exactly one occurrence.
     static bool IsAllowedLegacyEnvFallbackLine(string file, string line)
     {
         if (!file.EndsWith("src/VesperInquest.Playtester/FuzzSupport.cs", StringComparison.OrdinalIgnoreCase) &&
             !file.EndsWith(Path.Combine("src", "VesperInquest.Playtester", "FuzzSupport.cs"), StringComparison.OrdinalIgnoreCase))
             return false;
         return line.Contains("const string LegacyPrefix", StringComparison.Ordinal)
-            && line.Contains("\"LANTERNFALL_\"", StringComparison.Ordinal);
+            && line.Contains("\"LANTERNFALL_\"", StringComparison.Ordinal)
+            && PatternFor("lanternfall").Matches(line).Count == 1;
     }
 
     static int UnallowedLanternfallCount(string line) =>
@@ -368,8 +479,11 @@ static class ForbiddenTermsTests
     }
 
     // Line ranges (0-based, inclusive) in SaveLoad.cs that may contain
-    // pre-rename key literals: the LegacyKeyRenames dictionary and the
-    // NormalizeHomeworldId method. Empty for every other file.
+    // pre-rename literals: the LegacyKeyRenames and LegacyIdRenames
+    // dictionaries and NormalizeHomeworldId. Each range ends at the
+    // first following line whose trimmed text is "};", so the line
+    // after a map is not covered. Empty for every other file, which is
+    // what keeps old stat names flagged outside the migration maps.
     static List<(int Start, int End)> LegacyMigrationRanges(string file, string[] lines)
     {
         var ranges = new List<(int, int)>();
@@ -379,6 +493,7 @@ static class ForbiddenTermsTests
         for (var i = 0; i < lines.Length; i++)
         {
             if (lines[i].Contains("Dictionary<string, string> LegacyKeyRenames", StringComparison.Ordinal) ||
+                lines[i].Contains("Dictionary<string, string> LegacyIdRenames", StringComparison.Ordinal) ||
                 lines[i].Contains("internal static string NormalizeHomeworldId", StringComparison.Ordinal))
             {
                 var end = i;
