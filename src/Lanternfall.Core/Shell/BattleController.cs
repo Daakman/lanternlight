@@ -149,6 +149,7 @@ public sealed partial class GameShell
                 }
                 TacticalLoop.RefreshLife(Encounter, combatant);
                 TacticalLoop.RefreshStatus(Encounter, _host._turnOrder);
+                RefreshSustainedEffects();
             }
         }
 
@@ -918,6 +919,7 @@ public sealed partial class GameShell
                 if (TacticalLoop.IsPlayerFaction(current.Faction, _host._turnOrder)) return true;
                 if (encounter.PendingReaction is not null) return true;
                 TacticalLoop.RunAiTurn(encounter, _host._turnOrder, _host._maps, _host._bestiary);
+                RefreshSustainedEffects();
                 if (encounter.PendingReaction is not null) return true;
                 return FinishBattleIfOver() || StepAiUntilPlayer();
             }
@@ -939,6 +941,7 @@ public sealed partial class GameShell
                 if (TacticalLoop.IsPlayerFaction(current.Faction, _host._turnOrder)) return true;
                 if (encounter.PendingReaction is not null) return true;
                 TacticalLoop.RunAiTurn(encounter, _host._turnOrder, _host._maps, _host._bestiary);
+                RefreshSustainedEffects();
                 if (encounter.PendingReaction is not null) return true;
             }
             return FinishBattleIfOver();
@@ -1085,6 +1088,7 @@ public sealed partial class GameShell
                 if (encounter.Status != "active") return FinishBattleIfOver();
                 if (encounter.PendingReaction is not null) { _host.Fail("resolve the waiting reaction first"); return false; }
                 TacticalLoop.ExecuteAction(encounter, actionId, _host._turnOrder, _host._maps, x, y, targetId);
+                RefreshSustainedEffects();
                 _pendingBattleAction = "";
                 _host.LastError = "";
                 _host.LastMessage = Pretty(actionId);
@@ -1667,6 +1671,7 @@ public sealed partial class GameShell
                 var encounter = Encounter ?? throw new ShellRuleException("no_encounter", "no encounter");
                 if (encounter.PendingReaction is null) { _host.Fail("no reaction is waiting"); return false; }
                 TacticalLoop.ResolvePendingReaction(encounter, choice, _host._turnOrder);
+                RefreshSustainedEffects();
                 _host.LastError = "";
                 _host.LastMessage = choice == "take_hit" ? "You take the hit." : Pretty(choice);
                 StepAiUntilPlayer();

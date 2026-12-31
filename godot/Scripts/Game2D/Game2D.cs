@@ -460,9 +460,15 @@ public partial class Game2D : Node2D
 
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (@event is InputEventKey key && key.Pressed && key.Keycode == Key.Escape)
+        if (@event is InputEventKey key && key.Pressed && !key.Echo
+            && (key.Keycode == Key.Escape || key.PhysicalKeycode == Key.Escape || key.IsActionPressed("ui_cancel")))
         {
-            if (_exploreHud.PopupVisible)
+            if (_powerPickerOpen)
+            {
+                _powerPickerOpen = false;
+                Render();
+            }
+            else if (_exploreHud.PopupVisible)
             {
                 _popupPick = null;
                 _exploreHud.HidePopup();

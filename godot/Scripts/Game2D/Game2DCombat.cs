@@ -9,6 +9,8 @@ using System.Text.Json;
 public partial class Game2D : Node2D
 {
     bool _powerPickerOpen;
+    public bool PowerPickerOpen => _powerPickerOpen;
+
     Dictionary<string, string> UnitStatus()
     {
         var result = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -93,6 +95,9 @@ public partial class Game2D : Node2D
                 break;
             case "focus_power":
                 _powerPickerOpen = !_powerPickerOpen;
+                break;
+            case "cancel_power_picker":
+                _powerPickerOpen = false;
                 break;
             default:
                 if (actionId.StartsWith("use_power:", StringComparison.Ordinal))

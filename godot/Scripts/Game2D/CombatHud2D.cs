@@ -398,6 +398,7 @@ public partial class CombatHud2D : CanvasLayer
             var id = power.Id;
             _hotbarB.AddChild(MakeButton("Cast " + power.Label.Replace("Focus ", ""), () => ActionPressed?.Invoke(id), power.Enabled));
         }
+        _hotbarB.AddChild(MakeButton("Cancel", () => ActionPressed?.Invoke("cancel_power_picker")));
     }
 
     public IReadOnlyList<string> HotbarLabels()
