@@ -139,8 +139,8 @@ static class EmberreachPlaythroughTests
         CheckDrift(shell, "playthrough open hub");
         Eq(ShellScreen.Hub, shell.Screen);
         var hub = shell.Hub();
-        True(hub.ResourceLine.Contains("Influence"), hub.ResourceLine);
-        True(hub.ResourceLine.Contains("Subtlety"), hub.ResourceLine);
+        True(hub.ResourceLine.Contains("Sway"), hub.ResourceLine);
+        True(hub.ResourceLine.Contains("Discretion"), hub.ResourceLine);
         True(hub.ResourceLine.Contains("Heat"), hub.ResourceLine);
         True(hub.ResourceLine.Contains("Lantern-Sparks") || hub.ResourceLine.Contains("Sparks"), hub.ResourceLine);
         True(hub.ResourceLine.Contains("XP"), hub.ResourceLine);

@@ -1,5 +1,5 @@
 {
-  "$comment": "Original Lanternfall between-case downtime, safe-house, and campaign-hub rules. Engines read tiers, upgrades, actions, factions, rumours, and LCG constants from here; never hard-code them.",
+  "$comment": "Original Vesper Inquest between-case downtime, safe-house, and campaign-hub rules. Engines read tiers, upgrades, actions, factions, rumours, and LCG constants from here; never hard-code them.",
   "cycle_days": 7,
   "lcg": {
     "multiplier": 1664525,
@@ -11,7 +11,7 @@
   },
   "hub_copy": {
     "place": "The Emberreach retinue keeps a rented coal cellar under a shuttered lighter-house two streets back from Pier Nine. The grate sticks, the cot is borrowed, and the only honest light is a hooded lamp on a crate. Magisters use the room to brief, bind wounds, hide names, and wait out heat. It is a workplace, not a barracks.",
-    "influence_earn": "Influence is the retinue's standing with the Lanternate and the people who keep its doors open. Earn it by closing cases, taking Magister commendations, uncovering key leads, flashing the Lanternate Seal when the warrant requires it, and succeeding at Cultivate Contacts during downtime. Influence pays Safe House upkeep and upgrade installs. It is not coin.",
+    "sway_earn": "Sway is the retinue's standing with the Lanternate and the people who keep its doors open. Earn it by closing cases, taking Magister commendations, uncovering key leads, flashing the Lanternate Seal when the warrant requires it, and succeeding at Cultivate Contacts during downtime. Sway pays Safe House upkeep and upgrade installs. It is not coin.",
     "leave_case": "Leave the Safe House and return to the case",
     "leave_next": "Leave the Safe House and begin the next case",
     "leave_epilogue": "Leave the Safe House",
@@ -23,7 +23,7 @@
     "resolve_cycle": "Spends the week's downtime assignments, pays Safe House upkeep, applies healing, study, contacts, and heat decay, then advances the campaign. Unassigned acolytes Recuperate.",
     "save_game": "Opens three save slots. Occupied slots ask you to confirm overwrite before they are replaced.",
     "return_title": "Leaves the Safe House and returns to the title screen. Unsaved progress since the last save is not kept.",
-    "upgrade_detail": "Spends Influence to raise the Safe House one tier. Capacity is how many accompanying acolytes can recover at full rate; a higher tier also improves recuperation, Fatigue, Taint, Fracture, heat, and Subtlety recovery.",
+    "upgrade_detail": "Spends Sway to raise the Safe House one tier. Capacity is how many accompanying acolytes can recover at full rate; a higher tier also improves recuperation, Fatigue, Taint, Fracture, heat, and Discretion recovery.",
     "bren_leave": "Acolyte Bren stays at the Safe House and does not walk the case with the retinue.",
     "bren_take": "Acolyte Bren checks his field kit and accompanies the retinue onto the case.",
     "resource_help": "Heat is how loudly the harbour is watching the retinue. Cycle is the current downtime week. XP is the retinue total of every acolyte's experience. Lantern-Sparks reroll one failed investigation test.",
@@ -33,12 +33,12 @@
   },
   "hub_defaults": {
     "starting_tier": "cellar_bolt_hole",
-    "influence": 25,
-    "influence_min": 0,
-    "influence_max": 100,
-    "subtlety": 50,
-    "subtlety_min": 0,
-    "subtlety_max": 100,
+    "sway": 25,
+    "sway_min": 0,
+    "sway_max": 100,
+    "discretion": 50,
+    "discretion_min": 0,
+    "discretion_max": 100,
     "heat": 0,
     "heat_min": 0,
     "heat_max": 20,
@@ -134,7 +134,7 @@
       "name": "Cellar Bolt-Hole",
       "rank": 1,
       "capacity": 2,
-      "upkeep_influence": 2,
+      "upkeep_sway": 2,
       "upgrade_cost": 0,
       "upgrade_slots": 2,
       "bonuses": {
@@ -143,7 +143,7 @@
         "taint_reduce": 0,
         "fracture_reduce": 0,
         "heat_decay": 0,
-        "subtlety_recover": 0,
+        "discretion_recover": 0,
         "test_modifier": 0
       },
       "description": "A rented coal cellar with one locked grate and a borrowed cot."
@@ -153,7 +153,7 @@
       "name": "Dockside Loft",
       "rank": 2,
       "capacity": 3,
-      "upkeep_influence": 4,
+      "upkeep_sway": 4,
       "upgrade_cost": 8,
       "upgrade_slots": 3,
       "bonuses": {
@@ -162,7 +162,7 @@
         "taint_reduce": 0,
         "fracture_reduce": 0,
         "heat_decay": 1,
-        "subtlety_recover": 1,
+        "discretion_recover": 1,
         "test_modifier": 0
       },
       "description": "A loft above a quiet lighter berth, reached by a stair the guilds forget to count."
@@ -172,7 +172,7 @@
       "name": "Parish Crypt",
       "rank": 3,
       "capacity": 4,
-      "upkeep_influence": 6,
+      "upkeep_sway": 6,
       "upgrade_cost": 12,
       "upgrade_slots": 4,
       "bonuses": {
@@ -181,7 +181,7 @@
         "taint_reduce": 1,
         "fracture_reduce": 1,
         "heat_decay": 1,
-        "subtlety_recover": 1,
+        "discretion_recover": 1,
         "test_modifier": 5
       },
       "description": "A sealed undercroft beneath a cinder chapel, warded by ash-salt and borrowed silence."
@@ -191,7 +191,7 @@
       "name": "Sanctified Manor",
       "rank": 4,
       "capacity": 6,
-      "upkeep_influence": 10,
+      "upkeep_sway": 10,
       "upgrade_cost": 18,
       "upgrade_slots": 6,
       "bonuses": {
@@ -200,7 +200,7 @@
         "taint_reduce": 1,
         "fracture_reduce": 1,
         "heat_decay": 2,
-        "subtlety_recover": 2,
+        "discretion_recover": 2,
         "test_modifier": 10
       },
       "description": "A shuttered river manor whose hearths still hold a Lanternate blessing."
@@ -211,82 +211,82 @@
       "id": "apothecary_bench",
       "name": "Apothecary Bench",
       "min_tier": "cellar_bolt_hole",
-      "influence_cost": 6,
-      "upkeep_influence": 1,
+      "sway_cost": 6,
+      "upkeep_sway": 1,
       "bonuses": {
         "recuperate_heal": 2,
         "fatigue_clear": 1,
         "recuperate_test": 10
       },
-      "description": "Costs 6 Influence to install and 1 Influence each week. Recuperate healing +2, Fatigue clear +1, and Recuperate tests +10, so the retinue knits wounds faster between cases."
+      "description": "Costs 6 Sway to install and 1 Sway each week. Recuperate healing +2, Fatigue clear +1, and Recuperate tests +10, so the retinue knits wounds faster between cases."
     },
     {
       "id": "warded_hearth",
       "name": "Warded Hearth",
       "min_tier": "dockside_loft",
-      "influence_cost": 8,
-      "upkeep_influence": 1,
+      "sway_cost": 8,
+      "upkeep_sway": 1,
       "bonuses": {
         "taint_reduce": 1,
         "fracture_reduce": 1,
         "taint_test": 10,
         "fracture_test": 10
       },
-      "description": "Costs 8 Influence to install and 1 Influence each week. Purge Hollow-Taint and Steady the Mind each recover 1 extra point, and both tests gain +10."
+      "description": "Costs 8 Sway to install and 1 Sway each week. Purge Hollow-Taint and Steady the Mind each recover 1 extra point, and both tests gain +10."
     },
     {
       "id": "cipher_desk",
       "name": "Cipher Desk",
       "min_tier": "dockside_loft",
-      "influence_cost": 7,
-      "upkeep_influence": 1,
+      "sway_cost": 7,
+      "upkeep_sway": 1,
       "bonuses": {
         "study_test": 10,
         "rumor_test": 10,
         "study_xp": 10,
         "prepared_bonus": 10
       },
-      "description": "Costs 7 Influence to install and 1 Influence each week. Drill and Study tests +10, rumour tests +10, study XP +10, and the prepared skill bonus for the next case rises by 10."
+      "description": "Costs 7 Sway to install and 1 Sway each week. Drill and Study tests +10, rumour tests +10, study XP +10, and the prepared skill bonus for the next case rises by 10."
     },
     {
       "id": "armoury_locker",
       "name": "Armoury Locker",
       "min_tier": "cellar_bolt_hole",
-      "influence_cost": 5,
-      "upkeep_influence": 1,
+      "sway_cost": 5,
+      "upkeep_sway": 1,
       "bonuses": {
         "maintenance_test": 10,
         "restock_count": 1,
         "repair_count": 1
       },
-      "description": "Costs 5 Influence to install and 1 Influence each week. Field Maintenance tests +10, and the week repairs and restocks 1 extra item."
+      "description": "Costs 5 Sway to install and 1 Sway each week. Field Maintenance tests +10, and the week repairs and restocks 1 extra item."
     },
     {
       "id": "watch_post",
       "name": "Watch Post",
       "min_tier": "dockside_loft",
-      "influence_cost": 6,
-      "upkeep_influence": 1,
+      "sway_cost": 6,
+      "upkeep_sway": 1,
       "bonuses": {
         "heat_decay": 2,
-        "lay_low_subtlety": 2,
+        "lay_low_discretion": 2,
         "lay_low_test": 10
       },
-      "description": "Costs 6 Influence to install and 1 Influence each week. Heat decays 2 extra points, and Lay Low gains +2 Subtlety and +10 on the test."
+      "description": "Costs 6 Sway to install and 1 Sway each week. Heat decays 2 extra points, and Lay Low gains +2 Discretion and +10 on the test."
     },
     {
       "id": "whisper_relay",
       "name": "Whisper Relay",
       "min_tier": "parish_crypt",
-      "influence_cost": 9,
-      "upkeep_influence": 1,
+      "sway_cost": 9,
+      "upkeep_sway": 1,
       "bonuses": {
         "contact_test": 10,
         "rumor_test": 5,
-        "influence_gain": 1,
+        "sway_gain": 1,
         "standing_gain": 2
       },
-      "description": "Costs 9 Influence to install and 1 Influence each week. Cultivate Contacts tests +10, rumour tests +5, successful contact work yields +1 Influence, and faction standing gains +2."
+      "description": "Costs 9 Sway to install and 1 Sway each week. Cultivate Contacts tests +10, rumour tests +5, successful contact work yields +1 Sway, and faction standing gains +2."
     }
   ],
   "actions": [
@@ -303,7 +303,7 @@
       "fatigue_clear_fail": 1,
       "description": "Rest, bind wounds, and burn Fatigue out of the blood.",
       "benefits": "Heals wounds, clears Fatigue, and can ease critical damage. The Apothecary Bench improves the test and the healing.",
-      "costs": "Uses this week's downtime slot. Does not earn Influence. A failed Resistance test still heals a little, but less than a success."
+      "costs": "Uses this week's downtime slot. Does not earn Sway. A failed Resistance test still heals a little, but less than a success."
     },
     {
       "id": "purge_taint",
@@ -312,7 +312,7 @@
       "skill_id": "mettle",
       "requires_test": true,
       "reduce_base": 2,
-      "fail_insanity": 1,
+      "fail_fracture": 1,
       "description": "A week of discipline and warding to scrape Hollow-Taint from the soul.",
       "benefits": "Reduces Hollow-Taint. A Warded Hearth improves the test and the reduction.",
       "costs": "Uses this week's downtime slot. A dramatic failure adds Mental Fracture. Lost-to-Hollow members cannot take this action."
@@ -324,10 +324,10 @@
       "skill_id": "mettle",
       "requires_test": true,
       "reduce_base": 2,
-      "fail_insanity": 0,
+      "fail_fracture": 0,
       "description": "Quiet watches, confession, and drill to ease Mental Fracture.",
       "benefits": "Reduces Mental Fracture. A Warded Hearth improves the test and the reduction.",
-      "costs": "Uses this week's downtime slot. Does not heal wounds or earn Influence. Mind-shattered members cannot take this action."
+      "costs": "Uses this week's downtime slot. Does not heal wounds or earn Sway. Mind-shattered members cannot take this action."
     },
     {
       "id": "lay_low",
@@ -336,12 +336,12 @@
       "skill_id": "awareness",
       "requires_test": true,
       "heat_decay": 2,
-      "subtlety_gain": 3,
-      "subtlety_fail_loss": 1,
+      "discretion_gain": 3,
+      "discretion_fail_loss": 1,
       "stack_cap": 2,
       "description": "Stay off the streets, change routes, and let retinue heat cool.",
-      "benefits": "Extra heat decay and Subtlety recovery. A Watch Post improves the test and the Subtlety gain.",
-      "costs": "Uses this week's downtime slot. Does not earn Influence. A failed Awareness test can cost a little Subtlety."
+      "benefits": "Extra heat decay and Discretion recovery. A Watch Post improves the test and the Discretion gain.",
+      "costs": "Uses this week's downtime slot. Does not earn Sway. A failed Awareness test can cost a little Discretion."
     },
     {
       "id": "drill_and_study",
@@ -355,7 +355,7 @@
       "default_skill_id": "lore_fall",
       "description": "Train a skill, copy notes, and bank a bonus for the next case.",
       "benefits": "Earns XP and a prepared skill bonus for the next case. A Cipher Desk improves the test, XP, and the prepared bonus.",
-      "costs": "Uses this week's downtime slot. Does not heal wounds or earn Influence. A failed study still grants a little XP, but no prepared bonus."
+      "costs": "Uses this week's downtime slot. Does not heal wounds or earn Sway. A failed study still grants a little XP, but no prepared bonus."
     },
     {
       "id": "field_maintenance",
@@ -367,7 +367,7 @@
       "restock_count": 1,
       "description": "Repair tagged gear and restock dressings and draughts.",
       "benefits": "Repairs damaged gear and restocks field dressings, Vigil Draught, and the Field Apothecary Kit. An Armoury Locker improves the test and the counts.",
-      "costs": "Uses this week's downtime slot. Does not earn Influence. Failure repairs and restocks less."
+      "costs": "Uses this week's downtime slot. Does not earn Sway. Failure repairs and restocks less."
     },
     {
       "id": "cultivate_contacts",
@@ -378,11 +378,11 @@
       "requires_faction": true,
       "standing_success": 5,
       "standing_fail": -2,
-      "influence_success": 2,
-      "influence_fail": 0,
-      "description": "Spend the week with a faction, trading favours for standing and Influence.",
-      "benefits": "On a successful Diplomacy test, raises that faction's standing and earns Influence for the retinue. A Whisper Relay improves the test and the gains.",
-      "costs": "Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Influence."
+      "sway_success": 2,
+      "sway_fail": 0,
+      "description": "Spend the week with a faction, trading favours for standing and Sway.",
+      "benefits": "On a successful Diplomacy test, raises that faction's standing and earns Sway for the retinue. A Whisper Relay improves the test and the gains.",
+      "costs": "Uses this week's downtime slot. Requires choosing a faction. A failed test lowers standing and earns no Sway."
     },
     {
       "id": "gather_rumors",
@@ -390,11 +390,11 @@
       "characteristic": "per",
       "skill_id": "awareness",
       "requires_test": true,
-      "subtlety_fail_loss": 4,
+      "discretion_fail_loss": 4,
       "standing_success": 1,
       "description": "Listen in markets and chapels for the next case hook, at some risk of being noticed.",
       "benefits": "On success, records a rumour lead and a little faction standing. A Cipher Desk or Whisper Relay improves the test.",
-      "costs": "Uses this week's downtime slot. Does not earn Influence. Failure costs Subtlety and can draw attention."
+      "costs": "Uses this week's downtime slot. Does not earn Sway. Failure costs Discretion and can draw attention."
     }
   ],
   "consumable_restock": [
@@ -409,7 +409,7 @@
       "hook": "A dock clerk swears one ash-ledger page was cut out before the night count.",
       "threat_hint": "moderate",
       "faction_id": "dock_guilds",
-      "subtlety_risk": 3
+      "discretion_risk": 3
     },
     {
       "id": "cinder_vigil_bells",
@@ -417,7 +417,7 @@
       "hook": "Parish sextons heard a second bell after the chapel was locked.",
       "threat_hint": "low",
       "faction_id": "cinder_parishes",
-      "subtlety_risk": 2
+      "discretion_risk": 2
     },
     {
       "id": "hollow_watch_lantern",
@@ -425,7 +425,7 @@
       "hook": "Watchers marked a river lantern that burned without oil for three nights.",
       "threat_hint": "severe",
       "faction_id": "hollow_watchers",
-      "subtlety_risk": 5
+      "discretion_risk": 5
     },
     {
       "id": "curia_sealed_writ",
@@ -433,7 +433,7 @@
       "hook": "A Curia runner vanished between the archive stair and the Magister's door.",
       "threat_hint": "moderate",
       "faction_id": "lanternate_curia",
-      "subtlety_risk": 3
+      "discretion_risk": 3
     },
     {
       "id": "broker_salt_debt",
@@ -441,7 +441,7 @@
       "hook": "Brokers are calling in a debt paid in names rather than crowns.",
       "threat_hint": "moderate",
       "faction_id": "ash_brokers",
-      "subtlety_risk": 4
+      "discretion_risk": 4
     },
     {
       "id": "loft_missing_runner",
@@ -449,7 +449,7 @@
       "hook": "A guild runner did not return from a night crossing and left a sealed token.",
       "threat_hint": "low",
       "faction_id": "dock_guilds",
-      "subtlety_risk": 2
+      "discretion_risk": 2
     },
     {
       "id": "crypt_unquiet_names",
@@ -457,7 +457,7 @@
       "hook": "Someone has been reading burial names aloud after the parish sleeps.",
       "threat_hint": "severe",
       "faction_id": "cinder_parishes",
-      "subtlety_risk": 5
+      "discretion_risk": 5
     },
     {
       "id": "manor_guest_list",
@@ -465,7 +465,7 @@
       "hook": "A river-manor invitation lists a guest no household servant remembers admitting.",
       "threat_hint": "low",
       "faction_id": "lanternate_curia",
-      "subtlety_risk": 2
+      "discretion_risk": 2
     }
   ]
 }

@@ -1,11 +1,11 @@
 {
-  "$comment": "Retinue Subtlety, Influence requisition, and Magister case boards. Engines never hard-code these numbers.",
+  "$comment": "Retinue Discretion, Sway requisition, and Magister case boards. Engines never hard-code these numbers.",
   "heat_bands": [
     { "id": "quiet", "min": 0, "max": 4, "test_modifier": 0, "covert_modifier": 0 },
     { "id": "watched", "min": 5, "max": 9, "test_modifier": 0, "covert_modifier": -10 },
     { "id": "hunted", "min": 10, "max": 20, "test_modifier": -10, "covert_modifier": -20 }
   ],
-  "subtlety": {
+  "discretion": {
     "min": 0,
     "max": 100,
     "default": 50,
@@ -38,8 +38,8 @@
         "notes": "The retinue moves through the Reach without a name attached."
       },
       {
-        "id": "ghost_cell",
-        "label": "Ghost Cell",
+        "id": "ghost_retinue",
+        "label": "Ghost Retinue",
         "min": 70,
         "max": 89,
         "covert_modifier": 10,
@@ -95,40 +95,40 @@
       }
     ]
   },
-  "influence": {
+  "sway": {
     "default": 25,
     "min": 0,
     "max": 100
   },
   "availability_modifiers": {
-    "ubiquitous": 30,
-    "abundant": 20,
-    "plentiful": 10,
-    "common": 0,
-    "average": -10,
+    "everyday": 30,
+    "common": 20,
+    "stocked": 10,
+    "standard": 0,
+    "uncommon": -10,
     "scarce": -20,
     "rare": -30,
-    "very_rare": -40,
-    "near_unique": -60
+    "hoarded": -40,
+    "fabled": -60
   },
   "item_availability": {
-    "filter_plugs": "ubiquitous",
-    "glow_rod": "abundant",
-    "field_dressing": "plentiful",
-    "case_ledger": "common",
-    "hooded_lantern": "average",
+    "filter_plugs": "everyday",
+    "glow_rod": "common",
+    "field_dressing": "stocked",
+    "case_ledger": "standard",
+    "hooded_lantern": "uncommon",
     "climbing_rig": "scarce",
     "lockpick_roll": "scarce",
     "signal_lens": "rare",
     "rebreather_mask": "rare",
-    "far_glass": "very_rare",
-    "vigil_chrono": "near_unique",
+    "far_glass": "hoarded",
+    "vigil_chrono": "fabled",
     "field_apothecary_kit": "scarce",
-    "vigil_draught": "average",
-    "evidence_satchel": "common"
+    "vigil_draught": "uncommon",
+    "evidence_satchel": "standard"
   },
   "requisition": {
-    "default_availability": "common",
+    "default_availability": "standard",
     "craftsmanship": {
       "poor": -10,
       "common": 0,
@@ -143,8 +143,8 @@
     "default_craftsmanship": "common",
     "default_quantity": "single",
     "seal_trade": {
-      "subtlety_delta": -10,
-      "influence_bonus": 10,
+      "discretion_delta": -10,
+      "sway_bonus": 10,
       "event_id": "requisition_flash_seal",
       "label": "Flash the Lanternate seal for stores"
     },

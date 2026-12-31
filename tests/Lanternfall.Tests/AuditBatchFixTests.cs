@@ -86,7 +86,7 @@ static class AuditBatchFixTests
                 new Dictionary<string, object?> { ["case_id"] = "cinder_choir", ["ending_id"] = "clean_purge" },
                 new Dictionary<string, object?> { ["case_id"] = "lantern_vault", ["ending_id"] = "clean_purge" },
             ]);
-            state.InsanityTotal = 50;
+            state.FractureTotal = 50;
             state.CorruptionTotal = 0;
             var chosen = Campaign.EvaluateEpilogue(campaign, state);
             Eq("hollow_collapse_fracture", Convert.ToString(chosen["id"]));

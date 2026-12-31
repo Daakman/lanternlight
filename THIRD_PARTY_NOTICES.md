@@ -1,6 +1,6 @@
 # Third-party notices
 
-Lanternfall vendors Godot 4.8 .NET packages for offline restore. Those
+Vesper Inquest vendors Godot 4.8 .NET packages for offline restore. Those
 packages are MIT-licensed by the Godot Engine contributors.
 
 ## GodotSharp, GodotSharpEditor, Godot.NET.Sdk, Godot Source Generators 4.8.0

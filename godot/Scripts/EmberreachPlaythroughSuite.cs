@@ -53,8 +53,8 @@ public partial class EmberreachPlaythroughSuite : Control
         await h.Press("Safe House");
         h.Assert(h.Screen == ShellScreen.Hub, "Safe House button did not open the hub");
         var text = h.VisibleText();
-        h.Assert(text.Contains("Influence"), "Influence missing");
-        h.Assert(text.Contains("Subtlety"), "Subtlety missing");
+        h.Assert(text.Contains("Sway"), "Sway missing");
+        h.Assert(text.Contains("Discretion"), "Discretion missing");
         h.Assert(text.Contains("Heat"), "Heat missing");
         h.Assert(text.Contains("Lantern-Sparks") || text.Contains("Sparks"), "Sparks missing");
         h.Assert(text.Contains("XP"), "XP missing");

@@ -21,7 +21,7 @@ public sealed record InsanityStage(
     bool EscalateExisting,
     bool WillpowerTest,
     bool MindShattered,
-    int Insanity);
+    int Fracture);
 
 public sealed record TraumaOutcome(
     int Roll,
@@ -32,7 +32,7 @@ public sealed record TraumaOutcome(
     int? TestRoll,
     int? TestTarget,
     bool? TestSuccess,
-    int InsanityPoints);
+    int FracturePoints);
 
 public sealed record DisorderChange(
     string Id,
@@ -77,8 +77,8 @@ public sealed record FearResult(
     int? ShockTotal,
     string? ShockId,
     string? ShockName,
-    int ShockInsanityPoints,
-    int InsanityAwarded,
+    int ShockFracturePoints,
+    int FractureAwarded,
     int JadedReduction,
     InsanityResult? InsanityResult,
     DisorderChange? ShockDisorder);
@@ -167,7 +167,7 @@ public static class Insanity
         var roll = Dice.RollD100(rng);
         var entry = Corruption.LookupBand(payload.GetProperty("trauma"), roll);
         var immediate = entry.GetProperty("immediate");
-        var insanityPoints = JsonHelpers.IntOr(immediate, "insanity_points", 0);
+        var insanityPoints = JsonHelpers.IntOr(immediate, "fracture_points", 0);
         var needsTest = JsonHelpers.BoolOr(entry, "willpower_test", false);
         int? testRoll = null, testTarget = null;
         bool? testSuccess = null;
@@ -182,7 +182,7 @@ public static class Insanity
             {
                 mitigated = true;
                 if (entry.TryGetProperty("mitigated", out var mit))
-                    insanityPoints = JsonHelpers.IntOr(mit, "insanity_points", 0);
+                    insanityPoints = JsonHelpers.IntOr(mit, "fracture_points", 0);
                 else
                     insanityPoints = 0;
             }
@@ -203,7 +203,7 @@ public static class Insanity
         {
             var stage = GetInsanityStage(threshold, data);
             var trauma = ResolveTrauma(rng, character, payload, testModifier);
-            extra += trauma.InsanityPoints;
+            extra += trauma.FracturePoints;
             var disorderTest = Dice.RollTest(rng, character.Characteristics["wp"] + testModifier);
             DisorderChange? disorder = null;
             if (!disorderTest.Success)
@@ -229,9 +229,9 @@ public static class Insanity
             throw new ArgumentOutOfRangeException(nameof(points), "insanity gain must be >= 0");
         Corruption.EnsureAfflictionState(character);
         var payload = data["insanity"];
-        var old = character.Insanity;
+        var old = character.Fracture;
         var neu = Math.Min(JsonHelpers.IntOr(payload, "max", 100), old + points);
-        character.Insanity = neu;
+        character.Fracture = neu;
         var allCrossed = new List<int>();
         var events = new List<InsanityThresholdEvent>();
         var pending = neu;
@@ -243,18 +243,18 @@ public static class Insanity
             events.AddRange(batch);
             if (extra <= 0)
                 break;
-            cursor = character.Insanity;
-            character.Insanity = Math.Min(JsonHelpers.IntOr(payload, "max", 100), character.Insanity + extra);
-            pending = character.Insanity;
+            cursor = character.Fracture;
+            character.Fracture = Math.Min(JsonHelpers.IntOr(payload, "max", 100), character.Fracture + extra);
+            pending = character.Fracture;
             if (pending == cursor)
                 break;
         }
-        if (character.Insanity >= JsonHelpers.IntOr(payload, "shattered_at", 100))
+        if (character.Fracture >= JsonHelpers.IntOr(payload, "shattered_at", 100))
             character.MindShattered = true;
         return new InsanityResult(
-            old, character.Insanity, character.Insanity - old, points, allCrossed, events,
+            old, character.Fracture, character.Fracture - old, points, allCrossed, events,
             character.Disorders.Select(d => new DisorderState { Id = DisorderId(d), Severity = DisorderSeverity(d) }).ToList(),
-            character.MindShattered, GetInsanityStage(character.Insanity, data));
+            character.MindShattered, GetInsanityStage(character.Fracture, data));
     }
 
     /// <summary>Lower Mental Fracture. Disorders persist. Shattered minds cannot recover.</summary>
@@ -263,7 +263,7 @@ public static class Insanity
         if (points < 0)
             throw new ArgumentOutOfRangeException(nameof(points), "insanity reduction must be >= 0");
         Corruption.EnsureAfflictionState(character);
-        var old = character.Insanity;
+        var old = character.Fracture;
         if (character.MindShattered)
         {
             return new Dictionary<string, object?>
@@ -274,11 +274,11 @@ public static class Insanity
                 ["mind_shattered"] = true,
             };
         }
-        character.Insanity = Math.Max(0, old - points);
+        character.Fracture = Math.Max(0, old - points);
         return new Dictionary<string, object?>
         {
             ["ok"] = true, ["reason"] = "",
-            ["old"] = old, ["new"] = character.Insanity, ["removed"] = old - character.Insanity,
+            ["old"] = old, ["new"] = character.Fracture, ["removed"] = old - character.Fracture,
             ["disorders"] = character.Disorders.Select(d => new Dictionary<string, object?>(d)).ToList(),
             ["mind_shattered"] = character.MindShattered,
         };
@@ -313,9 +313,9 @@ public static class Insanity
         var shockRoll = Dice.RollD100(rng);
         var shockTotal = shockRoll + 10 * result.DegreesOfFailure;
         var shock = Corruption.LookupBand(payload.GetProperty("shock"), shockTotal);
-        var shockPoints = JsonHelpers.IntOr(shock, "insanity_points", 0);
+        var shockPoints = JsonHelpers.IntOr(shock, "fracture_points", 0);
         var awarded = shockPoints;
-        var reduction = Corruption.TalentEffectBonus(character, data, "shock_insanity_reduction");
+        var reduction = Corruption.TalentEffectBonus(character, data, "shock_fracture_reduction");
         if (reduction != 0)
             awarded = Math.Max(0, awarded - reduction);
         InsanityResult? insanityResult = null;

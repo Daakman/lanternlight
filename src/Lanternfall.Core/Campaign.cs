@@ -33,7 +33,7 @@ public sealed class CampaignRunState
     public Dictionary<string, int> FactionStandingDeltas { get; set; } = [];
     public CampaignHubState Hub { get; set; } = new();
     public int CorruptionTotal { get; set; }
-    public int InsanityTotal { get; set; }
+    public int FractureTotal { get; set; }
     public int Seals { get; set; }
     public Dictionary<string, object?>? Epilogue { get; set; }
     public bool Completed { get; set; }
@@ -51,10 +51,10 @@ public static class Campaign
     [
         "lanternate_curia", "dock_guilds", "cinder_parishes", "ash_brokers", "hollow_watchers",
     ];
-    public const int SubtletyMin = 0;
-    public const int SubtletyMax = 100;
-    public const int InfluenceMin = 0;
-    public const int InfluenceMax = 100;
+    public const int DiscretionMin = 0;
+    public const int DiscretionMax = 100;
+    public const int SwayMin = 0;
+    public const int SwayMax = 100;
     public const int HeatMin = 0;
     public const int HeatMax = 20;
     public const int MeterMin = 0;
@@ -123,12 +123,12 @@ public static class Campaign
             Require(next.Value.ValueKind == JsonValueKind.Object, "invalid_modifiers", $"{path}.{next.Name} must be an object");
             AsStrList(next.Value, "bonus_clues", "invalid_modifiers", $"{path}.{next.Name}.bonus_clues must be a string list");
             AsStrList(next.Value, "add_flags", "invalid_modifiers", $"{path}.{next.Name}.add_flags must be a string list");
-            if (next.Value.TryGetProperty("subtlety_shift", out var shift))
-                AsInt(shift, "invalid_modifiers", $"{path}.{next.Name}.subtlety_shift must be an integer");
-            if (next.Value.TryGetProperty("influence_stipend", out var stipendEl))
+            if (next.Value.TryGetProperty("discretion_shift", out var shift))
+                AsInt(shift, "invalid_modifiers", $"{path}.{next.Name}.discretion_shift must be an integer");
+            if (next.Value.TryGetProperty("sway_stipend", out var stipendEl))
             {
-                var stipend = AsInt(stipendEl, "invalid_modifiers", $"{path}.{next.Name}.influence_stipend must be an integer");
-                Require(stipend >= 0, "invalid_modifiers", $"{path}.{next.Name}.influence_stipend must be >= 0");
+                var stipend = AsInt(stipendEl, "invalid_modifiers", $"{path}.{next.Name}.sway_stipend must be an integer");
+                Require(stipend >= 0, "invalid_modifiers", $"{path}.{next.Name}.sway_stipend must be >= 0");
             }
         }
     }
@@ -167,8 +167,8 @@ public static class Campaign
         }
         foreach (var key in new[]
                  {
-                     "min_subtlety", "max_subtlety", "min_cell_corruption", "max_cell_corruption",
-                     "min_cell_insanity", "max_cell_insanity",
+                     "min_discretion", "max_discretion", "min_retinue_corruption", "max_retinue_corruption",
+                     "min_retinue_fracture", "max_retinue_fracture",
                  })
         {
             if (requires.TryGetProperty(key, out var value))
@@ -306,8 +306,8 @@ public static class Campaign
         return blob;
     }
 
-    static void ApplyInfluence(CampaignHubState hub, int amount) =>
-        hub.Influence = Clamp(hub.Influence + amount, InfluenceMin, InfluenceMax);
+    static void ApplySway(CampaignHubState hub, int amount) =>
+        hub.Sway = Clamp(hub.Sway + amount, SwayMin, SwayMax);
 
     static void ApplyHeat(CampaignHubState hub, int amount) =>
         hub.Heat = Clamp(hub.Heat + amount, HeatMin, HeatMax);
@@ -358,7 +358,7 @@ public static class Campaign
                 ["member_id"] = memberId,
                 ["name"] = name,
                 ["corruption"] = snapshot.Corruption,
-                ["insanity"] = snapshot.Insanity,
+                ["fracture"] = snapshot.Fracture,
                 ["lost_to_hollow"] = snapshot.LostToHollow,
                 ["mind_shattered"] = snapshot.MindShattered,
                 ["blights"] = snapshot.Blights.Cast<object?>().ToList(),
@@ -372,7 +372,7 @@ public static class Campaign
         return new Dictionary<string, object?>
         {
             ["corruption_delta"] = corruptionDelta,
-            ["insanity_delta"] = insanityDelta,
+            ["fracture_delta"] = insanityDelta,
             ["members"] = events,
             ["summary"] = string.Join(" ", events.Select(entry => Convert.ToString(((Dictionary<string, object?>)entry!)["summary"]) ?? "")
                 .Where(text => text.Length > 0)),
@@ -476,21 +476,21 @@ public static class Campaign
     public static Dictionary<string, object?> CellMeters(CampaignRunState state)
     {
         var corruption = state.CorruptionTotal;
-        var insanity = state.InsanityTotal;
+        var insanity = state.FractureTotal;
         var lost = false;
         var shattered = false;
         foreach (var member in state.Hub.ListMembers())
         {
             var snapshot = member["snapshot"] as Dictionary<string, object?> ?? [];
             corruption = Math.Max(corruption, SaveLoad.Int(snapshot, "corruption"));
-            insanity = Math.Max(insanity, SaveLoad.Int(snapshot, "insanity"));
+            insanity = Math.Max(insanity, SaveLoad.Int(snapshot, "fracture"));
             lost = lost || SaveLoad.Bool(snapshot, "lost_to_hollow");
             shattered = shattered || SaveLoad.Bool(snapshot, "mind_shattered");
         }
         return new Dictionary<string, object?>
         {
             ["corruption"] = corruption,
-            ["insanity"] = insanity,
+            ["fracture"] = insanity,
             ["lost_to_hollow"] = lost,
             ["mind_shattered"] = shattered,
         };
@@ -506,23 +506,23 @@ public static class Campaign
         var caseId = chapter.GetProperty("case_id").GetString()!;
         var caseDef = campaign.Cases[caseId];
         var modifiers = EntryModifiers(campaign, state, caseId);
-        var shift = modifiers.TryGetProperty("subtlety_shift", out var shiftEl) ? shiftEl.GetInt32() : 0;
-        var subtlety = Clamp(state.Hub.Subtlety + shift, SubtletyMin, SubtletyMax);
-        var caseState = CaseEngine.StartCase(caseDef, subtlety, state.Seals, state.Hub.Heat);
+        var shift = modifiers.TryGetProperty("discretion_shift", out var shiftEl) ? shiftEl.GetInt32() : 0;
+        var discretion = Clamp(state.Hub.Discretion + shift, DiscretionMin, DiscretionMax);
+        var caseState = CaseEngine.StartCase(caseDef, discretion, state.Seals, state.Hub.Heat);
         AddUnique(caseState.Flags, state.CampaignFlags);
         AddUnique(caseState.Flags, AsStrList(modifiers, "add_flags", "invalid_modifiers", "add_flags"));
         AddUnique(caseState.CluesFound, AsStrList(modifiers, "bonus_clues", "invalid_modifiers", "bonus_clues"));
-        var stipend = modifiers.TryGetProperty("influence_stipend", out var stipendEl) ? stipendEl.GetInt32() : 0;
-        if (stipend != 0) ApplyInfluence(state.Hub, stipend);
+        var stipend = modifiers.TryGetProperty("sway_stipend", out var stipendEl) ? stipendEl.GetInt32() : 0;
+        if (stipend != 0) ApplySway(state.Hub, stipend);
         state.CurrentCaseId = caseId;
         state.CaseState = caseState;
         state.Phase = "case";
-        state.Hub.Subtlety = caseState.Subtlety;
+        state.Hub.Discretion = caseState.Discretion;
         return caseState;
     }
 
-    public static CampaignRunState StartCampaign(CampaignCatalog campaign, CampaignHubState? hub = null, int subtlety = 50,
-        int seals = 0, int seed = 1, int? influence = null, object? party = null, string? campaignId = null,
+    public static CampaignRunState StartCampaign(CampaignCatalog campaign, CampaignHubState? hub = null, int discretion = 50,
+        int seals = 0, int seed = 1, int? sway = null, object? party = null, string? campaignId = null,
         string? dataDir = null)
     {
         var root = dataDir ?? campaign.DataDir ?? DefaultDataDir();
@@ -530,12 +530,12 @@ public static class Campaign
         campaign = ValidateCampaign(campaign.Root, root, catalog);
         var downtime = Downtime.LoadDowntime(Path.Combine(root, "downtime.json"));
         seals = Math.Max(SealsMin, seals);
-        subtlety = Clamp(subtlety, SubtletyMin, SubtletyMax);
+        discretion = Clamp(discretion, DiscretionMin, DiscretionMax);
         CampaignHubState resolved;
         if (hub is null)
         {
-            resolved = Downtime.CreateHub(party, new Dictionary<string, object?> { ["subtlety"] = subtlety, ["heat"] = 0 },
-                campaignId ?? campaign.Root.GetProperty("id").GetString()!, seed, influence, downtime);
+            resolved = Downtime.CreateHub(party, new Dictionary<string, object?> { ["discretion"] = discretion, ["heat"] = 0 },
+                campaignId ?? campaign.Root.GetProperty("id").GetString()!, seed, sway, downtime);
         }
         else
         {
@@ -545,7 +545,7 @@ public static class Campaign
             resolved.AttachParty(cell);
         else if (party is Dictionary<string, object?> partyDict)
             resolved.AttachParty(CellParty.FromDict(partyDict));
-        resolved.Subtlety = subtlety;
+        resolved.Discretion = discretion;
         foreach (var factionId in FactionIds)
             resolved.FactionStanding.TryAdd(factionId, 0);
         var state = new CampaignRunState
@@ -593,20 +593,20 @@ public static class Campaign
             ["ending_id"] = endingId,
             ["ending_tier"] = debrief.EndingTier,
             ["xp_reward"] = debrief.XpReward,
-            ["influence_reward"] = debrief.InfluenceReward,
+            ["sway_reward"] = debrief.SwayReward,
             ["summary"] = debrief.Summary,
-            ["subtlety"] = caseState.Subtlety,
+            ["discretion"] = caseState.Discretion,
             ["seals"] = caseState.Seals,
-            ["influence_delta"] = caseState.InfluenceDelta,
+            ["sway_delta"] = caseState.SwayDelta,
             ["corruption_delta"] = caseState.CorruptionDelta,
-            ["insanity_delta"] = caseState.InsanityDelta,
+            ["fracture_delta"] = caseState.FractureDelta,
             ["clues_found"] = caseState.CluesFound.Cast<object?>().ToList(),
             ["flags"] = caseState.Flags.Cast<object?>().ToList(),
         };
         state.CompletedEndings.Add(record);
         AddUnique(state.CampaignFlags, AsStrList(outcome, "flags", "invalid_outcomes", "flags"));
-        state.Hub.Subtlety = Clamp(caseState.Subtlety, SubtletyMin, SubtletyMax);
-        ApplyInfluence(state.Hub, debrief.InfluenceReward + caseState.InfluenceDelta);
+        state.Hub.Discretion = Clamp(caseState.Discretion, DiscretionMin, DiscretionMax);
+        ApplySway(state.Hub, debrief.SwayReward + caseState.SwayDelta);
         ApplyHeat(state.Hub, outcome.TryGetProperty("heat_delta", out var heat) ? heat.GetInt32() : 0);
         if (outcome.TryGetProperty("faction_deltas", out var deltas) && deltas.ValueKind == JsonValueKind.Object)
         {
@@ -617,8 +617,8 @@ public static class Campaign
             }
         }
         state.CorruptionTotal += caseState.CorruptionDelta;
-        state.InsanityTotal += caseState.InsanityDelta;
-        var meters = ApplyCaseMeters(state.Hub, caseState.CorruptionDelta, caseState.InsanityDelta, campaign.DataDir);
+        state.FractureTotal += caseState.FractureDelta;
+        var meters = ApplyCaseMeters(state.Hub, caseState.CorruptionDelta, caseState.FractureDelta, campaign.DataDir);
         record["meter_events"] = meters["members"];
         record["meter_summary"] = meters["summary"];
         AwardCaseXp(state.Hub, debrief.XpReward, campaign.DataDir);
@@ -644,7 +644,7 @@ public static class Campaign
         Require(state.CaseState is not null, "no_active_case", "no case is active");
         var caseDef = campaign.Cases[state.CurrentCaseId!];
         var result = CaseEngine.ApplyChoice(caseDef, state.CaseState!, choiceId, roll, target, qualifiedAssistants, lanternSparks);
-        state.Hub.Subtlety = state.CaseState!.Subtlety;
+        state.Hub.Discretion = state.CaseState!.Discretion;
         state.CaseState.Heat = state.Hub.Heat;
         state.Seals = state.CaseState.Seals;
         Dictionary<string, object?>? settled = null;
@@ -668,7 +668,7 @@ public static class Campaign
         Require(state.CaseState is not null, "no_active_case", "no case is active");
         var caseDef = campaign.Cases[state.CurrentCaseId!];
         var result = CaseEngine.DeclineReroll(caseDef, state.CaseState!);
-        state.Hub.Subtlety = state.CaseState!.Subtlety;
+        state.Hub.Discretion = state.CaseState!.Discretion;
         state.Seals = state.CaseState.Seals;
         Dictionary<string, object?>? settled = null;
         if (settleOnComplete && state.CaseState.Completed)
@@ -691,7 +691,7 @@ public static class Campaign
         Require(state.CaseState is not null, "no_active_case", "no case is active");
         var caseDef = campaign.Cases[state.CurrentCaseId!];
         var result = CaseEngine.RerollChoice(caseDef, state.CaseState!, roll, target, qualifiedAssistants, lanternSparks);
-        state.Hub.Subtlety = state.CaseState!.Subtlety;
+        state.Hub.Discretion = state.CaseState!.Discretion;
         state.Seals = state.CaseState.Seals;
         Dictionary<string, object?>? settled = null;
         if (settleOnComplete && state.CaseState.Completed)
@@ -757,17 +757,17 @@ public static class Campaign
                 if (endings.TryGetValue(pair.Name, out var ending) && ending == pair.Value.GetString())
                     return false;
         }
-        var subtlety = state.Hub.Subtlety;
-        if (requires.TryGetProperty("min_subtlety", out var minSub) && subtlety < minSub.GetInt32()) return false;
-        if (requires.TryGetProperty("max_subtlety", out var maxSub) && subtlety > maxSub.GetInt32()) return false;
+        var discretion = state.Hub.Discretion;
+        if (requires.TryGetProperty("min_discretion", out var minSub) && discretion < minSub.GetInt32()) return false;
+        if (requires.TryGetProperty("max_discretion", out var maxSub) && discretion > maxSub.GetInt32()) return false;
         var meters = CellMeters(state);
         if ((bool)meters["lost_to_hollow"]! || (bool)meters["mind_shattered"]!) return false;
         var corruption = Convert.ToInt32(meters["corruption"]);
-        var insanity = Convert.ToInt32(meters["insanity"]);
-        if (requires.TryGetProperty("min_cell_corruption", out var minCorr) && corruption < minCorr.GetInt32()) return false;
-        if (requires.TryGetProperty("max_cell_corruption", out var maxCorr) && corruption > maxCorr.GetInt32()) return false;
-        if (requires.TryGetProperty("min_cell_insanity", out var minIns) && insanity < minIns.GetInt32()) return false;
-        if (requires.TryGetProperty("max_cell_insanity", out var maxIns) && insanity > maxIns.GetInt32()) return false;
+        var insanity = Convert.ToInt32(meters["fracture"]);
+        if (requires.TryGetProperty("min_retinue_corruption", out var minCorr) && corruption < minCorr.GetInt32()) return false;
+        if (requires.TryGetProperty("max_retinue_corruption", out var maxCorr) && corruption > maxCorr.GetInt32()) return false;
+        if (requires.TryGetProperty("min_retinue_fracture", out var minIns) && insanity < minIns.GetInt32()) return false;
+        if (requires.TryGetProperty("max_retinue_fracture", out var maxIns) && insanity > maxIns.GetInt32()) return false;
         if (requires.TryGetProperty("min_standing", out var standing) && standing.ValueKind == JsonValueKind.Object)
         {
             foreach (var pair in standing.EnumerateObject())
@@ -782,7 +782,7 @@ public static class Campaign
         Require(state.CompletedEndings.Count >= 3, "epilogue_locked", "epilogue needs three completed cases");
         var meters = CellMeters(state);
         var corruption = Convert.ToInt32(meters["corruption"]);
-        var insanity = Convert.ToInt32(meters["insanity"]);
+        var insanity = Convert.ToInt32(meters["fracture"]);
         var lost = (bool)meters["lost_to_hollow"]!;
         var shattered = (bool)meters["mind_shattered"]!;
         Dictionary<string, object?> chosen;
@@ -831,11 +831,11 @@ public static class Campaign
                 ["priority"] = chosenTier.Value.GetProperty("priority").GetInt32(),
             };
         }
-        chosen["subtlety"] = state.Hub.Subtlety;
-        chosen["influence"] = state.Hub.Influence;
+        chosen["discretion"] = state.Hub.Discretion;
+        chosen["sway"] = state.Hub.Sway;
         chosen["heat"] = state.Hub.Heat;
-        chosen["cell_corruption"] = corruption;
-        chosen["cell_insanity"] = insanity;
+        chosen["retinue_corruption"] = corruption;
+        chosen["retinue_fracture"] = insanity;
         chosen["faction_standing"] = state.Hub.FactionStanding.ToDictionary(p => p.Key, p => (object?)p.Value);
         chosen["endings"] = EndingMap(state).ToDictionary(p => p.Key, p => (object?)p.Value);
         state.Epilogue = chosen;
@@ -864,7 +864,7 @@ public static class Campaign
             ["faction_standing_deltas"] = state.FactionStandingDeltas.ToDictionary(p => p.Key, p => (object?)p.Value),
             ["hub"] = Downtime.SerializeHub(state.Hub),
             ["corruption_total"] = state.CorruptionTotal,
-            ["insanity_total"] = state.InsanityTotal,
+            ["fracture_total"] = state.FractureTotal,
             ["seals"] = state.Seals,
             ["epilogue"] = state.Epilogue is null ? null : new Dictionary<string, object?>(state.Epilogue),
             ["completed"] = state.Completed,
@@ -895,12 +895,12 @@ public static class Campaign
             foreach (var record in endingEl.EnumerateArray())
             {
                 Require(record.ValueKind == JsonValueKind.Object, "invalid_progress", "completed_endings entries must be objects");
-                endings.Add((Dictionary<string, object?>)SaveLoad.FromJsonElement(record)!);
+                endings.Add(SaveLoad.RenameLegacyKeys((Dictionary<string, object?>)SaveLoad.FromJsonElement(record)!));
             }
         }
         Dictionary<string, object?>? epilogue = null;
         if (data.TryGetProperty("epilogue", out var epi) && epi.ValueKind == JsonValueKind.Object)
-            epilogue = (Dictionary<string, object?>)SaveLoad.FromJsonElement(epi)!;
+            epilogue = SaveLoad.RenameLegacyKeys((Dictionary<string, object?>)SaveLoad.FromJsonElement(epi)!);
         var deltas = FactionIds.ToDictionary(id => id, _ => 0);
         if (data.TryGetProperty("faction_standing_deltas", out var deltaEl) && deltaEl.ValueKind == JsonValueKind.Object)
             foreach (var pair in deltaEl.EnumerateObject())
@@ -912,19 +912,19 @@ public static class Campaign
             foreach (var item in flagsEl.EnumerateArray())
             {
                 Require(item.ValueKind == JsonValueKind.String, "invalid_progress", "campaign_flags must be a list of strings");
-                flags.Add(item.GetString() ?? "");
+                flags.Add(SaveLoad.NormalizeLegacyId(item.GetString() ?? ""));
             }
         }
         var stepLog = new List<Dictionary<string, object?>>();
         if (data.TryGetProperty("step_log", out var logEl) && logEl.ValueKind == JsonValueKind.Array)
             foreach (var entry in logEl.EnumerateArray())
-                stepLog.Add((Dictionary<string, object?>)SaveLoad.FromJsonElement(entry)!);
+                stepLog.Add(SaveLoad.RenameLegacyKeys((Dictionary<string, object?>)SaveLoad.FromJsonElement(entry)!));
         var corruptionTotal = 0;
         if (data.TryGetProperty("corruption_total", out var corr))
             corruptionTotal = AsInt(corr, "invalid_progress", "corruption_total must be an integer");
         var insanityTotal = 0;
-        if (data.TryGetProperty("insanity_total", out var ins))
-            insanityTotal = AsInt(ins, "invalid_progress", "insanity_total must be an integer");
+        if (data.TryGetProperty("fracture_total", out var ins))
+            insanityTotal = AsInt(ins, "invalid_progress", "fracture_total must be an integer");
         var seals = SealsMin;
         if (data.TryGetProperty("seals", out var sealsEl))
             seals = Math.Max(SealsMin, AsInt(sealsEl, "invalid_progress", "seals must be an integer"));
@@ -940,7 +940,7 @@ public static class Campaign
             FactionStandingDeltas = deltas,
             Hub = hub,
             CorruptionTotal = corruptionTotal,
-            InsanityTotal = insanityTotal,
+            FractureTotal = insanityTotal,
             Seals = seals,
             Epilogue = epilogue,
             Completed = data.TryGetProperty("completed", out var done) && done.ValueKind == JsonValueKind.True,

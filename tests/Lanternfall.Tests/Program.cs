@@ -140,8 +140,8 @@ MemberSnapshot Hero()
         Talents = ["Sharp Watch"],
         MaxWounds = 12,
         Wounds = 12,
-        FateMax = 2,
-        FateCurrent = 2,
+        SparksMax = 2,
+        SparksCurrent = 2,
     };
     Progression.EnsureProgressionState(snap, data);
     return snap;
@@ -178,8 +178,8 @@ Test("advance beyond threshold table fails", () =>
 });
 Test("fate points", () =>
 {
-    var c = Hero(); True(Progression.SpendFate(c)); Eq(1, c.FateCurrent);
-    c.FateCurrent = 0; True(!Progression.SpendFate(c));
+    var c = Hero(); True(Progression.SpendFate(c)); Eq(1, c.SparksCurrent);
+    c.SparksCurrent = 0; True(!Progression.SpendFate(c));
 });
 Test("corruption thresholds and cap", () =>
 {
@@ -455,7 +455,7 @@ MemberSnapshot FixtureAfflictionCharacter(JsonElement spec)
         MaxWounds = baseSpec.GetProperty("max_wounds").GetInt32(),
         Wounds = baseSpec.GetProperty("wounds").GetInt32(),
         Corruption = spec.TryGetProperty("corruption", out var corr) ? corr.GetInt32() : 0,
-        Insanity = spec.TryGetProperty("insanity", out var ins) ? ins.GetInt32() : 0,
+        Fracture = spec.TryGetProperty("fracture", out var ins) ? ins.GetInt32() : 0,
         Blights = spec.TryGetProperty("blights", out var blights)
             ? blights.EnumerateArray().Select(v => v.GetString()!).ToList() : [],
         Disorders = spec.TryGetProperty("disorders", out var disorders)
@@ -486,7 +486,7 @@ Test("affliction fixtures: insanity stages", () =>
 {
     foreach (var c in AfflictionFixtures().GetProperty("insanity_stages").EnumerateArray())
     {
-        var stage = Insanity.GetInsanityStage(c.GetProperty("insanity").GetInt32(), data);
+        var stage = Insanity.GetInsanityStage(c.GetProperty("fracture").GetInt32(), data);
         Eq(c.GetProperty("id").GetString(), stage.Id);
         Eq(c.GetProperty("label").GetString(), stage.Label);
     }
@@ -570,8 +570,8 @@ Test("affliction fixtures: fear and shock", () =>
             Eq(shockId.GetString(), result.ShockId, id);
             Eq(expected.GetProperty("shock_roll").GetInt32(), result.ShockRoll ?? -1, id);
             Eq(expected.GetProperty("shock_total").GetInt32(), result.ShockTotal ?? -1, id);
-            Eq(expected.GetProperty("insanity_awarded").GetInt32(), result.InsanityAwarded, id);
-            Eq(expected.GetProperty("insanity").GetInt32(), character.Insanity, id);
+            Eq(expected.GetProperty("insanity_awarded").GetInt32(), result.FractureAwarded, id);
+            Eq(expected.GetProperty("fracture").GetInt32(), character.Fracture, id);
         }
         else if (expected.TryGetProperty("shock_id", out var none) && none.ValueKind == JsonValueKind.Null)
             True(result.ShockId is null, id);
@@ -633,7 +633,7 @@ MemberSnapshot FixturePowersCharacter(JsonElement spec)
         KnownPowers = known,
         SustainedPowers = sustained,
         Corruption = spec.TryGetProperty("corruption", out var corr) ? corr.GetInt32() : 0,
-        Insanity = spec.TryGetProperty("insanity", out var ins) ? ins.GetInt32() : 0,
+        Fracture = spec.TryGetProperty("fracture", out var ins) ? ins.GetInt32() : 0,
     };
     Progression.EnsureProgressionState(character, data);
     Corruption.EnsureAfflictionState(character);
@@ -648,7 +648,7 @@ Test("powers data files load", () =>
 {
     Eq(18, data["powers"].GetProperty("powers").GetArrayLength());
     Eq(12, data["perils"].GetProperty("hollow_ripples").GetArrayLength());
-    Eq(12, data["perils"].GetProperty("perils_of_the_fall").GetArrayLength());
+    Eq(12, data["perils"].GetProperty("hollow_backlash").GetArrayLength());
 });
 Test("generated characters have channeling defaults", () =>
 {
@@ -706,7 +706,7 @@ Test("powers fixtures: effective rating", () =>
         var character = FixturePowersCharacter(c);
         var rating = Powers.EffectiveChannelRating(
             character, c.GetProperty("mode").GetString()!, data,
-            c.TryGetProperty("push_bonus", out var push) ? push.GetInt32() : 0);
+            c.TryGetProperty("overdrive_bonus", out var push) ? push.GetInt32() : 0);
         Eq(c.GetProperty("expected").GetInt32(), rating, c.GetProperty("id").GetString() ?? "");
     }
 });
@@ -718,8 +718,8 @@ Test("powers fixtures: focus", () =>
         var values = c.GetProperty("values").EnumerateArray().Select(v => v.GetInt32()).ToArray();
         var result = Powers.FocusPower(
             new StubRng(values), character, "wick_spark", data,
-            c.TryGetProperty("mode", out var mode) ? mode.GetString()! : "unfettered",
-            c.TryGetProperty("push_bonus", out var push) ? push.GetInt32() : 0);
+            c.TryGetProperty("mode", out var mode) ? mode.GetString()! : "unrestrained",
+            c.TryGetProperty("overdrive_bonus", out var push) ? push.GetInt32() : 0);
         var expected = c.GetProperty("expected");
         Eq(expected.GetProperty("ok").GetBoolean(), result.Ok, c.GetProperty("id").GetString() ?? "");
         if (expected.TryGetProperty("reason_contains", out var reason))
@@ -742,8 +742,8 @@ Test("powers fixtures: focus", () =>
         if (expected.TryGetProperty("peril_id", out var perilId)) Eq(perilId.GetString(), result.Peril!.Id, caseId);
         if (expected.TryGetProperty("corruption_gained", out var cg)) Eq(cg.GetInt32(), result.CorruptionGained, caseId);
         if (expected.TryGetProperty("corruption", out var corr)) Eq(corr.GetInt32(), character.Corruption, caseId);
-        if (expected.TryGetProperty("insanity_gained", out var ig)) Eq(ig.GetInt32(), result.InsanityGained, caseId);
-        if (expected.TryGetProperty("insanity", out var insanity)) Eq(insanity.GetInt32(), character.Insanity, caseId);
+        if (expected.TryGetProperty("insanity_gained", out var ig)) Eq(ig.GetInt32(), result.FractureGained, caseId);
+        if (expected.TryGetProperty("fracture", out var insanity)) Eq(insanity.GetInt32(), character.Fracture, caseId);
     }
 });
 Test("powers fixtures: tables", () =>
@@ -762,7 +762,7 @@ Test("powers fixtures: tables", () =>
         }
         else
         {
-            var result = Powers.RollPerilsOfTheFall(new StubRng(values), data, bonus);
+            var result = Powers.RollHollowBacklash(new StubRng(values), data, bonus);
             Eq(expected.GetProperty("roll").GetInt32(), result.Roll);
             Eq(expected.GetProperty("id").GetString(), result.Id);
         }
@@ -774,6 +774,8 @@ foreach (var extra in FateGearParity.Collect(data))
 foreach (var extra in InvestigationParity.Collect(data))
     tests.Add(extra);
 tests.AddRange(PartySaveTests.RunAll());
+tests.AddRange(LegacySaveMigrationTests.RunAll());
+tests.AddRange(LegacySaveDirectoryMigrationTests.RunAll());
 tests.AddRange(BestiaryTests.RunAll());
 tests.AddRange(CaseEngineTests.RunAll());
 tests.AddRange(CharGenTests.RunAll());
@@ -809,8 +811,10 @@ tests.AddRange(FuzzHardeningTests.RunAll());
 tests.AddRange(FuzzGameBugTests.RunAll());
 tests.AddRange(AuditBatchFixTests.RunAll());
 tests.AddRange(CombatAuditFixTests.RunAll());
+tests.AddRange(UiActionGuardTests.RunAll());
 tests.AddRange(DialogueCharacterStateTests.RunAll());
 tests.AddRange(WiredSystemsTests.RunAll());
+tests.AddRange(ForbiddenTermsTests.RunAll());
 
 if (listOnly)
 {

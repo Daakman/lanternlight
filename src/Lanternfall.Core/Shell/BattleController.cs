@@ -149,6 +149,7 @@ public sealed partial class GameShell
                 }
                 TacticalLoop.RefreshLife(Encounter, combatant);
                 TacticalLoop.RefreshStatus(Encounter, _host._turnOrder);
+                RefreshSustainedEffects();
             }
         }
 
@@ -241,7 +242,8 @@ public sealed partial class GameShell
                 : $"Run Enemy Turn ({view.CurrentCallsign}: {view.CurrentName})";
 
             HashSet<(int X, int Y)> reachable = [];
-            if (current is not null && current.Alive && current.Wounds > 0 && view.PlayerTurn && _pendingBattleAction is "half_move" or "full_move" or "disengage")
+            if (current is not null && current.Alive && current.Wounds > 0 && view.PlayerTurn && _pendingBattleAction is "half_move" or "full_move" or "disengage"
+                && TacticalLoop.CanMove(current, _host._turnOrder))
             {
                 var budget = MoveBudget(current, _pendingBattleAction);
                 foreach (var tile in TacticalGrid.ReachableTiles(encounter.Board, current.Id, _host._maps, budget))
@@ -427,6 +429,11 @@ public sealed partial class GameShell
                 _host.Fail("that target is not available");
                 return false;
             }
+            if (string.IsNullOrEmpty(targetId) && Encounter is not null && AttackableEnemyIds().Count == 0)
+            {
+                _host.Fail("No hostile is in range.");
+                return false;
+            }
             var id = targetId ?? _selectedTargetId ?? NearestEnemyId();
             if (!TargetIsLivingFoe(id))
                 id = NearestEnemyId();
@@ -440,6 +447,11 @@ public sealed partial class GameShell
             if (!string.IsNullOrEmpty(targetId) && !TargetIsLivingFoe(targetId))
             {
                 _host.Fail("that target is not available");
+                return false;
+            }
+            if (string.IsNullOrEmpty(targetId) && Encounter is not null && AttackableEnemyIds().Count == 0)
+            {
+                _host.Fail("No hostile is in range.");
                 return false;
             }
             var id = targetId ?? _selectedTargetId ?? NearestEnemyId();
@@ -493,7 +505,7 @@ public sealed partial class GameShell
                 { _host.Fail(selfOnly ? "that power can be focused only on yourself" : "choose a living ally"); return false; }
                 LoopCombatant? foe = hostile ? chosenTarget : null;
                 MemberSnapshot? targetSnap = SnapshotForPowerTarget(chosenTarget);
-                var result = Powers.FocusPower(_host.MakeShellRng(), member.Snapshot, chosen, _host._gameData, "unfettered", target: targetSnap);
+                var result = Powers.FocusPower(_host.MakeShellRng(), member.Snapshot, chosen, _host._gameData, "unrestrained", target: targetSnap);
                 if (!result.Ok)
                 { _host.Fail(string.IsNullOrWhiteSpace(result.Reason) ? "that power cannot be focused" : result.Reason); return false; }
                 current.HalfActionsLeft -= cost;
@@ -788,7 +800,7 @@ public sealed partial class GameShell
             var battle = Battle();
             if (!battle.PlayerTurn || battle.PendingReaction || battle.Status != "active") return tiles;
             var current = TacticalLoop.CurrentCombatant(Encounter);
-            if (current is null || !current.Alive || current.Wounds <= 0) return tiles;
+            if (current is null || !current.Alive || current.Wounds <= 0 || !TacticalLoop.CanMove(current, _host._turnOrder)) return tiles;
             var pending = _pendingBattleAction;
             var budget = pending is "half_move" or "full_move" or "disengage"
                 ? (current.HalfActionsLeft >= (pending == "full_move" ? 2 : 1) ? MoveBudget(current, pending) : 0)
@@ -823,6 +835,26 @@ public sealed partial class GameShell
             return ids;
         }
 
+        // Same in-range / line-of-sight predicate as AttackableEnemyIds, without
+        // the Battle() round-trip (Battle() builds its actions through BattleActions).
+        bool HasAttackableTarget(LoopCombatant current, bool burst)
+        {
+            if (Encounter is null) return false;
+            var origin = Encounter.Board.GetUnit(current.Id);
+            foreach (var combatant in Encounter.Combatants.Values)
+            {
+                if (!combatant.Alive || combatant.Wounds <= 0) continue;
+                if (TacticalLoop.IsPlayerFaction(combatant.Faction, _host._turnOrder)) continue;
+                var unit = Encounter.Board.GetUnit(combatant.Id);
+                var dist = TacticalGrid.ChebyshevDistance(origin.X, origin.Y, unit.X, unit.Y);
+                if (burst && dist <= _host._turnOrder.Rules.Combat.MeleeRange) continue;
+                var los = dist <= 1 || TacticalGrid.HasLineOfSight(Encounter.Board, origin.X, origin.Y, unit.X, unit.Y, _host._maps);
+                if (los && dist <= Math.Max(1, current.WeaponRange))
+                    return true;
+            }
+            return false;
+        }
+
         public Dictionary<string, (int Ammo, int Clip, bool Melee)> UnitAmmo()
         {
             var ammo = new Dictionary<string, (int Ammo, int Clip, bool Melee)>(StringComparer.Ordinal);
@@ -846,6 +878,7 @@ public sealed partial class GameShell
                 var current = TacticalLoop.CurrentCombatant(encounter);
                 if (current is null || !TacticalLoop.IsPlayerFaction(current.Faction, _host._turnOrder))
                 { _host.Fail("not your turn"); return false; }
+                if (!TacticalLoop.CanMove(current, _host._turnOrder)) return false;
                 var occupant = encounter.Board.UnitAt(x, y);
                 if (occupant is not null) { _host.Fail("that tile is occupied"); return false; }
                 if (_pendingBattleAction == "disengage")
@@ -886,6 +919,7 @@ public sealed partial class GameShell
                 if (TacticalLoop.IsPlayerFaction(current.Faction, _host._turnOrder)) return true;
                 if (encounter.PendingReaction is not null) return true;
                 TacticalLoop.RunAiTurn(encounter, _host._turnOrder, _host._maps, _host._bestiary);
+                RefreshSustainedEffects();
                 if (encounter.PendingReaction is not null) return true;
                 return FinishBattleIfOver() || StepAiUntilPlayer();
             }
@@ -907,6 +941,7 @@ public sealed partial class GameShell
                 if (TacticalLoop.IsPlayerFaction(current.Faction, _host._turnOrder)) return true;
                 if (encounter.PendingReaction is not null) return true;
                 TacticalLoop.RunAiTurn(encounter, _host._turnOrder, _host._maps, _host._bestiary);
+                RefreshSustainedEffects();
                 if (encounter.PendingReaction is not null) return true;
             }
             return FinishBattleIfOver();
@@ -1053,6 +1088,7 @@ public sealed partial class GameShell
                 if (encounter.Status != "active") return FinishBattleIfOver();
                 if (encounter.PendingReaction is not null) { _host.Fail("resolve the waiting reaction first"); return false; }
                 TacticalLoop.ExecuteAction(encounter, actionId, _host._turnOrder, _host._maps, x, y, targetId);
+                RefreshSustainedEffects();
                 _pendingBattleAction = "";
                 _host.LastError = "";
                 _host.LastMessage = Pretty(actionId);
@@ -1635,6 +1671,7 @@ public sealed partial class GameShell
                 var encounter = Encounter ?? throw new ShellRuleException("no_encounter", "no encounter");
                 if (encounter.PendingReaction is null) { _host.Fail("no reaction is waiting"); return false; }
                 TacticalLoop.ResolvePendingReaction(encounter, choice, _host._turnOrder);
+                RefreshSustainedEffects();
                 _host.LastError = "";
                 _host.LastMessage = choice == "take_hit" ? "You take the hit." : Pretty(choice);
                 StepAiUntilPlayer();
@@ -1674,7 +1711,9 @@ public sealed partial class GameShell
                 var noMagazine = id == "reload" && current is { WeaponRange: <= 1 };
                 var noSemi = id == "semi_burst" && current is not null && current.WeaponRofSemi <= 0;
                 var noFull = id == "full_burst" && current is not null && current.WeaponRofFull <= 0;
-                var enabled = player && halves >= need && !emptyClip && !jammed && !noMagazine && !noSemi && !noFull
+                var noTarget = id is "attack" or "semi_burst" or "full_burst" && current is not null && !HasAttackableTarget(current, id is "semi_burst" or "full_burst");
+                var cannotMove = id is "half_move" or "full_move" or "disengage" && current is not null && !TacticalLoop.CanMove(current, _host._turnOrder);
+                var enabled = player && halves >= need && !emptyClip && !jammed && !noMagazine && !noSemi && !noFull && !noTarget && !cannotMove
                     && (id != "clear_jam" || current is { Jammed: true });
                 var reason = enabled ? ""
                     : !player ? "not your turn"
@@ -1682,6 +1721,8 @@ public sealed partial class GameShell
                     : emptyClip ? blocked
                     : noMagazine ? "weapon has no magazine"
                     : noSemi || noFull ? "weapon cannot use that firing mode"
+                    : noTarget ? "no hostile is in range"
+                    : cannotMove ? "cannot move"
                     : id == "clear_jam" && current is not { Jammed: true } ? "weapon is not jammed"
                     : id == "clear_jam" && halves < need ? "no actions left"
                     : halves < need ? blocked : "";

@@ -41,7 +41,9 @@ public partial class Shell : Control
     public override void _Ready()
     {
         SetAnchorsPreset(LayoutPreset.FullRect, false);
-        var saveDir = Path.Combine(OS.GetUserDataDir(), "saves");
+        var userDataDir = OS.GetUserDataDir();
+        LegacySaveDirectoryMigration.Migrate(userDataDir);
+        var saveDir = Path.Combine(userDataDir, "saves");
         var seed = 0;
         foreach (var arg in OS.GetCmdlineUserArgs())
         {
@@ -92,7 +94,7 @@ public partial class Shell : Control
         _root.AddThemeConstantOverride("separation", 8);
         AddChild(_root);
 
-        _status = MakeLabel("Lanternfall", 22, Gold);
+        _status = MakeLabel("Vesper Inquest", 22, Gold);
         _root.AddChild(_status);
         _error = MakeLabel("", 14, Danger);
         _root.AddChild(_error);
@@ -115,7 +117,7 @@ public partial class Shell : Control
         _error.Text = _shell.LastError;
         _status.Text = _shell.Screen switch
         {
-            ShellScreen.Title => "Lanternfall  ·  The Emberreach Arc",
+            ShellScreen.Title => "Vesper Inquest  ·  The Emberreach Arc",
             ShellScreen.CharGen => "Character Creation",
             ShellScreen.Hub => "Safe House",
             ShellScreen.Case => "Case File",
@@ -126,7 +128,7 @@ public partial class Shell : Control
             ShellScreen.Loadout => "Loadout",
             ShellScreen.SpendXp => "Spend Experience",
             ShellScreen.Requisition => "Requisition",
-            _ => "Lanternfall",
+            _ => "Vesper Inquest",
         };
         var chargenStep = _shell.Screen == ShellScreen.CharGen ? _shell.CharGenScreen().Step : -1;
         var resetScroll = _lastScreen != _shell.Screen
@@ -293,7 +295,7 @@ public partial class Shell : Control
         _body.AddChild(MakeLabel(view.SafehouseName, 18, Gold));
         _body.AddChild(MakeLabel(view.ResourceLine, 16, Gold));
         _body.AddChild(MakeWrap(view.Description));
-        _body.AddChild(MakeWrap(view.InfluenceNote));
+        _body.AddChild(MakeWrap(view.SwayNote));
         _body.AddChild(MakeButton(view.LeaveLabel, () => { _shell.LeaveSafehouse(); Render(); }, view.CanLeave));
         if (!string.IsNullOrEmpty(view.LeaveDetail))
             _body.AddChild(MakeWrap(view.LeaveDetail));
@@ -338,7 +340,7 @@ public partial class Shell : Control
             var mark = _selectedMemberId == id ? "▸ " : "";
             var duty = member.Active ? "accompanying" : "Safe House";
             _body.AddChild(MakeButton(
-                $"{mark}{member.Name}  {member.Role}  Wounds {member.Wounds}/{member.MaxWounds}  Taint {member.Corruption}  Fracture {member.Insanity}  [{(string.IsNullOrEmpty(member.Assignment) ? "unassigned" : member.Assignment)}]  {duty}",
+                $"{mark}{member.Name}  {member.Role}  Wounds {member.Wounds}/{member.MaxWounds}  Taint {member.Corruption}  Fracture {member.Fracture}  [{(string.IsNullOrEmpty(member.Assignment) ? "unassigned" : member.Assignment)}]  {duty}",
                 () => { _selectedMemberId = id; Render(); }));
         }
         if (view.Party.Any(member => member.Id == GameShell.CompanionBrenId || (member.Name == "Acolyte Bren" && member.Id != view.Party[0].Id)))
@@ -428,7 +430,7 @@ public partial class Shell : Control
             _body.AddChild(MakeLabel(view.EndingTitle, 16, Gold));
         if (!string.IsNullOrEmpty(view.DebriefSummary))
             _body.AddChild(MakeWrap(view.DebriefSummary));
-        _body.AddChild(MakeLabel($"Subtlety {view.Subtlety}  ·  {view.SealLabel}  ·  Lantern-Sparks {view.LanternSparks}  ·  Clues: {(view.Clues.Count == 0 ? "none" : string.Join(", ", view.Clues))}", 13, Muted));
+        _body.AddChild(MakeLabel($"Discretion {view.Discretion}  ·  {view.SealLabel}  ·  Lantern-Sparks {view.LanternSparks}  ·  Clues: {(view.Clues.Count == 0 ? "none" : string.Join(", ", view.Clues))}", 13, Muted));
         if (!string.IsNullOrEmpty(view.LoadoutSummary))
             _body.AddChild(MakeWrap(view.LoadoutSummary));
         if (!string.IsNullOrEmpty(view.CompanionNote))
@@ -758,15 +760,15 @@ public partial class Shell : Control
 
     static string CharLabel(string id) => id switch
     {
-        "ws" => "Weapon Skill (WS)",
-        "bs" => "Ballistic Skill (BS)",
+        "ws" => "Melee (MEL)",
+        "bs" => "Marksmanship (MRK)",
         "str" => "Strength (STR)",
         "tgh" => "Toughness (TGH)",
         "agil" => "Agility (AGIL)",
         "int" => "Intelligence (INT)",
         "per" => "Perception (PER)",
         "wp" => "Willpower (WP)",
-        "fel" => "Fellowship (FEL)",
+        "fel" => "Presence (PRS)",
         _ => id.ToUpperInvariant(),
     };
 

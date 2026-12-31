@@ -41,7 +41,7 @@
     {
       "id": "blight_world",
       "name": "Blight World",
-      "description": "A toxic, predatory death world. Those who survive childhood are hard to kill.",
+      "description": "A toxic, predatory blight-choked world. Those who survive childhood are hard to kill.",
       "characteristic_modifiers": {
         "tgh": 10,
         "agil": 10,
@@ -77,8 +77,8 @@
       ]
     },
     {
-      "id": "voidborn",
-      "name": "Voidborn",
+      "id": "shipborn",
+      "name": "Shipborn",
       "description": "Born and raised in starships and space stations; the void is home, the surface is strange.",
       "characteristic_modifiers": {
         "per": 10,
@@ -96,8 +96,8 @@
       ]
     },
     {
-      "id": "feral_world",
-      "name": "Feral World",
+      "id": "bracken_world",
+      "name": "Bracken World",
       "description": "No cities, no machines \u2014 tribal life under a wild sky.",
       "characteristic_modifiers": {
         "str": 10,

@@ -78,7 +78,7 @@ public partial class Game2D : Node2D
         }
         else if (caseView is not null)
         {
-            status = $"Subtlety {caseView.Subtlety}  ·  Lantern-Sparks {caseView.LanternSparks}";
+            status = $"Discretion {caseView.Discretion}  ·  Lantern-Sparks {caseView.LanternSparks}";
             if (!string.IsNullOrEmpty(_shell.LastError))
                 status = string.IsNullOrEmpty(status) ? _shell.LastError : status + "  ·  " + _shell.LastError;
             _exploreHud.BindChrome(caseView.SceneTitle, status);
@@ -155,7 +155,7 @@ public partial class Game2D : Node2D
             var hub = _shell.Hub();
             _exploreHud.JournalBody.AddChild(MakeLabel(hub.SafehouseName, 16, Gold));
             _exploreHud.JournalBody.AddChild(MakeWrap(hub.Description));
-            _exploreHud.JournalBody.AddChild(MakeWrap(hub.InfluenceNote));
+            _exploreHud.JournalBody.AddChild(MakeWrap(hub.SwayNote));
             if (!string.IsNullOrEmpty(hub.CompanionNote))
                 _exploreHud.JournalBody.AddChild(MakeWrap(hub.CompanionNote));
             return;

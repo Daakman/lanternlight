@@ -76,7 +76,7 @@ public partial class ExplorationHud2D : CanvasLayer
         _topBar.AddChild(topRow);
         var titles = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         topRow.AddChild(titles);
-        _location = MakeLabel("Lanternfall", 16, Gold);
+        _location = MakeLabel("Vesper Inquest", 16, Gold);
         _location.AutowrapMode = TextServer.AutowrapMode.Off;
         titles.AddChild(_location);
         _status = MakeLabel("", 12, Muted);

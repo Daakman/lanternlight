@@ -45,7 +45,7 @@ static class PlayerScreen
             case ShellScreen.Epilogue: RenderEpilogue(shell, text, actions); break;
             case ShellScreen.Load: RenderLoad(shell, text, actions); break;
             case ShellScreen.Save: RenderSave(shell, text, actions); break;
-            default: text.AppendLine("Lanternfall"); break;
+            default: text.AppendLine("Vesper Inquest"); break;
         }
         if (!string.IsNullOrEmpty(shell.LastError))
             text.AppendLine().AppendLine("Note: " + shell.LastError);
@@ -234,7 +234,7 @@ static class PlayerScreen
         if (!string.IsNullOrEmpty(view.DebriefSummary))
             text.AppendLine(view.DebriefSummary);
         text.AppendLine();
-        text.AppendLine($"Subtlety {view.Subtlety}  ·  {view.SealLabel}  ·  Lantern-Sparks {view.LanternSparks}  ·  Clues: {(view.Clues.Count == 0 ? "none" : string.Join(", ", view.Clues))}");
+        text.AppendLine($"Discretion {view.Discretion}  ·  {view.SealLabel}  ·  Lantern-Sparks {view.LanternSparks}  ·  Clues: {(view.Clues.Count == 0 ? "none" : string.Join(", ", view.Clues))}");
         if (!string.IsNullOrEmpty(view.LoadoutSummary))
             text.AppendLine(view.LoadoutSummary);
         if (!string.IsNullOrEmpty(view.CompanionNote))
@@ -301,7 +301,7 @@ static class PlayerScreen
         text.AppendLine(view.ResourceLine);
         text.AppendLine();
         text.AppendLine(view.Description);
-        text.AppendLine(view.InfluenceNote);
+        text.AppendLine(view.SwayNote);
         if (!string.IsNullOrEmpty(view.CompanionNote))
             text.AppendLine(view.CompanionNote);
         text.AppendLine();
@@ -312,7 +312,7 @@ static class PlayerScreen
             if (member.LostToHollow) flags += "  Lost-to-Hollow";
             if (member.MindShattered) flags += "  Mind-shattered";
             if (member.TaggedGear) flags += "  tagged gear";
-            text.AppendLine($"{member.Name}  {member.Role}  Wounds {member.Wounds}/{member.MaxWounds}  Taint {member.Corruption}  Fracture {member.Insanity}{flags}");
+            text.AppendLine($"{member.Name}  {member.Role}  Wounds {member.Wounds}/{member.MaxWounds}  Taint {member.Corruption}  Fracture {member.Fracture}{flags}");
         }
         if (!string.IsNullOrEmpty(view.ResourceHelp))
             text.AppendLine(view.ResourceHelp);
@@ -330,6 +330,15 @@ static class PlayerScreen
             text.AppendLine($"- {upgrade.Label}: {upgrade.Detail}");
 
         Add(actions, view.LeaveLabel, view.LeaveDetail, () => { shell.LeaveSafehouse(); return shell.Screen != ShellScreen.Hub || string.IsNullOrEmpty(shell.LastError); });
+        // Parity with the Godot Hubs: Bren's come-or-stay decision must be
+        // reachable from the Safe House itself, because Leave is blocked
+        // until it is made and the Case screen is not reachable to make it.
+        var bren = view.Party.FirstOrDefault(member =>
+            member.Id == GameShell.CompanionBrenId
+            || (member.Name == "Acolyte Bren" && view.Party.Count > 0 && member.Id != view.Party[0].Id));
+        if (bren is not null)
+            Add(actions, bren.Active ? "Leave Acolyte Bren at the Safe House" : "Take Acolyte Bren with the retinue",
+                view.BrenToggleDetail, () => shell.ToggleBrenAccompanying());
         Add(actions, "Inspect Loadout", view.InspectLoadoutDetail, () => { shell.OpenLoadout(); return true; });
         Add(actions, "Spend Experience", view.SpendXpDetail, () => { shell.OpenSpendXp(); return true; });
         if (shell.RequisitionChoices().Count > 0)

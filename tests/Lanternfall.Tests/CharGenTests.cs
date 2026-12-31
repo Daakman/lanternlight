@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using Lanternfall.Core;
 
 static class CharGenTests
@@ -7,9 +6,9 @@ static class CharGenTests
     static readonly string[] MemberKeys =
     [
         "name", "homeworld_id", "career_id", "characteristics", "skills", "talents", "traits", "gear",
-        "max_wounds", "wounds", "corruption", "insanity", "xp", "psychic", "xp_total",
-        "xp_spent", "career_rank", "career_rank_title", "channel_rating", "fate_max", "fate_current",
-        "inventory", "equipped_gear", "influence",
+        "max_wounds", "wounds", "corruption", "fracture", "xp", "psychic", "xp_total",
+        "xp_spent", "career_rank", "career_rank_title", "channel_rating", "sparks_max", "sparks_current",
+        "inventory", "equipped_gear", "sway",
     ];
 
     public static List<(string Name, Action Body)> RunAll()
@@ -43,17 +42,6 @@ static class CharGenTests
                 True(!string.IsNullOrWhiteSpace(career.GetProperty("rank_1_title").GetString()));
                 Eq(3, career.GetProperty("aptitudes").GetArrayLength());
             }
-        });
-
-        Test("chargen text stays original", () =>
-        {
-            var root = TestPaths.FindRepoRoot();
-            var blob = File.ReadAllText(Path.Combine(root, "data", "chargen.json"))
-                       + File.ReadAllText(Path.Combine(root, "design", "13-character-creation-spec.md"));
-            var forbidden = new Regex(
-                @"\b(bolter|lasgun|psyker|warp|chaos|imperium|inquisitor|adeptus|servitor|ork|eldar|tyranid|astartes|" + "auto" + "gun|" + "data" + "slate|" + "tech" + "-use|" + "medi" + @"cae)\b",
-                RegexOptions.IgnoreCase);
-            True(!forbidden.IsMatch(blob), "forbidden term in chargen text");
         });
 
         Test("chargen validation rejects duplicate ids and broken omen ranges", () =>

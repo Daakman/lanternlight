@@ -1,6 +1,6 @@
 # Party, Squad Management & Versioned Save/Load Spec
 
-Lanternfall cells keep a shared roster, seals, and stash, then write that
+Vesper Inquest retinue keep a shared roster, seals, and stash, then write that
 state through a versioned save envelope. C# (`Party.cs`, `SaveLoad.cs`)
 is the only rules engine. It must match
 `tests/party_save_parity_fixtures.json`.
@@ -9,7 +9,7 @@ Character objects stay in `character.py` / `Character.cs`. Serialized
 member state lives in self-contained `MemberSnapshot` records. Adapters
 may read existing Character fields; they do not change Character.
 
-## 1. Cell party
+## 1. Retinue party
 
 A `CellParty` holds:
 
@@ -20,7 +20,7 @@ A `CellParty` holds:
 | `leader_id` | Current leader. Must name a roster member. |
 | `seals` | Shared Lanternate seals (currency). Integer `>= 0`. |
 | `shared_stash` | Shared item ids. |
-| `notes` | Free-text cell notes. |
+| `notes` | Free-text retinue notes. |
 | `flags` | String flags (`tending_success`, case markers, …). |
 
 Each `PartyMember` has `id`, `name`, `role`, `formation_slot`
@@ -73,7 +73,7 @@ members only.
 | Rest | Effect |
 |---|---|
 | `short` | Fatigue −1, clamped at 0. |
-| `long` | Fatigue set to 0. Lightly wounded members heal 1 wound, or 2 if `tending_success` is true. Spent Lantern-Sparks refill to `fate_max`. Burned Sparks (`fate_max` already reduced) stay burned. |
+| `long` | Fatigue set to 0. Lightly wounded members heal 1 wound, or 2 if `tending_success` is true. Spent Lantern-Sparks refill to `sparks_max`. Burned Sparks (`sparks_max` already reduced) stay burned. |
 
 Lightly wounded means `0 < wounds < max_wounds` and
 `critical_damage < 5`. Downed or dead members do not heal.
@@ -93,8 +93,8 @@ hashes stay deterministic.
 `payload` contains:
 
 - `party` — the `CellParty` dict
-- `investigation_state` — Subtlety, Influence, and case-board fields
-  from the investigation engine (`subtlety`, `influence`, clues, leads,
+- `investigation_state` — Discretion, Sway, and case-board fields
+  from the investigation engine (`discretion`, `sway`, clues, leads,
   heat, clock, …)
 - `world_flags` — string flags
 - `encounter_log` — ordered encounter records

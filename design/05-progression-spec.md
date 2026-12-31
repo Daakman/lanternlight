@@ -1,6 +1,6 @@
 # Progression Spec — Talents, XP & Career Ranks
 
-Lanternfall advancement is a d100 career-path spend: earn lifetime XP,
+Vesper Inquest advancement is a d100 career-path spend: earn lifetime XP,
 rise through eight ranks, then spend unspent XP on characteristic
 advances, skill training, and talents unlocked by the current career
 scheme. All numbers live in `data/progression.json` and

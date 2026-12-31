@@ -12,7 +12,7 @@
 - [x] Character generation from `data/*.json`
 - [x] Skill tests + Degrees of Difficulty
 - [x] Turn-based combat resolution (initiative, hit tests, dodge, damage/armour)
-- [x] Wounds, corruption/insanity, fate points, XP/advances
+- [x] Wounds, corruption/fracture, sparks points, XP/advances
 - [x] Automated tests covering the rules engine; demo CLI `python -m prototype.main --demo --seed 42`
 
 ## Phase 1.1 — wounds-buffer model + critical damage DONE
@@ -30,7 +30,7 @@
 - [x] Debrief with 5 endings based on clues/condition; XP per clue
 - [x] Automated tests covering the first adventure; scripted playthrough verified end-to-end
 ## Phase 2.1 — Balance fixes from playtesting DONE
-- [x] Fate-point rerolls on failed investigation tests (interactive prompt)
+- [x] Lantern-Sparks-point rerolls on failed investigation tests (interactive prompt)
 - [x] First checks at each site softened; Trooper gains Artifice / Lore
 - [x] Retries allowed, each prior failure -10 to the target
 - [x] Confrontation unlocks with 1 clue OR all three sites visited
@@ -45,7 +45,7 @@
 - [x] Automated tests covering the party roster; party playthrough + GUI switch verified
 
 ## Phase 2.5 - Tkinter GUI front-end DONE
-- [x] gui/app.py: status bar, scene text, choice buttons, notebook, fate reroll dialog
+- [x] gui/app.py: status bar, scene text, choice buttons, notebook, sparks reroll dialog
 - [x] Combat/debrief output captured into the GUI log; save/new-game controls
 - [x] Smoke test: window builds and drives the engine headlessly
 
@@ -59,7 +59,7 @@
       Data stays single-source in repo-root `data/` (unchanged).
 - [x] Phase 1 port, part 2: combat (damage expressions, initiative,
       hit/dodge, Toughness/armour/braced, MakeEnemy) + progression
-      (XP advances, fate, corruption/insanity). Console tests cover
+      (XP advances, sparks, corruption/fracture). Console tests cover
       the ported combat and progression rules.
 - [x] Phase 2 port: adventure engine (scenes/clues/flags, time clock,
       wardrobe, knowledge plays, party assistance) + Godot UI
@@ -72,7 +72,7 @@
 - [x] Phase 3a: 2D top-down world (5 procedural zones: safehouse, Dock 9,
       archive, viaduct, chapel) + third-person controller + hotspot
       interaction (gates fire travel choices; NPCs/props open the scene
-      panel); fate-reroll button in the panel; builds clean (0 warnings)
+      panel); sparks-reroll button in the panel; builds clean (0 warnings)
       and runs headless. Launchers fixed (FOR /R discovery).
 - [x] Automated UI playthrough suite for the retired Silent Bell Godot
       world. That world and its suite were removed in the 2D isometric
@@ -84,10 +84,10 @@
       shell presents the tile board, initiative bar, and action bar.
 
 ## Post-review hardening (P1/P2 fixes from external review)
-- [x] CLI shows failed tests and offers fate rerolls (was dead code behind
+- [x] CLI shows failed tests and offers sparks rerolls (was dead code behind
       an `ok` check); retreat no longer counts as a win in either engine;
       Phase 1 demo crash on enemy hits fixed.
-- [x] Fate reroll re-rolls at the original target (no extra −10);
+- [x] Lantern-Sparks reroll re-rolls at the original target (no extra −10);
       `assisted_by` credit cleared per test; outfit armour tracked per
       party member instead of one shared base.
 - [x] Adventure content moved out of the engines: endings, special
@@ -103,10 +103,10 @@
 
 ## Later systems now in the repo
 - [x] Progression, talents, and career ranks (`design/05-progression-spec.md`)
-- [x] Corruption, insanity, fear, and shock (`design/06-corruption-and-insanity-spec.md`)
-- [x] Seer powers and Hollow backlash (`design/07-powers-and-perils-spec.md`)
-- [x] Fate, conditions, armour, and gear (`design/08-fate-conditions-and-gear-spec.md`)
-- [x] Investigation, Subtlety, and requisition (`design/09-investigation-and-requisition-spec.md`)
+- [x] Corruption, fracture, fear, and shock (`design/06-corruption-and-insanity-spec.md`)
+- [x] Seer powers and Hollow Backlash (`design/07-powers-and-perils-spec.md`)
+- [x] Lantern-Sparks, conditions, armour, and gear (`design/08-fate-conditions-and-gear-spec.md`)
+- [x] Investigation, Discretion, and requisition (`design/09-investigation-and-requisition-spec.md`)
 - [x] Party roster and save/load (`design/10-party-and-save-load-spec.md`)
 - [x] Bestiary and encounter budgets (`design/11-bestiary-and-encounters-spec.md`)
 - [x] Narrative case engine (`design/12-narrative-case-engine-spec.md`)

@@ -1,7 +1,7 @@
-# Investigation, Influence & Requisition Spec
+# Investigation, Sway & Requisition Spec
 
-Lanternfall investigations sit on three additive engines: cell
-**Subtlety**, **Influence** requisition, and the Magister's **case
+Vesper Inquest investigations sit on three additive engines: retinue
+**Discretion**, **Sway** requisition, and the Magister's **case
 board**. All numbers live in `data/investigation.json`. Item rarity is
 read from `availability` on `data/armour.json` and `data/gear.json`.
 Engines never hard-code those values.
@@ -13,32 +13,32 @@ still drive "The Silent Bell". New work should use the APIs below.
 
 | Field | Meaning |
 |---|---|
-| `influence` | Personal Influence, integer 0–100. Default `25`. |
+| `sway` | Personal Sway, integer 0–100. Default `25`. |
 
-Saves write `influence`. Loading an older save that lacks it hydrates
+Saves write `sway`. Loading an older save that lacks it hydrates
 the default. Requisitioned items are appended to `inventory`.
 
-## 2. Subtlety
+## 2. Discretion
 
-A cell starts at Subtlety `50`, clamped to `0–100`.
+A retinue starts at Discretion `50`, clamped to `0–100`.
 
 | Score | Band | Covert / ambush | Requisition |
 |---|---|---|---|
 | 0–19 | Compromised | −20 | −10 scrutiny |
 | 20–39 | Watched | −10 | 0 |
 | 40–69 | Unnoticed | 0 | 0 |
-| 70–89 | Ghost Cell | +10 | 0 |
+| 70–89 | Ghost Retinue | +10 | 0 |
 | 90–100 | Invisible | +20 | 0 |
 
-`get_subtlety_band(subtlety, data)` returns the band id, label, and
+`get_discretion_band(discretion, data)` returns the band id, label, and
 modifiers.
 
-`adjust_subtlety(cell, delta, reason)` clamps and returns the new
+`adjust_discretion(retinue, delta, reason)` clamps and returns the new
 score, band, and covert modifier.
 
-Standard events (`apply_subtlety_event`):
+Standard events (`apply_discretion_event`):
 
-| Event | Subtlety |
+| Event | Discretion |
 |---|---|
 | `loud_firefight` | −10 |
 | `flash_lanternate_seal` | −15 |
@@ -49,25 +49,26 @@ Standard events (`apply_subtlety_event`):
 
 Heat and the case clock tick when an event lists a heat value.
 
-## 3. Influence requisition
+## 3. Sway requisition
 
-`requisition_item(rng, character, item_id, data, cell=None, flash_seal=False, modifier=0)`
-looks up the item in armour or gear, then rolls a d100 Influence test:
+`requisition_item(rng, character, item_id, data, retinue=None, flash_seal=False, modifier=0)`
+looks up the item in armour or gear, then rolls a d100 Sway test:
 
 ```
-target = Influence
+target = Sway
        + availability modifier
        + Lanternate Standing bonus
        + Dock Sense bonus
        + seal bonus (if flashing the Lanternate seal)
-       + Subtlety scrutiny
+       + Discretion scrutiny
        + craftsmanship / quantity
        + caller modifier
 ```
 
-Availability modifiers: ubiquitous +30, abundant +20, plentiful +10,
-common 0, average −10, scarce −20, rare −30, very rare −40,
-near unique −60.
+Availability modifiers (the `availability_modifiers` scale in
+`data/investigation.json`): everyday +30, common +20, stocked +10,
+standard 0, uncommon −10, scarce −20, rare −30, hoarded −40,
+fabled −60.
 
 Craftsmanship: poor −10, common 0, good +10, best +20.
 Quantity: single 0, lot −10, bulk −20.
@@ -75,16 +76,16 @@ Quantity: single 0, lot −10, bulk −20.
 **Lanternate Standing** adds +10 on official stores. **Dock Sense** adds
 +10 when the character owns that talent.
 
-Flashing the Lanternate seal is a Subtlety-for-Influence trade:
-**−10 Subtlety** for **+10** on the test, applied when a cell is
+Flashing the Lanternate seal is a Discretion-for-Sway trade:
+**−10 Discretion** for **+10** on the test, applied when a retinue is
 provided. Success appends the item id to `character.inventory`.
 
 The result records `success`, `roll`, `target`, `dos` / `dof`,
-`item_id`, `subtlety_delta`, and `peer_bonus`.
+`item_id`, `discretion_delta`, and `peer_bonus`.
 
 ## 4. Case board
 
-A `CellState` / `CaseBoard` tracks Subtlety, discovered clues, leads,
+A `CellState` / `CaseBoard` tracks Discretion, discovered clues, leads,
 heat, the investigation clock, and a heat-event log.
 
 Clue categories: `physical`, `testimony`, `ledger`, `hollow_trace`.
@@ -95,7 +96,7 @@ Lead statuses: `uninvestigated`, `active`, `resolved`, `dead_end`.
 ```
 target = characteristic + skill bonus − difficulty
        + condition / Fatigue modifiers
-       + Subtlety covert modifier (when the lead is covert)
+       + Discretion covert modifier (when the lead is covert)
        + caller modifier
 ```
 

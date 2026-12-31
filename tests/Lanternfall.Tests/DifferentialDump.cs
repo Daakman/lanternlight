@@ -19,8 +19,8 @@ static class DifferentialDump
             },
             MaxWounds = 12,
             Wounds = 4,
-            FateMax = 2,
-            FateCurrent = 2,
+            SparksMax = 2,
+            SparksCurrent = 2,
         };
         var rng = new SeqRng([3]);
         var fate = Fate.SpendFate(rng, actor, "heal_d5_wounds", data);
@@ -29,7 +29,7 @@ static class DifferentialDump
             ["ok"] = fate.Ok,
             ["healed"] = fate.Healed,
             ["heal_roll"] = fate.HealRoll,
-            ["fate_current"] = actor.FateCurrent,
+            ["sparks_current"] = actor.SparksCurrent,
             ["wounds"] = actor.Wounds,
             ["rng_used"] = rng.Used,
         };

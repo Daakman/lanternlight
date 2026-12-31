@@ -14,7 +14,7 @@ public sealed class GameData
     static readonly HashSet<string> HitLocations = new(StringComparer.Ordinal) { "head", "right_arm", "left_arm", "body", "right_leg", "left_leg" };
     static readonly HashSet<string> TalentCategories = new(StringComparer.Ordinal) { "Combat", "Social", "Lore", "Stealth", "Resilience" };
     static readonly HashSet<string> ActionCosts = new(StringComparer.Ordinal) { "half", "full", "reaction" };
-    static readonly HashSet<string> CastingModes = new(StringComparer.Ordinal) { "fettered", "unfettered", "overdriven" };
+    static readonly HashSet<string> CastingModes = new(StringComparer.Ordinal) { "restrained", "unrestrained", "overdriven" };
     static readonly HashSet<string> ClueCategories = new(StringComparer.Ordinal) { "physical", "testimony", "ledger", "hollow_trace" };
     static readonly HashSet<string> LeadStatuses = new(StringComparer.Ordinal) { "uninvestigated", "active", "resolved", "dead_end" };
 
@@ -335,32 +335,32 @@ public sealed class GameData
             throw new InvalidDataException($"{where} references unknown id '{id}'");
     }
 
-    /// <summary>Strict checks for Subtlety, Influence requisition, and case boards.</summary>
+    /// <summary>Strict checks for Discretion, Sway requisition, and case boards.</summary>
     public void ValidateInvestigationData()
     {
         var payload = _files["investigation"];
         if (payload.ValueKind != JsonValueKind.Object)
             throw new InvalidDataException("investigation.json: root must be an object");
-        var subtlety = RequireObject(payload, "subtlety", "investigation.json");
-        var min = RequireInt(subtlety, "min", "investigation.json: subtlety.min must be an integer");
-        var max = RequireInt(subtlety, "max", "investigation.json: subtlety.max must be an integer");
-        var starting = RequireInt(subtlety, "default", "investigation.json: subtlety.default must be an integer");
+        var discretion = RequireObject(payload, "discretion", "investigation.json");
+        var min = RequireInt(discretion, "min", "investigation.json: discretion.min must be an integer");
+        var max = RequireInt(discretion, "max", "investigation.json: discretion.max must be an integer");
+        var starting = RequireInt(discretion, "default", "investigation.json: discretion.default must be an integer");
         if (min > max)
-            throw new InvalidDataException("investigation.json: subtlety.min must be <= subtlety.max");
+            throw new InvalidDataException("investigation.json: discretion.min must be <= discretion.max");
         if (starting < min || starting > max)
-            throw new InvalidDataException("investigation.json: subtlety.default must sit inside min-max");
-        var bands = RequireArray(subtlety, "bands", "investigation.json: subtlety.bands must be a non-empty list");
+            throw new InvalidDataException("investigation.json: discretion.default must sit inside min-max");
+        var bands = RequireArray(discretion, "bands", "investigation.json: discretion.bands must be a non-empty list");
         if (bands.GetArrayLength() == 0)
-            throw new InvalidDataException("investigation.json: subtlety.bands must be a non-empty list");
+            throw new InvalidDataException("investigation.json: discretion.bands must be a non-empty list");
         var covered = new HashSet<int>();
         var seenBands = new HashSet<string>(StringComparer.Ordinal);
         foreach (var band in bands.EnumerateArray())
         {
             if (band.ValueKind != JsonValueKind.Object)
-                throw new InvalidDataException("investigation.json: subtlety bands must be objects");
+                throw new InvalidDataException("investigation.json: discretion bands must be objects");
             var id = RequireString(band, "id", "investigation.json");
             if (!seenBands.Add(id))
-                throw new InvalidDataException($"investigation.json: duplicate subtlety band '{id}'");
+                throw new InvalidDataException($"investigation.json: duplicate discretion band '{id}'");
             var bandMin = RequireInt(band, "min", $"investigation.json: band '{id}' has a bad range");
             var bandMax = RequireInt(band, "max", $"investigation.json: band '{id}' has a bad range");
             if (bandMin > bandMax)
@@ -368,16 +368,16 @@ public sealed class GameData
             RequireInt(band, "covert_modifier", $"investigation.json: band '{id}' needs an integer covert_modifier");
             for (var n = bandMin; n <= bandMax; n++)
                 if (!covered.Add(n))
-                    throw new InvalidDataException($"investigation.json: subtlety bands overlap at {n}");
+                    throw new InvalidDataException($"investigation.json: discretion bands overlap at {n}");
         }
         if (!covered.SetEquals(Enumerable.Range(min, max - min + 1)))
-            throw new InvalidDataException("investigation.json: subtlety bands must cover min-max");
-        foreach (var ev in RequireEntries(subtlety, "events", "investigation.json").EnumerateArray())
+            throw new InvalidDataException("investigation.json: discretion bands must cover min-max");
+        foreach (var ev in RequireEntries(discretion, "events", "investigation.json").EnumerateArray())
         {
             var id = RequireString(ev, "id", "investigation.json");
             RequireInt(ev, "delta", $"investigation.json: event '{id}' needs an integer delta");
         }
-        UniqueIds(subtlety.GetProperty("events"), "investigation.json", "events");
+        UniqueIds(discretion.GetProperty("events"), "investigation.json", "events");
 
         var mods = RequireObject(payload, "availability_modifiers", "investigation.json");
         if (!mods.EnumerateObject().Any())
@@ -391,8 +391,8 @@ public sealed class GameData
         }
         var requisition = RequireObject(payload, "requisition", "investigation.json");
         var trade = RequireObject(requisition, "seal_trade", "investigation.json: missing requisition.seal_trade");
-        RequireInt(trade, "subtlety_delta", "investigation.json: seal_trade needs integer subtlety_delta and influence_bonus");
-        RequireInt(trade, "influence_bonus", "investigation.json: seal_trade needs integer subtlety_delta and influence_bonus");
+        RequireInt(trade, "discretion_delta", "investigation.json: seal_trade needs integer discretion_delta and sway_bonus");
+        RequireInt(trade, "sway_bonus", "investigation.json: seal_trade needs integer discretion_delta and sway_bonus");
         if (requisition.TryGetProperty("default_availability", out var defaultAvail) && defaultAvail.ValueKind == JsonValueKind.String)
         {
             var rarity = defaultAvail.GetString() ?? "";
@@ -421,14 +421,14 @@ public sealed class GameData
                 throw new InvalidDataException($"investigation.json: lead '{id}' has unknown status");
         }
         UniqueIds(sample.GetProperty("leads"), "investigation.json", "leads");
-        var influence = RequireObject(payload, "influence", "investigation.json: missing influence object");
-        var infDefault = RequireInt(influence, "default", "investigation.json: influence.default must be an integer");
-        var infMin = influence.TryGetProperty("min", out var infMinEl) ? RequireIntValue(infMinEl, "investigation.json: influence min/max must be integers with min <= max") : 0;
-        var infMax = influence.TryGetProperty("max", out var infMaxEl) ? RequireIntValue(infMaxEl, "investigation.json: influence min/max must be integers with min <= max") : 100;
+        var sway = RequireObject(payload, "sway", "investigation.json: missing sway object");
+        var infDefault = RequireInt(sway, "default", "investigation.json: sway.default must be an integer");
+        var infMin = sway.TryGetProperty("min", out var infMinEl) ? RequireIntValue(infMinEl, "investigation.json: sway min/max must be integers with min <= max") : 0;
+        var infMax = sway.TryGetProperty("max", out var infMaxEl) ? RequireIntValue(infMaxEl, "investigation.json: sway min/max must be integers with min <= max") : 100;
         if (infMin > infMax)
-            throw new InvalidDataException("investigation.json: influence min/max must be integers with min <= max");
+            throw new InvalidDataException("investigation.json: sway min/max must be integers with min <= max");
         if (infDefault < infMin || infDefault > infMax)
-            throw new InvalidDataException("investigation.json: influence.default must sit inside min-max");
+            throw new InvalidDataException("investigation.json: sway.default must sit inside min-max");
 
         foreach (var (catalog, key) in new[] { ("armour", "armour"), ("gear", "gear") })
         {
@@ -453,9 +453,9 @@ public sealed class GameData
         if (!_files["fate"].TryGetProperty("burn", out var burn) || burn.ValueKind != JsonValueKind.Object
             || !burn.TryGetProperty("id", out var burnId) || burnId.ValueKind != JsonValueKind.String || string.IsNullOrEmpty(burnId.GetString()))
             throw new InvalidDataException("fate.json: burn needs a non-empty id");
-        var startingFate = RequireInt(_files["fate"], "starting_fate_max", "fate.json: starting_fate_max must be an integer >= 0");
+        var startingFate = RequireInt(_files["fate"], "starting_sparks_max", "fate.json: starting_sparks_max must be an integer >= 0");
         if (startingFate < 0)
-            throw new InvalidDataException("fate.json: starting_fate_max must be an integer >= 0");
+            throw new InvalidDataException("fate.json: starting_sparks_max must be an integer >= 0");
 
         var conditions = RequireEntries(_files["conditions"], "conditions", "conditions.json");
         if (conditions.GetArrayLength() == 0)
@@ -502,7 +502,7 @@ public sealed class GameData
         }
     }
 
-    /// <summary>Strict checks for channeling powers, Hollow Ripples, and Perils of the Fall.</summary>
+    /// <summary>Strict checks for channeling powers, Hollow Ripples, and Hollow Backlash.</summary>
     public void ValidatePowersData()
     {
         var disciplines = RequireEntries(_files["powers"], "disciplines", "powers.json");
@@ -554,7 +554,7 @@ public sealed class GameData
         var modes = RequireObject(perils, "casting_modes", "perils.json");
         var modeIds = modes.EnumerateObject().Select(mode => mode.Name).ToHashSet(StringComparer.Ordinal);
         if (!modeIds.SetEquals(CastingModes))
-            throw new InvalidDataException("perils.json: casting_modes must define fettered, unfettered, and overdriven");
+            throw new InvalidDataException("perils.json: casting_modes must define restrained, unrestrained, and overdriven");
         foreach (var mode in modes.EnumerateObject())
         {
             if (mode.Value.ValueKind != JsonValueKind.Object)
@@ -576,7 +576,7 @@ public sealed class GameData
             if (value.ValueKind != JsonValueKind.Number || !value.TryGetInt32(out _))
                 throw new InvalidDataException("perils.json: doubles must be a non-empty list of integers");
         ValidateD100Table(RequireArray(perils, "hollow_ripples", "perils.json: hollow_ripples must be a non-empty list"), "perils.json", "hollow_ripples", allowOver100: true);
-        ValidateD100Table(RequireArray(perils, "perils_of_the_fall", "perils.json: perils_of_the_fall must be a non-empty list"), "perils.json", "perils_of_the_fall", allowOver100: true);
+        ValidateD100Table(RequireArray(perils, "hollow_backlash", "perils.json: hollow_backlash must be a non-empty list"), "perils.json", "hollow_backlash", allowOver100: true);
         if (!perils.GetProperty("hollow_ripples").EnumerateArray().Any(entry => JsonHelpers.BoolOr(entry, "escalate_to_perils", false)))
             throw new InvalidDataException("perils.json: hollow_ripples needs at least one escalating band");
     }

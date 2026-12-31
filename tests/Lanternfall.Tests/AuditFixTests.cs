@@ -547,8 +547,8 @@ static class AuditFixTests
             True(shell.CampaignState.Phase == "case", "settlement ran before the debrief");
             var view = shell.Case();
             True(view.EndingTitle.Contains("Compromised") || view.Prose.Contains("ledger"), view.EndingTitle + " / " + view.Prose);
-            True(view.DebriefSummary.Contains("Influence"), view.DebriefSummary);
-            True(view.DebriefSummary.Contains("Subtlety"), view.DebriefSummary);
+            True(view.DebriefSummary.Contains("Sway"), view.DebriefSummary);
+            True(view.DebriefSummary.Contains("Discretion"), view.DebriefSummary);
             True(view.DebriefSummary.Contains("Heat"), view.DebriefSummary);
             True(view.DebriefSummary.Contains("XP"), view.DebriefSummary);
             True(view.Choices.Any(choice => choice.Id == "continue_from_ending"), string.Join(" | ", view.Choices.Select(c => c.Id)));

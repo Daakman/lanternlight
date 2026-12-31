@@ -51,9 +51,9 @@ public static class Corruption
     public static void EnsureAfflictionState(MemberSnapshot character)
     {
         character.Corruption = Math.Clamp(character.Corruption, 0, 100);
-        character.Insanity = Math.Clamp(character.Insanity, 0, 100);
+        character.Fracture = Math.Clamp(character.Fracture, 0, 100);
         character.LostToHollow = character.LostToHollow || character.Corruption >= 100;
-        character.MindShattered = character.MindShattered || character.Insanity >= 100;
+        character.MindShattered = character.MindShattered || character.Fracture >= 100;
         for (var i = 0; i < character.Disorders.Count; i++)
         {
             var entry = character.Disorders[i];

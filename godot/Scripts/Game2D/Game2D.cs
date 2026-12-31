@@ -100,7 +100,9 @@ public partial class Game2D : Node2D
 
     public override void _Ready()
     {
-        var saveDir = Path.Combine(OS.GetUserDataDir(), "saves");
+        var userDataDir = OS.GetUserDataDir();
+        LegacySaveDirectoryMigration.Migrate(userDataDir);
+        var saveDir = Path.Combine(userDataDir, "saves");
         var seed = SeedOverride;
         foreach (var arg in OS.GetCmdlineUserArgs())
         {
@@ -291,7 +293,7 @@ public partial class Game2D : Node2D
         _root.AddThemeConstantOverride("separation", 8);
         _overlay.AddChild(_root);
 
-        _status = MakeLabel("Lanternfall", 22, Gold);
+        _status = MakeLabel("Vesper Inquest", 22, Gold);
         _root.AddChild(_status);
         _error = MakeLabel("", 14, Danger);
         _root.AddChild(_error);
@@ -332,7 +334,7 @@ public partial class Game2D : Node2D
         _error.Text = _shell.LastError;
         _status.Text = _shell.Screen switch
         {
-            ShellScreen.Title => "Lanternfall  ·  The Emberreach Arc",
+            ShellScreen.Title => "Vesper Inquest  ·  The Emberreach Arc",
             ShellScreen.CharGen => "Character Creation",
             ShellScreen.Hub => "Safe House",
             ShellScreen.Case => "Case File",
@@ -343,7 +345,7 @@ public partial class Game2D : Node2D
             ShellScreen.Loadout => "Loadout",
             ShellScreen.SpendXp => "Spend Experience",
             ShellScreen.Requisition => "Requisition",
-            _ => "Lanternfall",
+            _ => "Vesper Inquest",
         };
 
         var inBattle = _shell.Screen == ShellScreen.Battle;
@@ -460,9 +462,15 @@ public partial class Game2D : Node2D
 
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (@event is InputEventKey key && key.Pressed && key.Keycode == Key.Escape)
+        if (@event is InputEventKey key && key.Pressed && !key.Echo
+            && (key.Keycode == Key.Escape || key.PhysicalKeycode == Key.Escape || key.IsActionPressed("ui_cancel")))
         {
-            if (_exploreHud.PopupVisible)
+            if (_powerPickerOpen)
+            {
+                _powerPickerOpen = false;
+                Render();
+            }
+            else if (_exploreHud.PopupVisible)
             {
                 _popupPick = null;
                 _exploreHud.HidePopup();

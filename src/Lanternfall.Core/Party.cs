@@ -31,7 +31,7 @@ public sealed class MemberSnapshot
     public int CriticalDamage { get; set; }
     public int MaxCriticalDamage { get; set; } = 10;
     public int Corruption { get; set; }
-    public int Insanity { get; set; }
+    public int Fracture { get; set; }
     public int Xp { get; set; }
     public int ArmourRating { get; set; }
     public Dictionary<string, int> ArmourByLocation { get; set; } = [];
@@ -47,8 +47,8 @@ public sealed class MemberSnapshot
     public int ChannelRating { get; set; }
     public List<string> KnownPowers { get; set; } = [];
     public List<string> SustainedPowers { get; set; } = [];
-    public int FateMax { get; set; } = 2;
-    public int FateCurrent { get; set; } = 2;
+    public int SparksMax { get; set; } = 2;
+    public int SparksCurrent { get; set; } = 2;
     public int Fatigue { get; set; }
     public Dictionary<string, int> Conditions { get; set; } = [];
     public List<string> Inventory { get; set; } = [];
@@ -57,7 +57,7 @@ public sealed class MemberSnapshot
     public string EquippedWeapon { get; set; } = "";
     public Dictionary<string, int> ConsumableUses { get; set; } = [];
     public int Crowns { get; set; }
-    public int Influence { get; set; } = 25;
+    public int Sway { get; set; } = 25;
     public Dictionary<string, int> CharacteristicAdvances { get; set; } = [];
     public Dictionary<string, int> SkillAdvances { get; set; } = [];
     public Dictionary<string, int> SkillTiers { get; set; } = [];
@@ -101,7 +101,7 @@ public sealed class MemberSnapshot
         ["critical_damage"] = CriticalDamage,
         ["max_critical_damage"] = MaxCriticalDamage,
         ["corruption"] = Corruption,
-        ["insanity"] = Insanity,
+        ["fracture"] = Fracture,
         ["xp"] = Xp,
         ["armour_rating"] = ArmourRating,
         ["psychic"] = Psychic,
@@ -116,15 +116,15 @@ public sealed class MemberSnapshot
         ["channel_rating"] = ChannelRating,
         ["known_powers"] = KnownPowers.Cast<object?>().ToList(),
         ["sustained_powers"] = SustainedPowers.Cast<object?>().ToList(),
-        ["fate_max"] = FateMax,
-        ["fate_current"] = FateCurrent,
+        ["sparks_max"] = SparksMax,
+        ["sparks_current"] = SparksCurrent,
         ["fatigue"] = Fatigue,
         ["conditions"] = Conditions.ToDictionary(p => p.Key, p => (object?)p.Value),
         ["inventory"] = Inventory.Cast<object?>().ToList(),
         ["equipped_armour"] = EquippedArmour.Cast<object?>().ToList(),
         ["equipped_gear"] = EquippedGear.Cast<object?>().ToList(),
         ["crowns"] = Crowns,
-        ["influence"] = Influence,
+        ["sway"] = Sway,
         };
         if (CharacteristicAdvances.Count > 0)
             payload["characteristic_advances"] = CharacteristicAdvances.ToDictionary(p => p.Key, p => (object?)p.Value);
@@ -146,10 +146,14 @@ public sealed class MemberSnapshot
     public static MemberSnapshot FromDict(IDictionary<string, object?>? payload)
     {
         payload ??= new Dictionary<string, object?>();
+        // Legacy save compatibility: pre-rename saves carry `insanity`,
+        // `influence`, and old homeworld ids. Prefer the new keys, fall back
+        // to the legacy ones, and normalize homeworld ids on the way in.
+        var homeworldId = SaveLoad.NormalizeHomeworldId(SaveLoad.Str(payload, "homeworld_id"));
         var snap = new MemberSnapshot
         {
             Name = SaveLoad.Str(payload, "name"),
-            HomeworldId = SaveLoad.Str(payload, "homeworld_id"),
+            HomeworldId = homeworldId,
             CareerId = SaveLoad.Str(payload, "career_id"),
             Characteristics = SaveLoad.IntMap(payload, "characteristics"),
             Skills = SaveLoad.IntMap(payload, "skills"),
@@ -161,7 +165,8 @@ public sealed class MemberSnapshot
             CriticalDamage = SaveLoad.Int(payload, "critical_damage", 0),
             MaxCriticalDamage = SaveLoad.Int(payload, "max_critical_damage", 10),
             Corruption = SaveLoad.Int(payload, "corruption", 0),
-            Insanity = SaveLoad.Int(payload, "insanity", 0),
+            Fracture = payload.ContainsKey("fracture") ? SaveLoad.Int(payload, "fracture", 0)
+                : payload.ContainsKey("insanity") ? SaveLoad.Int(payload, "insanity", 0) : 0,
             Xp = SaveLoad.Int(payload, "xp", 0),
             ArmourRating = SaveLoad.Int(payload, "armour_rating", 0),
             ArmourByLocation = SaveLoad.IntMap(payload, "armour_by_location"),
@@ -177,8 +182,8 @@ public sealed class MemberSnapshot
             ChannelRating = SaveLoad.Int(payload, "channel_rating", 0),
             KnownPowers = SaveLoad.StrList(payload, "known_powers"),
             SustainedPowers = SaveLoad.StrList(payload, "sustained_powers"),
-            FateMax = Fate.ReadFate(payload).FateMax,
-            FateCurrent = Fate.ReadFate(payload).FateCurrent,
+            SparksMax = Fate.ReadFate(payload).SparksMax,
+            SparksCurrent = Fate.ReadFate(payload).SparksCurrent,
             Fatigue = Math.Max(0, SaveLoad.Int(payload, "fatigue", 0)),
             Conditions = SaveLoad.IntMap(payload, "conditions"),
             Inventory = SaveLoad.StrList(payload, "inventory"),
@@ -187,7 +192,8 @@ public sealed class MemberSnapshot
             EquippedWeapon = SaveLoad.Str(payload, "equipped_weapon"),
             ConsumableUses = SaveLoad.IntMap(payload, "consumable_uses"),
             Crowns = SaveLoad.Int(payload, "crowns", 0),
-            Influence = payload.ContainsKey("influence") ? SaveLoad.Int(payload, "influence", 25) : 25,
+            Sway = payload.ContainsKey("sway") ? SaveLoad.Int(payload, "sway", 25)
+                : payload.ContainsKey("influence") ? SaveLoad.Int(payload, "influence", 25) : 25,
         };
         snap.CharacteristicAdvances = SaveLoad.IntMap(payload, "characteristic_advances");
         snap.SkillAdvances = SaveLoad.IntMap(payload, "skill_advances");
@@ -498,7 +504,7 @@ public static class Party
             var snap = member.Snapshot;
             var fatigueBefore = snap.Fatigue;
             var woundsBefore = snap.Wounds;
-            var fateBefore = snap.FateCurrent;
+            var fateBefore = snap.SparksCurrent;
             var healed = 0;
             if (kind == "short")
             {
@@ -514,7 +520,7 @@ public static class Party
                     healed = newWounds - snap.Wounds;
                     snap.Wounds = newWounds;
                 }
-                snap.FateCurrent = snap.FateMax;
+                snap.SparksCurrent = snap.SparksMax;
             }
             results.Add(new Dictionary<string, object?>
             {
@@ -524,9 +530,9 @@ public static class Party
                 ["wounds_before"] = woundsBefore,
                 ["wounds"] = snap.Wounds,
                 ["healed"] = healed,
-                ["fate_current_before"] = fateBefore,
-                ["fate_current"] = snap.FateCurrent,
-                ["fate_max"] = snap.FateMax,
+                ["sparks_current_before"] = fateBefore,
+                ["sparks_current"] = snap.SparksCurrent,
+                ["sparks_max"] = snap.SparksMax,
             });
         }
         return new()

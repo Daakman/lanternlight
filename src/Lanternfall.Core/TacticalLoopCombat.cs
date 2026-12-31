@@ -156,7 +156,7 @@ public static partial class TacticalLoop
         return true;
     }
 
-    private static bool CanMove(LoopCombatant combatant, TurnOrderCatalog catalog)
+    public static bool CanMove(LoopCombatant combatant, TurnOrderCatalog catalog)
     {
         if (!CanAct(combatant, catalog)) return false;
         foreach (var conditionId in combatant.Conditions)

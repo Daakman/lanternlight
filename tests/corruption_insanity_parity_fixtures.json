@@ -12,7 +12,7 @@
     "max_wounds": 12,
     "wounds": 12,
     "corruption": 0,
-    "insanity": 0
+    "fracture": 0
   },
   "corruption_stages": [
     { "corruption": 0, "id": "untouched", "label": "Untouched / Faint Stain" },
@@ -26,17 +26,17 @@
     { "corruption": 100, "id": "lost_to_hollow", "label": "Lost to the Hollow" }
   ],
   "insanity_stages": [
-    { "insanity": 0, "id": "steady", "label": "Steady" },
-    { "insanity": 9, "id": "steady", "label": "Steady" },
-    { "insanity": 10, "id": "unsettled", "label": "Unsettled" },
-    { "insanity": 39, "id": "unsettled", "label": "Unsettled" },
-    { "insanity": 40, "id": "disturbed", "label": "Disturbed" },
-    { "insanity": 59, "id": "disturbed", "label": "Disturbed" },
-    { "insanity": 60, "id": "unhinged", "label": "Unhinged" },
-    { "insanity": 79, "id": "unhinged", "label": "Unhinged" },
-    { "insanity": 80, "id": "deranged", "label": "Deranged" },
-    { "insanity": 99, "id": "deranged", "label": "Deranged" },
-    { "insanity": 100, "id": "shattered_mind", "label": "Shattered Mind" }
+    { "fracture": 0, "id": "steady", "label": "Steady" },
+    { "fracture": 9, "id": "steady", "label": "Steady" },
+    { "fracture": 10, "id": "unsettled", "label": "Unsettled" },
+    { "fracture": 39, "id": "unsettled", "label": "Unsettled" },
+    { "fracture": 40, "id": "disturbed", "label": "Disturbed" },
+    { "fracture": 59, "id": "disturbed", "label": "Disturbed" },
+    { "fracture": 60, "id": "unhinged", "label": "Unhinged" },
+    { "fracture": 79, "id": "unhinged", "label": "Unhinged" },
+    { "fracture": 80, "id": "deranged", "label": "Deranged" },
+    { "fracture": 99, "id": "deranged", "label": "Deranged" },
+    { "fracture": 100, "id": "shattered_mind", "label": "Shattered Mind" }
   ],
   "gain_corruption": [
     {
@@ -147,7 +147,7 @@
   "gain_insanity": [
     {
       "id": "gain_without_threshold",
-      "insanity": 0,
+      "fracture": 0,
       "points": 5,
       "values": [],
       "expected": {
@@ -160,7 +160,7 @@
     },
     {
       "id": "cross_10_trauma_and_disorder_pass",
-      "insanity": 8,
+      "fracture": 8,
       "points": 5,
       "values": [0, 10, 1, 10],
       "expected": {
@@ -175,7 +175,7 @@
     },
     {
       "id": "cross_10_gains_minor_disorder",
-      "insanity": 8,
+      "fracture": 8,
       "points": 5,
       "values": [0, 10, 7, 10, 0, 5],
       "expected": {
@@ -192,7 +192,7 @@
     },
     {
       "id": "cross_40_escalates_existing_disorder",
-      "insanity": 35,
+      "fracture": 35,
       "points": 10,
       "disorders": [{ "id": "hollow_dread", "severity": "minor" }],
       "values": [0, 10, 7, 10, 1, 10],
@@ -207,7 +207,7 @@
     },
     {
       "id": "cross_80_then_shattered_mind",
-      "insanity": 75,
+      "fracture": 75,
       "points": 30,
       "values": [0, 10, 1, 10],
       "expected": {
@@ -257,7 +257,7 @@
         "shock_total": 45,
         "shock_id": "reeling",
         "insanity_awarded": 1,
-        "insanity": 1
+        "fracture": 1
       }
     },
     {
@@ -289,7 +289,7 @@
         "shock_id": "broken_nerve",
         "jaded_reduction": 1,
         "insanity_awarded": 1,
-        "insanity": 1
+        "fracture": 1
       }
     }
   ]

@@ -1,5 +1,5 @@
 {
-  "$comment": "Deterministic Python/C# parity cases for Lanternlight powers, Hollow Ripples, and Perils of the Fall. Combat fixtures stay in tests/parity_fixtures.json.",
+  "$comment": "Deterministic Python/C# parity cases for Lanternlight powers, Hollow Ripples, and Hollow Backlash. Combat fixtures stay in tests/parity_fixtures.json.",
   "base_character": {
     "name": "Fixture Seer",
     "homeworld_id": "spire_city",
@@ -17,7 +17,7 @@
     "sustained_powers": [],
     "xp_total": 0,
     "corruption": 0,
-    "insanity": 0
+    "fracture": 0
   },
   "learn": [
     {
@@ -66,33 +66,33 @@
     }
   ],
   "effective_rating": [
-    { "id": "fettered_cr1", "channel_rating": 1, "mode": "fettered", "push_bonus": 0, "expected": 1 },
-    { "id": "fettered_cr3", "channel_rating": 3, "mode": "fettered", "push_bonus": 0, "expected": 2 },
-    { "id": "fettered_cr4", "channel_rating": 4, "mode": "fettered", "push_bonus": 0, "expected": 2 },
-    { "id": "unfettered_cr3", "channel_rating": 3, "mode": "unfettered", "push_bonus": 0, "expected": 3 },
-    { "id": "overdriven_cr3_push2", "channel_rating": 3, "mode": "overdriven", "push_bonus": 2, "expected": 5 },
+    { "id": "restrained_cr1", "channel_rating": 1, "mode": "restrained", "overdrive_bonus": 0, "expected": 1 },
+    { "id": "restrained_cr3", "channel_rating": 3, "mode": "restrained", "overdrive_bonus": 0, "expected": 2 },
+    { "id": "restrained_cr4", "channel_rating": 4, "mode": "restrained", "overdrive_bonus": 0, "expected": 2 },
+    { "id": "unrestrained_cr3", "channel_rating": 3, "mode": "unrestrained", "overdrive_bonus": 0, "expected": 3 },
+    { "id": "overdriven_cr3_overdrive2", "channel_rating": 3, "mode": "overdriven", "overdrive_bonus": 2, "expected": 5 },
     {
-      "id": "sustained_penalty_unfettered",
+      "id": "sustained_penalty_unrestrained",
       "channel_rating": 3,
       "sustained_powers": ["lantern_veil"],
-      "mode": "unfettered",
-      "push_bonus": 0,
+      "mode": "unrestrained",
+      "overdrive_bonus": 0,
       "expected": 2
     },
     {
-      "id": "fettered_min_after_sustained",
+      "id": "restrained_min_after_sustained",
       "channel_rating": 1,
       "sustained_powers": ["lantern_veil"],
-      "mode": "fettered",
-      "push_bonus": 0,
+      "mode": "restrained",
+      "overdrive_bonus": 0,
       "expected": 1
     }
   ],
   "focus": [
     {
-      "id": "unfettered_pass_wick_spark",
+      "id": "unrestrained_pass_wick_spark",
       "known_powers": ["wick_spark"],
-      "mode": "unfettered",
+      "mode": "unrestrained",
       "values": [3, 4, 7],
       "expected": {
         "ok": true, "success": true, "roll": 34, "target": 70,
@@ -101,9 +101,9 @@
       }
     },
     {
-      "id": "unfettered_fail_no_doubles",
+      "id": "unrestrained_fail_no_doubles",
       "known_powers": ["wick_spark"],
-      "mode": "unfettered",
+      "mode": "unrestrained",
       "values": [8, 1],
       "expected": {
         "ok": true, "success": false, "roll": 81, "target": 70,
@@ -111,9 +111,9 @@
       }
     },
     {
-      "id": "unfettered_fail_doubles_ripple",
+      "id": "unrestrained_fail_doubles_ripple",
       "known_powers": ["wick_spark"],
-      "mode": "unfettered",
+      "mode": "unrestrained",
       "values": [8, 8, 3, 10],
       "expected": {
         "ok": true, "success": false, "roll": 88, "damage": 0,
@@ -122,9 +122,9 @@
       }
     },
     {
-      "id": "unfettered_doubles_success_ripple",
+      "id": "unrestrained_doubles_success_ripple",
       "known_powers": ["wick_spark"],
-      "mode": "unfettered",
+      "mode": "unrestrained",
       "values": [2, 2, 6, 3, 10],
       "expected": {
         "ok": true, "success": true, "roll": 22, "damage": 9,
@@ -133,9 +133,9 @@
       }
     },
     {
-      "id": "fettered_doubles_no_ripple",
+      "id": "restrained_doubles_no_ripple",
       "known_powers": ["wick_spark"],
-      "mode": "fettered",
+      "mode": "restrained",
       "values": [2, 2, 5],
       "expected": {
         "ok": true, "success": true, "roll": 22, "target": 65,
@@ -144,9 +144,9 @@
       }
     },
     {
-      "id": "fettered_roll_100_no_ripple",
+      "id": "restrained_roll_100_no_ripple",
       "known_powers": ["wick_spark"],
-      "mode": "fettered",
+      "mode": "restrained",
       "values": [9, 10],
       "expected": {
         "ok": true, "success": false, "roll": 100,
@@ -154,9 +154,9 @@
       }
     },
     {
-      "id": "unfettered_roll_100_ripple",
+      "id": "unrestrained_roll_100_ripple",
       "known_powers": ["wick_spark"],
-      "mode": "unfettered",
+      "mode": "unrestrained",
       "values": [9, 10, 1, 10],
       "expected": {
         "ok": true, "success": false, "roll": 100,
@@ -168,7 +168,7 @@
       "id": "overdriven_always_ripple_with_bonus",
       "known_powers": ["wick_spark"],
       "mode": "overdriven",
-      "push_bonus": 2,
+      "overdrive_bonus": 2,
       "values": [3, 4, 4, 4, 10],
       "expected": {
         "ok": true, "success": true, "roll": 34, "target": 80,
@@ -181,7 +181,7 @@
       "id": "overdriven_escalates_at_75_corruption",
       "known_powers": ["wick_spark"],
       "mode": "overdriven",
-      "push_bonus": 2,
+      "overdrive_bonus": 2,
       "values": [3, 4, 4, 5, 10, 2, 7],
       "expected": {
         "ok": true, "success": true, "roll": 34,
@@ -191,29 +191,29 @@
       }
     },
     {
-      "id": "unfettered_high_ripple_escalates_insanity",
+      "id": "unrestrained_high_ripple_escalates_insanity",
       "known_powers": ["wick_spark"],
-      "mode": "unfettered",
+      "mode": "unrestrained",
       "values": [9, 9, 8, 5, 3, 6],
       "expected": {
         "ok": true, "success": false, "roll": 99,
         "ripple_triggered": true, "ripple_id": "hollow_leans_in",
         "peril_triggered": true, "peril_id": "fracture_whisper",
-        "insanity_gained": 3, "insanity": 3, "corruption_gained": 0
+        "insanity_gained": 3, "fracture": 3, "corruption_gained": 0
       }
     },
     {
       "id": "non_channeler_rejected",
       "channel_rating": 0,
       "known_powers": ["wick_spark"],
-      "mode": "unfettered",
+      "mode": "unrestrained",
       "values": [],
       "expected": { "ok": false, "reason_contains": "not a channeler" }
     },
     {
       "id": "unknown_power_not_known",
       "known_powers": [],
-      "mode": "unfettered",
+      "mode": "unrestrained",
       "values": [],
       "expected": { "ok": false, "reason_contains": "not known" }
     }

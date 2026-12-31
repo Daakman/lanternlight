@@ -7,15 +7,15 @@
   "characteristics": [
     {
       "id": "ws",
-      "name": "Weapon Skill",
-      "abbr": "WS",
+      "name": "Melee",
+      "abbr": "MEL",
       "combat": "melee",
       "description": "Melee attack accuracy and blade-work."
     },
     {
       "id": "bs",
-      "name": "Ballistic Skill",
-      "abbr": "BS",
+      "name": "Marksmanship",
+      "abbr": "MRK",
       "combat": "ranged",
       "description": "Ranged attack accuracy."
     },
@@ -57,9 +57,9 @@
     },
     {
       "id": "fel",
-      "name": "Fellowship",
-      "abbr": "FEL",
-      "description": "Social influence, leadership, field medicine."
+      "name": "Presence",
+      "abbr": "PRS",
+      "description": "Social sway, leadership, field medicine."
     }
   ],
   "difficulty": {

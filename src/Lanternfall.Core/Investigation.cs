@@ -31,13 +31,13 @@ public sealed class HeatEvent
     public string Reason { get; set; } = "";
     public int Heat { get; set; }
     public int Clock { get; set; }
-    public int Subtlety { get; set; }
+    public int Discretion { get; set; }
 }
 
 /// <summary>Acolyte cell cover plus the Magister's case board.</summary>
 public sealed class CellState
 {
-    public int Subtlety { get; set; } = 50;
+    public int Discretion { get; set; } = 50;
     public List<Clue> Clues { get; set; } = [];
     public List<Lead> Leads { get; set; } = [];
     public List<HeatEvent> HeatEvents { get; set; } = [];
@@ -49,18 +49,18 @@ public sealed class CellState
     public List<Clue> ClueCatalog { get; set; } = [];
 }
 
-public sealed record SubtletyBand(
+public sealed record DiscretionBand(
     string Id,
     string Label,
     int Min,
     int Max,
     int CovertModifier,
     int RequisitionModifier,
-    int Subtlety);
+    int Discretion);
 
-public sealed record SubtletyAdjustResult(
+public sealed record DiscretionAdjustResult(
     int Old,
-    int Subtlety,
+    int Discretion,
     int Delta,
     string BandId,
     string BandLabel,
@@ -78,7 +78,7 @@ public sealed record RequisitionResult(
     int Dos,
     int Dof,
     string ItemId,
-    int SubtletyDelta,
+    int DiscretionDelta,
     int PeerBonus,
     int StreetwiseBonus,
     string Availability,
@@ -101,7 +101,7 @@ public sealed record CaseProgress(
     bool CaseComplete,
     int Heat,
     int Clock,
-    int Subtlety);
+    int Discretion);
 
 public sealed record InvestigationResult(
     bool Success,
@@ -118,7 +118,7 @@ public sealed record InvestigationResult(
     int ConditionModifier,
     CaseProgress Progress);
 
-/// <summary>Cell Subtlety, Influence requisition, and Magister case boards.
+/// <summary>Cell Discretion, Sway requisition, and Magister case boards.
 /// Ported from prototype/investigation.py.</summary>
 public static class Investigation
 {
@@ -131,11 +131,11 @@ public static class Investigation
         var hi = 100;
         if (data is not null)
         {
-            var cfg = data["investigation"].GetProperty("influence");
+            var cfg = data["investigation"].GetProperty("sway");
             lo = JsonHelpers.IntOr(cfg, "min", 0);
             hi = JsonHelpers.IntOr(cfg, "max", 100);
         }
-        character.Influence = Math.Clamp(character.Influence, lo, hi);
+        character.Sway = Math.Clamp(character.Sway, lo, hi);
         character.Inventory ??= [];
     }
 
@@ -147,15 +147,15 @@ public static class Investigation
         return names.Contains(Norm(talentId)) || names.Contains(Norm(talentName));
     }
 
-    public static CellState NewCell(GameData data, JsonElement? caseTemplate = null, int? subtlety = null)
+    public static CellState NewCell(GameData data, JsonElement? caseTemplate = null, int? discretion = null)
     {
         var payload = data["investigation"];
-        var subtletyCfg = payload.GetProperty("subtlety");
+        var discretionCfg = payload.GetProperty("discretion");
         var inv = payload.GetProperty("investigation");
         var cell = new CellState
         {
-            Subtlety = Math.Clamp(subtlety ?? subtletyCfg.GetProperty("default").GetInt32(),
-                subtletyCfg.GetProperty("min").GetInt32(), subtletyCfg.GetProperty("max").GetInt32()),
+            Discretion = Math.Clamp(discretion ?? discretionCfg.GetProperty("default").GetInt32(),
+                discretionCfg.GetProperty("min").GetInt32(), discretionCfg.GetProperty("max").GetInt32()),
             Heat = JsonHelpers.IntOr(inv, "default_heat", 0),
             Clock = JsonHelpers.IntOr(inv, "default_clock", 0),
         };
@@ -169,17 +169,17 @@ public static class Investigation
         return cell;
     }
 
-    public static SubtletyBand GetSubtletyBand(int subtlety, GameData data)
+    public static DiscretionBand GetDiscretionBand(int discretion, GameData data)
     {
-        var cfg = data["investigation"].GetProperty("subtlety");
-        var score = Math.Clamp(subtlety, cfg.GetProperty("min").GetInt32(), cfg.GetProperty("max").GetInt32());
+        var cfg = data["investigation"].GetProperty("discretion");
+        var score = Math.Clamp(discretion, cfg.GetProperty("min").GetInt32(), cfg.GetProperty("max").GetInt32());
         foreach (var band in cfg.GetProperty("bands").EnumerateArray())
         {
             var min = band.GetProperty("min").GetInt32();
             var max = band.GetProperty("max").GetInt32();
             if (min <= score && score <= max)
             {
-                return new SubtletyBand(
+                return new DiscretionBand(
                     band.GetProperty("id").GetString()!,
                     band.GetProperty("label").GetString()!,
                     min, max,
@@ -188,25 +188,25 @@ public static class Investigation
                     score);
             }
         }
-        throw new InvalidOperationException($"no Subtlety band covers {score}");
+        throw new InvalidOperationException($"no Discretion band covers {score}");
     }
 
-    public static SubtletyAdjustResult AdjustSubtlety(CellState cell, int delta, GameData data, string reason = "")
+    public static DiscretionAdjustResult AdjustDiscretion(CellState cell, int delta, GameData data, string reason = "")
     {
-        var cfg = data["investigation"].GetProperty("subtlety");
-        var old = cell.Subtlety;
-        cell.Subtlety = Math.Clamp(old + delta, cfg.GetProperty("min").GetInt32(), cfg.GetProperty("max").GetInt32());
-        var band = GetSubtletyBand(cell.Subtlety, data);
-        LogHeat(cell, "adjust_subtlety", cell.Subtlety - old, string.IsNullOrEmpty(reason) ? "adjust_subtlety" : reason, 0, data);
-        return new SubtletyAdjustResult(old, cell.Subtlety, cell.Subtlety - old, band.Id, band.Label,
+        var cfg = data["investigation"].GetProperty("discretion");
+        var old = cell.Discretion;
+        cell.Discretion = Math.Clamp(old + delta, cfg.GetProperty("min").GetInt32(), cfg.GetProperty("max").GetInt32());
+        var band = GetDiscretionBand(cell.Discretion, data);
+        LogHeat(cell, "adjust_discretion", cell.Discretion - old, string.IsNullOrEmpty(reason) ? "adjust_discretion" : reason, 0, data);
+        return new DiscretionAdjustResult(old, cell.Discretion, cell.Discretion - old, band.Id, band.Label,
             band.CovertModifier, band.RequisitionModifier, reason);
     }
 
-    public static SubtletyAdjustResult ApplySubtletyEvent(CellState cell, string eventId, GameData data)
+    public static DiscretionAdjustResult ApplyDiscretionEvent(CellState cell, string eventId, GameData data)
     {
-        var events = data["investigation"].GetProperty("subtlety").GetProperty("events");
-        var ev = GameData.ById(events, eventId, "subtlety event");
-        var result = AdjustSubtlety(cell, ev.GetProperty("delta").GetInt32(), data,
+        var events = data["investigation"].GetProperty("discretion").GetProperty("events");
+        var ev = GameData.ById(events, eventId, "discretion event");
+        var result = AdjustDiscretion(cell, ev.GetProperty("delta").GetInt32(), data,
             ev.TryGetProperty("label", out var label) ? label.GetString() ?? eventId : eventId);
         var heatDelta = JsonHelpers.IntOr(ev, "heat", 0);
         if (heatDelta != 0)
@@ -231,29 +231,29 @@ public static class Investigation
         var craftsmanshipModifier = req.GetProperty("craftsmanship").GetProperty(craftKey).GetInt32();
         var quantityModifier = req.GetProperty("quantity").GetProperty(qtyKey).GetInt32();
         var (talentTotal, peerBonus, streetwiseBonus) = TalentBonus(character, data, channel);
-        var sealBonus = flashSeal ? req.GetProperty("seal_trade").GetProperty("influence_bonus").GetInt32() : 0;
+        var sealBonus = flashSeal ? req.GetProperty("seal_trade").GetProperty("sway_bonus").GetInt32() : 0;
         var scrutiny = 0;
-        var subtletyDelta = 0;
+        var discretionDelta = 0;
         if (cell is not null)
         {
-            scrutiny = GetSubtletyBand(cell.Subtlety, data).RequisitionModifier;
+            scrutiny = GetDiscretionBand(cell.Discretion, data).RequisitionModifier;
             if (flashSeal)
             {
                 var trade = req.GetProperty("seal_trade");
-                var before = cell.Subtlety;
-                AdjustSubtlety(cell, trade.GetProperty("subtlety_delta").GetInt32(), data,
+                var before = cell.Discretion;
+                AdjustDiscretion(cell, trade.GetProperty("discretion_delta").GetInt32(), data,
                     trade.TryGetProperty("label", out var tradeLabel) ? tradeLabel.GetString() ?? "flash seal" : "flash seal");
-                subtletyDelta = cell.Subtlety - before;
+                discretionDelta = cell.Discretion - before;
             }
         }
-        var target = character.Influence + availabilityModifier + talentTotal + sealBonus
+        var target = character.Sway + availabilityModifier + talentTotal + sealBonus
                      + scrutiny + craftsmanshipModifier + quantityModifier + modifier;
         var result = Dice.RollTest(rng, target);
         if (result.Success && !character.Inventory.Contains(itemId))
             character.Inventory.Add(itemId);
         return new RequisitionResult(
             result.Success, result.Roll, target, result.DegreesOfSuccess, result.DegreesOfFailure,
-            itemId, subtletyDelta, peerBonus, streetwiseBonus, availability, availabilityModifier,
+            itemId, discretionDelta, peerBonus, streetwiseBonus, availability, availabilityModifier,
             sealBonus, scrutiny, craftsmanshipModifier, quantityModifier, character.Inventory.ToList());
     }
 
@@ -298,7 +298,7 @@ public static class Investigation
         return new CaseProgress(
             discovered.Count, discovered.OrderBy(id => id).ToList(), resolved, active, uninvestigated, deadEnd,
             requiredResolved, conclusionUnlocked, conclusionResolved && requiredResolved,
-            cell.Heat, cell.Clock, cell.Subtlety);
+            cell.Heat, cell.Clock, cell.Discretion);
     }
 
     public static InvestigationResult InvestigateLead(IRng rng, MemberSnapshot character, CellState cell, string leadId,
@@ -316,7 +316,7 @@ public static class Investigation
             lead.Status = "active";
         var skill = GameData.ById(data["skills"].GetProperty("skills"), skillId, "skill");
         var conditionModifier = Lanternfall.Core.Conditions.GetConditionTestModifier(character, data);
-        var covertModifier = lead.Covert ? GetSubtletyBand(cell.Subtlety, data).CovertModifier : 0;
+        var covertModifier = lead.Covert ? GetDiscretionBand(cell.Discretion, data).CovertModifier : 0;
         var target = SkillTests.Target(
             character,
             skill.GetProperty("characteristic").GetString()!,
@@ -377,7 +377,7 @@ public static class Investigation
         cell.HeatEvents.Add(new HeatEvent
         {
             EventId = eventId, Delta = delta, Reason = reason,
-            Heat = cell.Heat, Clock = cell.Clock, Subtlety = cell.Subtlety,
+            Heat = cell.Heat, Clock = cell.Clock, Discretion = cell.Discretion,
         });
     }
 

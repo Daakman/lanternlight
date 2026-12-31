@@ -320,8 +320,8 @@ public static class SaveLoad
 
     public static Dictionary<string, object?> DefaultInvestigationState() => new()
     {
-        ["subtlety"] = 50,
-        ["influence"] = new Dictionary<string, object?>(),
+        ["discretion"] = 50,
+        ["sway"] = new Dictionary<string, object?>(),
         ["clues"] = new List<object?>(),
         ["leads"] = new List<object?>(),
         ["heat_events"] = new List<object?>(),
@@ -331,6 +331,122 @@ public static class SaveLoad
         ["conclusion_lead_id"] = "",
         ["required_lead_ids"] = new List<object?>(),
     };
+
+    /// <summary>Pre-rename save keys mapped onto their current names. Applied
+    /// recursively to loaded payloads so old saves keep working after the
+    /// terminology rename; the new key wins when both are present.</summary>
+    static readonly Dictionary<string, string> LegacyKeyRenames = new()
+    {
+        ["fate"] = "sparks_points",
+        ["fate_max"] = "sparks_max",
+        ["fate_current"] = "sparks_current",
+        ["fate_points"] = "sparks_points",
+        ["insanity"] = "fracture",
+        ["insanity_points"] = "fracture_points",
+        ["insanity_delta"] = "fracture_delta",
+        ["insanity_total"] = "fracture_total",
+        ["subtlety"] = "discretion",
+        ["subtlety_delta"] = "discretion_delta",
+        ["subtlety_shift"] = "discretion_shift",
+        ["influence"] = "sway",
+        ["influence_delta"] = "sway_delta",
+        ["influence_bonus"] = "sway_bonus",
+        ["influence_reward"] = "sway_reward",
+        ["influence_stipend"] = "sway_stipend",
+        ["starting_fate_points"] = "starting_sparks",
+        ["starting_fate_points_legacy"] = "starting_sparks_legacy",
+        ["starting_fate_max"] = "starting_sparks_max",
+        ["starting_influence"] = "starting_sway",
+        ["cell_insanity"] = "retinue_fracture",
+        ["cell_corruption"] = "retinue_corruption",
+        ["min_cell_insanity"] = "min_retinue_fracture",
+        ["max_cell_insanity"] = "max_retinue_fracture",
+        ["min_cell_corruption"] = "min_retinue_corruption",
+        ["max_cell_corruption"] = "max_retinue_corruption",
+        ["ghost_cell"] = "ghost_retinue",
+        ["fail_insanity"] = "fail_fracture",
+        ["shock_insanity_reduction"] = "shock_fracture_reduction",
+        ["fellowship_penalty"] = "presence_penalty",
+        ["fettered"] = "restrained",
+        ["unfettered"] = "steady",
+        ["perils_of_the_fall"] = "hollow_backlash",
+        ["push_bonus_min"] = "overdrive_bonus_min",
+        ["push_bonus_max"] = "overdrive_bonus_max",
+        ["push_bonus"] = "overdrive_bonus",
+        ["ripple_bonus_per_push"] = "ripple_bonus_per_overdrive",
+    };
+
+    /// <summary>Pre-rename party-sense ids (scene, ending, epilogue, choice,
+    /// encounter, flag, and resolved-choice ids) mapped onto their retinue
+    /// wording. Unlike <see cref="LegacyKeyRenames"/>, these appear as string
+    /// values and as resolved-choice dictionary keys, not only as payload
+    /// keys, so <see cref="RenameLegacyKeys"/> maps them wherever an exact
+    /// string match occurs. Only exact id matches are renamed; prose is
+    /// never rewritten.</summary>
+    static readonly Dictionary<string, string> LegacyIdRenames = new()
+    {
+        ["cell_exposed"] = "retinue_exposed",
+        ["cell_burned"] = "retinue_burned",
+        ["cell_burned_vault"] = "retinue_burned_vault",
+        ["exposed_cell"] = "retinue_exposed",
+        ["ask_if_cell_burns"] = "ask_if_retinue_burns",
+        ["pier_nine_cell_named"] = "pier_nine_retinue_named",
+        ["choir_cell_named"] = "choir_retinue_named",
+    };
+
+    /// <summary>Maps a pre-rename party-sense id onto its retinue wording,
+    /// leaving every other id unchanged. Used by the save-load migration
+    /// and by the direct case/campaign progress importers so old saves and
+    /// old progress JSON keep resolving against the current data ids.</summary>
+    internal static string NormalizeLegacyId(string id) =>
+        LegacyIdRenames.TryGetValue(id, out var current) ? current : id;
+
+    internal static List<string> NormalizeLegacyIds(IEnumerable<string> ids) =>
+        ids.Select(NormalizeLegacyId).ToList();
+
+    /// <summary>Maps pre-rename homeworld ids onto their current ids so legacy
+    /// saves and old chargen inputs still resolve. The only homeworld-id
+    /// normalization site: <see cref="CharGen"/> and <see cref="Party"/> delegate here.</summary>
+    internal static string NormalizeHomeworldId(string homeworldId) => homeworldId switch
+    {
+        "feral_world" => "bracken_world",
+        "voidborn" => "shipborn",
+        _ => homeworldId,
+    };
+
+    internal static Dictionary<string, object?> RenameLegacyKeys(Dictionary<string, object?> node)
+    {
+        var renamed = new Dictionary<string, object?>();
+        foreach (var pair in node)
+        {
+            var key = pair.Key;
+            if (LegacyKeyRenames.TryGetValue(pair.Key, out var newKey))
+            {
+                if (node.ContainsKey(newKey)) continue;
+                key = newKey;
+            }
+            else if (LegacyIdRenames.TryGetValue(pair.Key, out var idKey))
+            {
+                if (node.ContainsKey(idKey)) continue;
+                key = idKey;
+            }
+            object? value = pair.Value switch
+            {
+                Dictionary<string, object?> dict => RenameLegacyKeys(dict),
+                List<object?> list => list.Select(item => item switch
+                {
+                    Dictionary<string, object?> dict => (object?)RenameLegacyKeys(dict),
+                    string text => NormalizeLegacyId(text),
+                    _ => item,
+                }).ToList(),
+                string text when pair.Key is "homeworld_id" or "homeworld" => NormalizeHomeworldId(NormalizeLegacyId(text)),
+                string text => NormalizeLegacyId(text),
+                _ => pair.Value,
+            };
+            renamed[key] = value;
+        }
+        return renamed;
+    }
 
     static string SlugId(string name, int index)
     {
@@ -427,13 +543,13 @@ public static class SaveLoad
             : Str(data, "campaign_id");
         var slotName = string.IsNullOrEmpty(Str(data, "slot_name")) ? "legacy" : Str(data, "slot_name");
         var savedAt = string.IsNullOrEmpty(Str(data, "saved_at_utc")) ? "1970-01-01T00:00:00Z" : Str(data, "saved_at_utc");
-        var migratedPayload = new Dictionary<string, object?>
+        var migratedPayload = RenameLegacyKeys(new Dictionary<string, object?>
         {
             ["party"] = party.ToDict(),
             ["investigation_state"] = investigation,
             ["world_flags"] = worldFlags as List<object?> ?? StrList(new Dictionary<string, object?> { ["world_flags"] = worldFlags }, "world_flags").Cast<object?>().ToList(),
             ["encounter_log"] = encounterLog as List<object?> ?? new List<object?>(),
-        };
+        });
         return new Dictionary<string, object?>
         {
             ["schema_version"] = 1,
@@ -525,15 +641,15 @@ public static class SaveLoad
         var investigation = payloadSrc.GetValueOrDefault("investigation_state") as Dictionary<string, object?>
             ?? DefaultInvestigationState();
         var worldFlags = payloadSrc.GetValueOrDefault("world_flags") as List<object?> ?? [];
-        var migratedPayload = new Dictionary<string, object?>
+        var migratedPayload = RenameLegacyKeys(new Dictionary<string, object?>
         {
-            ["party"] = payloadSrc.GetValueOrDefault("party") ?? new Dictionary<string, object?>(),
+            ["party"] = payloadSrc.GetValueOrDefault("party") as Dictionary<string, object?> ?? new Dictionary<string, object?>(),
             ["investigation_state"] = investigation,
             ["world_flags"] = worldFlags,
             ["encounter_log"] = remaining,
             ["campaign"] = campaign,
             ["shell"] = shell,
-        };
+        });
         var migratedFrom = data.ContainsKey("migrated_from") ? Int(data, "migrated_from", 1) : 1;
         return new Dictionary<string, object?>
         {
@@ -631,6 +747,9 @@ public static class SaveLoad
         var actual = Str(migrated, "checksum");
         if (actual != expected)
             throw new SaveLoadException("checksum_mismatch", "save checksum does not match payload");
+        // Checksum verified against the stored payload; now map pre-rename
+        // keys onto their current names for the in-memory representation.
+        payload = RenameLegacyKeys(payload);
         if (payload["party"] is not Dictionary<string, object?> partyDict)
             throw new SaveLoadException("missing_field", "payload.party must be an object", "payload.party");
         var party = CellParty.FromDict(partyDict);
@@ -788,8 +907,8 @@ public static class SaveLoad
                 throw new SaveLoadException("invalid_party", "max_wounds must be 1..100", "payload.party.members.snapshot.max_wounds");
             if (snap.Wounds < 0 || snap.Wounds > snap.MaxWounds)
                 throw new SaveLoadException("invalid_party", "wounds must be 0..max_wounds", "payload.party.members.snapshot.wounds");
-            if (snap.Influence < 0 || snap.Influence > 100)
-                throw new SaveLoadException("invalid_party", "influence must be 0..100", "payload.party.members.snapshot.influence");
+            if (snap.Sway < 0 || snap.Sway > 100)
+                throw new SaveLoadException("invalid_party", "sway must be 0..100", "payload.party.members.snapshot.sway");
             foreach (var pair in snap.Characteristics)
             {
                 if (pair.Value < 1 || pair.Value > 100)
@@ -797,10 +916,10 @@ public static class SaveLoad
             }
             if (snap.Corruption < 0 || snap.Corruption > 100)
                 throw new SaveLoadException("invalid_party", "corruption must be 0..100", "payload.party.members.snapshot.corruption");
-            if (snap.Insanity < 0 || snap.Insanity > 100)
-                throw new SaveLoadException("invalid_party", "insanity must be 0..100", "payload.party.members.snapshot.insanity");
-            if (snap.FateMax < 0 || snap.FateMax > 20 || snap.FateCurrent < 0 || snap.FateCurrent > snap.FateMax)
-                throw new SaveLoadException("invalid_party", "fate values are out of range", "payload.party.members.snapshot.fate_current");
+            if (snap.Fracture < 0 || snap.Fracture > 100)
+                throw new SaveLoadException("invalid_party", "fracture must be 0..100", "payload.party.members.snapshot.fracture");
+            if (snap.SparksMax < 0 || snap.SparksMax > 20 || snap.SparksCurrent < 0 || snap.SparksCurrent > snap.SparksMax)
+                throw new SaveLoadException("invalid_party", "Lantern-Spark values are out of range", "payload.party.members.snapshot.sparks_current");
             if (snap.Xp < 0 || snap.XpTotal < 0 || snap.XpSpent < 0)
                 throw new SaveLoadException("invalid_party", "xp values must be >= 0", "payload.party.members.snapshot.xp");
             if (snap.CareerRank < 1 || snap.CareerRank > 20)

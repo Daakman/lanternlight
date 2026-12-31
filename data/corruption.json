@@ -1,5 +1,5 @@
 {
-  "$comment": "Original Lanternfall Hollow-Taint rules. Engines read thresholds, tables, and purification costs from here.",
+  "$comment": "Original Vesper Inquest Hollow-Taint rules. Engines read thresholds, tables, and purification costs from here.",
   "meter": "corruption",
   "min": 0,
   "max": 100,
@@ -91,7 +91,7 @@
       "name": "Pale Hunger",
       "min": 33,
       "max": 40,
-      "effects": { "fellowship_penalty": 5, "rations_per_day": 2 },
+      "effects": { "presence_penalty": 5, "rations_per_day": 2 },
       "description": "Bread tastes of wet paper. You eat twice and remain hollow."
     },
     {
@@ -115,7 +115,7 @@
       "name": "Ink-Black Tears",
       "min": 57,
       "max": 64,
-      "effects": { "fellowship_penalty": 10 },
+      "effects": { "presence_penalty": 10 },
       "description": "Grief stains the cheeks like spilled ledger-ink. Strangers step back before they know why."
     },
     {

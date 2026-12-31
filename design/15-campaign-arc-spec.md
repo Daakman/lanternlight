@@ -1,6 +1,6 @@
 # Cases 2–3 and the Emberreach Campaign Arc Spec
 
-Lanternfall campaigns can chain complete case graphs with between-case
+Vesper Inquest campaigns can chain complete case graphs with between-case
 downtime. Case files stay in `data/cases/*.json`. The arc lives in
 `data/campaigns/emberreach_arc.json`. C#
 (`src/Lanternfall.Core/Campaign.cs`) is the only rules engine. It must
@@ -22,7 +22,7 @@ Twelve scenes: `magister_briefing`, `cordon_gate`, `ash_chapel`, `hymn_loft`,
 `fractured_silence`, and `parish_consumed`.
 
 The case uses every CaseEngine gate, assisted and unassisted skill
-checks, Subtlety pressure, clue discovery, and bestiary encounters
+checks, Discretion pressure, clue discovery, and bestiary encounters
 (`unlight_initiate`, `ash_preacher`, `gutter_knife_pack`,
 `hollow_husk`, `wisp_stalker`, `candle_flayer`, `ash_broker_runner`,
 `chem_needle_adept`, `choir_of_cinders`, `hollow_channeler`,
@@ -34,7 +34,7 @@ unlocks `use_pier_nine_mark` on the Case 2 briefing.
 
 ## 2. Case 3 — The Sealed Lantern Vault
 
-`data/cases/lantern_vault.json` is the climactic finale. The cell
+`data/cases/lantern_vault.json` is the climactic finale. The retinue
 uncovers the Curia / Ash-Broker conspiracy behind Pier Nine and the
 Cinder Choir.
 
@@ -53,7 +53,7 @@ Faction loyalty branches open from campaign flags:
 | `choir_compromised` | Parish loyalty pledge |
 
 Lanternlight and Hollow-Taint peril checks use Lore: The Hollow,
-Mettle, and Resistance, and they write Corruption / Insanity deltas.
+Mettle, and Resistance, and they write Corruption / Fracture deltas.
 
 A campaign start may inject the bonus clue `choir_cipher_copy` from a
 clean St. Vael close. That clue unlocks `use_choir_cipher_lead`.
@@ -98,13 +98,13 @@ scenes and three endings per case.
 | `campaign_flags` | Persistent flags unlocked by endings. |
 | `faction_standing_deltas` | Cumulative standing change. |
 | `hub` | CampaignHubState carry-over. |
-| `corruption_total` / `insanity_total` | Sum of case meter deltas. |
+| `corruption_total` / `fracture_total` | Sum of case meter deltas. |
 | `seals` | Remaining Lanternate seals. |
 | `epilogue` | Chosen close, once evaluated. |
 | `completed` | True after the epilogue. |
 | `step_log` | Campaign events. |
 
-`start_campaign` opens Case 1 with the hub Subtlety and caller seals.
+`start_campaign` opens Case 1 with the hub Discretion and caller seals.
 
 ## 5. Case close and carry-over
 
@@ -112,10 +112,10 @@ When a case reaches an ending, the runner:
 
 1. Records the ending, debrief, clues, and flags.
 2. Unlocks the ending's campaign flags.
-3. Writes case Subtlety back to the hub.
-4. Adds debrief Influence and case Influence delta to the hub.
+3. Writes case Discretion back to the hub.
+4. Adds debrief Sway and case Sway delta to the hub.
 5. Applies the ending heat delta and faction standing deltas.
-6. Applies case Corruption / Insanity deltas to hub member snapshots
+6. Applies case Corruption / Fracture deltas to hub member snapshots
    through `Campaign.ApplyCaseMeters` / `apply_case_meters`.
 7. Carries remaining seals into the next case.
 8. Advances to downtime, or to the epilogue after Case 3.
@@ -124,8 +124,8 @@ When a case reaches an ending, the runner:
 A positive Hollow-Taint delta calls `Corruption.GainCorruption` /
 `gain_corruption`. A negative delta calls `ReduceCorruption` /
 `reduce_corruption`. A positive Mental Fracture delta calls
-`Insanity.GainInsanity` / `gain_insanity`. A negative delta calls
-`ReduceInsanity` / `reduce_insanity`. Threshold crossings therefore
+`Insanity.GainInsanity` / `gain_fracture`. A negative delta calls
+`ReduceFracture` / `reduce_fracture`. Threshold crossings therefore
 resolve Willpower tests, Blights, Trauma, and Disorders. The settle
 record and campaign step log include `meter_events` for each retinue
 member: old and new meters, thresholds crossed, Blights gained, and
@@ -143,8 +143,8 @@ The previous ending may grant the next case:
 | Modifier | Effect |
 |---|---|
 | `bonus_clues` | Clues added at case start. |
-| `subtlety_shift` | Added to hub Subtlety before the case opens. |
-| `influence_stipend` | Influence added to the hub. |
+| `discretion_shift` | Added to hub Discretion before the case opens. |
+| `sway_stipend` | Sway added to the hub. |
 | `add_flags` | Case flags added at start. |
 
 Campaign flags are also copied onto the new case so loyalty branches
@@ -163,15 +163,15 @@ priority. The first matching tier wins. Exactly one fallback exists.
 
 | Id | Close |
 |---|---|
-| `hollow_collapse` / `hollow_collapse_fracture` | Cell Hollow-Taint or Mental Fracture 50+, or a member lost / shattered. |
-| `cell_burned` / `cell_burned_vault` | Subtlety 24 or lower, or Case 3 exposed. |
-| `quiet_lantern` | All three cases clean, Subtlety 50+, low meters, Curia standing 20+. |
-| `curia_reckoning` | Vault sealed, Subtlety 35+, Curia standing 20+. |
+| `hollow_collapse` / `hollow_collapse_fracture` | Retinue Hollow-Taint or Mental Fracture 50+, or a member lost / shattered. |
+| `retinue_burned` / `retinue_burned_vault` | Discretion 24 or lower, or Case 3 exposed. |
+| `quiet_lantern` | All three cases clean, Discretion 50+, low meters, Curia standing 20+. |
+| `curia_reckoning` | Vault sealed, Discretion 35+, Curia standing 20+. |
 | `parish_watch` | Choir silenced cleanly, vault not exposed, parish standing 10+. |
 | `ash_bargain` | Vault closed on a fractured pact, broker standing −20+. |
 | `compromised_watch` | Fallback. |
 
-Cell meters are the higher of campaign totals and hub member snapshots.
+Retinue meters are the higher of campaign totals and hub member snapshots.
 
 ## 9. Serialization
 

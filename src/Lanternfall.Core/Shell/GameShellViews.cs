@@ -31,7 +31,7 @@ public sealed class ShellPartyRow
     public int Wounds { get; set; }
     public int MaxWounds { get; set; }
     public int Corruption { get; set; }
-    public int Insanity { get; set; }
+    public int Fracture { get; set; }
     public string Assignment { get; set; } = "";
     public bool Active { get; set; } = true;
     public string Specialty { get; set; } = "";
@@ -116,7 +116,7 @@ public sealed class ShellRosterRow
 
 public sealed class TitleView
 {
-    public string Title { get; set; } = "Lanternfall";
+    public string Title { get; set; } = "Vesper Inquest";
     public string Subtitle { get; set; } = "The Emberreach Arc";
     public string Briefing { get; set; } = "";
     public bool CanLoad { get; set; }
@@ -162,8 +162,8 @@ public sealed class HubView
 {
     public string SafehouseTier { get; set; } = "";
     public string SafehouseName { get; set; } = "";
-    public int Influence { get; set; }
-    public int Subtlety { get; set; }
+    public int Sway { get; set; }
+    public int Discretion { get; set; }
     public int Heat { get; set; }
     public int Cycle { get; set; }
     public string? NextTierId { get; set; }
@@ -176,7 +176,7 @@ public sealed class HubView
     public bool CanLaunchCase { get; set; }
     public string LaunchLabel { get; set; } = "Launch Next Case";
     public string Description { get; set; } = "";
-    public string InfluenceNote { get; set; } = "";
+    public string SwayNote { get; set; } = "";
     public string LeaveLabel { get; set; } = "Leave the Safe House and return to the case";
     public bool CanLeave { get; set; } = true;
     public int LanternSparks { get; set; }
@@ -206,7 +206,7 @@ public sealed class CaseView
     public string SceneId { get; set; } = "";
     public string SceneTitle { get; set; } = "";
     public string Prose { get; set; } = "";
-    public int Subtlety { get; set; }
+    public int Discretion { get; set; }
     public int Seals { get; set; }
     public List<string> Clues { get; set; } = [];
     public List<ShellCaseChoice> Choices { get; set; } = [];

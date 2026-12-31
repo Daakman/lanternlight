@@ -1,6 +1,6 @@
 # Software Bill of Materials
 
-Lanternfall is a proprietary project. This file lists third-party packages
+Vesper Inquest is a proprietary project. This file lists third-party packages
 used to build, test, or restore the repository.
 
 | Package | Version | License | Vendored | Redistribution |

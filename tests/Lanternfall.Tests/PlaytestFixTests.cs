@@ -1,4 +1,5 @@
 using Lanternfall.Core;
+using Lanternfall.Playtester;
 
 static class PlaytestFixTests
 {
@@ -141,6 +142,25 @@ static class PlaytestFixTests
             Eq(ShellScreen.Case, shell.Screen);
             True(shell.ChooseCase("depart_for_pier_nine"), shell.LastError);
             Eq("pier_nine", shell.Case().SceneId);
+        });
+
+        Test("playtester Hub offers the Bren duty decision so Leave is not a dead end", () =>
+        {
+            var shell = Fresh();
+            FinishLead(shell);
+            True(!shell.BrenDutyDecided, "Bren duty started decided");
+            shell.OpenHub();
+            shell.LeaveSafehouse();
+            Eq(ShellScreen.Hub, shell.Screen);
+            True(shell.LastError.Contains("Acolyte Bren"), shell.LastError);
+            PlayerScreen.Render(shell, out var actions);
+            var brenAction = actions.FirstOrDefault(action =>
+                action.Label.StartsWith("Leave Acolyte Bren", StringComparison.Ordinal)
+                || action.Label.StartsWith("Take Acolyte Bren", StringComparison.Ordinal));
+            True(brenAction is not null, "Hub render offers no Acolyte Bren duty decision");
+            True(brenAction!.Apply(), "Hub Bren duty action was rejected: " + shell.LastError);
+            True(shell.BrenDutyDecided, "Hub Bren duty action did not decide Bren");
+            Eq(ShellScreen.Case, shell.Screen);
         });
 
         Test("exploration pathfinding walks around blocked tiles and stops adjacent to interact", () =>

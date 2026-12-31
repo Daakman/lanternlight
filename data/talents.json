@@ -1,5 +1,5 @@
 {
-  "$comment": "Original Lanternfall talent catalog. Costs, prerequisites, and effects are data-driven; engines never hard-code talent stats.",
+  "$comment": "Original Vesper Inquest talent catalog. Costs, prerequisites, and effects are data-driven; engines never hard-code talent stats.",
   "talents": [
     {
       "id": "snap_draw",
@@ -111,10 +111,10 @@
       },
       "repeatable": false,
       "effects": {
-        "fellowship_bonus": 10,
-        "notes": "Gain +10 on Fellowship tests."
+        "presence_bonus": 10,
+        "notes": "Gain +10 on Presence tests."
       },
-      "description": "The order's lesser seals open for you. Fellowship tests come easier. Clerks lower their voices; archivists find the right ledger."
+      "description": "The order's lesser seals open for you. Presence tests come easier. Clerks lower their voices; archivists find the right ledger."
     },
     {
       "id": "swift_chamber",
@@ -266,8 +266,8 @@
       },
       "repeatable": false,
       "effects": {
-        "shock_insanity_reduction": 1,
-        "notes": "Reduce Insanity gained from mundane gore or shock by 1, to a minimum of 0."
+        "shock_fracture_reduction": 1,
+        "notes": "Reduce Mental Fracture gained from mundane gore or shock by 1, to a minimum of 0."
       },
       "description": "Reduces Mental Fracture gained from mundane gore or shock."
     },

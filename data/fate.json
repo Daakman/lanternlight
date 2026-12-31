@@ -1,6 +1,6 @@
 {
-  "$comment": "Lantern-Sparks (Fate). Spend options cost fate_current; Burn permanently reduces fate_max. Adventure rerolls spend the same fate_current pool.",
-  "starting_fate_max": 2,
+  "$comment": "Lantern-Sparks (Fate). Spend options cost sparks_current; Burn permanently reduces sparks_max. Adventure rerolls spend the same sparks_current pool.",
+  "starting_sparks_max": 2,
   "spend_cost": 1,
   "uses": [
     {
@@ -44,11 +44,11 @@
     }
   ],
   "burn": {
-    "id": "burn_fate",
+    "id": "burn_spark",
     "name": "Burn a Lantern-Spark",
     "wounds_remaining": 1,
     "clears_conditions": ["bleeding", "stunned"],
     "clears_fatal_critical": true,
-    "description": "Permanently reduce fate_max by 1 to survive an otherwise fatal hit or critical injury, remaining at 1 wound and clearing bleeding and stun."
+    "description": "Permanently reduce sparks_max by 1 to survive an otherwise fatal hit or critical injury, remaining at 1 wound and clearing bleeding and stun."
   }
 }

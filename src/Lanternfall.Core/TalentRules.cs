@@ -58,19 +58,19 @@ public static class TalentRules
         return false;
     }
 
-    public static int FellowshipBonus(MemberSnapshot character, GameData data, string characteristic)
+    public static int PresenceBonus(MemberSnapshot character, GameData data, string characteristic)
     {
         if (!string.Equals(characteristic, "fel", StringComparison.Ordinal))
             return 0;
-        return EffectInt(character, data, "fellowship_bonus");
+        return EffectInt(character, data, "presence_bonus");
     }
 
     public static readonly string[] HookedEffectKeys =
     [
         "initiative_bonus", "ranged_called_shot_bonus", "stun_resist_bonus", "max_wounds",
-        "skill_bonus", "fellowship_bonus", "reload_actions", "melee_attack_bonus", "extra_dodge",
+        "skill_bonus", "presence_bonus", "reload_actions", "melee_attack_bonus", "extra_dodge",
         "incoming_ranged_penalty", "survive_on_zero_wounds", "fear_test_bonus", "ranged_defence_bonus",
-        "reroll_initiative", "shock_insanity_reduction", "corruption_resist_bonus", "ranged_damage_bonus",
+        "reroll_initiative", "shock_fracture_reduction", "corruption_resist_bonus", "ranged_damage_bonus",
         "critical_survive", "rumour_bonus",
     ];
 

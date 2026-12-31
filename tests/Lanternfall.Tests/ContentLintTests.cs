@@ -18,32 +18,32 @@ static class ContentLintTests
         Test("content lint investigation balance defaults", () =>
         {
             var payload = data["investigation"];
-            Eq(0, payload.GetProperty("subtlety").GetProperty("min").GetInt32());
-            Eq(100, payload.GetProperty("subtlety").GetProperty("max").GetInt32());
-            Eq(50, payload.GetProperty("subtlety").GetProperty("default").GetInt32());
-            True(payload.GetProperty("subtlety").GetProperty("bands").EnumerateArray()
+            Eq(0, payload.GetProperty("discretion").GetProperty("min").GetInt32());
+            Eq(100, payload.GetProperty("discretion").GetProperty("max").GetInt32());
+            Eq(50, payload.GetProperty("discretion").GetProperty("default").GetInt32());
+            True(payload.GetProperty("discretion").GetProperty("bands").EnumerateArray()
                 .Select(band => band.GetProperty("id").GetString())
-                .SequenceEqual(new[] { "compromised", "watched", "unnoticed", "ghost_cell", "invisible" }));
+                .SequenceEqual(new[] { "compromised", "watched", "unnoticed", "ghost_retinue", "invisible" }));
             var expectedMods = new Dictionary<string, int>
             {
-                ["compromised"] = -20, ["watched"] = -10, ["unnoticed"] = 0, ["ghost_cell"] = 10, ["invisible"] = 20,
+                ["compromised"] = -20, ["watched"] = -10, ["unnoticed"] = 0, ["ghost_retinue"] = 10, ["invisible"] = 20,
             };
-            foreach (var band in payload.GetProperty("subtlety").GetProperty("bands").EnumerateArray())
+            foreach (var band in payload.GetProperty("discretion").GetProperty("bands").EnumerateArray())
                 Eq(expectedMods[band.GetProperty("id").GetString()!], band.GetProperty("covert_modifier").GetInt32());
-            var eventIds = payload.GetProperty("subtlety").GetProperty("events").EnumerateArray()
+            var eventIds = payload.GetProperty("discretion").GetProperty("events").EnumerateArray()
                 .Select(ev => ev.GetProperty("id").GetString()!).ToHashSet();
             foreach (var required in new[] { "loud_firefight", "flash_lanternate_seal", "quiet_bribe", "clean_extraction", "burn_cover", "false_identity_check_pass" })
                 True(eventIds.Contains(required), required);
             var expectedAvail = new Dictionary<string, int>
             {
-                ["ubiquitous"] = 30, ["abundant"] = 20, ["plentiful"] = 10, ["common"] = 0, ["average"] = -10,
-                ["scarce"] = -20, ["rare"] = -30, ["very_rare"] = -40, ["near_unique"] = -60,
+                ["everyday"] = 30, ["common"] = 20, ["stocked"] = 10, ["standard"] = 0, ["uncommon"] = -10,
+                ["scarce"] = -20, ["rare"] = -30, ["hoarded"] = -40, ["fabled"] = -60,
             };
             foreach (var (key, value) in expectedAvail)
                 Eq(value, payload.GetProperty("availability_modifiers").GetProperty(key).GetInt32());
-            Eq(-10, payload.GetProperty("requisition").GetProperty("seal_trade").GetProperty("subtlety_delta").GetInt32());
-            Eq(10, payload.GetProperty("requisition").GetProperty("seal_trade").GetProperty("influence_bonus").GetInt32());
-            Eq(25, payload.GetProperty("influence").GetProperty("default").GetInt32());
+            Eq(-10, payload.GetProperty("requisition").GetProperty("seal_trade").GetProperty("discretion_delta").GetInt32());
+            Eq(10, payload.GetProperty("requisition").GetProperty("seal_trade").GetProperty("sway_bonus").GetInt32());
+            Eq(25, payload.GetProperty("sway").GetProperty("default").GetInt32());
         });
 
         Test("content lint affliction thresholds and table windows", () =>
@@ -86,7 +86,7 @@ static class ContentLintTests
             var rippleCount = data["perils"].GetProperty("hollow_ripples").GetArrayLength();
             True(rippleCount is >= 10 and <= 12);
             Eq(12, rippleCount);
-            var perilCount = data["perils"].GetProperty("perils_of_the_fall").GetArrayLength();
+            var perilCount = data["perils"].GetProperty("hollow_backlash").GetArrayLength();
             True(perilCount is >= 10 and <= 12);
             Eq(12, perilCount);
         });
@@ -97,10 +97,10 @@ static class ContentLintTests
             Eq(4, data["progression"].GetProperty("characteristic_advance").GetProperty("max_advances").GetInt32());
             Eq(5, data["progression"].GetProperty("characteristic_advance").GetProperty("bonus_per_advance").GetInt32());
             Eq(3, data["progression"].GetProperty("skill_training").GetProperty("max_tier").GetInt32());
-            Eq(2, data["fate"].GetProperty("starting_fate_max").GetInt32());
+            Eq(2, data["fate"].GetProperty("starting_sparks_max").GetInt32());
             True(data["fate"].GetProperty("uses").EnumerateArray().Select(u => u.GetProperty("id").GetString()!)
                 .ToHashSet().SetEquals(new[] { "reroll_failed_test", "add_bonus_dos", "heal_d5_wounds", "shrug_stun_and_fatigue", "auto_win_initiative" }));
-            Eq("burn_fate", data["fate"].GetProperty("burn").GetProperty("id").GetString());
+            Eq("burn_spark", data["fate"].GetProperty("burn").GetProperty("id").GetString());
             True(data["conditions"].GetProperty("conditions").EnumerateArray().Select(c => c.GetProperty("id").GetString()!)
                 .ToHashSet().SetEquals(new[] { "stunned", "bleeding", "blinded", "prone", "deafened", "burning", "fatigued", "unconscious" }));
         });
@@ -108,8 +108,8 @@ static class ContentLintTests
         Test("content lint perils mode balance", () =>
         {
             var modes = data["perils"].GetProperty("casting_modes");
-            True(!modes.GetProperty("fettered").GetProperty("triggers_ripples_on_doubles").GetBoolean());
-            True(modes.GetProperty("unfettered").GetProperty("triggers_ripples_on_doubles").GetBoolean());
+            True(!modes.GetProperty("restrained").GetProperty("triggers_ripples_on_doubles").GetBoolean());
+            True(modes.GetProperty("unrestrained").GetProperty("triggers_ripples_on_doubles").GetBoolean());
             True(modes.GetProperty("overdriven").GetProperty("always_triggers_ripples").GetBoolean());
             Eq(75, modes.GetProperty("overdriven").GetProperty("overdriven_perils_at").GetInt32());
             True(data["perils"].GetProperty("doubles").EnumerateArray().Select(v => v.GetInt32())
@@ -122,8 +122,8 @@ static class ContentLintTests
             {
                 Mutate(tmp, "investigation.json", node =>
                 {
-                    node["subtlety"]!["default"] = 40;
-                    node["influence"]!["default"] = 30;
+                    node["discretion"]!["default"] = 40;
+                    node["sway"]!["default"] = 30;
                 });
                 Mutate(tmp, "armour.json", node =>
                 {
@@ -147,7 +147,7 @@ static class ContentLintTests
                     node["thresholds"] = new JsonArray(25, 55, 85);
                 });
                 var loaded = GameData.LoadFromDirectory(tmp);
-                Eq(40, loaded["investigation"].GetProperty("subtlety").GetProperty("default").GetInt32());
+                Eq(40, loaded["investigation"].GetProperty("discretion").GetProperty("default").GetInt32());
                 Eq(13, loaded["armour"].GetProperty("armour").GetArrayLength());
                 Eq(25, loaded["talents"].GetProperty("talents").GetArrayLength());
                 True(loaded["corruption"].GetProperty("thresholds").EnumerateArray().Select(v => v.GetInt32()).SequenceEqual(new[] { 25, 55, 85 }));

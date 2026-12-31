@@ -102,8 +102,8 @@ static class WiredSystemsTests
                 Characteristics = new Dictionary<string, int> { ["wp"] = 40, ["tgh"] = 40 },
                 MaxWounds = 12,
                 Wounds = 12,
-                FateMax = 2,
-                FateCurrent = 2,
+                SparksMax = 2,
+                SparksCurrent = 2,
             };
             var sawStunOrFatigue = false;
             for (var seed = 1; seed < 400 && !sawStunOrFatigue; seed++)
@@ -144,7 +144,7 @@ static class WiredSystemsTests
             var shell = Fresh();
             FinishWizard(shell);
             var lead = shell.Party!.Members[0];
-            lead.Snapshot.Influence = 90;
+            lead.Snapshot.Sway = 90;
             lead.Snapshot.Inventory.Remove("far_glass");
             lead.Snapshot.Gear.Remove("far_glass");
             shell.OpenHub();
@@ -192,12 +192,12 @@ static class WiredSystemsTests
             var shell = Fresh();
             FinishWizard(shell);
             var lead = shell.Party!.Members[0];
-            var fate = lead.Snapshot.FateMax;
+            var fate = lead.Snapshot.SparksMax;
             True(fate > 0);
             lead.Snapshot.Wounds = 0;
             lead.Snapshot.CriticalDamage = lead.Snapshot.MaxCriticalDamage;
             True(shell.BurnFate(lead.Id), shell.LastError);
-            Eq(fate - 1, lead.Snapshot.FateMax);
+            Eq(fate - 1, lead.Snapshot.SparksMax);
             True(lead.Snapshot.Wounds >= 1);
             True(!lead.Snapshot.Dead);
         });
@@ -290,7 +290,7 @@ static class WiredSystemsTests
             Eq(ShellScreen.Requisition, shell.Screen);
             var pick = choices.First(item => item.Id != choices[0].Id);
             var lead = shell.Party!.Members[0];
-            lead.Snapshot.Influence = 90;
+            lead.Snapshot.Sway = 90;
             shell.ForcedRoll = 1;
             var ok = shell.RequisitionItem(pick.Id, lead.Id);
             True(ok, shell.LastError + " " + shell.LastMessage);
@@ -445,7 +445,7 @@ static class WiredSystemsTests
                 ["id"] = "rumor_whisper",
                 ["title"] = "A quiet berth",
                 ["member_id"] = lead.Id,
-                ["subtlety_risk"] = 0,
+                ["discretion_risk"] = 0,
             });
             shell.ForcedRoll = Math.Min(100, plain + 1);
             True(shell.FollowLead("rumor_whisper"), shell.LastError);
@@ -458,7 +458,7 @@ static class WiredSystemsTests
             FinishWizard(shell);
             shell.StartHubSkirmish();
             True(shell.Encounter is not null, shell.LastError);
-            var fate = shell.Party!.Members.Select(member => member.Snapshot.FateMax).ToList();
+            var fate = shell.Party!.Members.Select(member => member.Snapshot.SparksMax).ToList();
             foreach (var combatant in shell.Encounter!.Combatants.Values.Where(unit => TacticalLoop.IsPlayerFaction(unit.Faction)))
             {
                 combatant.Wounds = 0;
@@ -474,7 +474,7 @@ static class WiredSystemsTests
             shell.Encounter!.Status = "defeat";
             shell.LeaveBattle();
             shell.OpenHub();
-            Eq(fate[0], shell.Party!.Members[0].Snapshot.FateMax);
+            Eq(fate[0], shell.Party!.Members[0].Snapshot.SparksMax);
             True(shell.Party.Members.All(member => member.Snapshot.Wounds >= 1 && !member.Snapshot.Dead));
             True(string.IsNullOrEmpty(shell.PendingFateMemberId));
         });
@@ -487,9 +487,9 @@ static class WiredSystemsTests
             lead.Snapshot.CriticalDamage = lead.Snapshot.MaxCriticalDamage;
             shell.OfferFateSurvival();
             Eq(lead.Id, shell.PendingFateMemberId);
-            var fate = lead.Snapshot.FateMax;
+            var fate = lead.Snapshot.SparksMax;
             True(shell.ResolveFateChoice(true), shell.LastError);
-            Eq(fate - 1, lead.Snapshot.FateMax);
+            Eq(fate - 1, lead.Snapshot.SparksMax);
             True(!lead.Snapshot.Dead && lead.Snapshot.Wounds >= 1);
 
             var decline = Fresh();
@@ -503,8 +503,8 @@ static class WiredSystemsTests
             var empty = Fresh();
             FinishWizard(empty);
             var spent = empty.Party!.Members[0];
-            spent.Snapshot.FateMax = 0;
-            spent.Snapshot.FateCurrent = 0;
+            spent.Snapshot.SparksMax = 0;
+            spent.Snapshot.SparksCurrent = 0;
             spent.Snapshot.CriticalDamage = spent.Snapshot.MaxCriticalDamage;
             empty.OfferFateSurvival();
             True(string.IsNullOrEmpty(empty.PendingFateMemberId));
@@ -565,19 +565,76 @@ static class WiredSystemsTests
             shell.OpenHub();
             True(!shell.RequisitionItem("rebreather_mask"), "requisition outside the picker should fail");
             shell.OpenRequisition();
-            shell.Party!.Members[0].Snapshot.Influence = 0;
+            shell.Party!.Members[0].Snapshot.Sway = 0;
             shell.ForcedRoll = 100;
             True(!shell.RequisitionItem("rebreather_mask"), shell.LastMessage);
             True(!shell.RequisitionItem("rebreather_mask"), "a second attempt should be refused");
-            True(shell.LastError.Contains("already"), shell.LastError);
+            Eq("that store has already been asked for this case", shell.LastError);
             shell.CloseRequisition();
             shell.LeaveSafehouse();
             shell.OpenHub();
             shell.OpenRequisition();
             shell.ForcedRoll = 1;
-            shell.Party.Members[0].Snapshot.Influence = 90;
+            shell.Party.Members[0].Snapshot.Sway = 90;
             True(!shell.RequisitionItem("rebreather_mask"), "leaving the Safe House should not reopen the same request");
-            True(shell.LastError.Contains("already"), shell.LastError);
+            Eq("that store has already been asked for this case", shell.LastError);
+        });
+
+        Test("requisition downtime key holds within a downtime and resets in the next one", () =>
+        {
+            void PlayQuiet(GameShell shell, params string[] choiceIds)
+            {
+                foreach (var choiceId in choiceIds)
+                {
+                    if (shell.Screen == ShellScreen.Case && shell.CampaignState?.CaseState is { Completed: true })
+                        shell.ContinueFromCase();
+                    if (shell.Screen == ShellScreen.Hub && shell.CampaignState?.Phase == "case")
+                        shell.LeaveSafehouse();
+                    shell.ForcedRoll = 1;
+                    if (shell.Case().InDialogue && choiceId != "dialogue:close")
+                        shell.ChooseCase("dialogue:close");
+                    True(shell.ChooseCase(choiceId), $"{choiceId}: {shell.LastError}");
+                    if (shell.Screen == ShellScreen.Case && shell.CampaignState?.CaseState is { Completed: true })
+                        shell.ContinueFromCase();
+                }
+            }
+
+            var shell = Fresh();
+            FinishWizard(shell);
+            var lead = shell.Party!.Members[0];
+            PlayQuiet(shell,
+                "depart_for_pier_nine", "take_quiet_brief", "search_pilings", "follow_ash_stain", "decode_ash_ledger",
+                "tally_to_warehouse", "infiltrate_stacks", "warehouse_to_shrine", "read_rite",
+                "shrine_to_confrontation", "quiet_purge");
+            Eq("downtime", shell.CampaignState!.Phase);
+            shell.OpenHub();
+            shell.OpenRequisition();
+            lead.Snapshot.Sway = 0;
+            shell.ForcedRoll = 100;
+            True(!shell.RequisitionItem("rebreather_mask"), shell.LastMessage);
+            shell.CloseRequisition();
+            // Re-entering the Safe House during the same downtime keeps the limit.
+            shell.OpenRequisition();
+            lead.Snapshot.Sway = 90;
+            shell.ForcedRoll = 1;
+            True(!shell.RequisitionItem("rebreather_mask"), "same downtime should still block the retry");
+            Eq("that store has already been asked for this downtime", shell.LastError);
+            shell.CloseRequisition();
+            // Advance through the second case into a second downtime period.
+            shell.AssignAllDowntime("lay_low");
+            True(shell.ResolveDowntime(), shell.LastError);
+            Eq("cinder_choir", shell.CampaignState.CurrentCaseId);
+            PlayQuiet(shell,
+                "use_pier_nine_mark", "enter_chapel_quiet", "listen_hymn", "climb_loft", "copy_cipher",
+                "loft_to_ossuary", "find_ossuary_brand", "ossuary_to_choir_master", "break_master",
+                "master_to_confrontation", "quiet_silence");
+            Eq("downtime", shell.CampaignState.Phase);
+            shell.OpenHub();
+            shell.OpenRequisition();
+            lead.Snapshot.Sway = 90;
+            shell.ForcedRoll = 1;
+            True(shell.RequisitionItem("rebreather_mask", lead.Id), shell.LastError + " " + shell.LastMessage);
+            True(lead.Snapshot.Inventory.Contains("rebreather_mask") || lead.Snapshot.Gear.Contains("rebreather_mask"), shell.LastMessage);
         });
 
         Test("sustained armour survives save load and the next battle until dropped or downed", () =>
@@ -589,6 +646,9 @@ static class WiredSystemsTests
             lead.Snapshot.ChannelRating = 2;
             lead.Snapshot.Xp = 800;
             lead.Snapshot.XpTotal = 800;
+            // A Willpower of 99 pushes the focus target past 100, so the
+            // focus roll cannot fail: success is forced, not hoped for.
+            lead.Snapshot.Characteristics["wp"] = 99;
             True(shell.LearnPower("lantern_aegis", lead.Id), shell.LastError);
             shell.StartHubSkirmish();
             var guard = 0;
@@ -600,18 +660,20 @@ static class WiredSystemsTests
                 if (shell.Battle().PlayerTurn) shell.EndTurn();
             }
             var unitId = shell.Battle().CurrentUnitId;
+            True(unitId.Length > 0, "no current combatant to focus Lantern Aegis");
             var before = shell.Encounter!.Combatants[unitId].Armour;
-            var focused = false;
-            for (var i = 0; i < 40 && !focused; i++)
-                focused = shell.UsePower("lantern_aegis", unitId);
-            True(focused, shell.LastError);
-            if (shell.LastMessage.Contains("fails"))
-                return;
+            True(shell.UsePower("lantern_aegis", unitId), shell.LastError);
+            True(!shell.LastMessage.Contains("fails"), shell.LastMessage);
+            True(lead.Snapshot.SustainedPowers.Contains("lantern_aegis"), "a forced focus should sustain Lantern Aegis");
             var boosted = shell.Encounter.Combatants[unitId].Armour;
             True(boosted >= before + 2, $"aegis armour {boosted} from {before}");
             True(shell.SaveGame("aegis"), shell.LastError);
             True(shell.LoadGame("aegis"), shell.LastError);
-            var loaded = shell.Encounter!.Combatants.Values.First(unit => TacticalLoop.IsPlayerFaction(unit.Faction) && shell.Party!.Members[0].Id == lead.Id || true);
+            True(shell.Encounter!.Combatants.TryGetValue(unitId, out var loadedUnit), "loaded encounter should still contain the caster");
+            True(loadedUnit is not null, "loaded caster lookup returned null");
+            Eq(boosted, loadedUnit!.Armour);
+            True(loadedUnit.Conditions.Contains("sustained_armour_lantern_aegis"), "loaded caster should keep the armour mark");
+            True(shell.Party!.Members[0].Snapshot.SustainedPowers.Contains("lantern_aegis"), "loaded snapshot should keep the sustained power");
             var live = shell.Encounter.Combatants[unitId];
             Eq(boosted, live.Armour);
             shell.LeaveBattle();
@@ -633,7 +695,90 @@ static class WiredSystemsTests
             shell.Party.Members[0].Snapshot.SustainedPowers.Add("lantern_aegis");
             shell.LeaveBattle();
             True(!shell.Party.Members[0].Snapshot.SustainedPowers.Contains("lantern_aegis"), "a downed caster should lose sustained powers");
-            _ = loaded;
+        });
+
+        Test("an enemy hit that downs a caster strips sustained powers immediately during the battle", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell, "wick_listener");
+            var lead = shell.Party!.Members[0];
+            lead.Snapshot.ChannelRating = 2;
+            lead.Snapshot.Xp = 800;
+            lead.Snapshot.XpTotal = 800;
+            // Focus target past 100: both focuses are forced to succeed.
+            lead.Snapshot.Characteristics["wp"] = 99;
+            True(shell.LearnPower("lantern_aegis", lead.Id), shell.LastError);
+            True(shell.LearnPower("lantern_veil", lead.Id), shell.LastError);
+            shell.StartHubSkirmish();
+            var unitId = "";
+            var before = -1;
+            var sustained = new HashSet<string>(StringComparer.Ordinal);
+            var guard = 0;
+            while (sustained.Count < 2 && shell.Encounter is { Status: "active" } && guard++ < 24)
+            {
+                shell.StepAiUntilPlayer();
+                if (shell.Encounter is not { Status: "active" }) break;
+                if (shell.Battle().CurrentUnitId.Length > 0 && unitId.Length == 0)
+                {
+                    unitId = shell.Battle().CurrentUnitId;
+                    before = shell.Encounter.Combatants[unitId].Armour;
+                }
+                var focusedAny = false;
+                foreach (var powerId in new[] { "lantern_aegis", "lantern_veil" })
+                {
+                    if (sustained.Contains(powerId) || unitId.Length == 0) continue;
+                    if (!shell.Battle().Actions.Any(action => action.Id == "use_power:" + powerId && action.Enabled)) continue;
+                    True(shell.UsePower(powerId, unitId), shell.LastError);
+                    True(!shell.LastMessage.Contains("fails"), shell.LastMessage);
+                    True(lead.Snapshot.SustainedPowers.Contains(powerId), powerId + " should be sustained");
+                    sustained.Add(powerId);
+                    focusedAny = true;
+                }
+                if (focusedAny && sustained.Count == 2) break;
+                if (shell.Battle().PlayerTurn) shell.EndTurn();
+            }
+            True(sustained.Count == 2, "expected both sustained powers to be focused, got " + string.Join(",", sustained));
+            True(unitId.Length > 0 && before >= 0, "caster was never identified");
+            var caster = shell.Encounter!.Combatants[unitId];
+            True(caster.Armour >= before + 2, $"aegis armour {caster.Armour} from base {before}");
+            True(caster.Conditions.Contains("sustained_armour_lantern_aegis"), "caster should carry the armour mark");
+            True(caster.Conditions.Contains("sustained_veil_lantern_veil"), "caster should carry the veil mark");
+            True(caster.SustainedDefenceBonus > 0, "caster should carry the veil defence bonus");
+            // Rig the foes to hit hard and the caster to fall to one hit.
+            foreach (var foe in shell.Encounter.Combatants.Values.Where(unit => !TacticalLoop.IsPlayerFaction(unit.Faction)))
+            {
+                foe.Ws = 99;
+                foe.Bs = 99;
+                foe.Tgh = 1;
+                foe.WeaponBonus = 12;
+                foe.WeaponDamageSides = 10;
+                foe.WeaponDamageCount = 1;
+                foe.WeaponPen = 0;
+                foe.Armour = 0;
+                foe.ArmourByLocation = TacticalLoop.UniformLocationArmour(0);
+            }
+            caster.Wounds = 1;
+            caster.Tgh = 1;
+            lead.Snapshot.Wounds = 1;
+            var downed = false;
+            for (var i = 0; i < 30 && !downed && shell.Encounter is { Status: "active" }; i++)
+            {
+                if (shell.Encounter.PendingReaction is not null)
+                    shell.ResolveReaction("take_hit");
+                else if (shell.Battle().PlayerTurn)
+                    shell.EndTurn();
+                else
+                    shell.StepAi();
+                downed = caster.Wounds <= 0;
+            }
+            True(downed, "rigged enemy fire should have downed the caster");
+            // Assert immediately: no save, no leaving the battle.
+            True(!lead.Snapshot.SustainedPowers.Contains("lantern_aegis"), "downed caster should lose Lantern Aegis at once");
+            True(!lead.Snapshot.SustainedPowers.Contains("lantern_veil"), "downed caster should lose Lantern Veil at once");
+            True(!caster.Conditions.Contains("sustained_armour_lantern_aegis"), "downed caster should lose the armour mark at once");
+            True(!caster.Conditions.Contains("sustained_veil_lantern_veil"), "downed caster should lose the veil mark at once");
+            Eq(0, caster.SustainedDefenceBonus);
+            Eq(before, caster.Armour);
         });
 
         Test("an accepted death stays final after save and load", () =>
@@ -718,7 +863,7 @@ static class WiredSystemsTests
                 ["title"] = "Ash on the tide",
                 ["hook"] = "A hauler saw warm ash.",
                 ["member_id"] = shell.Party!.Members[0].Id,
-                ["subtlety_risk"] = 1,
+                ["discretion_risk"] = 1,
             });
             shell.ForcedRoll = 1;
             True(shell.FollowLead("rumor_test"), shell.LastError);
@@ -890,7 +1035,7 @@ static class WiredSystemsTests
         var lead = shell.Party!.Members[0];
         var plain = shell.SkillTarget(lead.Snapshot, "per", "wits");
         lead.Snapshot.Talents.Add("whisper_network");
-        shell.CampaignState!.Hub.Leads.Add(new Dictionary<string, object?> { ["id"] = "rumor_probe", ["title"] = "A quiet berth", ["member_id"] = lead.Id, ["subtlety_risk"] = 0 });
+        shell.CampaignState!.Hub.Leads.Add(new Dictionary<string, object?> { ["id"] = "rumor_probe", ["title"] = "A quiet berth", ["member_id"] = lead.Id, ["discretion_risk"] = 0 });
         shell.ForcedRoll = Math.Min(100, plain + 1);
         return shell.FollowLead("rumor_probe") && shell.LastMessage.Contains("brings back");
     }
@@ -912,7 +1057,7 @@ static class WiredSystemsTests
         {
             var snap = new MemberSnapshot { Name = "Shock", Characteristics = new Dictionary<string, int> { ["wp"] = 10 }, Talents = talent is null ? [] : [talent] };
             var result = Insanity.ResolveFearTest(new RandomRng(seed), snap, 2, data);
-            if (!result.Success) return result.InsanityAwarded;
+            if (!result.Success) return result.FractureAwarded;
         }
         return -1;
     }
@@ -925,8 +1070,8 @@ static class WiredSystemsTests
         Characteristics = new Dictionary<string, int>(source.Characteristics),
         MaxWounds = source.MaxWounds,
         Wounds = source.Wounds,
-        FateMax = source.FateMax,
-        FateCurrent = source.FateCurrent,
+        SparksMax = source.SparksMax,
+        SparksCurrent = source.SparksCurrent,
     };
 
     static void Eq<T>(T expected, T actual, string what = "")

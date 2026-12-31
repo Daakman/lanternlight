@@ -59,7 +59,7 @@ public sealed partial class GameShell
                     Wounds = snap.Wounds,
                     MaxWounds = snap.MaxWounds,
                     Corruption = snap.Corruption,
-                    Insanity = snap.Insanity,
+                    Fracture = snap.Fracture,
                 });
             }
             Dictionary<string, object> listing;

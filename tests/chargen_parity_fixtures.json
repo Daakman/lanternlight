@@ -490,7 +490,7 @@
         "max_wounds": 11,
         "wounds": 11,
         "corruption": 0,
-        "insanity": 2,
+        "fracture": 2,
         "xp": 400,
         "psychic": false,
         "xp_total": 400,
@@ -498,8 +498,8 @@
         "career_rank": 1,
         "career_rank_title": "Case-Scribe",
         "channel_rating": 0,
-        "fate_max": 3,
-        "fate_current": 3,
+        "sparks_max": 3,
+        "sparks_current": 3,
         "inventory": [
           "case_ledger",
           "glow_rod",
@@ -516,7 +516,7 @@
           "padded_hab_vest",
           "field_apothecary_kit"
         ],
-        "influence": 25
+        "sway": 25
       },
       "expected_summary": {
         "name": "Mira Venn",
@@ -630,7 +630,7 @@
         "max_wounds": 16,
         "wounds": 16,
         "corruption": 2,
-        "insanity": 0,
+        "fracture": 0,
         "xp": 400,
         "psychic": false,
         "xp_total": 400,
@@ -638,8 +638,8 @@
         "career_rank": 1,
         "career_rank_title": "Ash-Warden",
         "channel_rating": 0,
-        "fate_max": 2,
-        "fate_current": 2,
+        "sparks_max": 2,
+        "sparks_current": 2,
         "inventory": [
           "climbing_rig",
           "filter_plugs",
@@ -658,7 +658,7 @@
           "padded_hab_vest",
           "field_apothecary_kit"
         ],
-        "influence": 25
+        "sway": 25
       },
       "expected_summary": {
         "name": "Oren Pell",
@@ -785,7 +785,7 @@
         "max_wounds": 8,
         "wounds": 8,
         "corruption": 0,
-        "insanity": 1,
+        "fracture": 1,
         "xp": 400,
         "psychic": false,
         "xp_total": 400,
@@ -793,8 +793,8 @@
         "career_rank": 1,
         "career_rank_title": "Shaft-Runner",
         "channel_rating": 0,
-        "fate_max": 3,
-        "fate_current": 3,
+        "sparks_max": 3,
+        "sparks_current": 3,
         "inventory": [
           "lockpick_roll",
           "glow_rod",
@@ -813,7 +813,7 @@
           "padded_hab_vest",
           "field_apothecary_kit"
         ],
-        "influence": 25
+        "sway": 25
       },
       "expected_summary": {
         "name": "Sera Quill",
@@ -909,7 +909,7 @@
         "max_wounds": 13,
         "wounds": 13,
         "corruption": 0,
-        "insanity": 0,
+        "fracture": 0,
         "xp": 400,
         "psychic": false,
         "xp_total": 400,
@@ -917,8 +917,8 @@
         "career_rank": 1,
         "career_rank_title": "Shaft-Runner",
         "channel_rating": 0,
-        "fate_max": 2,
-        "fate_current": 2,
+        "sparks_max": 2,
+        "sparks_current": 2,
         "inventory": [
           "hooded_lantern",
           "field_dressing",
@@ -937,7 +937,7 @@
           "padded_hab_vest",
           "field_apothecary_kit"
         ],
-        "influence": 25
+        "sway": 25
       },
       "expected_summary": {
         "name": "Mira Venn",
@@ -1051,7 +1051,7 @@
         "max_wounds": 11,
         "wounds": 11,
         "corruption": 0,
-        "insanity": 0,
+        "fracture": 0,
         "xp": 400,
         "psychic": false,
         "xp_total": 400,
@@ -1059,8 +1059,8 @@
         "career_rank": 1,
         "career_rank_title": "Wick-Watcher",
         "channel_rating": 0,
-        "fate_max": 2,
-        "fate_current": 2,
+        "sparks_max": 2,
+        "sparks_current": 2,
         "inventory": [
           "lockpick_roll",
           "glow_rod",
@@ -1079,7 +1079,7 @@
           "padded_hab_vest",
           "field_apothecary_kit"
         ],
-        "influence": 25
+        "sway": 25
       },
       "expected_summary": {
         "name": "Oren Pell",
@@ -1193,7 +1193,7 @@
         "max_wounds": 13,
         "wounds": 13,
         "corruption": 2,
-        "insanity": 0,
+        "fracture": 0,
         "xp": 400,
         "psychic": false,
         "xp_total": 400,
@@ -1201,8 +1201,8 @@
         "career_rank": 1,
         "career_rank_title": "Wick-Watcher",
         "channel_rating": 0,
-        "fate_max": 3,
-        "fate_current": 3,
+        "sparks_max": 3,
+        "sparks_current": 3,
         "inventory": [
           "hooded_lantern",
           "field_dressing",
@@ -1221,7 +1221,7 @@
           "padded_hab_vest",
           "field_apothecary_kit"
         ],
-        "influence": 25
+        "sway": 25
       },
       "expected_summary": {
         "name": "Sera Quill",
@@ -1335,7 +1335,7 @@
         "max_wounds": 14,
         "wounds": 14,
         "corruption": 0,
-        "insanity": 0,
+        "fracture": 0,
         "xp": 400,
         "psychic": false,
         "xp_total": 400,
@@ -1343,8 +1343,8 @@
         "career_rank": 1,
         "career_rank_title": "Shaft-Runner",
         "channel_rating": 0,
-        "fate_max": 2,
-        "fate_current": 2,
+        "sparks_max": 2,
+        "sparks_current": 2,
         "inventory": [
           "case_ledger",
           "far_glass",
@@ -1363,7 +1363,7 @@
           "padded_hab_vest",
           "field_apothecary_kit"
         ],
-        "influence": 25
+        "sway": 25
       },
       "expected_summary": {
         "name": "Ash",

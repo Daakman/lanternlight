@@ -1,5 +1,5 @@
 {
-  "$comment": "Original Lanternfall isometric exploration rooms for the Emberreach Safe House and case scenes. Engines validate shape and bindings; Game2D renders these layouts. Scenes without a binding use the fallback generator.",
+  "$comment": "Original Vesper Inquest isometric exploration rooms for the Emberreach Safe House and case scenes. Engines validate shape and bindings; Game2D renders these layouts. Scenes without a binding use the fallback generator.",
   "safehouse_id": "emberreach_safehouse",
   "rooms": [
     {

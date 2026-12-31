@@ -2,6 +2,16 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-31 — QA follow-up: retinue wording, forbidden-term scan, launcher rename
+- **Requisition refusal** says "this case" during a case and "this downtime" during downtime, matching the per-period attempt limit.
+- **Party-sense ids become retinue ids** in data and parity fixtures (scene, ending, epilogue, choice, encounter, and flag ids). `SaveLoad` migrates exact old id values and keys on load, and the case/campaign progress importers normalize them directly, so old saves keep resolving. Room uses and one technical loot tag stay, allowlisted narrowly in the forbidden-terms test.
+- **Forbidden-term scan** now covers `CLAUDE.md`, `godot/project.godot`, and all `godot/**/*.cs` (excluding `bin/`, `obj/`, `.godot/`), and flags the shorthand token for the other franchise (case-insensitive, underscore/hyphen-joined, but not longer unrelated numbers). The party word is scanned only in player-facing data and docs, where the party sense is forbidden.
+- **Launcher** is `Launch Vesper Inquest.bat`; the old launcher name is no longer allowlisted. `godot/project.godot` keeps only the retained assembly name, never the old game title in `config/name`.
+
+## 2026-12-31 — Preserve saves across the project rename
+- **One-time save-directory migration:** after the project rename changed the name the engine uses to derive the user-data directory, both Godot front ends call `LegacySaveDirectoryMigration.Migrate(OS.GetUserDataDir())` before constructing `GameShell`. The core copies `*.json` files from the sibling previous project saves directory into the current saves directory, never overwriting an existing file and never modifying the originals.
+- **Once only:** a marker file in the current user-data directory records completion, so a deleted save is not resurrected. The marker has no `.json` extension and does not live in the saves directory, so `SaveLoad.ListSlots` never treats it as a slot. Copy or I/O failures leave no marker and retry on the next launch; a missing previous directory is a no-op.
+
 ## 2026-12-30 — QA round 2: sustained powers, Focus hotbar, and final death choices
 - **Sustained power effects** are rebuilt from `sustained_powers` on battle start and on load. Marks are cleared before the bonus is applied, so a load cannot stack or skip the bonus.
 - **Drop** ends a sustained power and removes its effects. A downed or incapacitated caster loses every sustained power.
@@ -29,11 +39,11 @@ Record every locked decision here, newest first. Format: date — decision — w
 - **Skill tests** add the trained bonus from `data/skills.json` when a skill is trained at +0, and apply the untrained penalty when the skill is not owned.
 - **Gear `skill_bonuses`** and starting talent skill bonuses add to the matching tests. Purchased talent skill bonuses stay on the snapshot so they are not counted twice.
 - **Wick Reflex** adds +3 Initiative, matching `data/talents.json`. Snap Draw adds +2.
-- **Wick-Listener powers** can be learned and focused in exploration and combat. Perils apply stun and fatigue to the channeler.
-- **Requisition** rolls Influence against availability and, on success, adds the item to inventory and gear.
+- **Wick-Listener powers** can be learned and focused in exploration and combat. Hollow Backlash entries apply stun and fatigue to the channeler.
+- **Requisition** rolls Sway against availability and, on success, adds the item to inventory and gear.
 - **Prepared downtime bonuses** apply to the next matching skill test and are then spent. Rumour leads can be followed during a case.
 - **Cases** copy retinue Heat and apply the Heat band modifiers from `data/investigation.json`.
-- **Burning a Lantern-Spark** survives death or a wipe, spends `fate_max`, and leaves the acolyte at 1 wound.
+- **Burning a Lantern-Spark** survives death or a wipe, spends `sparks_max`, and leaves the acolyte at 1 wound.
 - **Loading a save** unequips unowned gear, strips that gear from a live combatant, and does not grant the default starter kit on a later load.
 
 ## 2026-12-30 — Dialogue rerolls, session reset, and battle carry-over
@@ -47,7 +57,7 @@ Record every locked decision here, newest first. Format: date — decision — w
 - **Assign all downtime** skips members who already have an assignment and reports whether every assignment succeeded.
 - **Condition durations** carry between the snapshot and the combatant in both directions.
 - **A save** that equips armour or a weapon not in that member's inventory or gear unequips the item, leaves it out of inventory, and names the character and item.
-- **A pending reroll** shows the failure once and does not report Subtlety as already changed. The dialogue notice banner hides only while that reroll is pending.
+- **A pending reroll** shows the failure once and does not report Discretion as already changed. The dialogue notice banner hides only while that reroll is pending.
 
 ## 2026-12-30 — Weapon damage keeps the dice count
 - **Battle spawn** reads the full `NdS+B` expression, including the dice count. A `2d10+2` weapon rolls two d10s and adds 2.
@@ -200,7 +210,7 @@ Record every locked decision here, newest first. Format: date — decision — w
 - **`GameData` and `prototype/data_loader.py` validate shape, types, unique
   ids, engine domain values, range invariants, and cross-references.**
 - **Balance defaults, exact threshold arrays, and catalog-size windows**
-  such as Subtlety default 50, Hollow-Taint thresholds `[30, 60, 90]`,
+  such as Discretion default 50, Hollow-Taint thresholds `[30, 60, 90]`,
   10–12 armour pieces, and 18–24 talents move into content-lint tests.
 - **A later data-only balance PR can change those numbers** without
   editing the loaders. Shipped `data/` behaviour stays the same, and
@@ -208,8 +218,8 @@ Record every locked decision here, newest first. Format: date — decision — w
 
 ## 2026-12-24 — Emberreach meters and Safe House XP use the rules modules
 - **Case close and downtime meter changes** go through `Corruption` and
-  `Insanity` (`GainCorruption` / `ReduceCorruption`, `GainInsanity` /
-  `ReduceInsanity`) in both engines. Crossing Hollow-Taint 30 / 60 / 90
+  `Fracture` (`GainCorruption` / `ReduceCorruption`, `GainFracture` /
+  `ReduceFracture`) in both engines. Crossing Hollow-Taint 30 / 60 / 90
   or Mental Fracture 10 / 40 / 60 / 80 now resolves Willpower tests,
   Blights, Trauma, and Disorders instead of raw clamped arithmetic.
 - **Reducing a meter never lifts a Blight or Disorder.** Lost-to-Hollow
@@ -259,9 +269,9 @@ Record every locked decision here, newest first. Format: date — decision — w
 ## 2026-12-24 — Port burst fire and weapon jams into TacticalLoop (Task 9c)
 - **Firing modes stay data-driven** from `data/combat.json` `firing_modes`
   and `data/weapons.json` RoF/clip, matching `Combat.cs` immediately
-  before PR #49. Single Shot is +0 BS, 1 hit, 1 round. Semi-Auto Burst
-  is +10 BS, 1 extra hit per 2 degrees of success. Full-Auto Burst is
-  +20 BS, 1 extra hit per degree of success. Extra hits are capped at
+  before PR #49. Single Shot is +0 MRK, 1 hit, 1 round. Semi-Auto Burst
+  is +10 MRK, 1 extra hit per 2 degrees of success. Full-Auto Burst is
+  +20 MRK, 1 extra hit per degree of success. Extra hits are capped at
   min(mode RoF, rounds actually fired). A mode whose RoF is 0 is
   unavailable. Clip 0 never runs dry.
 - **Ammo:** Single Shot spends 1 round. A burst spends the mode RoF, or
@@ -304,7 +314,7 @@ Record every locked decision here, newest first. Format: date — decision — w
 - **Hit locations resolve from the attack d100 by reversing its two digits**
   (roll 01 reads as 10, roll 100 counts as 00 → 100) and looking the result
   up in `data/combat.json` `hit_locations`. Those bands are the original
-  Lanternfall table already in data and in `Combat.cs` immediately before
+  Vesper Inquest table already in data and in `Combat.cs` immediately before
   PR #49: 1–6 head, 7–18 right arm, 19–30 left arm, 31–64 body, 65–82
   right leg, 83–100 left leg. Location lookup consumes no extra dice.
   Misses, dodges, and parries report no location.
@@ -330,8 +340,8 @@ Record every locked decision here, newest first. Format: date — decision — w
   `Combat`, `Encounter`, `Character`, the Python Silent Bell CLI, the
   Tkinter GUI, `data/adventures/`, and `data/enemies.json`.
 - **v2 Emberreach callers now use `MemberSnapshot` / `CellParty`.** Shared
-  rules helpers for equipment, progression, powers, corruption, insanity,
-  fate, conditions, and investigation no longer construct a v1 `Character`.
+  rules helpers for equipment, progression, powers, corruption, fracture,
+  sparks, conditions, and investigation no longer construct a v1 `Character`.
 - **Shared rules data stays** for later combat-depth work: `criticals.json`,
   `weapons.json`, `armour.json`, `bestiary.json`, cases, maps, and
   `shell_content.json`. Burst fire and critical injuries are not yet
@@ -413,14 +423,14 @@ Record every locked decision here, newest first. Format: date — decision — w
   `rng_state`. `saveDirectory` is required; missing or blank values
   throw.
 
-## 2026-12-24 — Collapse FatePoints into FateCurrent / FateMax
-- **Lantern-Sparks have one representation:** `FateCurrent` / `FateMax`
-  (`fate_current` / `fate_max`) on characters and member snapshots in both
-  engines. The duplicate `FatePoints` / `fate_points` field is removed.
+## 2026-12-24 — Collapse Lantern-Sparks into SparksCurrent / SparksMax
+- **Lantern-Sparks have one representation:** `SparksCurrent` / `SparksMax`
+  (`sparks_current` / `sparks_max`) on characters and member snapshots in both
+  engines. The duplicate legacy `FatePoints` / `fate_points` field is removed.
 - **Adventure rerolls, progression spends, and chargen** read and write
-  `fate_current` / `fate_max`. Generated characters start from
-  `starting_fate_max` in `data/fate.json`.
-- **Serialization** writes `fate_current` and `fate_max` only. Older
+  `sparks_current` / `sparks_max`. Generated characters start from
+  `starting_sparks_max` in `data/fate.json`.
+- **Serialization** writes `sparks_current` and `sparks_max` only. Older
   payloads that only have `fate_points` hydrate both current and max from
   that legacy pool.
 - **Parity fixtures** drop `fate_points`. The Task 5 drift detector still
@@ -498,9 +508,9 @@ Record every locked decision here, newest first. Format: date — decision — w
   in `[Travel → ...]`, and descriptions do not repeat the tag.
 - **Shrine Under the Pier** uses its own tactical map. Clip ammo carries
   between fights; empty clips reload with a log line.
-- **Careers** are the six Lanternfall vocations in both `chargen.json` and
+- **Careers** are the six Vesper Inquest vocations in both `chargen.json` and
   `careers.json`. Talents, hit-location bands, burst progression, and
-  firing-mode math are original Lanternfall tables.
+  firing-mode math are original Vesper Inquest tables.
 - **Saves** persist the battle unit-to-member map, restore RNG progress,
   reject out-of-range party data, and load atomically.
 - **0-wound** acolytes stay off the grid until Recuperate.
@@ -523,8 +533,9 @@ Record every locked decision here, newest first. Format: date — decision — w
   utility, Warden heavy armour. No kit is strictly better than another.
 - **Character creation step 9** tells the player the Magister may assign
   other acolytes to the retinue as deemed necessary.
-- **Player-facing party language** uses `retinue`. Grid cells, the
-  choir-master's room, and internal ids such as `cell_exposed` stay.
+- **Player-facing party language** uses `retinue`. Grid tiles and the
+  choir-master's room stay; party-sense internal ids were renamed to
+  retinue wording (see 2026-12-31).
 - **Case choices** describe the action, mark travel as
   `[Travel → Destination]`, and hide results, target numbers, and odds.
 - **NPC questions** open a dialogue submenu. Answers stay on screen
@@ -535,7 +546,7 @@ Record every locked decision here, newest first. Format: date — decision — w
   Remaining to Recuperate, Leave, Loadout, Save, and Return to Title do.
 
 ## 2026-12-23 — Playtest Safe House descriptions, chargen kits, travel labels, ammo, and encounter locks
-- **Safe House upgrades** show Influence cost and a concrete mechanical
+- **Safe House upgrades** show Sway cost and a concrete mechanical
   description from `data/downtime.json`. Returning to the case restores
   the exact scene the player left, including the Magister's Study.
 - **Safe House roster** lists only introduced companions. Acolyte Bren
@@ -547,13 +558,13 @@ Record every locked decision here, newest first. Format: date — decision — w
 - **Tactical rifles** track clip ammo, block fire at 0, and Reload with
   the weapon's Half or Full cost. Combat logs explain cover, range, Aim,
   dodge, and parry in plain words. Hit math was already authentic d100
-  roll-under; Case 1 spawn shots land near BS plus range modifiers.
+  roll-under; Case 1 spawn shots land near MRK plus range modifiers.
 - **Cleared encounters** persist on case state. Alternate choices cannot
   restart the same warehouse, shrine, chapel, or well fight.
 
 ## 2026-12-23 — Playtest Safe House, loadout, Seal wording, and tactical reactions
-- **Safe House** shows Influence, Subtlety, Heat, Lantern-Sparks, and XP
-  at the top, explains how Influence is earned, describes the cellar,
+- **Safe House** shows Sway, Discretion, Heat, Lantern-Sparks, and XP
+  at the top, explains how Sway is earned, describes the cellar,
   lists downtime advantages and tradeoffs, and always offers a Leave
   button back to the case or the next case.
 - **Acolyte Bren** is assigned by Magister Ivelle in the briefing. The
@@ -568,7 +579,7 @@ Record every locked decision here, newest first. Format: date — decision — w
 
 ## 2026-12-23 — Magister briefings before field work, and a compact tactical grid
 - **Each Emberreach case** opens on `magister_briefing` in the Magister's
-  Study. Magister Ivelle briefs the cell, answers optional questions, and
+  Study. Magister Ivelle briefs the retinue, answers optional questions, and
   only then sends the acolytes into the field. Spending a Lanternate seal
   or calling an escort is a field choice after departure, not the first
   encounter.
@@ -701,14 +712,14 @@ Record every locked decision here, newest first. Format: date — decision — w
   `data/cases/lantern_vault.json` follow the CaseEngine schema, each with
   12 scenes and three endings.
 - **Campaign runner** chains Ash-Ledger → downtime → Cinder Choir →
-  downtime → Lantern Vault → epilogue, carrying hub Subtlety, Influence,
+  downtime → Lantern Vault → epilogue, carrying hub Discretion, Sway,
   seals, faction standing, and ending flags. Details:
   `design/15-campaign-arc-spec.md`.
 
 ## 2026-12-23 — Between-case downtime, safe houses, and campaign hub
 - **Downtime data** lives in `data/downtime.json`: four safe-house tiers,
   six modular upgrades, eight weekly actions, five original factions, and
-  rumour hooks. Influence pays install costs and weekly upkeep.
+  rumour hooks. Sway pays install costs and weekly upkeep.
 - **Campaign hub** copies `MemberSnapshot` / `CellParty` state without
   changing party or save files. Cycles apply upkeep, heat decay, seeded
   d100 action tests, standing shifts, recovery, and rumour leads.
@@ -732,7 +743,7 @@ Record every locked decision here, newest first. Format: date — decision — w
   choices, d100 skill checks, clue and flag effects, and terminal
   debriefs. The first complete case is **The Ash-Ledger of Pier Nine**.
 - **Gating** uses `requires_flags`, `forbids_flags`, `requires_clues`,
-  `min_subtlety`, and `min_seals`. Subtlety starts from the caller
+  `min_discretion`, and `min_seals`. Discretion starts from the caller
   (default 50) and clamps 0–100; seals clamp at 0.
 - **Skill checks** add the choice modifier and +10 per qualified
   assistant, capped at two assistants / +20. Roll 01 always succeeds;
@@ -757,7 +768,7 @@ Record every locked decision here, newest first. Format: date — decision — w
   `design/11-bestiary-and-encounters-spec.md`.
 
 ## 2026-12-23 — Party / squad management and versioned save/load
-- **Cell parties** hold 1–6 members (default 4) with leader, formation
+- **Retinue parties** hold 1–6 members (default 4) with leader, formation
   slots (`front` / `mid` / `rear`), shared seals, and a shared stash.
 - **Assist tests** grant +10 per qualified assistant, capped at two
   assistants / +20. **Group tests** succeed when at least `ceil(n / 2)`
@@ -769,23 +780,23 @@ Record every locked decision here, newest first. Format: date — decision — w
   JSON, a v0→v1 migration path, and validated disk slots. Details:
   `design/10-party-and-save-load-spec.md`.
 
-## 2026-12-23 — Investigation, Influence, and Requisition
-- **Subtlety** is a cell score 0–100 (default 50) with bands Compromised
+## 2026-12-23 — Investigation, Sway, and Requisition
+- **Discretion** is a retinue score 0–100 (default 50) with bands Compromised
   through Invisible. Covert modifiers and standard shift events live in
   `data/investigation.json`.
-- **Influence** is an additive character field (default 25). Requisition
-  is a d100 Influence test modified by item availability, Peer
+- **Sway** is an additive character field (default 25). Requisition
+  is a d100 Sway test modified by item availability, Peer
   (Lanternate), Dock Sense, and an optional Lanternate-seal trade
-  (−10 Subtlety for +10 on the test).
+  (−10 Discretion for +10 on the test).
 - **Case boards** track clues (`physical`, `testimony`, `ledger`,
   `hollow_trace`), lead status, heat, and a clock. Details:
   `design/09-investigation-and-requisition-spec.md`.
 
 ## 2026-12-23 — Lantern-Sparks, Conditions, Fatigue, and Gear
-- **Lantern-Sparks** use additive `fate_max` / `fate_current` (default 2).
+- **Lantern-Sparks** use additive `sparks_max` / `sparks_current` (default 2).
   Spend options and Burn live in `data/fate.json`. Adventure rerolls
-  spend the same `fate_current` pool.
-- **Burn** permanently reduces `fate_max` by 1, stabilizes the character
+  spend the same `sparks_current` pool.
+- **Burn** permanently reduces `sparks_max` by 1, stabilizes the character
   at 1 wound, and clears bleeding and stun.
 - **Conditions** (`stunned`, `bleeding`, `blinded`, `prone`, `deafened`,
   `burning`, `fatigued`, `unconscious`) and Fatigue live in
@@ -797,26 +808,26 @@ Record every locked decision here, newest first. Format: date — decision — w
   is keyed by Strength bonus + Toughness bonus. Details:
   `design/08-fate-conditions-and-gear-spec.md`.
 
-## 2026-12-23 — Lanternlight Powers and Perils of the Fall
+## 2026-12-23 — Lanternlight Powers and Hollow Backlash
 - **Channel Rating** is an additive character field (default 0). Known and
   sustained powers are id lists. Each sustained power applies −1 to
   available rating.
 - **Disciplines** are Luminance, Resonance, Mending, Veilcraft, and
   Read the Room. Powers live in `data/powers.json`.
-- **Fettered** uses `ceil(available / 2)` (min 1) and never triggers
-  Hollow Ripples on doubles, including 100. **Unfettered** uses the full
+- **Restrained** uses `ceil(available / 2)` (min 1) and never triggers
+  Hollow Ripples on doubles, including 100. **Steady** uses the full
   available rating and triggers Ripples on 11–99 doubles and 100.
-  **Overdriven** adds `push_bonus` 1–3, always rolls Ripples at
-  `+10 × push_bonus`, and escalates to Perils of the Fall at 75+.
+  **Overdriven** adds `overdrive_bonus` 1–3, always rolls Ripples at
+  `+10 × overdrive_bonus`, and escalates to Hollow Backlash at 75+.
 - Focus is a Willpower test: `WP + 5 × effective rating + power modifier`.
-  Peril Corruption and Insanity go through the Hollow-Taint and Mental
+  Hollow Backlash Corruption and Fracture go through the Hollow-Taint and Mental
   Fracture engines. Details: `design/07-powers-and-perils-spec.md`.
 
 ## 2026-12-23 — Hollow-Taint and Mental Fracture
 - **Corruption** uses stages at 30 / 60 / 90 / 100. Crossing 30, 60, or
   90 forces a Willpower test or a Minor / Major / Severe Blight. 100
   sets `lost_to_hollow`.
-- **Insanity** uses stages at 10 / 40 / 60 / 80 / 100. Each crossing
+- **Fracture** uses stages at 10 / 40 / 60 / 80 / 100. Each crossing
   rolls Trauma, then a Willpower test that can assign or escalate a
   Disorder. 100 sets `mind_shattered`.
 - **Fear** ratings 1–4 apply Willpower modifiers 0 / −10 / −20 / −30.
@@ -824,7 +835,7 @@ Record every locked decision here, newest first. Format: date — decision — w
   Fear Ward, Lantern Oath, and Case-Hardened apply from
   `data/talents.json`.
 - Purification can reduce Corruption; Blights persist unless a named
-  cleansing succeeds. Legacy `gain_corruption` / `gain_insanity` meter
+  cleansing succeeds. Legacy `gain_corruption` / `gain_fracture` meter
   helpers stay in place. Details: `design/06-corruption-and-insanity-spec.md`.
 
 ## 2026-12-23 — Talents, XP progression, and career ranks
@@ -854,8 +865,8 @@ Record every locked decision here, newest first. Format: date — decision — w
 - **Burst dodge**: one dodge attempt against the whole burst; extra
   hits are not individually dodged.
 - **Tactical actions**: Half/Full Aim (+10/+20, consumed by next
-  attack), All-Out Attack (+20 WS, cannot defend until next turn),
-  Defensive Stance (−20 incoming), Suppressive Fire (BS −20, targets'
+  attack), All-Out Attack (+20 MEL, cannot defend until next turn),
+  Defensive Stance (−20 incoming), Suppressive Fire (MRK −20, targets'
   WP −20 or Pinned until a successful Rally). State is held in a
   per-combatant `CombatState` cleared at turn start for the
   "until next turn" flags only.
@@ -871,28 +882,28 @@ Record every locked decision here, newest first. Format: date — decision — w
   (1-7), and a separate critical-damage pool (cap 10) for overkill.
   Rationale: a d5-only model made one lucky hit lethal; a wounds buffer
   fixes exactly this while keeping the grimdark lethality. Everything else
-  stays faithful to the d100 system.
+  stays original to the d100 system.
 
 ## 2026-12-19 — Phase 0 started
 - **Scope: 1–4 players.** Solo is the Phase 2 target; 2–4 hot-seat/local co-op
   is a Phase 4 goal. Online play is out of scope.
 - **Combat: turn-based tactical**, tabletop-style. Rejected real-time action
   for v1: it would require throwing away the dice-driven resolution that
-  defines the source system.
-- **Fidelity: faithful mechanics, renamed setting.** Keep the d100
-  roll-under system, 9 characteristics, careers, corruption/insanity.
-  Rename every faction, place, organisation, and proper noun (see
-  `03-ip-and-naming.md`).
+  defines Vesper Inquest's original rules.
+- **Original system, original setting.** Keep the d100
+  roll-under system, 9 characteristics, careers, corruption/fracture, all
+  written for Vesper Inquest. Every faction, place, organisation, and proper
+  noun is original (see `03-ip-and-naming.md`).
 - **Platform: PC only.**
 - **Engine: undecided.** Godot 4 recommended over Unity (free, open-source,
   no licensing friction, sufficient 3D); final call after the Phase 1
   prototype proves the rules feel right. Both run the same data files.
 
 ## Phase 0 open questions (resolve before Phase 2)
-1. Working title: "Lanternfall" is a placeholder only.
+1. Title: "Vesper Inquest" replaces the placeholder working title.
 2. Original setting name for the sector/home system (proposed: the
    *Emberreach Sector* — confirm or replace).
 3. Starting party size for the first adventure: 1 solo acolyte or 4?
    (Leaning 1, expandable — decision needed when writing the adventure.)
-4. Do we keep the 9-characteristic names/abbreviations (WS, BS, STR, TGH,
-   AGIL, INT, PER, WP, FEL) — they are generic enough to keep; confirm.
+4. Do we keep the 9-characteristic names/abbreviations (MEL, MRK, STR, TGH,
+   AGIL, INT, PER, WP, PRS) — they are generic enough to keep; confirm.

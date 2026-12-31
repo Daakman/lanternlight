@@ -98,8 +98,8 @@
         "fatigue": 2,
         "critical_damage": 1,
         "corruption": 18,
-        "insanity": 9,
-        "influence": 28,
+        "fracture": 9,
+        "sway": 28,
         "xp": 0,
         "xp_total": 0,
         "characteristics": {
@@ -137,8 +137,8 @@
         "fatigue": 1,
         "critical_damage": 1,
         "corruption": 4,
-        "insanity": 2,
-        "influence": 28,
+        "fracture": 2,
+        "sway": 28,
         "xp": 0,
         "xp_total": 0,
         "characteristics": {
@@ -167,16 +167,16 @@
   "create_hub": {
     "campaign_id": "ash_ledger",
     "seed": 42,
-    "influence": 40,
+    "sway": 40,
     "investigation_state": {
-      "subtlety": 44,
+      "discretion": 44,
       "heat": 6
     },
     "expected": {
       "safehouse_tier": "cellar_bolt_hole",
-      "subtlety": 44,
+      "discretion": 44,
       "heat": 6,
-      "influence": 40,
+      "sway": 40,
       "member_ids": [
         "vess",
         "anael"
@@ -184,13 +184,13 @@
     }
   },
   "upgrade_and_install": {
-    "influence_start": 40,
+    "sway_start": 40,
     "upgrade_to": "dockside_loft",
     "install": [
       "apothecary_bench",
       "watch_post"
     ],
-    "expected_influence": 20,
+    "expected_sway": 20,
     "expected_tier": "dockside_loft",
     "expected_upgrades": [
       "apothecary_bench",
@@ -203,9 +203,9 @@
       "setup": {
         "campaign_id": "ash_ledger",
         "seed": 42,
-        "influence": 40,
+        "sway": 40,
         "investigation_state": {
-          "subtlety": 44,
+          "discretion": 44,
           "heat": 6
         },
         "upgrade_to": "dockside_loft",
@@ -229,8 +229,8 @@
         "upkeep_paid": 6,
         "upkeep_unpaid": false,
         "heat": 2,
-        "subtlety": 45,
-        "influence": 14,
+        "discretion": 45,
+        "sway": 14,
         "vess_roll": 32,
         "vess_target": 52,
         "vess_success": true,
@@ -250,9 +250,9 @@
       "setup": {
         "campaign_id": "ash_ledger",
         "seed": 7,
-        "influence": 50,
+        "sway": 50,
         "investigation_state": {
-          "subtlety": 50,
+          "discretion": 50,
           "heat": 4
         },
         "upgrade_to": "dockside_loft",
@@ -282,8 +282,8 @@
         "cycle": 1,
         "upkeep_paid": 6,
         "heat": 2,
-        "subtlety": 51,
-        "influence": 23,
+        "discretion": 51,
+        "sway": 23,
         "vess_roll": 39,
         "vess_target": 54,
         "vess_success": true,
@@ -300,9 +300,9 @@
       "setup": {
         "campaign_id": "night_watch",
         "seed": 99,
-        "influence": 1,
+        "sway": 1,
         "investigation_state": {
-          "subtlety": 30,
+          "discretion": 30,
           "heat": 2
         },
         "assignments": [
@@ -321,8 +321,8 @@
         "upkeep_paid": 0,
         "upkeep_unpaid": true,
         "heat": 4,
-        "subtlety": 29,
-        "influence": 1,
+        "discretion": 29,
+        "sway": 1,
         "vess_success": false,
         "anael_success": false,
         "anael_insanity": 2
@@ -333,9 +333,9 @@
       "setup": {
         "campaign_id": "ash_ledger",
         "seed": 13,
-        "influence": 45,
+        "sway": 45,
         "investigation_state": {
-          "subtlety": 55,
+          "discretion": 55,
           "heat": 1
         },
         "upgrade_to": "dockside_loft",
@@ -364,7 +364,7 @@
         "cycle": 1,
         "upkeep_paid": 6,
         "heat": 0,
-        "influence": 19,
+        "sway": 19,
         "vess_success": true,
         "vess_xp": 30,
         "vess_xp_gained": 30,
@@ -387,14 +387,14 @@
     "saved_at_utc": "2026-12-23T00:00:00Z",
     "seed": 7,
     "investigation_state": {
-      "subtlety": 44,
+      "discretion": 44,
       "heat": 6
     },
     "expected_member_ids": [
       "vess",
       "anael"
     ],
-    "expected_subtlety": 44,
+    "expected_discretion": 44,
     "expected_heat": 6
   },
   "standing_adjust": [

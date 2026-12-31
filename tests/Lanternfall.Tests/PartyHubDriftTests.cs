@@ -51,9 +51,9 @@ static class PartyHubDriftTests
         var found = PartyHubDriftDetector.Collect(clone, shell.CampaignState!.Hub, "synthetic-wound");
         True(found.Any(item => item.Field == "snapshot.wounds" && item.MemberId == lead.Id),
             PartyHubDriftDetector.FormatReport(found));
-        lead.Snapshot.FateCurrent = Math.Max(0, lead.Snapshot.FateCurrent - 1);
+        lead.Snapshot.SparksCurrent = Math.Max(0, lead.Snapshot.SparksCurrent - 1);
         found = PartyHubDriftDetector.Collect(clone, shell.CampaignState.Hub, "synthetic-spark");
-        True(found.Any(item => item.Field == "snapshot.fate_current"), PartyHubDriftDetector.FormatReport(found));
+        True(found.Any(item => item.Field == "snapshot.sparks_current"), PartyHubDriftDetector.FormatReport(found));
         lead.Name = "Acolyte Drift";
         found = PartyHubDriftDetector.Collect(clone, shell.CampaignState.Hub, "synthetic-name");
         True(found.Any(item => item.Field == "name"), PartyHubDriftDetector.FormatReport(found));
@@ -70,9 +70,9 @@ static class PartyHubDriftTests
         True(compared.Count >= 40, "expected the snapshot surface to stay wide, got " + compared.Count);
         foreach (var required in new[]
                  {
-                     "Wounds", "MaxWounds", "FateCurrent", "FateMax", "EquippedWeapon",
+                     "Wounds", "MaxWounds", "SparksCurrent", "SparksMax", "EquippedWeapon",
                      "EquippedArmour", "EquippedGear", "ArmourRating", "ArmourByLocation", "Characteristics",
-                     "Skills", "Conditions", "Corruption", "Insanity", "Xp", "XpTotal", "Name",
+                     "Skills", "Conditions", "Corruption", "Fracture", "Xp", "XpTotal", "Name",
                      "Inventory", "Gear", "CriticalDamage", "Fatigue", "Disorders", "Blights",
                  })
             True(compared.Contains(required), "detector skipped snapshot property " + required);
@@ -187,7 +187,7 @@ static class PartyHubDriftTests
                 shell.AssignDowntime(member.Id, action);
                 Check(shell, $"seed {seed} downtime assign {action}", found);
             }
-            if (shell.CampaignState?.Hub.Influence >= 5)
+            if (shell.CampaignState?.Hub.Sway >= 5)
             {
                 shell.InstallUpgrade("armoury_locker");
                 Check(shell, $"seed {seed} downtime install armoury locker", found);
@@ -278,7 +278,7 @@ static class PartyHubDriftTests
     static void SpendSparkIfOffered(GameShell shell, List<PartyHubDivergence> found, int seed, string choiceId)
     {
         if (shell.Screen != ShellScreen.Case) return;
-        var sparksBefore = shell.Party?.Members.FirstOrDefault()?.Snapshot.FateCurrent ?? 0;
+        var sparksBefore = shell.Party?.Members.FirstOrDefault()?.Snapshot.SparksCurrent ?? 0;
         shell.ForcedRoll = 100;
         var chose = shell.ChooseCase(choiceId);
         Check(shell, $"seed {seed} spark fail {choiceId}", found);
@@ -287,7 +287,7 @@ static class PartyHubDriftTests
             shell.ForcedRoll = 1;
             True(shell.ChooseCase("reroll:" + choiceId), shell.LastError);
             Check(shell, $"seed {seed} spark spend {choiceId}", found);
-            var sparksAfter = shell.Party?.Members.FirstOrDefault()?.Snapshot.FateCurrent ?? 0;
+            var sparksAfter = shell.Party?.Members.FirstOrDefault()?.Snapshot.SparksCurrent ?? 0;
             True(sparksAfter <= sparksBefore, "Lantern-Spark spend should not raise fate");
         }
         else if (!chose && shell.Case().Choices.Any(choice => choice.Id == choiceId))

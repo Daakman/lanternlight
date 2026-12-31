@@ -54,7 +54,7 @@ public sealed partial class GameShell
         catch (ShellRuleException ex) { Fail(ex.Message); return false; }
     }
 
-    public bool FocusPower(string powerId, string? memberId = null, string mode = "unfettered")
+    public bool FocusPower(string powerId, string? memberId = null, string mode = "unrestrained")
     {
         try
         {
@@ -82,24 +82,29 @@ public sealed partial class GameShell
             if (Screen != ShellScreen.Requisition)
             { Fail("open the requisition list first"); return false; }
             if (!_requisitionTried.Add(itemId))
-            { Fail("that store has already been asked for this visit"); return false; }
+            {
+                Fail(CampaignState is { Phase: "downtime" }
+                    ? "that store has already been asked for this downtime"
+                    : "that store has already been asked for this case");
+                return false;
+            }
             var member = string.IsNullOrEmpty(memberId) ? Party.Members[0] : Party.MemberById(memberId) ?? throw new ShellRuleException("unknown_member", "unknown member");
             CellState? cell = null;
             if (CampaignState is not null)
             {
                 cell = new CellState
                 {
-                    Subtlety = CampaignState.Hub.Subtlety,
+                    Discretion = CampaignState.Hub.Discretion,
                     Heat = CampaignState.Hub.Heat,
                 };
             }
             var result = Investigation.RequisitionItem(MakeShellRng(), member.Snapshot, itemId, _gameData, cell, flashSeal);
             if (CampaignState is not null && cell is not null)
             {
-                CampaignState.Hub.Subtlety = cell.Subtlety;
+                CampaignState.Hub.Discretion = cell.Discretion;
                 CampaignState.Hub.Heat = cell.Heat;
                 if (CampaignState.CaseState is not null)
-                    CampaignState.CaseState.Subtlety = cell.Subtlety;
+                    CampaignState.CaseState.Discretion = cell.Discretion;
             }
             if (result.Success)
             {
@@ -149,9 +154,9 @@ public sealed partial class GameShell
             }
             else
             {
-                var risk = lead.GetValueOrDefault("subtlety_risk") is { } raw ? Convert.ToInt32(raw) : 0;
+                var risk = lead.GetValueOrDefault("discretion_risk") is { } raw ? Convert.ToInt32(raw) : 0;
                 if (risk != 0)
-                    hub.Subtlety = Math.Clamp(hub.Subtlety - risk, 0, 100);
+                    hub.Discretion = Math.Clamp(hub.Discretion - risk, 0, 100);
                 LastMessage = $"{member.Name} follows {title} and comes back with nothing the case can use.";
             }
             LastError = "";
@@ -188,7 +193,7 @@ public sealed partial class GameShell
 
     internal bool TryBurnFateToSurvive(PartyMember member)
     {
-        if (member.Snapshot.FateMax <= 0)
+        if (member.Snapshot.SparksMax <= 0)
             return false;
         if (!member.Snapshot.Dead && member.Snapshot.Wounds > 0 && member.Snapshot.CriticalDamage < member.Snapshot.MaxCriticalDamage)
             return false;
@@ -251,12 +256,20 @@ public sealed partial class GameShell
     readonly HashSet<string> _requisitionTried = new(StringComparer.Ordinal);
     string? _requisitionCaseId;
 
+    // Scope for the one-attempt-per-item limit: the active case, or a
+    // per-period key during downtime. ChapterIndex advances between
+    // downtime periods, so each downtime gets its own key while
+    // re-entering the Safe House within the same downtime keeps it.
+    string RequisitionScope() =>
+        CampaignState is { Phase: "downtime" } ? $"downtime:{CampaignState.ChapterIndex}"
+        : CampaignState?.CurrentCaseId ?? "";
+
     public void OpenRequisition()
     {
         try
         {
             if (Party is null) { Fail("no retinue"); return; }
-            var caseId = CampaignState?.CurrentCaseId ?? "";
+            var caseId = RequisitionScope();
             if (_requisitionCaseId != caseId)
             {
                 _requisitionTried.Clear();

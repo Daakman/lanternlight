@@ -1,5 +1,5 @@
 {
-  "$comment": "Original Lanternfall grimdark bestiary and encounter-threat rules. Engines read stats, budgets, swarm rules, and AI intents from here; never hard-code them.",
+  "$comment": "Original Vesper Inquest grimdark bestiary and encounter-threat rules. Engines read stats, budgets, swarm rules, and AI intents from here; never hard-code them.",
   "factions": [
     {
       "id": "spire_underworld",
@@ -143,7 +143,7 @@
       ],
       "fear_rating": 0,
       "swarm_magnitude": 10,
-      "traits": ["pack", "underhive"],
+      "traits": ["pack", "undercity"],
       "ai_role": "skirmisher",
       "loot_tags": ["scrap_coin", "gutter_token"],
       "description": "Starved stack-runners who hunt in knots, knives still wet with ash-market dye."

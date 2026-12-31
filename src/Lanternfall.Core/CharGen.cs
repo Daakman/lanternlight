@@ -140,7 +140,7 @@ public static class CharGen
             "rolled_base", "rolled_dice_count", "rolled_die_sides", "point_buy_base",
             "point_buy_free_points", "point_buy_max_per_stat", "wounds_die_sides",
             "sparks_die_sides", "omen_die_sides", "skill_choice_bonus", "starting_xp",
-            "starting_rank", "starting_influence", "characteristic_min", "characteristic_max",
+            "starting_rank", "starting_sway", "characteristic_min", "characteristic_max",
             "wounds_min",
         })
         {
@@ -250,13 +250,13 @@ public static class CharGen
             covered.Add((low, high, entryId));
             if (entry.TryGetProperty("characteristic_modifiers", out var omenMods))
                 ModMap(omenMods, charSet, "invalid_characteristic", $"{entryId}: characteristic_modifiers must be an object");
-            foreach (var key in new[] { "wounds_delta", "sparks_delta", "corruption", "insanity" })
+            foreach (var key in new[] { "wounds_delta", "sparks_delta", "corruption", "fracture" })
             {
                 if (entry.TryGetProperty(key, out var delta))
                     AsInt(delta, "invalid_starting_value", $"{entryId}: {key} must be an integer");
             }
             var corruption = entry.TryGetProperty("corruption", out var corr) ? corr.GetInt32() : 0;
-            var insanity = entry.TryGetProperty("insanity", out var ins) ? ins.GetInt32() : 0;
+            var insanity = entry.TryGetProperty("fracture", out var ins) ? ins.GetInt32() : 0;
             Require(corruption >= 0 && insanity >= 0, "invalid_starting_value", $"{entryId}: corruption and insanity must be >= 0");
             if (entry.TryGetProperty("traits", out var traits))
                 AsStrList(traits, "invalid_traits", $"{entryId}: traits must be a list");
@@ -378,13 +378,18 @@ public static class CharGen
         throw new CharGenException("invalid_omen_ranges", $"no omen band covers {omenRoll}");
     }
 
+    /// <summary>Maps pre-rename homeworld ids onto their current ids so legacy
+    /// saves and old chargen inputs still resolve. Delegates to the single
+    /// normalization site in <see cref="SaveLoad"/>.</summary>
+    internal static string NormalizeHomeworldId(string homeworldId) => SaveLoad.NormalizeHomeworldId(homeworldId);
+
     public static Dictionary<string, object?> RollCharacteristics(
         CharGenCatalog data, string homeworldId, int? seed = null, IReadOnlyList<int>? dice = null,
         bool rerollLowest = false, IReadOnlyList<int>? rerollDice = null)
     {
         var catalog = Catalog(data);
         var rules = Rules(catalog);
-        var homeworld = ById(catalog.Root.GetProperty("homeworlds"), homeworldId, "homeworld");
+        var homeworld = ById(catalog.Root.GetProperty("homeworlds"), NormalizeHomeworldId(homeworldId), "homeworld");
         var charIds = catalog.Root.GetProperty("characteristic_ids").EnumerateArray().Select(v => v.GetString()!).ToList();
         var needed = rules.GetProperty("rolled_dice_count").GetInt32() * charIds.Count;
         var faces = new List<int>();
@@ -459,7 +464,7 @@ public static class CharGen
         characteristics = ApplyHomeworld(characteristics, homeworld, rules);
         return new Dictionary<string, object?>
         {
-            ["homeworld_id"] = homeworldId,
+            ["homeworld_id"] = NormalizeHomeworldId(homeworldId),
             ["dice"] = faces,
             ["reroll_dice"] = usedRerollDice,
             ["base_rolls"] = baseRolls,
@@ -496,7 +501,7 @@ public static class CharGen
         var characteristics = charIds.ToDictionary(cid => cid, cid => ClampChar(rules.GetProperty("point_buy_base").GetInt32() + cleaned[cid], rules));
         if (homeworldId is not null)
         {
-            var homeworld = ById(catalog.Root.GetProperty("homeworlds"), homeworldId, "homeworld");
+            var homeworld = ById(catalog.Root.GetProperty("homeworlds"), NormalizeHomeworldId(homeworldId), "homeworld");
             characteristics = ApplyHomeworld(characteristics, homeworld, rules);
         }
         return new Dictionary<string, object?>
@@ -518,6 +523,7 @@ public static class CharGen
         var catalog = Catalog(data);
         var rules = Rules(catalog);
         Require(!string.IsNullOrWhiteSpace(name), "invalid_name", "name is required");
+        homeworldId = NormalizeHomeworldId(homeworldId);
         var homeworld = ById(catalog.Root.GetProperty("homeworlds"), homeworldId, "homeworld");
         var background = ById(catalog.Root.GetProperty("backgrounds"), backgroundId, "background");
         var career = ById(catalog.Root.GetProperty("careers"), careerId, "career");
@@ -619,7 +625,7 @@ public static class CharGen
             MaxWounds = wounds,
             Wounds = wounds,
             Corruption = omen.TryGetProperty("corruption", out var corr) ? corr.GetInt32() : 0,
-            Insanity = omen.TryGetProperty("insanity", out var ins) ? ins.GetInt32() : 0,
+            Fracture = omen.TryGetProperty("fracture", out var ins) ? ins.GetInt32() : 0,
             Xp = career.GetProperty("starting_xp").GetInt32(),
             Psychic = career.GetProperty("psychic").GetBoolean(),
             XpTotal = career.GetProperty("starting_xp").GetInt32(),
@@ -627,8 +633,8 @@ public static class CharGen
             CareerRank = rules.GetProperty("starting_rank").GetInt32(),
             CareerRankTitle = career.GetProperty("rank_1_title").GetString()!,
             ChannelRating = career.GetProperty("channel_rating").GetInt32(),
-            FateMax = sparks,
-            FateCurrent = sparks,
+            SparksMax = sparks,
+            SparksCurrent = sparks,
             Inventory = [.. gear],
             EquippedGear = [.. gear],
             EquippedArmour = [.. equippedArmour],
@@ -636,7 +642,7 @@ public static class CharGen
             ConsumableUses = consumableUses,
             ArmourRating = armourBody,
             ArmourByLocation = armourBody > 0 ? new Dictionary<string, int> { ["body"] = armourBody } : [],
-            Influence = rules.GetProperty("starting_influence").GetInt32(),
+            Sway = rules.GetProperty("starting_sway").GetInt32(),
         };
 
         var summary = new Dictionary<string, object?>

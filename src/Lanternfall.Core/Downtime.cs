@@ -44,8 +44,8 @@ public sealed class CampaignHubState
     public string CampaignId { get; set; } = "campaign";
     public int Cycle { get; set; }
     public int Seed { get; set; } = 1;
-    public int Influence { get; set; } = 25;
-    public int Subtlety { get; set; } = 50;
+    public int Sway { get; set; } = 25;
+    public int Discretion { get; set; } = 50;
     public int Heat { get; set; }
     public string SafehouseTier { get; set; } = "cellar_bolt_hole";
     public List<string> Upgrades { get; set; } = [];
@@ -125,8 +125,8 @@ public sealed class CampaignHubState
             ["campaign_id"] = CampaignId,
             ["cycle"] = Cycle,
             ["seed"] = Seed,
-            ["influence"] = Influence,
-            ["subtlety"] = Subtlety,
+            ["sway"] = Sway,
+            ["discretion"] = Discretion,
             ["heat"] = Heat,
             ["safehouse_tier"] = SafehouseTier,
             ["upgrades"] = Upgrades.Cast<object?>().ToList(),
@@ -225,8 +225,8 @@ public sealed class CampaignHubState
             CampaignId = string.IsNullOrEmpty(SaveLoad.Str(payload, "campaign_id")) ? "campaign" : SaveLoad.Str(payload, "campaign_id"),
             Cycle = SaveLoad.Int(payload, "cycle", 0),
             Seed = payload.ContainsKey("seed") ? SaveLoad.Int(payload, "seed", 0) : 1,
-            Influence = payload.ContainsKey("influence") ? SaveLoad.Int(payload, "influence", defaults.GetProperty("influence").GetInt32()) : defaults.GetProperty("influence").GetInt32(),
-            Subtlety = payload.ContainsKey("subtlety") ? SaveLoad.Int(payload, "subtlety", defaults.GetProperty("subtlety").GetInt32()) : defaults.GetProperty("subtlety").GetInt32(),
+            Sway = payload.ContainsKey("sway") ? SaveLoad.Int(payload, "sway", defaults.GetProperty("sway").GetInt32()) : defaults.GetProperty("sway").GetInt32(),
+            Discretion = payload.ContainsKey("discretion") ? SaveLoad.Int(payload, "discretion", defaults.GetProperty("discretion").GetInt32()) : defaults.GetProperty("discretion").GetInt32(),
             Heat = payload.ContainsKey("heat") ? SaveLoad.Int(payload, "heat", defaults.GetProperty("heat").GetInt32()) : defaults.GetProperty("heat").GetInt32(),
             SafehouseTier = string.IsNullOrEmpty(SaveLoad.Str(payload, "safehouse_tier")) ? defaults.GetProperty("starting_tier").GetString()! : SaveLoad.Str(payload, "safehouse_tier"),
             Upgrades = SaveLoad.StrList(payload, "upgrades"),
@@ -329,7 +329,7 @@ public static class Downtime
             "invalid_defaults", "hub_defaults are required");
         Require(defaults.TryGetProperty("starting_tier", out var startingTier), "invalid_defaults", "starting_tier is required");
         AsStr(startingTier, "invalid_defaults", "starting_tier is required");
-        foreach (var key in new[] { "influence", "influence_min", "influence_max", "subtlety", "subtlety_min", "subtlety_max", "heat", "heat_min", "heat_max", "passive_heat_decay", "unpaid_upkeep_heat" })
+        foreach (var key in new[] { "sway", "sway_min", "sway_max", "discretion", "discretion_min", "discretion_max", "heat", "heat_min", "heat_max", "passive_heat_decay", "unpaid_upkeep_heat" })
         {
             Require(defaults.TryGetProperty(key, out var value), "invalid_defaults", $"hub_defaults.{key} must be an integer");
             AsInt(value, "invalid_defaults", $"hub_defaults.{key} must be an integer");
@@ -388,7 +388,7 @@ public static class Downtime
             AsStr(tier.GetProperty("name"), "invalid_tiers", $"{tierId}: name is required");
             var rank = AsInt(tier.GetProperty("rank"), "invalid_tiers", $"{tierId}: rank must be an integer");
             var capacity = AsInt(tier.GetProperty("capacity"), "invalid_tiers", $"{tierId}: capacity must be an integer");
-            var upkeep = AsInt(tier.GetProperty("upkeep_influence"), "invalid_tiers", $"{tierId}: upkeep_influence must be an integer");
+            var upkeep = AsInt(tier.GetProperty("upkeep_sway"), "invalid_tiers", $"{tierId}: upkeep_sway must be an integer");
             var cost = AsInt(tier.GetProperty("upgrade_cost"), "invalid_tiers", $"{tierId}: upgrade_cost must be an integer");
             var slots = AsInt(tier.GetProperty("upgrade_slots"), "invalid_tiers", $"{tierId}: upgrade_slots must be an integer");
             Require(rank > 0 && capacity > 0 && upkeep >= 0 && cost >= 0 && slots >= 0, "invalid_tiers", $"{tierId}: rank/capacity/upkeep/cost/slots out of range");
@@ -415,10 +415,10 @@ public static class Downtime
             AsStr(upgrade.GetProperty("name"), "invalid_upgrades", $"{upgradeId}: name is required");
             var minTier = AsStr(upgrade.GetProperty("min_tier"), "invalid_upgrades", $"{upgradeId}: min_tier is required");
             Require(tierIds.Contains(minTier), "invalid_upgrades", $"{upgradeId}: unknown min_tier '{minTier}'");
-            var cost = AsInt(upgrade.GetProperty("influence_cost"), "invalid_upgrades", $"{upgradeId}: influence_cost must be an integer");
-            Require(cost >= 0, "invalid_upgrades", $"{upgradeId}: influence_cost must be >= 0");
-            var upkeep = AsInt(upgrade.GetProperty("upkeep_influence"), "invalid_upgrades", $"{upgradeId}: upkeep_influence must be an integer");
-            Require(upkeep >= 0, "invalid_upgrades", $"{upgradeId}: upkeep_influence must be >= 0");
+            var cost = AsInt(upgrade.GetProperty("sway_cost"), "invalid_upgrades", $"{upgradeId}: sway_cost must be an integer");
+            Require(cost >= 0, "invalid_upgrades", $"{upgradeId}: sway_cost must be >= 0");
+            var upkeep = AsInt(upgrade.GetProperty("upkeep_sway"), "invalid_upgrades", $"{upgradeId}: upkeep_sway must be an integer");
+            Require(upkeep >= 0, "invalid_upgrades", $"{upgradeId}: upkeep_sway must be >= 0");
             Require(upgrade.TryGetProperty("bonuses", out var bonuses) && bonuses.ValueKind == JsonValueKind.Object, "invalid_upgrades", $"{upgradeId}: bonuses must be an integer map");
             AsStr(upgrade.GetProperty("description"), "invalid_upgrades", $"{upgradeId}: description is required");
             upgradeIds.Add(upgradeId);
@@ -463,8 +463,8 @@ public static class Downtime
             AsStr(rumor.GetProperty("threat_hint"), "invalid_rumors", $"{rumorId}: threat_hint is required");
             var factionId = AsStr(rumor.GetProperty("faction_id"), "invalid_rumors", $"{rumorId}: faction_id is required");
             Require(factionIds.Contains(factionId), "invalid_rumors", $"{rumorId}: unknown faction '{factionId}'");
-            var risk = AsInt(rumor.GetProperty("subtlety_risk"), "invalid_rumors", $"{rumorId}: subtlety_risk must be an integer");
-            Require(risk >= 0, "invalid_rumors", $"{rumorId}: subtlety_risk must be >= 0");
+            var risk = AsInt(rumor.GetProperty("discretion_risk"), "invalid_rumors", $"{rumorId}: discretion_risk must be an integer");
+            Require(risk >= 0, "invalid_rumors", $"{rumorId}: discretion_risk must be >= 0");
             rumorIds.Add(rumorId);
         }
         Require(rumorIds.Count == rumorIds.Distinct().Count(), "duplicate_rumor", "rumor ids must be unique");
@@ -595,7 +595,7 @@ public static class Downtime
     }
 
     public static CampaignHubState CreateHub(object? party = null, IDictionary<string, object?>? investigationState = null,
-        string campaignId = "campaign", int seed = 1, int? influence = null, DowntimeCatalog? data = null,
+        string campaignId = "campaign", int seed = 1, int? sway = null, DowntimeCatalog? data = null,
         IDictionary<string, List<string>>? damagedGear = null, string notes = "", string? dataDir = null)
     {
         var catalog = ResolveCatalog(data, dataDir);
@@ -625,17 +625,17 @@ public static class Downtime
         }
         if (!string.IsNullOrEmpty(notes))
             cell.Notes = notes;
-        var cellInfluence = influence ?? defaults.GetProperty("influence").GetInt32();
-        if (influence is null && cell.Members.Count > 0)
-            cellInfluence = cell.Members[0].Snapshot.Influence;
+        var cellSway = sway ?? defaults.GetProperty("sway").GetInt32();
+        if (sway is null && cell.Members.Count > 0)
+            cellSway = cell.Members[0].Snapshot.Sway;
         var standing = FactionIds(catalog).ToDictionary(id => id, _ => catalog.Root.GetProperty("reputation").GetProperty("default").GetInt32());
         var hub = new CampaignHubState
         {
             CampaignId = string.IsNullOrEmpty(campaignId) ? "campaign" : campaignId,
             Cycle = 0,
             Seed = seed,
-            Influence = Clamp(cellInfluence, defaults.GetProperty("influence_min").GetInt32(), defaults.GetProperty("influence_max").GetInt32()),
-            Subtlety = Clamp(SaveLoad.Int(investigation, "subtlety", defaults.GetProperty("subtlety").GetInt32()), defaults.GetProperty("subtlety_min").GetInt32(), defaults.GetProperty("subtlety_max").GetInt32()),
+            Sway = Clamp(cellSway, defaults.GetProperty("sway_min").GetInt32(), defaults.GetProperty("sway_max").GetInt32()),
+            Discretion = Clamp(SaveLoad.Int(investigation, "discretion", defaults.GetProperty("discretion").GetInt32()), defaults.GetProperty("discretion_min").GetInt32(), defaults.GetProperty("discretion_max").GetInt32()),
             Heat = Clamp(SaveLoad.Int(investigation, "heat", defaults.GetProperty("heat").GetInt32()), defaults.GetProperty("heat_min").GetInt32(), defaults.GetProperty("heat_max").GetInt32()),
             SafehouseTier = defaults.GetProperty("starting_tier").GetString()!,
             FactionStanding = standing,
@@ -657,14 +657,14 @@ public static class Downtime
         }
         existingHub.AttachParty(party);
         var defaults = ResolveCatalog(data, dataDir).Root.GetProperty("hub_defaults");
-        existingHub.Subtlety = Clamp(SaveLoad.Int(investigation, "subtlety", existingHub.Subtlety), defaults.GetProperty("subtlety_min").GetInt32(), defaults.GetProperty("subtlety_max").GetInt32());
+        existingHub.Discretion = Clamp(SaveLoad.Int(investigation, "discretion", existingHub.Discretion), defaults.GetProperty("discretion_min").GetInt32(), defaults.GetProperty("discretion_max").GetInt32());
         existingHub.Heat = Clamp(SaveLoad.Int(investigation, "heat", existingHub.Heat), defaults.GetProperty("heat_min").GetInt32(), defaults.GetProperty("heat_max").GetInt32());
         existingHub.CampaignId = SaveLoad.Str(loaded, "campaign_id", existingHub.CampaignId);
         return existingHub;
     }
 
     public static Dictionary<string, object?> InvestigationPatch(CampaignHubState hub) =>
-        new() { ["subtlety"] = hub.Subtlety, ["heat"] = hub.Heat };
+        new() { ["discretion"] = hub.Discretion, ["heat"] = hub.Heat };
 
     public static Dictionary<string, object?> SerializeHub(CampaignHubState hub) => hub.ToDict();
 
@@ -677,11 +677,11 @@ public static class Downtime
         throw new DowntimeException("invalid_payload", "hub payload must be an object");
     }
 
-    static void SpendInfluence(CampaignHubState hub, int amount, JsonElement defaults)
+    static void SpendSway(CampaignHubState hub, int amount, JsonElement defaults)
     {
-        Require(amount >= 0, "invalid_influence", "cannot spend a negative Influence amount");
-        Require(hub.Influence >= amount, "insufficient_influence", "not enough Influence");
-        hub.Influence = Clamp(hub.Influence - amount, defaults.GetProperty("influence_min").GetInt32(), defaults.GetProperty("influence_max").GetInt32());
+        Require(amount >= 0, "invalid_sway", "cannot spend a negative Sway amount");
+        Require(hub.Sway >= amount, "insufficient_sway", "not enough Sway");
+        hub.Sway = Clamp(hub.Sway - amount, defaults.GetProperty("sway_min").GetInt32(), defaults.GetProperty("sway_max").GetInt32());
     }
 
     public static Dictionary<string, object?> UpgradeSafehouse(CampaignHubState hub, string targetTierId, DowntimeCatalog? data = null, string? dataDir = null)
@@ -691,13 +691,13 @@ public static class Downtime
         var target = TierById(catalog, targetTierId);
         Require(target.GetProperty("rank").GetInt32() == current.GetProperty("rank").GetInt32() + 1, "invalid_upgrade_path",
             "safe house may advance only to the next tier");
-        SpendInfluence(hub, target.GetProperty("upgrade_cost").GetInt32(), catalog.Root.GetProperty("hub_defaults"));
+        SpendSway(hub, target.GetProperty("upgrade_cost").GetInt32(), catalog.Root.GetProperty("hub_defaults"));
         hub.SafehouseTier = target.GetProperty("id").GetString()!;
         return new Dictionary<string, object?>
         {
             ["ok"] = true,
             ["safehouse_tier"] = hub.SafehouseTier,
-            ["influence"] = hub.Influence,
+            ["sway"] = hub.Sway,
             ["capacity"] = target.GetProperty("capacity").GetInt32(),
             ["upgrade_slots"] = target.GetProperty("upgrade_slots").GetInt32(),
         };
@@ -713,14 +713,14 @@ public static class Downtime
         Require(current.GetProperty("rank").GetInt32() >= needed.GetProperty("rank").GetInt32(), "tier_too_low",
             $"{upgradeId} requires {upgrade.GetProperty("min_tier").GetString()}");
         Require(hub.Upgrades.Count < current.GetProperty("upgrade_slots").GetInt32(), "slots_full", "no free upgrade slots");
-        SpendInfluence(hub, upgrade.GetProperty("influence_cost").GetInt32(), catalog.Root.GetProperty("hub_defaults"));
+        SpendSway(hub, upgrade.GetProperty("sway_cost").GetInt32(), catalog.Root.GetProperty("hub_defaults"));
         hub.Upgrades.Add(upgradeId);
         return new Dictionary<string, object?>
         {
             ["ok"] = true,
             ["upgrade_id"] = upgradeId,
             ["upgrades"] = hub.Upgrades.Cast<object?>().ToList(),
-            ["influence"] = hub.Influence,
+            ["sway"] = hub.Sway,
         };
     }
 
@@ -778,10 +778,10 @@ public static class Downtime
         var totals = new Dictionary<string, int>
         {
             ["recuperate_heal"] = 0, ["fatigue_clear"] = 0, ["taint_reduce"] = 0, ["fracture_reduce"] = 0,
-            ["heat_decay"] = 0, ["subtlety_recover"] = 0, ["test_modifier"] = 0, ["recuperate_test"] = 0,
+            ["heat_decay"] = 0, ["discretion_recover"] = 0, ["test_modifier"] = 0, ["recuperate_test"] = 0,
             ["taint_test"] = 0, ["fracture_test"] = 0, ["study_test"] = 0, ["rumor_test"] = 0, ["study_xp"] = 0,
             ["prepared_bonus"] = 0, ["maintenance_test"] = 0, ["restock_count"] = 0, ["repair_count"] = 0,
-            ["lay_low_subtlety"] = 0, ["lay_low_test"] = 0, ["contact_test"] = 0, ["influence_gain"] = 0, ["standing_gain"] = 0,
+            ["lay_low_discretion"] = 0, ["lay_low_test"] = 0, ["contact_test"] = 0, ["sway_gain"] = 0, ["standing_gain"] = 0,
         };
         if (hub.UpkeepUnpaid) return totals;
         void AddBonuses(JsonElement bonuses)
@@ -834,11 +834,11 @@ public static class Downtime
         };
     }
 
-    static int AddInfluence(CampaignHubState hub, MemberSnapshot snapshot, int amount, JsonElement defaults)
+    static int AddSway(CampaignHubState hub, MemberSnapshot snapshot, int amount, JsonElement defaults)
     {
         if (amount == 0) return 0;
-        hub.Influence = Clamp(hub.Influence + amount, defaults.GetProperty("influence_min").GetInt32(), defaults.GetProperty("influence_max").GetInt32());
-        snapshot.Influence = Clamp(snapshot.Influence + amount, defaults.GetProperty("influence_min").GetInt32(), defaults.GetProperty("influence_max").GetInt32());
+        hub.Sway = Clamp(hub.Sway + amount, defaults.GetProperty("sway_min").GetInt32(), defaults.GetProperty("sway_max").GetInt32());
+        snapshot.Sway = Clamp(snapshot.Sway + amount, defaults.GetProperty("sway_min").GetInt32(), defaults.GetProperty("sway_max").GetInt32());
         return amount;
     }
 
@@ -869,10 +869,10 @@ public static class Downtime
         }
 
         var tier = TierById(catalog, hub.SafehouseTier);
-        var upkeep = tier.GetProperty("upkeep_influence").GetInt32();
+        var upkeep = tier.GetProperty("upkeep_sway").GetInt32();
         foreach (var upgradeId in hub.Upgrades)
-            upkeep += UpgradeById(catalog, upgradeId).GetProperty("upkeep_influence").GetInt32();
-        var unpaid = hub.Influence < upkeep;
+            upkeep += UpgradeById(catalog, upgradeId).GetProperty("upkeep_sway").GetInt32();
+        var unpaid = hub.Sway < upkeep;
         var paid = 0;
         if (unpaid)
         {
@@ -883,16 +883,16 @@ public static class Downtime
         {
             hub.UpkeepUnpaid = false;
             paid = upkeep;
-            hub.Influence = Clamp(hub.Influence - upkeep, defaults.GetProperty("influence_min").GetInt32(), defaults.GetProperty("influence_max").GetInt32());
+            hub.Sway = Clamp(hub.Sway - upkeep, defaults.GetProperty("sway_min").GetInt32(), defaults.GetProperty("sway_max").GetInt32());
         }
 
         var bonuses = PaidBonuses(hub, catalog);
         var heatDecay = defaults.GetProperty("passive_heat_decay").GetInt32() + bonuses.GetValueOrDefault("heat_decay");
         var heatBefore = hub.Heat;
         hub.Heat = Clamp(hub.Heat - heatDecay, defaults.GetProperty("heat_min").GetInt32(), defaults.GetProperty("heat_max").GetInt32());
-        var subtletyBefore = hub.Subtlety;
-        if (bonuses.GetValueOrDefault("subtlety_recover") != 0)
-            hub.Subtlety = Clamp(hub.Subtlety + bonuses["subtlety_recover"], defaults.GetProperty("subtlety_min").GetInt32(), defaults.GetProperty("subtlety_max").GetInt32());
+        var discretionBefore = hub.Discretion;
+        if (bonuses.GetValueOrDefault("discretion_recover") != 0)
+            hub.Discretion = Clamp(hub.Discretion + bonuses["discretion_recover"], defaults.GetProperty("discretion_min").GetInt32(), defaults.GetProperty("discretion_max").GetInt32());
 
         var rng = new LcgRng((int)CycleSeed(hub, catalog), catalog);
         var afflictionSeed = CycleSeed(hub, catalog) ^ Fnv1a32($"{hub.CampaignId}:{hub.Cycle}:affliction", catalog);
@@ -994,13 +994,13 @@ public static class Downtime
                         }
                         else if (test is not null && (bool)test["dramatic_failure"]!)
                         {
-                            var gained = IntProp(action, "fail_insanity");
+                            var gained = IntProp(action, "fail_fracture");
                             if (gained > 0)
                                 insanityEvent = InsanityCycleEvent(Insanity.GainInsanity(afflictionRng, snapshot, gained, rules));
                         }
                         outcome["reduced"] = reduced;
                         outcome["corruption"] = snapshot.Corruption;
-                        outcome["insanity"] = snapshot.Insanity;
+                        outcome["fracture"] = snapshot.Fracture;
                         outcome["insanity_event"] = insanityEvent;
                         outcome["thresholds_crossed"] = insanityEvent is null
                             ? new List<object?>()
@@ -1016,7 +1016,7 @@ public static class Downtime
                     {
                         outcome["success"] = false;
                         outcome["reduced"] = 0;
-                        outcome["insanity"] = snapshot.Insanity;
+                        outcome["fracture"] = snapshot.Fracture;
                         outcome["blocked"] = "mind_shattered";
                     }
                     else
@@ -1028,7 +1028,7 @@ public static class Downtime
                             reduced = Convert.ToInt32(Insanity.ReduceInsanity(snapshot, reduced)["removed"]);
                         }
                         outcome["reduced"] = reduced;
-                        outcome["insanity"] = snapshot.Insanity;
+                        outcome["fracture"] = snapshot.Fracture;
                     }
                     break;
                 }
@@ -1036,24 +1036,24 @@ public static class Downtime
                 {
                     var applied = layLowSuccesses < IntProp(action, "stack_cap", 2);
                     var heatDelta = 0;
-                    var subtletyDelta = 0;
+                    var discretionDelta = 0;
                     if (success && applied)
                     {
                         heatDelta = IntProp(action, "heat_decay");
-                        subtletyDelta = IntProp(action, "subtlety_gain") + bonuses.GetValueOrDefault("lay_low_subtlety");
+                        discretionDelta = IntProp(action, "discretion_gain") + bonuses.GetValueOrDefault("lay_low_discretion");
                         hub.Heat = Clamp(hub.Heat - heatDelta, defaults.GetProperty("heat_min").GetInt32(), defaults.GetProperty("heat_max").GetInt32());
-                        hub.Subtlety = Clamp(hub.Subtlety + subtletyDelta, defaults.GetProperty("subtlety_min").GetInt32(), defaults.GetProperty("subtlety_max").GetInt32());
+                        hub.Discretion = Clamp(hub.Discretion + discretionDelta, defaults.GetProperty("discretion_min").GetInt32(), defaults.GetProperty("discretion_max").GetInt32());
                         layLowSuccesses++;
                     }
                     else if (!success)
                     {
-                        subtletyDelta = -IntProp(action, "subtlety_fail_loss");
-                        hub.Subtlety = Clamp(hub.Subtlety + subtletyDelta, defaults.GetProperty("subtlety_min").GetInt32(), defaults.GetProperty("subtlety_max").GetInt32());
+                        discretionDelta = -IntProp(action, "discretion_fail_loss");
+                        hub.Discretion = Clamp(hub.Discretion + discretionDelta, defaults.GetProperty("discretion_min").GetInt32(), defaults.GetProperty("discretion_max").GetInt32());
                     }
                     outcome["heat"] = hub.Heat;
-                    outcome["subtlety"] = hub.Subtlety;
+                    outcome["discretion"] = hub.Discretion;
                     outcome["heat_delta"] = -heatDelta;
-                    outcome["subtlety_delta"] = subtletyDelta;
+                    outcome["discretion_delta"] = discretionDelta;
                     break;
                 }
                 case "drill_and_study":
@@ -1108,15 +1108,15 @@ public static class Downtime
                     var standingDelta = success ? IntProp(action, "standing_success") : IntProp(action, "standing_fail");
                     if (success) standingDelta += bonuses.GetValueOrDefault("standing_gain") + degrees;
                     var standing = AdjustFactionStanding(hub, factionId, standingDelta, catalog);
-                    var influenceGain = success ? IntProp(action, "influence_success") : IntProp(action, "influence_fail");
-                    if (success) influenceGain += bonuses.GetValueOrDefault("influence_gain");
-                    AddInfluence(hub, snapshot, influenceGain, defaults);
+                    var swayGain = success ? IntProp(action, "sway_success") : IntProp(action, "sway_fail");
+                    if (success) swayGain += bonuses.GetValueOrDefault("sway_gain");
+                    AddSway(hub, snapshot, swayGain, defaults);
                     outcome["faction_id"] = factionId;
                     outcome["standing"] = standing["standing"];
                     outcome["standing_delta"] = standing["delta"];
                     outcome["tier"] = standing["tier"];
-                    outcome["influence_gain"] = influenceGain;
-                    outcome["influence"] = hub.Influence;
+                    outcome["sway_gain"] = swayGain;
+                    outcome["sway"] = hub.Sway;
                     break;
                 }
                 case "gather_rumors":
@@ -1133,7 +1133,7 @@ public static class Downtime
                             ["hook"] = rumor.GetProperty("hook").GetString(),
                             ["threat_hint"] = rumor.GetProperty("threat_hint").GetString(),
                             ["faction_id"] = rumor.GetProperty("faction_id").GetString(),
-                            ["subtlety_risk"] = rumor.GetProperty("subtlety_risk").GetInt32(),
+                            ["discretion_risk"] = rumor.GetProperty("discretion_risk").GetInt32(),
                             ["member_id"] = memberId,
                             ["cycle"] = hub.Cycle,
                         };
@@ -1143,10 +1143,10 @@ public static class Downtime
                     }
                     else
                     {
-                        hub.Subtlety = Clamp(hub.Subtlety - IntProp(action, "subtlety_fail_loss"), defaults.GetProperty("subtlety_min").GetInt32(), defaults.GetProperty("subtlety_max").GetInt32());
+                        hub.Discretion = Clamp(hub.Discretion - IntProp(action, "discretion_fail_loss"), defaults.GetProperty("discretion_min").GetInt32(), defaults.GetProperty("discretion_max").GetInt32());
                     }
                     outcome["lead"] = lead;
-                    outcome["subtlety"] = hub.Subtlety;
+                    outcome["discretion"] = hub.Discretion;
                     break;
                 }
             }
@@ -1166,9 +1166,9 @@ public static class Downtime
             ["upkeep_unpaid"] = unpaid,
             ["heat_before"] = heatBefore,
             ["heat"] = hub.Heat,
-            ["subtlety_before"] = subtletyBefore,
-            ["subtlety"] = hub.Subtlety,
-            ["influence"] = hub.Influence,
+            ["discretion_before"] = discretionBefore,
+            ["discretion"] = hub.Discretion,
+            ["sway"] = hub.Sway,
             ["members"] = memberResults,
             ["leads"] = generatedLeads,
             ["meter_summary"] = CycleMeterSummary(memberResults),

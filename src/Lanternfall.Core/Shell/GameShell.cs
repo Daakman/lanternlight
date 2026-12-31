@@ -106,8 +106,8 @@ public sealed partial class GameShell
         {
             SafehouseTier = hub.SafehouseTier,
             SafehouseName = tier.GetProperty("name").GetString() ?? hub.SafehouseTier,
-            Influence = hub.Influence,
-            Subtlety = hub.Subtlety,
+            Sway = hub.Sway,
+            Discretion = hub.Discretion,
             Heat = hub.Heat,
             Cycle = hub.Cycle,
             NextTierId = next?.GetProperty("id").GetString(),
@@ -116,7 +116,7 @@ public sealed partial class GameShell
             CanLaunchCase = CampaignState is { Phase: "case" } || CampaignState is { Phase: "downtime" },
             LaunchLabel = CampaignState?.Phase == "downtime" ? "Resolve Cycle and Launch Next Case" : "Launch Next Case",
             Description = HubCopy("place", tier.TryGetProperty("description", out var tierDesc) ? tierDesc.GetString() ?? "" : ""),
-            InfluenceNote = HubCopy("influence_earn", "Earn Influence by closing cases, Magister commendations, key leads, and Cultivate Contacts."),
+            SwayNote = HubCopy("sway_earn", "Earn Sway by closing cases, Magister commendations, key leads, and Cultivate Contacts."),
             LeaveLabel = LeaveSafehouseLabel(),
             CanLeave = true,
             LanternSparks = LeadSparksSafe(),
@@ -132,7 +132,7 @@ public sealed partial class GameShell
             ReturnTitleDetail = HubCopy("return_title", "Returns to the title screen. Unsaved progress since the last save is not kept."),
             UpgradeDetail = next is null
                 ? HubCopy("upgrade_detail", "The Safe House is already at the highest tier.")
-                : $"Costs {next.Value.GetProperty("upgrade_cost").GetInt32()} Influence. Capacity becomes {next.Value.GetProperty("capacity").GetInt32()} accompanying acolytes. {HubCopy("upgrade_detail", "A higher tier raises capacity and improves recovery.")}",
+                : $"Costs {next.Value.GetProperty("upgrade_cost").GetInt32()} Sway. Capacity becomes {next.Value.GetProperty("capacity").GetInt32()} accompanying acolytes. {HubCopy("upgrade_detail", "A higher tier raises capacity and improves recovery.")}",
             ResourceHelp = HubCopy("resource_help", "Heat is harbour attention. Cycle is the downtime week. XP is experience. Lantern-Sparks reroll one failed investigation."),
             TermHelp = string.Join(" ", new[]
             {
@@ -140,7 +140,7 @@ public sealed partial class GameShell
                 HubCopy("mind_shattered", "Mind-shattered: Mental Fracture has broken the acolyte's nerve."),
                 HubCopy("tagged_gear", "Tagged gear: kit marked damaged or spent in the field."),
             }),
-            Upkeep = tier.GetProperty("upkeep_influence").GetInt32(),
+            Upkeep = tier.GetProperty("upkeep_sway").GetInt32(),
             Capacity = tier.GetProperty("capacity").GetInt32(),
             NextTierCost = next?.GetProperty("upgrade_cost").GetInt32() ?? 0,
             BrenToggleDetail = BrenMember() is { } brenMember
@@ -149,7 +149,7 @@ public sealed partial class GameShell
                     : HubCopy("bren_take", "Acolyte Bren checks his field kit and accompanies the retinue onto the case."))
                 : "",
         };
-        view.ResourceLine = $"Influence {view.Influence}  ·  Subtlety {view.Subtlety}  ·  Heat {view.Heat}  ·  Lantern-Sparks {view.LanternSparks}  ·  XP {view.PartyXp}  ·  Cycle {view.Cycle}  ·  Upkeep {view.Upkeep}  ·  Capacity {view.Capacity}";
+        view.ResourceLine = $"Sway {view.Sway}  ·  Discretion {view.Discretion}  ·  Heat {view.Heat}  ·  Lantern-Sparks {view.LanternSparks}  ·  XP {view.PartyXp}  ·  Cycle {view.Cycle}  ·  Upkeep {view.Upkeep}  ·  Capacity {view.Capacity}";
         view.CompanionNote = CompanionNote();
         foreach (var faction in _downtime.Root.GetProperty("factions").EnumerateArray())
         {
@@ -179,7 +179,7 @@ public sealed partial class GameShell
                 Wounds = snapshot.Wounds,
                 MaxWounds = snapshot.MaxWounds,
                 Corruption = snapshot.Corruption,
-                Insanity = snapshot.Insanity,
+                Fracture = snapshot.Fracture,
                 Assignment = assignment is null ? "" : assignment.GetValueOrDefault("action_id") ?? "",
                 Active = SaveLoad.Bool(member, "active", true),
                 Specialty = CareerDisplayName(snapshot.CareerId, snapshot.CareerRankTitle),
@@ -195,7 +195,7 @@ public sealed partial class GameShell
             {
                 Id = id,
                 Label = upgrade.GetProperty("name").GetString() ?? id,
-                Detail = $"Influence {upgrade.GetProperty("influence_cost").GetInt32()} · min {Downtime.TierById(_downtime, upgrade.GetProperty("min_tier").GetString() ?? hub.SafehouseTier).GetProperty("name").GetString()}. {(upgrade.TryGetProperty("description", out var upgradeDesc) ? upgradeDesc.GetString() ?? "" : "")}{(hub.Upgrades.Contains(id) ? "" : TierRank(hub.SafehouseTier) < TierRank(upgrade.GetProperty("min_tier").GetString() ?? "") ? " Locked until that Safe House tier is reached." : "")}",
+                Detail = $"Sway {upgrade.GetProperty("sway_cost").GetInt32()} · min {Downtime.TierById(_downtime, upgrade.GetProperty("min_tier").GetString() ?? hub.SafehouseTier).GetProperty("name").GetString()}. {(upgrade.TryGetProperty("description", out var upgradeDesc) ? upgradeDesc.GetString() ?? "" : "")}{(hub.Upgrades.Contains(id) ? "" : TierRank(hub.SafehouseTier) < TierRank(upgrade.GetProperty("min_tier").GetString() ?? "") ? " Locked until that Safe House tier is reached." : "")}",
                 Enabled = !hub.Upgrades.Contains(id) && TierRank(hub.SafehouseTier) >= TierRank(upgrade.GetProperty("min_tier").GetString() ?? ""),
             });
         }
@@ -229,7 +229,7 @@ public sealed partial class GameShell
             SceneId = state.CaseState.CurrentSceneId,
             SceneTitle = scene.GetProperty("title").GetString() ?? state.CaseState.CurrentSceneId,
             Prose = CaseEngine.SceneText(scene, state.CaseState),
-            Subtlety = state.CaseState.Subtlety,
+            Discretion = state.CaseState.Discretion,
             Seals = state.CaseState.Seals,
             Clues = state.CaseState.CluesFound.Select(id =>
             {
@@ -901,7 +901,7 @@ public sealed partial class GameShell
             return;
         }
         var member = Party.Members.FirstOrDefault(entry =>
-            entry.Snapshot.Dead && entry.Snapshot.FateMax > 0 && !_fateDeclined.Contains(entry.Id));
+            entry.Snapshot.Dead && entry.Snapshot.SparksMax > 0 && !_fateDeclined.Contains(entry.Id));
         PendingFateMemberId = member?.Id;
     }
 
@@ -1046,21 +1046,21 @@ public sealed partial class GameShell
         }).ToList();
         if (gained.Count > 0)
             narrative += " A clue settles into the case file: " + string.Join(", ", gained) + ".";
-        var subtletyNow = state.CaseState?.Subtlety;
-        if (subtletyNow is int after && cluesBefore is not null)
+        var discretionNow = state.CaseState?.Discretion;
+        if (discretionNow is int after && cluesBefore is not null)
         {
-            // Subtlety is already applied; report the live value when the last message mentioned a shift.
+            // Discretion is already applied; report the live value when the last message mentioned a shift.
         }
         if (state.CaseState is not null)
         {
             var last = state.CaseState.StepLog.LastOrDefault();
             if (last is not null)
             {
-                var delta = SubtletyDeltaForChoice(caseDef, last);
+                var delta = DiscretionDeltaForChoice(caseDef, last);
                 if (delta != 0 && state.CaseState.PendingReroll is null)
                 {
                     var verb = delta > 0 ? "rose" : "fell";
-                    narrative += $" Subtlety {verb} by {Math.Abs(delta)} after that choice, and is now {state.CaseState.Subtlety}.";
+                    narrative += $" Discretion {verb} by {Math.Abs(delta)} after that choice, and is now {state.CaseState.Discretion}.";
                 }
                 else if (state.CaseState.PendingReroll is not null)
                     narrative += " The test failed, and the result is not settled yet.";
@@ -1089,14 +1089,14 @@ public sealed partial class GameShell
     int LeadSparks()
     {
         var lead = LeadSnapshot();
-        return Math.Max(0, lead.FateCurrent);
+        return Math.Max(0, lead.SparksCurrent);
     }
 
     void SpendLeadSpark()
     {
         if (Party?.LeaderId is string leader && Party.MemberById(leader) is { } member)
         {
-            member.Snapshot.FateCurrent = Math.Max(0, member.Snapshot.FateCurrent - 1);
+            member.Snapshot.SparksCurrent = Math.Max(0, member.Snapshot.SparksCurrent - 1);
         }
     }
 
@@ -1205,7 +1205,7 @@ public sealed partial class GameShell
     int LeadSparksSafe()
     {
         try { return LeadSparks(); }
-        catch { return Party?.Members.FirstOrDefault()?.Snapshot.FateCurrent ?? 0; }
+        catch { return Party?.Members.FirstOrDefault()?.Snapshot.SparksCurrent ?? 0; }
     }
 
     static string ActionDetail(JsonElement action)
@@ -1293,8 +1293,8 @@ public sealed partial class GameShell
 
     static string SealStatusLabel(int seals) =>
         seals <= 0 ? "Lanternate Seal: badge of office. Formal invocations are spent; the badge still marks the warrant, but doors that demand a sealed flash stay shut."
-        : seals == 1 ? "Lanternate Seal: badge of office, 1 formal invocation remaining. Presenting it opens doors and spends Subtlety."
-        : $"Lanternate Seal: badge of office, {seals} formal invocations remaining. Presenting it opens doors and spends Subtlety.";
+        : seals == 1 ? "Lanternate Seal: badge of office, 1 formal invocation remaining. Presenting it opens doors and spends Discretion."
+        : $"Lanternate Seal: badge of office, {seals} formal invocations remaining. Presenting it opens doors and spends Discretion.";
 
     void OfferBren()
     {
@@ -1474,7 +1474,7 @@ public sealed partial class GameShell
                     factionBits.Add($"{Pretty(pair.Name)} {pair.Value.GetInt32():+0;-0;0}");
             }
         }
-        var influence = debrief.InfluenceReward + record.InfluenceDelta;
+        var sway = debrief.SwayReward + record.SwayDelta;
         var factionLine = factionBits.Count == 0 ? "Faction standing holds." : "Faction standing: " + string.Join(", ", factionBits) + ".";
         var partyCount = Math.Max(1, state.Hub.ListMembers().Count);
         var xpEach = debrief.XpReward;
@@ -1482,10 +1482,10 @@ public sealed partial class GameShell
         return string.Join("\n", new[]
         {
             debrief.Summary,
-            $"Influence {(influence >= 0 ? "+" : "")}{influence} from this case's close and any commendations earned along the way.",
-            $"Subtlety settles at {record.Subtlety} because the case carried that cover into the ending.",
+            $"Sway {(sway >= 0 ? "+" : "")}{sway} from this case's close and any commendations earned along the way.",
+            $"Discretion settles at {record.Discretion} because the case carried that cover into the ending.",
             $"Heat {(heatDelta >= 0 ? "+" : "")}{heatDelta} from how loudly the ending landed on the harbour.",
-            $"Hollow-Taint {(record.CorruptionDelta >= 0 ? "+" : "")}{record.CorruptionDelta} and Mental Fracture {(record.InsanityDelta >= 0 ? "+" : "")}{record.InsanityDelta} from what the case asked of the retinue.",
+            $"Hollow-Taint {(record.CorruptionDelta >= 0 ? "+" : "")}{record.CorruptionDelta} and Mental Fracture {(record.FractureDelta >= 0 ? "+" : "")}{record.FractureDelta} from what the case asked of the retinue.",
             $"XP +{xpEach} to each acolyte. Retinue XP +{xpTotal}.",
             factionLine,
             "Continue to the Safe House to apply these changes.",
@@ -1517,7 +1517,7 @@ public sealed partial class GameShell
         }
     }
 
-    static int SubtletyDeltaForChoice(JsonElement caseDef, CaseStepLogEntry last)
+    static int DiscretionDeltaForChoice(JsonElement caseDef, CaseStepLogEntry last)
     {
         if (!caseDef.GetProperty("scenes").TryGetProperty(last.FromScene, out var scene))
             return 0;
@@ -1531,14 +1531,14 @@ public sealed partial class GameShell
             {
                 var branch = last.Success == true ? "on_success" : "on_failure";
                 if (choice.TryGetProperty(branch, out blob) && blob.ValueKind == JsonValueKind.Object
-                    && blob.TryGetProperty("subtlety_delta", out var skillDelta))
+                    && blob.TryGetProperty("discretion_delta", out var skillDelta))
                     return skillDelta.GetInt32();
                 return 0;
             }
             if (choice.TryGetProperty("effects", out blob) && blob.ValueKind == JsonValueKind.Object
-                && blob.TryGetProperty("subtlety_delta", out var delta))
+                && blob.TryGetProperty("discretion_delta", out var delta))
                 return delta.GetInt32();
-            if (choice.TryGetProperty("subtlety_delta", out var top))
+            if (choice.TryGetProperty("discretion_delta", out var top))
                 return top.GetInt32();
             return 0;
         }

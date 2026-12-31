@@ -67,7 +67,7 @@ public sealed partial class GameShell
                     Wounds = r.Member.Wounds,
                     MaxWounds = r.Member.MaxWounds,
                     Corruption = r.Member.Corruption,
-                    Insanity = r.Member.Insanity,
+                    Fracture = r.Member.Fracture,
                 }).ToList(),
             };
             if (_draft.BackgroundId is not null)
@@ -237,7 +237,7 @@ public sealed partial class GameShell
                 _host.OfferBren();
                 var seals = Math.Max(1, _recruits.Sum(r => Convert.ToInt32(r.Summary.GetValueOrDefault("starting_seals") ?? 0)));
                 party.Seals = seals;
-                var hub = Downtime.CreateHub(party, new Dictionary<string, object?> { ["subtlety"] = 50, ["heat"] = 0 },
+                var hub = Downtime.CreateHub(party, new Dictionary<string, object?> { ["discretion"] = 50, ["heat"] = 0 },
                     "emberreach_arc", _host.Seed, 40, _host._downtime);
                 _host.CampaignState = Campaign.StartCampaign(_host._campaign, hub, 50, seals, _host.Seed, 40, party, "emberreach_arc", _host._dataDir);
                 _host.ClearPausedScene();
@@ -431,7 +431,7 @@ public sealed partial class GameShell
                 bits.Add($"{(sparks.GetInt32() > 0 ? "+" : "")}{sparks.GetInt32()} Lantern-Sparks");
             if (omenRow.TryGetProperty("corruption", out var corr) && corr.GetInt32() != 0)
                 bits.Add($"+{corr.GetInt32()} Hollow-Taint");
-            if (omenRow.TryGetProperty("insanity", out var ins) && ins.GetInt32() != 0)
+            if (omenRow.TryGetProperty("fracture", out var ins) && ins.GetInt32() != 0)
                 bits.Add($"+{ins.GetInt32()} Mental Fracture");
             var mechanics = bits.Count == 0 ? "" : " (" + string.Join(", ", bits) + ")";
             if (string.IsNullOrEmpty(description)) return mechanics.Trim();
@@ -440,29 +440,29 @@ public sealed partial class GameShell
 
         static string OmenCharLabel(string id) => id switch
         {
-            "ws" => "Weapon Skill",
-            "bs" => "Ballistic Skill",
+            "ws" => "Melee",
+            "bs" => "Marksmanship",
             "str" => "Strength",
             "tgh" => "Toughness",
             "agil" => "Agility",
             "int" => "Intelligence",
             "per" => "Perception",
             "wp" => "Willpower",
-            "fel" => "Fellowship",
+            "fel" => "Presence",
             _ => id,
         };
 
         static string CharLabel(string id) => id switch
         {
-            "ws" => "Weapon Skill (WS)",
-            "bs" => "Ballistic Skill (BS)",
+            "ws" => "Melee (MEL)",
+            "bs" => "Marksmanship (MRK)",
             "str" => "Strength (STR)",
             "tgh" => "Toughness (TGH)",
             "agil" => "Agility (AGIL)",
             "int" => "Intelligence (INT)",
             "per" => "Perception (PER)",
             "wp" => "Willpower (WP)",
-            "fel" => "Fellowship (FEL)",
+            "fel" => "Presence (PRS)",
             _ => id.ToUpperInvariant(),
         };
 

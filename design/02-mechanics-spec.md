@@ -1,9 +1,10 @@
-# Mechanics Spec — Phase 0 (faithful interpretation, house rules marked)
+# Mechanics Spec — Vesper Inquest's Original Rules
 
-This is *our* spec, written from the published system design as understood
-and re-expressed in original words. It is not a transcription of any
-rulebook. Anything marked **[HOUSE RULE]** is our Phase 0 simplification —
-tunable, and flagged so playtesting can revisit it.
+This is Vesper Inquest's own rules spec, written for this game and
+implemented from the data files in `data/`. Anything marked
+**[HOUSE RULE]** is a Vesper Inquest simplification — tunable, and
+flagged so playtesting can revisit it. All numbers live in `data/*.json`;
+see §10.
 
 ## 1. Dice core
 
@@ -21,15 +22,15 @@ Nine characteristics, values as percentages (typical starting range 25–60):
 
 | Abbr | Name | Primary uses |
 |---|---|---|
-| WS | Weapon Skill | Melee attack accuracy |
-| BS | Ballistic Skill | Ranged attack accuracy |
+| MEL | Melee | Melee attack accuracy |
+| MRK | Marksmanship | Ranged attack accuracy |
 | STR | Strength | Melee damage, force, Athletics |
 | TGH | Toughness | Wounds, damage reduction, Resistance |
 | AGIL | Agility | Dodge/evade, movement, Mobility |
 | INT | Intelligence | Knowledge, Artifice, Lore |
 | PER | Perception | Situational awareness and noticing detail |
 | WP | Willpower | Psychic power, Mettle, Interrogation |
-| FEL | Fellowship | Social skills, Diplomacy, Chirurgy |
+| PRS | Presence | Social skills, Diplomacy, Chirurgy |
 
 **Characteristic bonus** = floor((value − 1) / 10). E.g. 45 → bonus 4,
 60 → bonus 5. Used for damage, wounds, movement, etc.
@@ -65,18 +66,18 @@ Order: **homeworld → career → characteristics → skills → talents/traits/
 - Career grants a career-path (rank 1), starting skills, talents, gear.
 - **Characteristics** [HOUSE RULE — simplified allocation]: start at a
   base of 30 in each; homeworld/career modifiers apply; player then adds
-  **six +5 bonuses**, max two (+10) per characteristic. (This mirrors the
-  source design's constrained allocation without copying its tables.)
+  **six +5 bonuses**, max two (+10) per characteristic. The cap keeps
+  every starting build within a narrow band while still letting a
+  player lean into one or two strengths.
 
 ## 5. Health, damage, armour
 
 - **Wounds** [Phase 1.1 wounds-buffer model]: `6 + Toughness bonus + d5 +
-  homeworld wounds modifier` at creation (roughly 8–16). The d5-only
-  `d5 + modifier` model (1–7 wounds) made single hits lethal, which the
-  2nd edition fixed by raising starting pools; we adopt that fix while
-  keeping the rest faithful to the d100 system. Advancing Toughness later adds wounds
-  per the career-path rules (Phase 1+). All numbers live in
-  `data/combat.json`.
+  homeworld wounds modifier` at creation (roughly 8–16). A d5-only pool
+  (1–7 wounds) made single hits lethal in playtesting, so Vesper
+  Inquest gives every character a base pool plus a Toughness-scaled
+  buffer. Advancing Toughness later adds wounds per the career-path
+  rules (Phase 1+). All numbers live in `data/combat.json`.
 - **Critical damage** [Phase 1.1]: damage *beyond* remaining
   wounds spills into a separate pool capped at 10. Filling it = death.
   Phase 1.1 uses simple conditions only: `wounded` / `severely wounded`
@@ -99,30 +100,36 @@ Order: **homeworld → career → characteristics → skills → talents/traits/
 
 - Round order by initiative: `AGIL bonus × 10 + d10` [HOUSE RULE].
 - Each activation: move up to movement points, then one action
-  (attack, brace, dodge, use item, cast power). One limited bonus action.
-- Hit test: WS/BS + situational modifiers (range band, cover, moving,
+  (attack, brace, dodge, use item, channel a power). One limited bonus action.
+- Hit test: MEL/MRK + situational modifiers (range band, cover, moving,
   target size) vs. difficulty Normal by default; target may dodge with
   an Agility test (Phase 1+).
 - Weapons are defined in `data/weapons.json`: damage die, penetration,
   range band, traits (automatic, bayonet, etc.).
 
-## 7. Corruption, insanity, fate
+## 7. Corruption, Mental Fracture, and Lantern-Sparks
 
-- **Corruption** and **Insanity** are 0–100 meters. Gains come from
-  witnessing horrors, using psychic powers, and certain choices.
-  Thresholds (10/20/30… as a starting point) trigger mutation or mental
-  disorders [HOUSE RULE values]. At 100 the character is beyond help
-  (removed from the retinue) — the Magister's problem, not a reload prompt.
-- **Lantern-Sparks**: generated characters start with `starting_fate_max`
-  from `data/fate.json` (2). Spend `fate_current` to reroll a failed test
-  or apply another Fate use. Regain between missions up to `fate_max`.
-  Losing all Sparks is a meaningful condition.
+- **Hollow-Taint (Corruption)** and **Mental Fracture** are 0–100 meters.
+  Gains come from witnessing horrors, channeling powers, and certain
+  choices. Thresholds trigger Blights or mental disorders (tables in
+  `data/corruption.json` and `data/insanity.json`). At 100 the character
+  is beyond help (removed from the retinue) — the Magister's problem,
+  not a reload prompt.
+- **Lantern-Sparks**: generated characters start with `starting_sparks_max`
+  from `data/fate.json` (2). Spend `sparks_current` to reroll a failed test
+  or apply another Lantern-Spark use. Regain between missions up to
+  `sparks_max`. Losing all Sparks is a meaningful condition.
 
-## 8. Psychic powers
+## 8. Channeling powers
 
-Deferred to Phase 4 in full. Phase 0 scope: the **Seer** career exists in
-data with a flag `psychic: true`; powers, Hollow backlash, and Hollow effects arrive
-after the non-Seer loop is proven. WP is the scaling characteristic.
+Seers channel the Lanternlight with Willpower tests scaled by their
+Channel Rating. Channeling happens in three modes — **Restrained**
+(halved effective rating, never triggers Hollow Ripples on doubles),
+**Steady** (full rating, doubles trigger Hollow Ripples), and
+**Overdriven** (rating plus an overdrive bonus, Ripples always trigger;
+a Ripple total of 75+ escalates to Hollow Backlash). Hollow Ripples and
+Hollow Backlash are d100 tables in `data/perils.json`; full rules are in
+`design/07-powers-and-perils-spec.md`.
 
 ## 9. Progression
 
@@ -130,8 +137,8 @@ after the non-Seer loop is proven. WP is the scaling characteristic.
 - Advances cost XP on increasing thresholds per characteristic/skill
   (Phase 0 placeholder chart in `data/careers.json`; refine in Phase 1).
 - Career-path ranks gate new talents and special abilities.
-- Talents: a catalogue in Phase 1 (e.g. "Awareness", "Cool under fire"),
-  each with prerequisites — no copied text, original descriptions.
+- Talents: a catalogue in `data/talents.json`, each with prerequisites
+  and original descriptions.
 
 ## 10a. Degrees, firing modes, tactical actions and Lantern's Wrath
 
@@ -142,10 +149,10 @@ after the non-Seer loop is proven. WP is the scaling characteristic.
   failure.
 - **Firing modes** (all values in `data/combat.json` under
   `firing_modes`; weapon RoF/clip/reload in `data/weapons.json`):
-  *Single Shot* — +0, 1 hit, 1 round. *Semi-Auto Burst* — +10 BS, 1 hit
+  *Single Shot* — +0, 1 hit, 1 round. *Semi-Auto Burst* — +10 MRK, 1 hit
   plus 1 extra hit per 2 degrees of success, capped at min(semi RoF,
   rounds actually fired), costing the semi RoF in rounds (or whatever
-  remains). *Full-Auto Burst* — +20 BS, 1 hit plus 1 extra hit per
+  remains). *Full-Auto Burst* — +20 MRK, 1 hit plus 1 extra hit per
   degree of success, capped at min(full RoF, rounds actually fired),
   costing the full RoF in rounds. A mode whose RoF is 0 is unavailable.
   Clip 0 means unlimited ammunition: the weapon never runs dry. A
@@ -164,11 +171,11 @@ after the non-Seer loop is proven. WP is the scaling characteristic.
   Reliable raises it to 100; Unreliable lowers the mode threshold by 5.
 - **Tactical actions** (bonuses in `data/combat.json` under
   `tactical_actions`): *Half Aim* +10 and *Full Aim* +20 to the next
-  attack, consumed by that attack. *All-Out Attack* (melee only) +20 WS;
+  attack, consumed by that attack. *All-Out Attack* (melee only) +20 MEL;
   the attacker cannot dodge or parry until their next turn.
   *Defensive Stance* −20 to incoming attacks until the combatant's next
   turn. *Suppressive Fire* with a full-auto-capable weapon consumes the
-  full-auto RoF (or the remaining clip), makes a BS test at −20, and
+  full-auto RoF (or the remaining clip), makes a MRK test at −20, and
   each target makes a Willpower test at −20 or becomes *Pinned* until a
   successful Willpower *Rally* test. Jams apply to suppressive fire.
   Turn-start clears the "until next turn" flags; pinned and jammed
@@ -221,6 +228,6 @@ after the non-Seer loop is proven. WP is the scaling characteristic.
 
 ## 10. Data-first rule
 
-Every number above lives in `data/*.json` when implemented. Code must not
-hard-code characteristic names, difficulty penalties, or career stats.
+Every number above lives in `data/*.json`. Code must not hard-code
+characteristic names, difficulty penalties, or career stats.
 Changing a JSON value must change the game; that is the test.

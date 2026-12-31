@@ -6,20 +6,21 @@ A grim, investigation-driven tactical RPG. You play one to four
 **Acolytes** attached to a senior **Magister** (a senior investigator) who hunts the Fall, cults of the Other-Kin, and Hollow corruption across a
 decaying, fanatical sector. Missions mix interrogation, evidence-gathering,
 and lethal turn-based combat — and every "success" risks corruption,
-insanity, or making a worse enemy than the one you purged.
+fracture, or making a worse enemy than the one you purged.
 
 ## Pillars
 
 1. **Investigation before violence.** Combat is a tool, not the whole game.
    Clues, interrogations, and choices gate access to better endings.
-2. **Faithful dice, readable results.** Every check is a d100 roll-under
+2. **Original dice, readable results.** Every check is a d100 roll-under
    against a visible target number. Players always know *why* they failed.
-3. **Consequences persist.** Corruption, insanity, wounds, lost gear, and
+3. **Consequences persist.** Corruption, fracture, wounds, lost gear, and
    reputation carry between missions. Death is permanent; Lantern-Sparks are rare.
 4. **Party of strangers.** Acolytes start as acquaintances at best. Trust,
    rivalry, and suspicion are mechanics, not just flavour.
 5. **Original setting, familiar shape.** Same genre grammar, new names,
-   places, factions, and story. No source-book content is reproduced.
+   places, factions, and story. All names, factions, and text are original
+   to Vesper Inquest; nothing is taken from any third-party work.
 
 ## Players & session shape
 
