@@ -1,5 +1,5 @@
 {
-  "$comment": "Original Lanternfall tactical turn-order, action economy, condition ticks, and encounter-loop rules. Engines read every number from here; never hard-code them.",
+  "$comment": "Original Vesper Inquest tactical turn-order, action economy, condition ticks, and encounter-loop rules. Engines read every number from here; never hard-code them.",
   "schema_version": 1,
   "lcg": {
     "multiplier": 1664525,

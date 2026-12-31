@@ -304,7 +304,7 @@ Record every locked decision here, newest first. Format: date — decision — w
 - **Hit locations resolve from the attack d100 by reversing its two digits**
   (roll 01 reads as 10, roll 100 counts as 00 → 100) and looking the result
   up in `data/combat.json` `hit_locations`. Those bands are the original
-  Lanternfall table already in data and in `Combat.cs` immediately before
+  Vesper Inquest table already in data and in `Combat.cs` immediately before
   PR #49: 1–6 head, 7–18 right arm, 19–30 left arm, 31–64 body, 65–82
   right leg, 83–100 left leg. Location lookup consumes no extra dice.
   Misses, dodges, and parries report no location.
@@ -498,9 +498,9 @@ Record every locked decision here, newest first. Format: date — decision — w
   in `[Travel → ...]`, and descriptions do not repeat the tag.
 - **Shrine Under the Pier** uses its own tactical map. Clip ammo carries
   between fights; empty clips reload with a log line.
-- **Careers** are the six Lanternfall vocations in both `chargen.json` and
+- **Careers** are the six Vesper Inquest vocations in both `chargen.json` and
   `careers.json`. Talents, hit-location bands, burst progression, and
-  firing-mode math are original Lanternfall tables.
+  firing-mode math are original Vesper Inquest tables.
 - **Saves** persist the battle unit-to-member map, restore RNG progress,
   reject out-of-range party data, and load atomically.
 - **0-wound** acolytes stay off the grid until Recuperate.
@@ -889,7 +889,7 @@ Record every locked decision here, newest first. Format: date — decision — w
   prototype proves the rules feel right. Both run the same data files.
 
 ## Phase 0 open questions (resolve before Phase 2)
-1. Working title: "Lanternfall" is a placeholder only.
+1. Title: "Vesper Inquest" replaces the placeholder working title.
 2. Original setting name for the sector/home system (proposed: the
    *Emberreach Sector* — confirm or replace).
 3. Starting party size for the first adventure: 1 solo acolyte or 4?

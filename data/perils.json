@@ -1,5 +1,5 @@
 {
-  "$comment": "Original Lanternfall casting modes, Hollow Ripples, and Perils of the Fall. Engines never hard-code these tables.",
+  "$comment": "Original Vesper Inquest casting modes, Hollow Ripples, and Perils of the Fall. Engines never hard-code these tables.",
   "sustained_penalty_per_power": 1,
   "focus_bonus_per_rating": 5,
   "doubles": [11, 22, 33, 44, 55, 66, 77, 88, 99, 100],

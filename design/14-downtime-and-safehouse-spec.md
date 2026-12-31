@@ -1,6 +1,6 @@
 # Between-Case Downtime, Safe House & Campaign Hub Spec
 
-Lanternfall cells spend a week between cases at a safe house. Tiers,
+Vesper Inquest cells spend a week between cases at a safe house. Tiers,
 upgrades, downtime actions, faction standing, rumour hooks, and LCG
 constants live in `data/downtime.json`. C#
 (`src/Lanternfall.Core/Downtime.cs`) is the only rules engine. It must

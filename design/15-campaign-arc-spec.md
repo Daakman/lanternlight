@@ -1,6 +1,6 @@
 # Cases 2–3 and the Emberreach Campaign Arc Spec
 
-Lanternfall campaigns can chain complete case graphs with between-case
+Vesper Inquest campaigns can chain complete case graphs with between-case
 downtime. Case files stay in `data/cases/*.json`. The arc lives in
 `data/campaigns/emberreach_arc.json`. C#
 (`src/Lanternfall.Core/Campaign.cs`) is the only rules engine. It must

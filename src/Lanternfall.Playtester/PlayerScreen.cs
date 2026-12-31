@@ -45,7 +45,7 @@ static class PlayerScreen
             case ShellScreen.Epilogue: RenderEpilogue(shell, text, actions); break;
             case ShellScreen.Load: RenderLoad(shell, text, actions); break;
             case ShellScreen.Save: RenderSave(shell, text, actions); break;
-            default: text.AppendLine("Lanternfall"); break;
+            default: text.AppendLine("Vesper Inquest"); break;
         }
         if (!string.IsNullOrEmpty(shell.LastError))
             text.AppendLine().AppendLine("Note: " + shell.LastError);

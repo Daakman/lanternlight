@@ -1,6 +1,6 @@
 # Fate, Conditions, Fatigue & Gear Spec
 
-Lanternfall survival sits on three additive engines: **Lantern-Sparks**
+Vesper Inquest survival sits on three additive engines: **Lantern-Sparks**
 (Fate), tactical **Conditions** and **Fatigue**, and **Equipment /
 Armour Loadouts**. All numbers live in `data/fate.json`,
 `data/conditions.json`, `data/armour.json`, and `data/gear.json`.

@@ -92,7 +92,7 @@ public partial class Shell : Control
         _root.AddThemeConstantOverride("separation", 8);
         AddChild(_root);
 
-        _status = MakeLabel("Lanternfall", 22, Gold);
+        _status = MakeLabel("Vesper Inquest", 22, Gold);
         _root.AddChild(_status);
         _error = MakeLabel("", 14, Danger);
         _root.AddChild(_error);
@@ -115,7 +115,7 @@ public partial class Shell : Control
         _error.Text = _shell.LastError;
         _status.Text = _shell.Screen switch
         {
-            ShellScreen.Title => "Lanternfall  ·  The Emberreach Arc",
+            ShellScreen.Title => "Vesper Inquest  ·  The Emberreach Arc",
             ShellScreen.CharGen => "Character Creation",
             ShellScreen.Hub => "Safe House",
             ShellScreen.Case => "Case File",
@@ -126,7 +126,7 @@ public partial class Shell : Control
             ShellScreen.Loadout => "Loadout",
             ShellScreen.SpendXp => "Spend Experience",
             ShellScreen.Requisition => "Requisition",
-            _ => "Lanternfall",
+            _ => "Vesper Inquest",
         };
         var chargenStep = _shell.Screen == ShellScreen.CharGen ? _shell.CharGenScreen().Step : -1;
         var resetScroll = _lastScreen != _shell.Screen

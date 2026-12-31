@@ -1,4 +1,4 @@
-﻿# Lanternfall
+﻿# Vesper Inquest
 
 PC turn-based tactical RPG (d100 roll-under, original grimdark investigation setting).
 All names, factions, and text must stay 100% original (see `design/03-ip-and-naming.md`).

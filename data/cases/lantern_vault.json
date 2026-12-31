@@ -1,5 +1,5 @@
 {
-  "$comment": "Original Lanternfall narrative case. Engines read scenes, gating, checks, encounters, and debriefs from here.",
+  "$comment": "Original Vesper Inquest narrative case. Engines read scenes, gating, checks, encounters, and debriefs from here.",
   "id": "lantern_vault",
   "title": "The Sealed Lantern Vault",
   "briefing": "Magister Ivelle lays the last warrant. The ash-ledger of Pier Nine and the hymn of St. Vael both point to a sealed vault under the Curia annex. Someone inside the Lanternate has been selling Hollow-touched ash, and the retinue is meant to open the door.",

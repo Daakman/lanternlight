@@ -1,5 +1,5 @@
 {
-  "$comment": "Original Lanternfall GameShell content tables. Engines read case maps, encounter maps, dialogue greetings, skirmish definitions, and the companion roster from here; never hard-code them.",
+  "$comment": "Original Vesper Inquest GameShell content tables. Engines read case maps, encounter maps, dialogue greetings, skirmish definitions, and the companion roster from here; never hard-code them.",
   "schema_version": 1,
   "default_lead_name": "Acolyte Vale",
   "maps": {

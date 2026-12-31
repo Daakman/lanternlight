@@ -1,5 +1,5 @@
 {
-  "$comment": "Original Lanternfall narrative case. Engines read scenes, gating, checks, encounters, and debriefs from here.",
+  "$comment": "Original Vesper Inquest narrative case. Engines read scenes, gating, checks, encounters, and debriefs from here.",
   "id": "cinder_choir",
   "title": "The Cinder Choir of St. Vael",
   "briefing": "Magister Ivelle seals a second warrant. Cinder Parish of St. Vael is under quarantine. Ash-choir hymns are leaving the chapel, and the people who hear them wake with Hollow-Taint in the blood and Mental Fracture behind the eyes.",

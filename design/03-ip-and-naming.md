@@ -17,7 +17,7 @@ invent a new one.
 | Concept | Our name | Notes |
 |---|---|---|
 | The realm | **The Radiant Reach** / **The Sundered Age** | Original setting label |
-| The game | **Lanternfall** (working title) | Investigators vs. the dark |
+| The game | **Vesper Inquest** | Investigators vs. the dark |
 | Senior investigator | **Magister** | Your retinue answers to her |
 | Junior investigator | **Acolyte** | Generic word — keep |
 | The organisation | **The Lanternate** | Secret order watching for the Fall |

@@ -1,6 +1,6 @@
 # Powers & Perils Spec — Lanternlight Channeling
 
-Lanternfall Seers do not cast “spells” from a borrowed rulebook. They
+Vesper Inquest Seers do not cast “spells” from a borrowed rulebook. They
 **channel the Lanternlight**, and every working risks the Hollow looking
 back. All disciplines, powers, casting modes, Hollow Ripples, and Perils
 of the Fall live in `data/powers.json` and `data/perils.json`. Engines

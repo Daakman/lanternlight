@@ -1,6 +1,6 @@
 # Party, Squad Management & Versioned Save/Load Spec
 
-Lanternfall cells keep a shared roster, seals, and stash, then write that
+Vesper Inquest cells keep a shared roster, seals, and stash, then write that
 state through a versioned save envelope. C# (`Party.cs`, `SaveLoad.cs`)
 is the only rules engine. It must match
 `tests/party_save_parity_fixtures.json`.

@@ -1,5 +1,5 @@
 {
-  "$comment": "Legacy character-generation careers. Emberreach chargen uses data/chargen.json; this roster is the same six Lanternfall-native vocations.",
+  "$comment": "Legacy character-generation careers. Emberreach chargen uses data/chargen.json; this roster is the same six Vesper Inquest-native vocations.",
   "starting_xp": 300,
   "starting_fate_points": 3,
   "advance_thresholds_xp": [

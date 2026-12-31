@@ -1,5 +1,5 @@
 {
-  "$comment": "Original Lanternfall between-case downtime, safe-house, and campaign-hub rules. Engines read tiers, upgrades, actions, factions, rumours, and LCG constants from here; never hard-code them.",
+  "$comment": "Original Vesper Inquest between-case downtime, safe-house, and campaign-hub rules. Engines read tiers, upgrades, actions, factions, rumours, and LCG constants from here; never hard-code them.",
   "cycle_days": 7,
   "lcg": {
     "multiplier": 1664525,

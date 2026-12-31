@@ -1,4 +1,4 @@
-# Lanternfall blind playtest transcript
+# Vesper Inquest blind playtest transcript
 
 Seed: 42
 Cases: 3
@@ -6,7 +6,7 @@ Cases: 3
 ## Title
 
 ```
-Lanternfall
+Vesper Inquest
 The Emberreach Arc
 
 Magister Ivelle binds three warrants into one arc: the ash-ledger of Pier Nine, the cinder choir of St. Vael, and the sealed Lantern Vault. What the retinue carries out of each case walks into the next.
@@ -21,7 +21,7 @@ Actions
 ## Title — start campaign
 
 ```
-Lanternfall
+Vesper Inquest
 The Emberreach Arc
 
 Magister Ivelle binds three warrants into one arc: the ash-ledger of Pier Nine, the cinder choir of St. Vael, and the sealed Lantern Vault. What the retinue carries out of each case walks into the next.

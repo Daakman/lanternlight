@@ -1,5 +1,5 @@
 {
-  "$comment": "Original Lanternfall narrative case. Engines read scenes, gating, checks, encounters, and debriefs from here.",
+  "$comment": "Original Vesper Inquest narrative case. Engines read scenes, gating, checks, encounters, and debriefs from here.",
   "id": "ash_ledger",
   "title": "The Ash-Ledger of Pier Nine",
   "briefing": "Magister Ivelle wants the ash-ledger that left Pier Nine three nights ago. The harbour still smells of wet cinders. Someone is selling Hollow-touched ash by the tally, and the Lanternate wants the book before the next barge.",

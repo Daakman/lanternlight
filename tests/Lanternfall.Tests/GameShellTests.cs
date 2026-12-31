@@ -70,7 +70,7 @@ static class GameShellTests
             var shell = Fresh();
             Eq(ShellScreen.Title, shell.Screen);
             var title = shell.Title();
-            True(title.Title.Contains("Lanternfall"));
+            True(title.Title.Contains("Vesper Inquest"));
             True(title.Briefing.Contains("Pier Nine") || title.Briefing.Contains("ash-ledger") || title.Briefing.Length > 20);
         });
 

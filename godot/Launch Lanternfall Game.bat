@@ -1,5 +1,5 @@
 @echo off
-REM Lanternfall launcher. Requires GODOT_EXE, or a Godot Mono install under
+REM Vesper Inquest launcher. Requires GODOT_EXE, or a Godot Mono install under
 REM %USERPROFILE%\Godot or %ProgramFiles%\Godot. Does not search other users'
 REM profiles and does not fall back to a bare `godot` on PATH.
 if not defined GODOT_EXE (

@@ -1,5 +1,5 @@
 {
-  "$comment": "Original Lanternfall armour. Locations: head, right_arm, left_arm, body, right_leg, left_leg. Overlap is forbidden unless stackable is true.",
+  "$comment": "Original Vesper Inquest armour. Locations: head, right_arm, left_arm, body, right_leg, left_leg. Overlap is forbidden unless stackable is true.",
   "locations": ["head", "right_arm", "left_arm", "body", "right_leg", "left_leg"],
   "armour": [
     {

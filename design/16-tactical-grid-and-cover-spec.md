@@ -1,6 +1,6 @@
 # Tactical Grid, Line-of-Sight, Cover, Flanking & Movement Spec
 
-Lanternfall confrontations use a square tile grid. All terrain costs,
+Vesper Inquest confrontations use a square tile grid. All terrain costs,
 range bands, cover values, flanking bonuses, and the three Emberreach
 maps live in `data/tactical_maps.json`. C#
 (`src/Lanternfall.Core/TacticalGrid.cs`) is the only rules engine. It

@@ -49,7 +49,7 @@ static class GoldenTranscriptTests
     static void GoldenFileRecordsSeedAndCases()
     {
         var text = Encoding.UTF8.GetString(GoldenBytes());
-        if (!text.StartsWith("# Lanternfall blind playtest transcript\n", StringComparison.Ordinal))
+        if (!text.StartsWith("# Vesper Inquest blind playtest transcript\n", StringComparison.Ordinal))
             throw new InvalidOperationException("golden transcript header mismatch");
         if (!text.Contains("\nSeed: 42\n", StringComparison.Ordinal))
             throw new InvalidOperationException("golden transcript must record Seed: 42");

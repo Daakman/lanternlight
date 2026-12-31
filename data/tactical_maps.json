@@ -1,5 +1,5 @@
 {
-  "$comment": "Original Lanternfall tactical grid, terrain, range bands, cover, flanking, and Emberreach confrontation maps. Engines read every number from here.",
+  "$comment": "Original Vesper Inquest tactical grid, terrain, range bands, cover, flanking, and Emberreach confrontation maps. Engines read every number from here.",
   "schema_version": 1,
   "coordinate_system": {
     "origin": "north_west",

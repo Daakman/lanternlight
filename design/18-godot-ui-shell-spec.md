@@ -1,6 +1,6 @@
 # Godot C# UI Shell Spec
 
-Lanternfall's playable front-end is a Godot 4.8 Mono Control shell over a
+Vesper Inquest's playable front-end is a Godot 4.8 Mono Control shell over a
 headless C# controller. Rules stay in the C# core. The shell does not
 duplicate the rules engine and does not change combat, character, or
 data-loader files.

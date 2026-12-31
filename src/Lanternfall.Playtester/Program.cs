@@ -245,7 +245,7 @@ static string BuildAutoTranscript(GameShell shell, int seed, int caseLimit)
     // Golden transcripts must be byte-identical on Linux and Windows:
     // UTF-8 without BOM, LF line endings, and no machine-specific paths.
     var transcript = new StringWriter { NewLine = "\n" };
-    transcript.WriteLine("# Lanternfall blind playtest transcript");
+    transcript.WriteLine("# Vesper Inquest blind playtest transcript");
     transcript.WriteLine();
     transcript.WriteLine($"Seed: {seed}");
     transcript.WriteLine($"Cases: {caseLimit}");
@@ -479,7 +479,7 @@ static bool IsFightChoice(string label) =>
 
 static void PrintHelp()
 {
-    Console.WriteLine("Lanternfall blind playtester");
+    Console.WriteLine("Vesper Inquest blind playtester");
     Console.WriteLine("  dotnet run --project src/Lanternfall.Playtester");
     Console.WriteLine("  dotnet run --project src/Lanternfall.Playtester -- --auto-transcript --seed 42");
     Console.WriteLine("  dotnet run --project src/Lanternfall.Playtester -- --auto-transcript --seed 42 --cases 3");

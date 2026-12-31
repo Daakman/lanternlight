@@ -291,7 +291,7 @@ public partial class Game2D : Node2D
         _root.AddThemeConstantOverride("separation", 8);
         _overlay.AddChild(_root);
 
-        _status = MakeLabel("Lanternfall", 22, Gold);
+        _status = MakeLabel("Vesper Inquest", 22, Gold);
         _root.AddChild(_status);
         _error = MakeLabel("", 14, Danger);
         _root.AddChild(_error);
@@ -332,7 +332,7 @@ public partial class Game2D : Node2D
         _error.Text = _shell.LastError;
         _status.Text = _shell.Screen switch
         {
-            ShellScreen.Title => "Lanternfall  ·  The Emberreach Arc",
+            ShellScreen.Title => "Vesper Inquest  ·  The Emberreach Arc",
             ShellScreen.CharGen => "Character Creation",
             ShellScreen.Hub => "Safe House",
             ShellScreen.Case => "Case File",
@@ -343,7 +343,7 @@ public partial class Game2D : Node2D
             ShellScreen.Loadout => "Loadout",
             ShellScreen.SpendXp => "Spend Experience",
             ShellScreen.Requisition => "Requisition",
-            _ => "Lanternfall",
+            _ => "Vesper Inquest",
         };
 
         var inBattle = _shell.Screen == ShellScreen.Battle;

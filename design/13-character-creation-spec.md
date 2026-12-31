@@ -1,6 +1,6 @@
 # Character Creation Wizard Spec
 
-Lanternfall acolytes can be built through a dedicated wizard. Homeworlds,
+Vesper Inquest acolytes can be built through a dedicated wizard. Homeworlds,
 backgrounds, careers, omen bands, and LCG constants live in
 `data/chargen.json`. C# (`src/Lanternfall.Core/CharGen.cs`) is the only
 rules engine. It must match `tests/chargen_parity_fixtures.json`.

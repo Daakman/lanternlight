@@ -1,5 +1,5 @@
 {
-  "$comment": "Original Lanternfall channeling powers. Engines read costs, ratings, and effects from here; never hard-code power stats.",
+  "$comment": "Original Vesper Inquest channeling powers. Engines read costs, ratings, and effects from here; never hard-code power stats.",
   "disciplines": [
     {
       "id": "luminance",

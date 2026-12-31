@@ -1,6 +1,6 @@
 # Corruption & Insanity Spec — Hollow-Taint and Mental Fracture
 
-Lanternfall tracks two 0–100 deterioration meters. **Corruption** is
+Vesper Inquest tracks two 0–100 deterioration meters. **Corruption** is
 Hollow-Taint: the soul taking on the colour of the Hollow. **Insanity**
 is Mental Fracture: the mind cracking under what the Reach asks an
 acolyte to witness. All thresholds, tables, Fear ratings, and

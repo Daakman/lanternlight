@@ -1,4 +1,4 @@
-# Lanternfall
+# Vesper Inquest
 
 A PC, turn-based tactical RPG: a grimdark, investigation-driven game of
 d100 roll-under tests, careers, and lethal tactical combat, with an entirely

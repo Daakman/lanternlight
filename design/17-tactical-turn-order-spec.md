@@ -1,6 +1,6 @@
 # Tactical Turn-Order & Encounter Loop Spec
 
-Lanternfall confrontations run a data-driven initiative and action loop on
+Vesper Inquest confrontations run a data-driven initiative and action loop on
 top of the tactical grid. All initiative numbers, action costs, reaction
 rules, condition ticks, hazard ticks, and AI role maps live in
 `data/turn_order.json`. C# (`src/Lanternfall.Core/TacticalLoop*.cs`) is
@@ -136,7 +136,7 @@ reversed value up in `data/combat.json` `hit_locations`:
 | 65–82 | Right Leg |
 | 83–100 | Left Leg |
 
-Those bands are the original Lanternfall table in `data/combat.json`.
+Those bands are the original Vesper Inquest table in `data/combat.json`.
 Location lookup consumes no dice. Misses, dodges, and parries report no
 location.
 

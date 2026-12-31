@@ -1,6 +1,6 @@
 # Investigation, Influence & Requisition Spec
 
-Lanternfall investigations sit on three additive engines: cell
+Vesper Inquest investigations sit on three additive engines: cell
 **Subtlety**, **Influence** requisition, and the Magister's **case
 board**. All numbers live in `data/investigation.json`. Item rarity is
 read from `availability` on `data/armour.json` and `data/gear.json`.

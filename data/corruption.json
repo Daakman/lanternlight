@@ -1,5 +1,5 @@
 {
-  "$comment": "Original Lanternfall Hollow-Taint rules. Engines read thresholds, tables, and purification costs from here.",
+  "$comment": "Original Vesper Inquest Hollow-Taint rules. Engines read thresholds, tables, and purification costs from here.",
   "meter": "corruption",
   "min": 0,
   "max": 100,

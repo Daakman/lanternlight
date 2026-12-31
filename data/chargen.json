@@ -1,5 +1,5 @@
 {
-  "$comment": "Original Lanternfall character-creation wizard data. Engines read homeworlds, backgrounds, careers, omen bands, and LCG constants from here; never hard-code them.",
+  "$comment": "Original Vesper Inquest character-creation wizard data. Engines read homeworlds, backgrounds, careers, omen bands, and LCG constants from here; never hard-code them.",
   "characteristic_ids": [
     "ws",
     "bs",

@@ -1,5 +1,5 @@
 {
-  "$comment": "Original Lanternfall talent catalog. Costs, prerequisites, and effects are data-driven; engines never hard-code talent stats.",
+  "$comment": "Original Vesper Inquest talent catalog. Costs, prerequisites, and effects are data-driven; engines never hard-code talent stats.",
   "talents": [
     {
       "id": "snap_draw",

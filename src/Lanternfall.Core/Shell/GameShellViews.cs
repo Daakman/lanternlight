@@ -116,7 +116,7 @@ public sealed class ShellRosterRow
 
 public sealed class TitleView
 {
-    public string Title { get; set; } = "Lanternfall";
+    public string Title { get; set; } = "Vesper Inquest";
     public string Subtitle { get; set; } = "The Emberreach Arc";
     public string Briefing { get; set; } = "";
     public bool CanLoad { get; set; }
