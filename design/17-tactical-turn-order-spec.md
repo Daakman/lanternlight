@@ -3,7 +3,7 @@
 Vesper Inquest confrontations run a data-driven initiative and action loop on
 top of the tactical grid. All initiative numbers, action costs, reaction
 rules, condition ticks, hazard ticks, and AI role maps live in
-`data/turn_order.json`. C# (`src/Lanternfall.Core/TacticalLoop*.cs`) is
+`data/turn_order.json`. C# (`src/VesperInquest.Core/TacticalLoop*.cs`) is
 the only rules engine. It must match
 `tests/tactical_loop_parity_fixtures.json`.
 

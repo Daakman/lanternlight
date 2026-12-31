@@ -3,7 +3,7 @@
 Vesper Inquest confrontations use a square tile grid. All terrain costs,
 range bands, cover values, flanking bonuses, and the three Emberreach
 maps live in `data/tactical_maps.json`. C#
-(`src/Lanternfall.Core/TacticalGrid.cs`) is the only rules engine. It
+(`src/VesperInquest.Core/TacticalGrid.cs`) is the only rules engine. It
 must match `tests/tactical_grid_parity_fixtures.json`.
 
 The loader is self-contained. It does not go through `data_loader.py` or

@@ -2,7 +2,7 @@
 
 Vesper Inquest investigations can run as a data-driven case graph. Scenes,
 gating, skill checks, encounters, and debriefs live in
-`data/cases/*.json`. C# (`src/Lanternfall.Core/CaseEngine.cs`) is the
+`data/cases/*.json`. C# (`src/VesperInquest.Core/CaseEngine.cs`) is the
 only rules engine. It must match `tests/case_engine_parity_fixtures.json`.
 
 The loader is self-contained. It does not go through `data_loader.py` or

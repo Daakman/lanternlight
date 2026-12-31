@@ -54,8 +54,8 @@
       and runs headless. Godot.NET.Sdk/GodotSharp vendored in
       `godot/local-feed` (offline restore); `nuget.config` pins it.
 - [x] Phase 1 port, part 1: dice + character generation in
-      `src/Lanternfall.Core` (BCL-only, no Godot deps). Console tests
-      in `tests/Lanternfall.Tests` ported from test_dice/test_character.
+      `src/VesperInquest.Core` (BCL-only, no Godot deps). Console tests
+      in `tests/VesperInquest.Tests` ported from test_dice/test_character.
       Data stays single-source in repo-root `data/` (unchanged).
 - [x] Phase 1 port, part 2: combat (damage expressions, initiative,
       hit/dodge, Toughness/armour/braced, MakeEnemy) + progression
@@ -64,7 +64,7 @@
 - [x] Phase 2 port: adventure engine (scenes/clues/flags, time clock,
       wardrobe, knowledge plays, party assistance) + Godot UI
       (`AdventureData`/`AdventureEngine`/`EncounterRunner` in
-      `src/Lanternfall.Core`). "The Silent Bell"
+      `src/VesperInquest.Core`). "The Silent Bell"
       is playable end-to-end in the Godot build.
 - [x] C# playthrough harness (3 strategies x 20 seeds) mirroring
       `playtest/playtest.py`; console tests include parity fixtures

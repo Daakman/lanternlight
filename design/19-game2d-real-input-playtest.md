@@ -91,10 +91,10 @@ known bugs as well. Remove an entry from that list when the game bug is fixed.
 The blind playtester runs the same probes:
 
 ```
-dotnet run --project src/Lanternfall.Playtester -- --fuzz --seed 42 --fuzz-seeds 8 --steps 200
+dotnet run --project src/VesperInquest.Playtester -- --fuzz --seed 42 --fuzz-seeds 8 --steps 200
 ```
 
-The shared fuzz support lives in `src/Lanternfall.Playtester/FuzzSupport.cs`
+The shared fuzz support lives in `src/VesperInquest.Playtester/FuzzSupport.cs`
 and is linked into the Godot project and the test suite.
 
 ## Mouse coordinates and content stretch

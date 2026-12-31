@@ -9,7 +9,7 @@ data-loader files.
 
 | Layer | Location | Role |
 |---|---|---|
-| Controller / view-models | `src/Lanternfall.Core/Shell/` | Pure C# game loop. Testable with `dotnet run --project tests/Lanternfall.Tests`. |
+| Controller / view-models | `src/VesperInquest.Core/Shell/` | Pure C# game loop. Testable with `dotnet run --project tests/VesperInquest.Tests`. |
 | Godot views | `godot/Shell.tscn`, `godot/Scripts/Shell.cs` | Thin Control scenes that render view-models and forward clicks. |
 | Engines | existing `CharGen`, `Downtime`, `Campaign`, `CaseEngine`, `TacticalGrid`, `TacticalLoop`, `SaveLoad` | Authoritative rules. |
 
@@ -43,9 +43,9 @@ Saves use `SaveLoad.SaveSlot` / `LoadSlot`. The party and investigation patch tr
 
 ## 5. Tests
 
-`tests/Lanternfall.Tests/GameShellTests.cs` drives Title → Character Creation → Case 1 → Downtime Hub → Tactical Skirmish → Save/Load → Cases 2–3 → Epilogue without a window.
+`tests/VesperInquest.Tests/GameShellTests.cs` drives Title → Character Creation → Case 1 → Downtime Hub → Tactical Skirmish → Save/Load → Cases 2–3 → Epilogue without a window.
 
-`tests/Lanternfall.Tests/EmberreachPlaythroughTests.cs` is the automated Emberreach playthrough suite. It runs in CI on every PR through `dotnet run --project tests/Lanternfall.Tests` and walks chargen kits, the Magister dialogue submenu, Safe House return, Loadout, all three cases, and tactical combat.
+`tests/VesperInquest.Tests/EmberreachPlaythroughTests.cs` is the automated Emberreach playthrough suite. It runs in CI on every PR through `dotnet run --project tests/VesperInquest.Tests` and walks chargen kits, the Magister dialogue submenu, Safe House return, Loadout, all three cases, and tactical combat.
 
 `godot/EmberreachPlaythroughSuite.tscn` boots the real `Shell.tscn` UI headlessly and clicks the same campaign controls. `godot/Game2DPlaythroughSuite.tscn` boots the default `Game2D.tscn` cold-start path and drives chargen, dialogue, skill tests, Save/Load v2, exploration, and the isometric board. `godot/Game2DRealInputSuite.tscn` repeats the Game2D walk with real viewport mouse and keyboard events, layout checks, screenshot capture, and multi-seed fuzzing (`design/19-game2d-real-input-playtest.md`). `godot/Run Playthrough Test.bat` runs the two method-driven suites.
 
@@ -55,10 +55,10 @@ Saves use `SaveLoad.SaveSlot` / `LoadSlot`. The party and investigation patch tr
 
 ```
 # Interactive: prints only the player-facing screen and numbered actions
-dotnet run --project src/Lanternfall.Playtester
+dotnet run --project src/VesperInquest.Playtester
 
 # Full-run transcript: chargen, Magister's Study, Safe House, Loadout, a case, and a tactical battle
-dotnet run --project src/Lanternfall.Playtester -- --auto-transcript --seed 42
+dotnet run --project src/VesperInquest.Playtester -- --auto-transcript --seed 42
 ```
 
 Interactive mode accepts a choice index or `q` to quit. Auto-transcript writes Markdown of every screen a first-time player would see.

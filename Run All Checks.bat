@@ -4,7 +4,7 @@ cd /d "%~dp0"
 set "PATH=%USERPROFILE%\.local\bin;%USERPROFILE%\.dotnet;%PATH%"
 
 echo [1/3] Running C# tests...
-dotnet run --project tests/Lanternfall.Tests
+dotnet run --project tests/VesperInquest.Tests
 if errorlevel 1 exit /b 1
 
 echo.
@@ -16,7 +16,7 @@ if errorlevel 1 exit /b 1
 
 echo.
 echo [3/3] Running blind-playtester golden transcript check...
-dotnet run --project src/Lanternfall.Playtester -- --check-golden
+dotnet run --project src/VesperInquest.Playtester -- --check-golden
 if errorlevel 1 exit /b 1
 
 echo.

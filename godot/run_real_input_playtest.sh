@@ -127,7 +127,7 @@ if [[ -d "$SCREENSHOT_DIR" ]]; then
   find "$SCREENSHOT_DIR" -type f -name '*.png' -delete
 fi
 
-dotnet build "$PROJ/Lanternfall.csproj" -warnaserror -v minimal
+dotnet build "$PROJ/VesperInquest.csproj" -warnaserror -v minimal
 
 ARGS=(
   --path "$PROJ"

@@ -23,7 +23,7 @@ if not defined GODOT_EXE (
     echo Could not find a Godot Mono executable. Set GODOT_EXE.
     exit /b 1
 )
-dotnet build Lanternfall.csproj -v minimal
+dotnet build VesperInquest.csproj -v minimal
 if errorlevel 1 exit /b 1
 "%GODOT_EXE%" --headless --path "%PROJ%" res://EmberreachPlaythroughSuite.tscn
 if errorlevel 1 exit /b 1

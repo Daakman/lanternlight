@@ -1,5 +1,5 @@
 using Godot;
-using Lanternfall.Core;
+using VesperInquest.Core;
 
 /// <summary>Isometric unit token: silhouette, active-turn ring, wounds,
 /// ammo pips, callsign, and a downed pose.</summary>

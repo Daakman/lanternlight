@@ -1,5 +1,5 @@
 using Godot;
-using Lanternfall.Core;
+using VesperInquest.Core;
 using System;
 using System.Collections.Generic;
 using System.Linq;

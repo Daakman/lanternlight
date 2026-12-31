@@ -61,7 +61,7 @@ New-Item -ItemType Directory -Force -Path $ArtifactDir, $ScreenshotDir, (Split-P
 if (Test-Path $Report) { Remove-Item -Force $Report }
 if (Test-Path $ScreenshotDir) { Get-ChildItem -Path $ScreenshotDir -Filter *.png -File | Remove-Item -Force }
 
-dotnet build (Join-Path $Proj "Lanternfall.csproj") -warnaserror -v minimal
+dotnet build (Join-Path $Proj "VesperInquest.csproj") -warnaserror -v minimal
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 $godotArgs = @(

@@ -135,7 +135,7 @@ Every d100 uses the shared tens/units pair (`randint(0, 9)` then
 
 ## 8. Parity
 
-C# (`src/Lanternfall.Core/Corruption.cs`,
-`src/Lanternfall.Core/Insanity.cs`) is the only rules engine. It must
+C# (`src/VesperInquest.Core/Corruption.cs`,
+`src/VesperInquest.Core/Insanity.cs`) is the only rules engine. It must
 match every case in `tests/corruption_insanity_parity_fixtures.json`. Combat fixtures stay
 in `tests/parity_fixtures.json`.

@@ -1,5 +1,5 @@
 using Godot;
-using Lanternfall.Core;
+using VesperInquest.Core;
 
 /// <summary>Pan, zoom, and board-clamped follow for the isometric combat camera.</summary>
 public partial class IsoCamera2D : Camera2D

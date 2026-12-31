@@ -118,6 +118,6 @@ Focus order:
 
 ## 8. Parity
 
-C# (`src/Lanternfall.Core/Powers.cs`) is the only rules engine. It must
+C# (`src/VesperInquest.Core/Powers.cs`) is the only rules engine. It must
 match every case in `tests/powers_parity_fixtures.json`. Combat fixtures stay in
 `tests/parity_fixtures.json`.
