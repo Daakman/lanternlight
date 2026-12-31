@@ -2,7 +2,7 @@
 
 Vesper Inquest acolytes can be built through a dedicated wizard. Homeworlds,
 backgrounds, careers, omen bands, and LCG constants live in
-`data/chargen.json`. C# (`src/Lanternfall.Core/CharGen.cs`) is the only
+`data/chargen.json`. C# (`src/VesperInquest.Core/CharGen.cs`) is the only
 rules engine. It must match `tests/chargen_parity_fixtures.json`.
 
 The loader is self-contained. It does not go through `data_loader.py` or

@@ -598,15 +598,15 @@
         "xp": 0,
         "xp_total": 0,
         "characteristics": {
-          "ws": 40,
-          "bs": 40,
+          "mel": 40,
+          "mrk": 40,
           "str": 35,
           "tgh": 42,
           "agil": 38,
           "int": 40,
           "per": 41,
           "wp": 44,
-          "fel": 36
+          "prs": 36
         },
         "skills": {
           "resistance": 10,
@@ -637,15 +637,15 @@
         "xp": 0,
         "xp_total": 0,
         "characteristics": {
-          "ws": 35,
-          "bs": 38,
+          "mel": 35,
+          "mrk": 38,
           "str": 30,
           "tgh": 36,
           "agil": 40,
           "int": 45,
           "per": 39,
           "wp": 40,
-          "fel": 42
+          "prs": 42
         },
         "skills": {
           "resistance": 0,

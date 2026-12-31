@@ -24,7 +24,7 @@
   ],
   "threat_tiers": ["minion", "troop", "elite", "master", "abomination"],
   "ai_roles": ["skirmisher", "bruiser", "sniper", "channeler", "controller", "boss"],
-  "characteristic_ids": ["ws", "bs", "str", "tgh", "agil", "int", "per", "wp", "fel"],
+  "characteristic_ids": ["mel", "mrk", "str", "tgh", "agil", "int", "per", "wp", "prs"],
   "armour_locations": ["head", "body", "left_arm", "right_arm", "left_leg", "right_leg"],
   "damage_types": ["impact", "rending", "energy", "explosive"],
   "range_bands": ["melee", "short", "normal", "long"],
@@ -128,7 +128,7 @@
       "faction": "spire_underworld",
       "threat_tier": "minion",
       "threat_rating": 12,
-      "characteristics": { "ws": 32, "bs": 22, "str": 30, "tgh": 28, "agil": 36, "int": 22, "per": 28, "wp": 24, "fel": 20 },
+      "characteristics": { "mel": 32, "mrk": 22, "str": 30, "tgh": 28, "agil": 36, "int": 22, "per": 28, "wp": 24, "prs": 20 },
       "wounds": 8,
       "armour_by_location": { "head": 0, "body": 1, "left_arm": 0, "right_arm": 0, "left_leg": 0, "right_leg": 0 },
       "weapons": [
@@ -154,7 +154,7 @@
       "faction": "spire_underworld",
       "threat_tier": "troop",
       "threat_rating": 22,
-      "characteristics": { "ws": 34, "bs": 38, "str": 32, "tgh": 32, "agil": 40, "int": 30, "per": 36, "wp": 30, "fel": 34 },
+      "characteristics": { "mel": 34, "mrk": 38, "str": 32, "tgh": 32, "agil": 40, "int": 30, "per": 36, "wp": 30, "prs": 34 },
       "wounds": 11,
       "armour_by_location": { "head": 1, "body": 2, "left_arm": 1, "right_arm": 1, "left_leg": 1, "right_leg": 1 },
       "weapons": [
@@ -180,7 +180,7 @@
       "faction": "spire_underworld",
       "threat_tier": "elite",
       "threat_rating": 42,
-      "characteristics": { "ws": 36, "bs": 48, "str": 30, "tgh": 34, "agil": 46, "int": 40, "per": 44, "wp": 38, "fel": 28 },
+      "characteristics": { "mel": 36, "mrk": 48, "str": 30, "tgh": 34, "agil": 46, "int": 40, "per": 44, "wp": 38, "prs": 28 },
       "wounds": 14,
       "armour_by_location": { "head": 1, "body": 2, "left_arm": 1, "right_arm": 2, "left_leg": 1, "right_leg": 1 },
       "weapons": [
@@ -206,7 +206,7 @@
       "faction": "spire_underworld",
       "threat_tier": "master",
       "threat_rating": 72,
-      "characteristics": { "ws": 48, "bs": 40, "str": 46, "tgh": 44, "agil": 38, "int": 42, "per": 40, "wp": 46, "fel": 44 },
+      "characteristics": { "mel": 48, "mrk": 40, "str": 46, "tgh": 44, "agil": 38, "int": 42, "per": 40, "wp": 46, "prs": 44 },
       "wounds": 22,
       "armour_by_location": { "head": 3, "body": 4, "left_arm": 3, "right_arm": 3, "left_leg": 2, "right_leg": 2 },
       "weapons": [
@@ -240,7 +240,7 @@
       "faction": "spire_underworld",
       "threat_tier": "abomination",
       "threat_rating": 110,
-      "characteristics": { "ws": 46, "bs": 18, "str": 62, "tgh": 58, "agil": 24, "int": 16, "per": 28, "wp": 30, "fel": 10 },
+      "characteristics": { "mel": 46, "mrk": 18, "str": 62, "tgh": 58, "agil": 24, "int": 16, "per": 28, "wp": 30, "prs": 10 },
       "wounds": 34,
       "armour_by_location": { "head": 4, "body": 6, "left_arm": 5, "right_arm": 5, "left_leg": 4, "right_leg": 4 },
       "weapons": [
@@ -266,7 +266,7 @@
       "faction": "hollow_cult",
       "threat_tier": "minion",
       "threat_rating": 11,
-      "characteristics": { "ws": 28, "bs": 24, "str": 28, "tgh": 30, "agil": 30, "int": 26, "per": 30, "wp": 36, "fel": 28 },
+      "characteristics": { "mel": 28, "mrk": 24, "str": 28, "tgh": 30, "agil": 30, "int": 26, "per": 30, "wp": 36, "prs": 28 },
       "wounds": 8,
       "armour_by_location": { "head": 0, "body": 1, "left_arm": 0, "right_arm": 0, "left_leg": 0, "right_leg": 0 },
       "weapons": [
@@ -292,7 +292,7 @@
       "faction": "hollow_cult",
       "threat_tier": "troop",
       "threat_rating": 24,
-      "characteristics": { "ws": 34, "bs": 26, "str": 34, "tgh": 36, "agil": 30, "int": 36, "per": 34, "wp": 44, "fel": 46 },
+      "characteristics": { "mel": 34, "mrk": 26, "str": 34, "tgh": 36, "agil": 30, "int": 36, "per": 34, "wp": 44, "prs": 46 },
       "wounds": 12,
       "armour_by_location": { "head": 1, "body": 2, "left_arm": 1, "right_arm": 1, "left_leg": 1, "right_leg": 1 },
       "weapons": [
@@ -318,7 +318,7 @@
       "faction": "hollow_cult",
       "threat_tier": "elite",
       "threat_rating": 44,
-      "characteristics": { "ws": 46, "bs": 28, "str": 44, "tgh": 42, "agil": 36, "int": 30, "per": 34, "wp": 42, "fel": 22 },
+      "characteristics": { "mel": 46, "mrk": 28, "str": 44, "tgh": 42, "agil": 36, "int": 30, "per": 34, "wp": 42, "prs": 22 },
       "wounds": 16,
       "armour_by_location": { "head": 2, "body": 3, "left_arm": 2, "right_arm": 2, "left_leg": 2, "right_leg": 2 },
       "weapons": [
@@ -344,7 +344,7 @@
       "faction": "hollow_cult",
       "threat_tier": "master",
       "threat_rating": 74,
-      "characteristics": { "ws": 32, "bs": 30, "str": 30, "tgh": 36, "agil": 34, "int": 46, "per": 42, "wp": 56, "fel": 38 },
+      "characteristics": { "mel": 32, "mrk": 30, "str": 30, "tgh": 36, "agil": 34, "int": 46, "per": 42, "wp": 56, "prs": 38 },
       "wounds": 18,
       "armour_by_location": { "head": 2, "body": 3, "left_arm": 2, "right_arm": 2, "left_leg": 1, "right_leg": 1 },
       "weapons": [
@@ -370,7 +370,7 @@
       "faction": "hollow_cult",
       "threat_tier": "abomination",
       "threat_rating": 115,
-      "characteristics": { "ws": 40, "bs": 34, "str": 42, "tgh": 48, "agil": 32, "int": 38, "per": 40, "wp": 58, "fel": 20 },
+      "characteristics": { "mel": 40, "mrk": 34, "str": 42, "tgh": 48, "agil": 32, "int": 38, "per": 40, "wp": 58, "prs": 20 },
       "wounds": 28,
       "armour_by_location": { "head": 3, "body": 4, "left_arm": 3, "right_arm": 3, "left_leg": 3, "right_leg": 3 },
       "weapons": [
@@ -396,7 +396,7 @@
       "faction": "unlight_horrors",
       "threat_tier": "minion",
       "threat_rating": 14,
-      "characteristics": { "ws": 30, "bs": 20, "str": 26, "tgh": 24, "agil": 48, "int": 18, "per": 40, "wp": 34, "fel": 8 },
+      "characteristics": { "mel": 30, "mrk": 20, "str": 26, "tgh": 24, "agil": 48, "int": 18, "per": 40, "wp": 34, "prs": 8 },
       "wounds": 7,
       "armour_by_location": { "head": 0, "body": 0, "left_arm": 0, "right_arm": 0, "left_leg": 0, "right_leg": 0 },
       "weapons": [
@@ -422,7 +422,7 @@
       "faction": "unlight_horrors",
       "threat_tier": "troop",
       "threat_rating": 26,
-      "characteristics": { "ws": 42, "bs": 22, "str": 44, "tgh": 40, "agil": 34, "int": 20, "per": 36, "wp": 38, "fel": 10 },
+      "characteristics": { "mel": 42, "mrk": 22, "str": 44, "tgh": 40, "agil": 34, "int": 20, "per": 36, "wp": 38, "prs": 10 },
       "wounds": 14,
       "armour_by_location": { "head": 2, "body": 3, "left_arm": 2, "right_arm": 2, "left_leg": 2, "right_leg": 2 },
       "weapons": [
@@ -448,7 +448,7 @@
       "faction": "unlight_horrors",
       "threat_tier": "elite",
       "threat_rating": 46,
-      "characteristics": { "ws": 44, "bs": 18, "str": 50, "tgh": 52, "agil": 26, "int": 12, "per": 30, "wp": 40, "fel": 6 },
+      "characteristics": { "mel": 44, "mrk": 18, "str": 50, "tgh": 52, "agil": 26, "int": 12, "per": 30, "wp": 40, "prs": 6 },
       "wounds": 20,
       "armour_by_location": { "head": 3, "body": 4, "left_arm": 3, "right_arm": 3, "left_leg": 3, "right_leg": 3 },
       "weapons": [
@@ -474,7 +474,7 @@
       "faction": "unlight_horrors",
       "threat_tier": "master",
       "threat_rating": 78,
-      "characteristics": { "ws": 38, "bs": 36, "str": 34, "tgh": 40, "agil": 44, "int": 42, "per": 50, "wp": 54, "fel": 18 },
+      "characteristics": { "mel": 38, "mrk": 36, "str": 34, "tgh": 40, "agil": 44, "int": 42, "per": 50, "wp": 54, "prs": 18 },
       "wounds": 22,
       "armour_by_location": { "head": 2, "body": 2, "left_arm": 2, "right_arm": 2, "left_leg": 2, "right_leg": 2 },
       "weapons": [
@@ -500,7 +500,7 @@
       "faction": "unlight_horrors",
       "threat_tier": "abomination",
       "threat_rating": 120,
-      "characteristics": { "ws": 52, "bs": 28, "str": 60, "tgh": 58, "agil": 36, "int": 28, "per": 44, "wp": 56, "fel": 8 },
+      "characteristics": { "mel": 52, "mrk": 28, "str": 60, "tgh": 58, "agil": 36, "int": 28, "per": 44, "wp": 56, "prs": 8 },
       "wounds": 38,
       "armour_by_location": { "head": 5, "body": 6, "left_arm": 5, "right_arm": 5, "left_leg": 4, "right_leg": 4 },
       "weapons": [
@@ -526,7 +526,7 @@
       "faction": "rogue_mechanisms",
       "threat_tier": "minion",
       "threat_rating": 13,
-      "characteristics": { "ws": 26, "bs": 34, "str": 24, "tgh": 30, "agil": 42, "int": 22, "per": 38, "wp": 20, "fel": 5 },
+      "characteristics": { "mel": 26, "mrk": 34, "str": 24, "tgh": 30, "agil": 42, "int": 22, "per": 38, "wp": 20, "prs": 5 },
       "wounds": 7,
       "armour_by_location": { "head": 2, "body": 2, "left_arm": 1, "right_arm": 1, "left_leg": 1, "right_leg": 1 },
       "weapons": [
@@ -552,7 +552,7 @@
       "faction": "rogue_mechanisms",
       "threat_tier": "troop",
       "threat_rating": 25,
-      "characteristics": { "ws": 40, "bs": 24, "str": 38, "tgh": 36, "agil": 46, "int": 18, "per": 42, "wp": 22, "fel": 6 },
+      "characteristics": { "mel": 40, "mrk": 24, "str": 38, "tgh": 36, "agil": 46, "int": 18, "per": 42, "wp": 22, "prs": 6 },
       "wounds": 12,
       "armour_by_location": { "head": 2, "body": 3, "left_arm": 2, "right_arm": 2, "left_leg": 2, "right_leg": 2 },
       "weapons": [
@@ -578,7 +578,7 @@
       "faction": "rogue_mechanisms",
       "threat_tier": "elite",
       "threat_rating": 48,
-      "characteristics": { "ws": 42, "bs": 30, "str": 52, "tgh": 50, "agil": 24, "int": 20, "per": 32, "wp": 28, "fel": 8 },
+      "characteristics": { "mel": 42, "mrk": 30, "str": 52, "tgh": 50, "agil": 24, "int": 20, "per": 32, "wp": 28, "prs": 8 },
       "wounds": 22,
       "armour_by_location": { "head": 4, "body": 6, "left_arm": 5, "right_arm": 5, "left_leg": 4, "right_leg": 4 },
       "weapons": [
@@ -604,7 +604,7 @@
       "faction": "rogue_mechanisms",
       "threat_tier": "master",
       "threat_rating": 80,
-      "characteristics": { "ws": 40, "bs": 42, "str": 58, "tgh": 56, "agil": 20, "int": 24, "per": 36, "wp": 30, "fel": 6 },
+      "characteristics": { "mel": 40, "mrk": 42, "str": 58, "tgh": 56, "agil": 20, "int": 24, "per": 36, "wp": 30, "prs": 6 },
       "wounds": 30,
       "armour_by_location": { "head": 6, "body": 8, "left_arm": 6, "right_arm": 6, "left_leg": 5, "right_leg": 5 },
       "weapons": [
@@ -638,7 +638,7 @@
       "faction": "rogue_mechanisms",
       "threat_tier": "abomination",
       "threat_rating": 118,
-      "characteristics": { "ws": 36, "bs": 46, "str": 48, "tgh": 54, "agil": 28, "int": 52, "per": 48, "wp": 44, "fel": 12 },
+      "characteristics": { "mel": 36, "mrk": 46, "str": 48, "tgh": 54, "agil": 28, "int": 52, "per": 48, "wp": 44, "prs": 12 },
       "wounds": 32,
       "armour_by_location": { "head": 5, "body": 7, "left_arm": 5, "right_arm": 5, "left_leg": 4, "right_leg": 4 },
       "weapons": [

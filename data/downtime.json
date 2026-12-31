@@ -372,7 +372,7 @@
     {
       "id": "cultivate_contacts",
       "name": "Cultivate Contacts",
-      "characteristic": "fel",
+      "characteristic": "prs",
       "skill_id": "diplomacy",
       "requires_test": true,
       "requires_faction": true,

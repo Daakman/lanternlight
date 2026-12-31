@@ -49,7 +49,7 @@
       "modifier": -20
     },
     "suppressive_fire": {
-      "bs_modifier": -20,
+      "mrk_modifier": -20,
       "wp_modifier": -20
     },
     "rally": {

@@ -191,7 +191,7 @@
           "min_discretion": 30,
           "skill_check": {
             "skill": "diplomacy",
-            "characteristic": "fel",
+            "characteristic": "prs",
             "modifier": 0
           },
           "on_success": {
@@ -383,7 +383,7 @@
           "label": "Press the clerk until the second book is named",
           "skill_check": {
             "skill": "intimidation",
-            "characteristic": "fel",
+            "characteristic": "prs",
             "modifier": 0
           },
           "on_success": {
@@ -835,7 +835,7 @@
           "label": "Offer the broker a quiet exit for the ledger",
           "skill_check": {
             "skill": "diplomacy",
-            "characteristic": "fel",
+            "characteristic": "prs",
             "modifier": -10
           },
           "on_success": {

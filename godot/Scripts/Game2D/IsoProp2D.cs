@@ -1,5 +1,5 @@
 using Godot;
-using Lanternfall.Core;
+using VesperInquest.Core;
 
 /// <summary>Y-sorted isometric wall or cover prop.</summary>
 public partial class IsoProp2D : Node2D

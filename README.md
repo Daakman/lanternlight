@@ -29,12 +29,12 @@ See `design/04-roadmap.md` for what's next.
 ```
 data/                 Game definitions (JSON) — the single source of truth
                       for the C# core; cases in data/cases/
-src/Lanternfall.Core/ C# core (dice, chargen, party, cases, tactical loop, shell transitions), no Godot deps
-src/Lanternfall.Playtester/ Headless blind-playtester CLI over GameShell
+src/VesperInquest.Core/ C# core (dice, chargen, party, cases, tactical loop, shell transitions), no Godot deps
+src/VesperInquest.Playtester/ Headless blind-playtester CLI over GameShell
 tests/                C# console test harness + shared parity fixtures
 godot/                Godot 4.8 Mono project (`Game2D.tscn` default; `Shell.tscn` text-shell)
 design/               Design docs, mechanics spec, IP/naming guide, roadmap
-Lanternfall.sln       Solution for Core, Tests, and Playtester
+VesperInquest.sln       Solution for Core, Tests, and Playtester
 ```
 
 ## Running it
@@ -44,17 +44,17 @@ Lanternfall.sln       Solution for Core, Tests, and Playtester
 # runs the game, "Launch Godot Editor.bat" opens the editor)
 
 # Blind playtester
-dotnet run --project src/Lanternfall.Playtester -- --auto-transcript --seed 42
+dotnet run --project src/VesperInquest.Playtester -- --auto-transcript --seed 42
 ```
 
 ## Tests
 
 ```
 # C# (requires .NET 10 SDK):
-dotnet build Lanternfall.sln
-dotnet run --project tests/Lanternfall.Tests
-dotnet build godot/Lanternfall.csproj -warnaserror
-dotnet run --project src/Lanternfall.Playtester -- --check-golden
+dotnet build VesperInquest.sln
+dotnet run --project tests/VesperInquest.Tests
+dotnet build godot/VesperInquest.csproj -warnaserror
+dotnet run --project src/VesperInquest.Playtester -- --check-golden
 # Real-input Game2D playtest (headless; add --visual for screenshots):
 godot/run_real_input_playtest.sh
 ```

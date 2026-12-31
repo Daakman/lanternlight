@@ -39,10 +39,12 @@ godot\Run Real Input Playtest.bat
 Useful flags: `--mode=walk`, `--mode=fuzz`, `--seed=42`,
 `--resolution=1920x1080`, `--both-resolutions`, `--fuzz-seeds=2`,
 `--fuzz-steps=36`. The same values can be set with
-`LANTERNFALL_PLAYTEST_WIDTH`, `LANTERNFALL_PLAYTEST_HEIGHT`,
-`LANTERNFALL_PLAYTEST_RESOLUTION`, `LANTERNFALL_FUZZ_SEEDS`,
-`LANTERNFALL_FUZZ_STEPS`, `LANTERNFALL_SCREENSHOT_DIR`, and
-`LANTERNFALL_REPORT`.
+`VESPER_PLAYTEST_WIDTH`, `VESPER_PLAYTEST_HEIGHT`,
+`VESPER_PLAYTEST_RESOLUTION`, `VESPER_FUZZ_SEEDS`,
+`VESPER_FUZZ_STEPS`, `VESPER_SCREENSHOT_DIR`, and
+`VESPER_REPORT`. The pre-rename prefix is still honoured as a fallback
+when a `VESPER_` name is unset or empty, so existing settings keep
+working.
 
 ## Visual screenshot mode
 
@@ -85,16 +87,16 @@ combat and dialogue.
 
 Known game bugs are listed in `InvalidActionProbes.KnownIssues` and printed as
 `KNOWN GAME BUG` on every run. New failures, and known bugs that change or
-stop reproducing, fail the run. Set `LANTERNFALL_FUZZ_STRICT=1` to fail on
+stop reproducing, fail the run. Set `VESPER_FUZZ_STRICT=1` to fail on
 known bugs as well. Remove an entry from that list when the game bug is fixed.
 
 The blind playtester runs the same probes:
 
 ```
-dotnet run --project src/Lanternfall.Playtester -- --fuzz --seed 42 --fuzz-seeds 8 --steps 200
+dotnet run --project src/VesperInquest.Playtester -- --fuzz --seed 42 --fuzz-seeds 8 --steps 200
 ```
 
-The shared fuzz support lives in `src/Lanternfall.Playtester/FuzzSupport.cs`
+The shared fuzz support lives in `src/VesperInquest.Playtester/FuzzSupport.cs`
 and is linked into the Godot project and the test suite.
 
 ## Mouse coordinates and content stretch

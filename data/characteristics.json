@@ -6,14 +6,14 @@
   "max_allocation_per_characteristic": 10,
   "characteristics": [
     {
-      "id": "ws",
+      "id": "mel",
       "name": "Melee",
       "abbr": "MEL",
       "combat": "melee",
       "description": "Melee attack accuracy and blade-work."
     },
     {
-      "id": "bs",
+      "id": "mrk",
       "name": "Marksmanship",
       "abbr": "MRK",
       "combat": "ranged",
@@ -56,7 +56,7 @@
       "description": "Mental fortitude; scales psychic powers."
     },
     {
-      "id": "fel",
+      "id": "prs",
       "name": "Presence",
       "abbr": "PRS",
       "description": "Social sway, leadership, field medicine."

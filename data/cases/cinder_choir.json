@@ -216,7 +216,7 @@
           "min_discretion": 30,
           "skill_check": {
             "skill": "diplomacy",
-            "characteristic": "fel",
+            "characteristic": "prs",
             "modifier": 0
           },
           "on_success": {
@@ -697,7 +697,7 @@
           "label": "Press the parish sister until the choir-master is named",
           "skill_check": {
             "skill": "intimidation",
-            "characteristic": "fel",
+            "characteristic": "prs",
             "modifier": 0
           },
           "on_success": {
@@ -931,7 +931,7 @@
           "label": "Offer the choir-master a quiet exit for the notes",
           "skill_check": {
             "skill": "diplomacy",
-            "characteristic": "fel",
+            "characteristic": "prs",
             "modifier": -10
           },
           "on_success": {
@@ -1063,7 +1063,7 @@
           "label": "Offer the choir a quiet exit for the cipher",
           "skill_check": {
             "skill": "diplomacy",
-            "characteristic": "fel",
+            "characteristic": "prs",
             "modifier": -10
           },
           "on_success": {

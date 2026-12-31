@@ -192,8 +192,8 @@
   "career_schemes": {
     "lanternate_watcher": {
       "primary_characteristics": [
-        "ws",
-        "fel",
+        "mel",
+        "prs",
         "tgh"
       ],
       "secondary_characteristics": [
@@ -204,8 +204,8 @@
       "ranks": {
         "1": {
           "characteristics": [
-            "ws",
-            "fel",
+            "mel",
+            "prs",
             "tgh",
             "per"
           ],
@@ -244,7 +244,7 @@
         "3": {
           "characteristics": [
             "agil",
-            "bs"
+            "mrk"
           ],
           "skills": [
             "reflexes",
@@ -318,7 +318,7 @@
         "int"
       ],
       "secondary_characteristics": [
-        "fel",
+        "prs",
         "agil",
         "tgh"
       ],
@@ -328,7 +328,7 @@
             "wp",
             "per",
             "int",
-            "fel"
+            "prs"
           ],
           "skills": [
             "lore_hollow",
@@ -361,8 +361,8 @@
         },
         "3": {
           "characteristics": [
-            "ws",
-            "bs"
+            "mel",
+            "mrk"
           ],
           "skills": [
             "lore_otherkin",
@@ -433,9 +433,9 @@
         "per"
       ],
       "secondary_characteristics": [
-        "fel",
+        "prs",
         "agil",
-        "ws"
+        "mel"
       ],
       "ranks": {
         "1": {
@@ -443,7 +443,7 @@
             "int",
             "wp",
             "per",
-            "fel"
+            "prs"
           ],
           "skills": [
             "lore_fall",
@@ -477,8 +477,8 @@
         },
         "3": {
           "characteristics": [
-            "ws",
-            "bs"
+            "mel",
+            "mrk"
           ],
           "skills": [
             "interrogation",
@@ -545,11 +545,11 @@
     "pyre_warden": {
       "primary_characteristics": [
         "wp",
-        "fel",
+        "prs",
         "tgh"
       ],
       "secondary_characteristics": [
-        "ws",
+        "mel",
         "str",
         "per"
       ],
@@ -557,9 +557,9 @@
         "1": {
           "characteristics": [
             "wp",
-            "fel",
+            "prs",
             "tgh",
-            "ws"
+            "mel"
           ],
           "skills": [
             "diplomacy",
@@ -594,7 +594,7 @@
         "3": {
           "characteristics": [
             "agil",
-            "bs"
+            "mrk"
           ],
           "skills": [
             "reflexes",
@@ -662,19 +662,19 @@
       "primary_characteristics": [
         "agil",
         "per",
-        "fel"
+        "prs"
       ],
       "secondary_characteristics": [
         "int",
-        "ws",
-        "bs"
+        "mel",
+        "mrk"
       ],
       "ranks": {
         "1": {
           "characteristics": [
             "agil",
             "per",
-            "fel",
+            "prs",
             "int"
           ],
           "skills": [
@@ -694,8 +694,8 @@
         },
         "2": {
           "characteristics": [
-            "ws",
-            "bs"
+            "mel",
+            "mrk"
           ],
           "skills": [
             "athletics",
@@ -777,7 +777,7 @@
     },
     "seal_bearer": {
       "primary_characteristics": [
-        "fel",
+        "prs",
         "wp",
         "per"
       ],
@@ -789,7 +789,7 @@
       "ranks": {
         "1": {
           "characteristics": [
-            "fel",
+            "prs",
             "wp",
             "per",
             "int"
@@ -825,8 +825,8 @@
         },
         "3": {
           "characteristics": [
-            "ws",
-            "bs"
+            "mel",
+            "mrk"
           ],
           "skills": [
             "intimidation",

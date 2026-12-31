@@ -235,7 +235,7 @@
           "min_discretion": 30,
           "skill_check": {
             "skill": "diplomacy",
-            "characteristic": "fel",
+            "characteristic": "prs",
             "modifier": 0
           },
           "on_success": {
@@ -319,7 +319,7 @@
           "label": "Press the broker until the Curia clerk is named",
           "skill_check": {
             "skill": "intimidation",
-            "characteristic": "fel",
+            "characteristic": "prs",
             "modifier": 0
           },
           "on_success": {
@@ -397,7 +397,7 @@
           ],
           "skill_check": {
             "skill": "diplomacy",
-            "characteristic": "fel",
+            "characteristic": "prs",
             "modifier": -10
           },
           "on_success": {
@@ -479,7 +479,7 @@
           "label": "Hear the parish witness without naming the Magister",
           "skill_check": {
             "skill": "diplomacy",
-            "characteristic": "fel",
+            "characteristic": "prs",
             "modifier": 0
           },
           "on_success": {
@@ -1134,7 +1134,7 @@
           "label": "Offer the Curia clerk a quiet exit for the ledger",
           "skill_check": {
             "skill": "diplomacy",
-            "characteristic": "fel",
+            "characteristic": "prs",
             "modifier": -10
           },
           "on_success": {

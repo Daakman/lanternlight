@@ -1,5 +1,5 @@
 using Godot;
-using Lanternfall.Core;
+using VesperInquest.Core;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -150,7 +150,7 @@ public partial class Shell : Control
             case ShellScreen.Requisition: RenderRequisition(); break;
         }
         if (_shell.Screen is not ShellScreen.Hub)
-            RenderShellFatePrompt();
+            RenderShellSparksPrompt();
         if (resetScroll)
             _bodyScroll.ScrollVertical = 0;
     }
@@ -224,7 +224,7 @@ public partial class Shell : Control
                 else
                 {
                     _body.AddChild(MakeLabel($"Point-buy remaining: {view.PointBuyRemaining}", 14, Gold));
-                    foreach (var id in new[] { "ws", "bs", "str", "tgh", "agil", "int", "per", "wp", "fel" })
+                    foreach (var id in new[] { "mel", "mrk", "str", "tgh", "agil", "int", "per", "wp", "prs" })
                     {
                         var row = new HBoxContainer();
                         var stat = id;
@@ -322,7 +322,7 @@ public partial class Shell : Control
             var leadId = lead.Id;
             _body.AddChild(MakeButton("Follow " + lead.Label, () => { _shell.FollowLead(leadId); Render(); }, lead.Enabled));
         }
-        RenderShellFatePrompt();
+        RenderShellSparksPrompt();
         if (!string.IsNullOrEmpty(view.CompanionNote))
             _body.AddChild(MakeWrap(view.CompanionNote));
         foreach (var faction in view.Factions)
@@ -686,15 +686,15 @@ public partial class Shell : Control
         _body.AddChild(MakeButton(view.ReturnLabel, () => { _shell.CloseSpendXp(); Render(); }));
     }
 
-    void RenderShellFatePrompt()
+    void RenderShellSparksPrompt()
     {
-        var memberId = _shell.PendingFateMemberId;
+        var memberId = _shell.PendingSparksMemberId;
         if (string.IsNullOrEmpty(memberId) || _shell.Party?.MemberById(memberId) is not { } member)
             return;
         _body.AddChild(MakeLabel(member.Name + " is dying.", 18, Gold));
         _body.AddChild(MakeWrap("A Lantern-Spark can pull them back. Burning one spends it."));
-        _body.AddChild(MakeButton("Burn a Lantern-Spark", () => { _shell.ResolveFateChoice(true); Render(); }));
-        _body.AddChild(MakeButton("Accept the death", () => { _shell.ResolveFateChoice(false); Render(); }));
+        _body.AddChild(MakeButton("Burn a Lantern-Spark", () => { _shell.ResolveSparksChoice(true); Render(); }));
+        _body.AddChild(MakeButton("Accept the death", () => { _shell.ResolveSparksChoice(false); Render(); }));
     }
 
     void RenderRequisition()
@@ -760,15 +760,15 @@ public partial class Shell : Control
 
     static string CharLabel(string id) => id switch
     {
-        "ws" => "Melee (MEL)",
-        "bs" => "Marksmanship (MRK)",
+        "mel" => "Melee (MEL)",
+        "mrk" => "Marksmanship (MRK)",
         "str" => "Strength (STR)",
         "tgh" => "Toughness (TGH)",
         "agil" => "Agility (AGIL)",
         "int" => "Intelligence (INT)",
         "per" => "Perception (PER)",
         "wp" => "Willpower (WP)",
-        "fel" => "Presence (PRS)",
+        "prs" => "Presence (PRS)",
         _ => id.ToUpperInvariant(),
     };
 

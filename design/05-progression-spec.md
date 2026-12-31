@@ -152,6 +152,6 @@ bonuses. Missing talent counts treat each listed talent as rank 1.
 
 ## 9. Parity
 
-C# (`src/Lanternfall.Core/Progression.cs`) is the only rules engine. It
+C# (`src/VesperInquest.Core/Progression.cs`) is the only rules engine. It
 must match every case in `tests/progression_parity_fixtures.json`. Combat fixtures stay in
 `tests/parity_fixtures.json`.

@@ -1,6 +1,6 @@
 using Godot;
-using Lanternfall.Core;
-using Lanternfall.TestSupport;
+using VesperInquest.Core;
+using VesperInquest.TestSupport;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -1580,14 +1580,14 @@ sealed class PlaytestOptions
     public static PlaytestOptions Parse()
     {
         var options = new PlaytestOptions();
-        options.Width = EnvInt("LANTERNFALL_PLAYTEST_WIDTH", options.Width);
-        options.Height = EnvInt("LANTERNFALL_PLAYTEST_HEIGHT", options.Height);
-        options.Seed = EnvInt("LANTERNFALL_PLAYTEST_SEED", options.Seed);
-        options.FuzzSeeds = EnvInt("LANTERNFALL_FUZZ_SEEDS", options.FuzzSeeds);
-        options.FuzzSteps = EnvInt("LANTERNFALL_FUZZ_STEPS", options.FuzzSteps);
-        options.ScreenshotDir = OS.GetEnvironment("LANTERNFALL_SCREENSHOT_DIR");
-        options.ReportPath = OS.GetEnvironment("LANTERNFALL_REPORT");
-        var resolution = OS.GetEnvironment("LANTERNFALL_PLAYTEST_RESOLUTION");
+        options.Width = VesperEnvironment.GetInt("PLAYTEST_WIDTH", options.Width, OS.GetEnvironment);
+        options.Height = VesperEnvironment.GetInt("PLAYTEST_HEIGHT", options.Height, OS.GetEnvironment);
+        options.Seed = VesperEnvironment.GetInt("PLAYTEST_SEED", options.Seed, OS.GetEnvironment);
+        options.FuzzSeeds = VesperEnvironment.GetInt("FUZZ_SEEDS", options.FuzzSeeds, OS.GetEnvironment);
+        options.FuzzSteps = VesperEnvironment.GetInt("FUZZ_STEPS", options.FuzzSteps, OS.GetEnvironment);
+        options.ScreenshotDir = VesperEnvironment.Get("SCREENSHOT_DIR", OS.GetEnvironment) ?? "";
+        options.ReportPath = VesperEnvironment.Get("REPORT", OS.GetEnvironment) ?? "";
+        var resolution = VesperEnvironment.Get("PLAYTEST_RESOLUTION", OS.GetEnvironment);
         ApplyResolution(options, resolution);
         var both = false;
         var deep = false;
@@ -1659,11 +1659,6 @@ sealed class PlaytestOptions
         }
     }
 
-    static int EnvInt(string name, int fallback)
-    {
-        var raw = OS.GetEnvironment(name);
-        return int.TryParse(raw, out var parsed) ? parsed : fallback;
-    }
 }
 
 sealed class PlaytestReport

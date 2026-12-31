@@ -2,6 +2,38 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-31 — Internal rename pass 3: characteristic ids and old C# identifiers
+- **Characteristic ids `ws` / `bs` / `fel` become `mel` / `mrk` / `prs`** in
+  all data files, core, Godot UI, playtester, and tests. Player-facing names
+  (Melee, Marksmanship, Presence) and abbreviations (MEL, MRK, PRS) were
+  already in use; only the ids changed. Derived keys follow the new ids
+  (`mel_bonus`, `*_mrk_modifier`, `expected_mrk`, and so on).
+- **Old C# identifiers follow the new wording:** `Fate*` → `Sparks*`
+  (`data/fate.json` → `data/sparks.json`), `Insanity*` → `Fracture*`
+  (`data/insanity.json` → `data/fracture.json`), `CellParty` →
+  `RetinueParty`, `CellState` → `InvestigationState`, and tactical
+  `Ws`/`Bs` members become `Melee`/`Marksmanship`. Tactical grid squares
+  keep their own naming — only the party sense is renamed.
+- **Old saves keep loading:** `SaveLoad.RenameLegacyKeys` now also maps
+  `ws`/`bs`/`fel` and the renamed serialized keys (`ws_bonus`,
+  `*_bs_modifier`, `fate_declined`, `pending_fate_member`, `insanity_*`)
+  recursively, after checksum verification. `MemberSnapshot.FromDict`
+  normalizes characteristic ids directly, and the tactical `FromJson`
+  readers fall back to `ws`/`bs`/`ws_bonus`/`total_bs_modifier` for saved
+  `encounter_json` state. Saves serialize plain JSON dictionaries only —
+  no .NET type or assembly names — so no type-name migration is needed.
+  The only player-facing change is the raw id shown by `Pretty(id)` in the
+  progression screen (`Fel` → `Prs`); the golden transcript was regenerated
+  for that alone.
+
+## 2026-12-31 — Internal rename pass 2: environment variables become VESPER_
+- **Environment variables take the `VESPER_` prefix** (same suffix as before) in the C# playtester and Godot real-input suite, the PowerShell and shell runners, CI, and the real-input playtest doc. The pre-rename prefix stays as a fallback: `VesperEnvironment` in the shared `FuzzSupport.cs` reads the `VESPER_` name first and, when it is unset or empty, the legacy prefix, and the runners do the same, so existing scripts and CI settings keep working.
+- **Forbidden-term scan tightened:** the old prefix is now allowed only on the single fallback-prefix declaration in `VesperEnvironment`; every other occurrence in scanned files is flagged.
+
+## 2026-12-31 — Internal rename: previous identifiers become VesperInquest
+- **Namespaces, projects, folders, assemblies, and references** move to `VesperInquest.*` (solution, `VesperInquest.Core`, `VesperInquest.Playtester`, `VesperInquest.Tests`, and the Godot project/assembly). The legacy-prefixed environment variables, characteristic ids, and class names stay for the next pass. The display name `config/name="Vesper Inquest"` is unchanged.
+- **Saves stay findable:** Godot derives `OS.GetUserDataDir()` from `application/config/name`, not from `project/assembly_name`, so renaming the assembly does not move the user-data directory. Saves already under the `Vesper Inquest` directory remain where the front ends look, and no second migration is needed. `LegacySaveDirectoryMigration.LegacyProjectDirectoryName` keeps its pre-rename value so saves from before the display-name rename are still copied once.
+
 ## 2026-12-31 — QA follow-up: retinue wording, forbidden-term scan, launcher rename
 - **Requisition refusal** says "this case" during a case and "this downtime" during downtime, matching the per-period attempt limit.
 - **Party-sense ids become retinue ids** in data and parity fixtures (scene, ending, epilogue, choice, encounter, and flag ids). `SaveLoad` migrates exact old id values and keys on load, and the case/campaign progress importers normalize them directly, so old saves keep resolving. Room uses and one technical loot tag stay, allowlisted narrowly in the forbidden-terms test.
@@ -354,7 +386,7 @@ Record every locked decision here, newest first. Format: date — decision — w
 ## 2026-12-24 — Shell content tables live in data/shell_content.json
 - **Case maps, conflict-map fallbacks, NPC dialogue greetings, title/hub
   skirmish definitions, and the companion roster** move out of
-  `src/Lanternfall.Core/Shell/` into `data/shell_content.json`.
+  `src/VesperInquest.Core/Shell/` into `data/shell_content.json`.
 - **`GameData` and `prototype/data_loader.py` load and validate that file**,
   including cross-references to tactical maps, bestiary adversaries, and
   weapon/armour/gear item ids. Malformed or missing entries fail loudly.
@@ -429,7 +461,7 @@ Record every locked decision here, newest first. Format: date — decision — w
   engines. The duplicate legacy `FatePoints` / `fate_points` field is removed.
 - **Adventure rerolls, progression spends, and chargen** read and write
   `sparks_current` / `sparks_max`. Generated characters start from
-  `starting_sparks_max` in `data/fate.json`.
+  `starting_sparks_max` in `data/sparks.json`.
 - **Serialization** writes `sparks_current` and `sparks_max` only. Older
   payloads that only have `fate_points` hydrate both current and max from
   that legacy pool.
@@ -458,7 +490,7 @@ Record every locked decision here, newest first. Format: date — decision — w
 - **LCG constants stay** `a=1664525`, `c=1013904223`, `m=2^32`. Raw
   `lcg_next` state sequences are unchanged; only the state-to-range map
   changes. Breaking seeded rolls is approved pre-release.
-- **One RNG home per engine:** `src/Lanternfall.Core/Lcg.cs` and
+- **One RNG home per engine:** `src/VesperInquest.Core/Lcg.cs` and
   `prototype/rng.py` own `LcgNext`/`next`, `Fnv1a32`/`fnv1a32`, and the
   inclusive range helper. Tactical loop, downtime, chargen, and bestiary
   wrappers keep their public signatures and delegate to that module.
@@ -468,7 +500,7 @@ Record every locked decision here, newest first. Format: date — decision — w
 ## 2026-12-23 — Fresh 2D isometric rebuild, PR 1
 - **Old Silent Bell Godot world** (`Main.tscn`, `WorldBuilder`, `PlaythroughSuite`, `UiHarness`) is removed. The Python/C# adventure engines stay because unit tests and the CLI/GUI still use them.
 - **`Game2D.tscn`** is a new isometric front-end over `GameShell`. `Shell.tscn` remains the project main scene until a later cutover.
-- **Isometric math** (`IsoMath`, `IsoBoardView`) lives in `Lanternfall.Core` so tile projection, picking, and board view-models are unit-tested without Godot.
+- **Isometric math** (`IsoMath`, `IsoBoardView`) lives in `VesperInquest.Core` so tile projection, picking, and board view-models are unit-tested without Godot.
 - **Click-to-move** spends a Half Move when the destination is inside the half budget, otherwise a Full Move. Combat rules stay in `TacticalLoop`.
 
 ## 2026-12-23 — Fuzz crash fixes, save hardening, and content validation
@@ -520,7 +552,7 @@ Record every locked decision here, newest first. Format: date — decision — w
 - **Emberreach playthrough suite** runs in C# CI and as a Godot headless
   `Shell.tscn` click-through so chargen, dialogue, Safe House, Loadout,
   cases, and combat regressions fail before a live playtest.
-- **Blind-playtester CLI** (`src/Lanternfall.Playtester`) prints only
+- **Blind-playtester CLI** (`src/VesperInquest.Playtester`) prints only
   player-facing screens for `@QA Bot`, with interactive stdin and
   `--auto-transcript` modes.
 - **Attack retargets** the nearest living hostile when the selected
@@ -794,7 +826,7 @@ Record every locked decision here, newest first. Format: date — decision — w
 
 ## 2026-12-23 — Lantern-Sparks, Conditions, Fatigue, and Gear
 - **Lantern-Sparks** use additive `sparks_max` / `sparks_current` (default 2).
-  Spend options and Burn live in `data/fate.json`. Adventure rerolls
+  Spend options and Burn live in `data/sparks.json`. Adventure rerolls
   spend the same `sparks_current` pool.
 - **Burn** permanently reduces `sparks_max` by 1, stabilizes the character
   at 1 wound, and clears bleeding and stun.
@@ -806,7 +838,7 @@ Record every locked decision here, newest first. Format: date — decision — w
 - **Armour and gear** live in `data/armour.json` and `data/gear.json`.
   Per-location AP is computed for later hit-location combat. Carry limit
   is keyed by Strength bonus + Toughness bonus. Details:
-  `design/08-fate-conditions-and-gear-spec.md`.
+  `design/08-sparks-conditions-and-gear-spec.md`.
 
 ## 2026-12-23 — Lanternlight Powers and Hollow Backlash
 - **Channel Rating** is an additive character field (default 0). Known and
@@ -836,7 +868,7 @@ Record every locked decision here, newest first. Format: date — decision — w
   `data/talents.json`.
 - Purification can reduce Corruption; Blights persist unless a named
   cleansing succeeds. Legacy `gain_corruption` / `gain_fracture` meter
-  helpers stay in place. Details: `design/06-corruption-and-insanity-spec.md`.
+  helpers stay in place. Details: `design/06-corruption-and-fracture-spec.md`.
 
 ## 2026-12-23 — Talents, XP progression, and career ranks
 - **Eight career ranks** keyed off lifetime `xp_total` (0–499 through

@@ -1,5 +1,5 @@
 using Godot;
-using Lanternfall.Core;
+using VesperInquest.Core;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -77,7 +77,7 @@ public partial class Game2D : Node2D
                 else
                 {
                     _body.AddChild(MakeLabel($"Point-buy remaining: {view.PointBuyRemaining}", 14, Gold));
-                    foreach (var id in new[] { "ws", "bs", "str", "tgh", "agil", "int", "per", "wp", "fel" })
+                    foreach (var id in new[] { "mel", "mrk", "str", "tgh", "agil", "int", "per", "wp", "prs" })
                     {
                         var row = new HBoxContainer();
                         var stat = id;
@@ -408,9 +408,9 @@ public partial class Game2D : Node2D
         PinFooter(MakeButton(view.ReturnLabel, () => { _shell.CloseSpendXp(); Render(); }));
     }
 
-    void RenderFatePrompt()
+    void RenderSparksPrompt()
     {
-        var memberId = _shell.PendingFateMemberId;
+        var memberId = _shell.PendingSparksMemberId;
         if (string.IsNullOrEmpty(memberId) || _shell.Party?.MemberById(memberId) is not { } member)
             return;
         _overlayLayer.Visible = true;
@@ -419,8 +419,8 @@ public partial class Game2D : Node2D
         _root.MouseFilter = Control.MouseFilterEnum.Stop;
         _body.AddChild(MakeLabel(member.Name + " is dying.", 18, Gold));
         _body.AddChild(MakeWrap("A Lantern-Spark can pull them back. Burning one spends it."));
-        _body.AddChild(MakeButton("Burn a Lantern-Spark", () => { _shell.ResolveFateChoice(true); Render(); }));
-        _body.AddChild(MakeButton("Accept the death", () => { _shell.ResolveFateChoice(false); Render(); }));
+        _body.AddChild(MakeButton("Burn a Lantern-Spark", () => { _shell.ResolveSparksChoice(true); Render(); }));
+        _body.AddChild(MakeButton("Accept the death", () => { _shell.ResolveSparksChoice(false); Render(); }));
     }
 
     void RenderRequisition()

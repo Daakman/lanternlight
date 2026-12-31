@@ -90,7 +90,7 @@
       "half_actions": 2,
       "requires_target": true,
       "requires_destination": true,
-      "ws_bonus": 20,
+      "mel_bonus": 20,
       "triggers_opportunity": true,
       "avoids_opportunity": false
     },
@@ -147,13 +147,13 @@
     },
     "parry": {
       "id": "parry",
-      "characteristic": "ws",
+      "characteristic": "mel",
       "modifier": 0,
       "vs": "melee"
     },
     "opportunity_attack": {
       "id": "opportunity_attack",
-      "characteristic": "ws",
+      "characteristic": "mel",
       "modifier": 0,
       "vs": "melee"
     }

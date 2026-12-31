@@ -7,7 +7,7 @@ Hollow Ripples, and Hollow Backlash live in `data/powers.json` and
 
 This spec sits beside the Corruption and Mental Fracture engines.
 Backlash that stains the soul or cracks the mind is applied through
-`Corruption.GainCorruption` and `Insanity.GainInsanity`.
+`Corruption.GainCorruption` and `Fracture.GainFracture`.
 
 ## 1. Character fields
 
@@ -118,6 +118,6 @@ Focus order:
 
 ## 8. Parity
 
-C# (`src/Lanternfall.Core/Powers.cs`) is the only rules engine. It must
+C# (`src/VesperInquest.Core/Powers.cs`) is the only rules engine. It must
 match every case in `tests/powers_parity_fixtures.json`. Combat fixtures stay in
 `tests/parity_fixtures.json`.

@@ -66,7 +66,7 @@
       "provides_cover": false,
       "cover_rank": 0,
       "cover_ap": 0,
-      "bs_modifier": 0,
+      "mrk_modifier": 0,
       "hazard": false
     },
     "difficult": {
@@ -78,7 +78,7 @@
       "provides_cover": false,
       "cover_rank": 0,
       "cover_ap": 0,
-      "bs_modifier": 0,
+      "mrk_modifier": 0,
       "hazard": false,
       "examples": [
         "rubble",
@@ -94,7 +94,7 @@
       "provides_cover": true,
       "cover_rank": 1,
       "cover_ap": 2,
-      "bs_modifier": -10,
+      "mrk_modifier": -10,
       "hazard": false,
       "examples": [
         "crates",
@@ -111,7 +111,7 @@
       "provides_cover": true,
       "cover_rank": 2,
       "cover_ap": 4,
-      "bs_modifier": -20,
+      "mrk_modifier": -20,
       "hazard": false,
       "examples": [
         "reliquary plinths",
@@ -127,7 +127,7 @@
       "provides_cover": false,
       "cover_rank": 0,
       "cover_ap": 0,
-      "bs_modifier": 0,
+      "mrk_modifier": 0,
       "hazard": true,
       "examples": [
         "ash-fire",
@@ -144,7 +144,7 @@
       "provides_cover": false,
       "cover_rank": 0,
       "cover_ap": 0,
-      "bs_modifier": 0,
+      "mrk_modifier": 0,
       "hazard": false,
       "examples": [
         "walls",
@@ -159,35 +159,35 @@
       "label": "Point-Blank",
       "min_distance": 1,
       "max_distance": 2,
-      "bs_modifier": 30
+      "mrk_modifier": 30
     },
     {
       "id": "short",
       "label": "Short",
       "min_distance": 3,
       "max_distance": 6,
-      "bs_modifier": 10
+      "mrk_modifier": 10
     },
     {
       "id": "standard",
       "label": "Standard",
       "min_distance": 7,
       "max_distance": 12,
-      "bs_modifier": 0
+      "mrk_modifier": 0
     },
     {
       "id": "long",
       "label": "Long",
       "min_distance": 13,
       "max_distance": 24,
-      "bs_modifier": -10
+      "mrk_modifier": -10
     },
     {
       "id": "extreme",
       "label": "Extreme",
       "min_distance": 25,
       "max_distance": 99,
-      "bs_modifier": -30
+      "mrk_modifier": -30
     }
   ],
   "flanking": {

@@ -1,5 +1,5 @@
 using Godot;
-using Lanternfall.Core;
+using VesperInquest.Core;
 
 /// <summary>Isometric exploration token for a retinue member or NPC.
 /// Feet sit on a tile-footing diamond so the occupied tile is obvious.</summary>

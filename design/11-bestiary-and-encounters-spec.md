@@ -1,7 +1,7 @@
 # Bestiary & Encounter Threat Spec
 
 Vesper Inquest confrontations draw from an original grimdark bestiary in
-`data/bestiary.json`. C# (`src/Lanternfall.Core/Bestiary.cs`) is the
+`data/bestiary.json`. C# (`src/VesperInquest.Core/Bestiary.cs`) is the
 only rules engine. It must match `tests/bestiary_parity_fixtures.json`.
 
 The loader is self-contained. It does not go through `data_loader.py` or

@@ -1,15 +1,15 @@
 {
   "$comment": "Original Vesper Inquest character-creation wizard data. Engines read homeworlds, backgrounds, careers, omen bands, and LCG constants from here; never hard-code them.",
   "characteristic_ids": [
-    "ws",
-    "bs",
+    "mel",
+    "mrk",
     "str",
     "tgh",
     "agil",
     "int",
     "per",
     "wp",
-    "fel"
+    "prs"
   ],
   "skill_ids": [
     "athletics",
@@ -278,7 +278,7 @@
       "description": "A ship-born holdfast of gantries, pressure doors, and watches counted in bells rather than dawns.",
       "characteristic_modifiers": {
         "agil": 5,
-        "fel": -5
+        "prs": -5
       },
       "wounds_base": 7,
       "sparks_base": 2,
@@ -496,7 +496,7 @@
       "channel_rating": 0,
       "aptitudes": [
         "per",
-        "fel",
+        "prs",
         "wp"
       ],
       "starting_xp": 400,
@@ -547,7 +547,7 @@
       "aptitudes": [
         "int",
         "per",
-        "fel"
+        "prs"
       ],
       "starting_xp": 400,
       "starting_skills": {
@@ -572,7 +572,7 @@
       "aptitudes": [
         "wp",
         "tgh",
-        "ws"
+        "mel"
       ],
       "starting_xp": 400,
       "starting_skills": {
@@ -597,7 +597,7 @@
       "aptitudes": [
         "agil",
         "per",
-        "bs"
+        "mrk"
       ],
       "starting_xp": 400,
       "starting_skills": {
@@ -620,7 +620,7 @@
       "psychic": false,
       "channel_rating": 0,
       "aptitudes": [
-        "fel",
+        "prs",
         "int",
         "wp"
       ],
@@ -746,7 +746,7 @@
       "name": "Borrowed Courage",
       "description": "You strike first and count the cost after. The cost is a quieter mind.",
       "characteristic_modifiers": {
-        "ws": 5
+        "mel": 5
       },
       "wounds_delta": 0,
       "sparks_delta": 0,
@@ -763,7 +763,7 @@
       "name": "Quiet Favour",
       "description": "Someone in a sealed office still owes you a softer answer.",
       "characteristic_modifiers": {
-        "fel": 5
+        "prs": 5
       },
       "wounds_delta": 0,
       "sparks_delta": 0,

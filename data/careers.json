@@ -20,7 +20,7 @@
       "psychic": false,
       "characteristic_modifiers": {
         "per": 10,
-        "fel": 10,
+        "prs": 10,
         "wp": 5
       },
       "starting_skills": {
@@ -81,7 +81,7 @@
       "characteristic_modifiers": {
         "int": 10,
         "per": 10,
-        "fel": 5
+        "prs": 5
       },
       "starting_skills": {
         "lore_fall": 10,
@@ -111,7 +111,7 @@
       "characteristic_modifiers": {
         "wp": 10,
         "tgh": 10,
-        "ws": 5
+        "mel": 5
       },
       "starting_skills": {
         "lore_fall": 10,
@@ -141,7 +141,7 @@
       "characteristic_modifiers": {
         "agil": 10,
         "per": 10,
-        "bs": 5
+        "mrk": 5
       },
       "starting_skills": {
         "mobility": 10,
@@ -169,7 +169,7 @@
       "description": "A bearer of lesser Lanternate seals, useful because doors open and questions get shorter answers.",
       "psychic": false,
       "characteristic_modifiers": {
-        "fel": 10,
+        "prs": 10,
         "int": 10,
         "wp": 5
       },

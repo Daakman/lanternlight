@@ -5,15 +5,15 @@
     "homeworld_id": "spire_city",
     "career_id": "lanternate_watcher",
     "characteristics": {
-      "ws": 45,
-      "bs": 30,
+      "mel": 45,
+      "mrk": 30,
       "str": 35,
       "tgh": 45,
       "agil": 35,
       "int": 30,
       "per": 40,
       "wp": 35,
-      "fel": 45
+      "prs": 45
     },
     "skills": {
       "intimidation": 10,
@@ -171,7 +171,7 @@
     {
       "id": "primary_simple_costs_100",
       "xp_total": 200,
-      "char_id": "ws",
+      "char_id": "mel",
       "buy": true,
       "expected": {
         "ok": true,
@@ -229,7 +229,7 @@
     {
       "id": "insufficient_xp_rejected",
       "xp_total": 50,
-      "char_id": "ws",
+      "char_id": "mel",
       "buy": false,
       "expected": {
         "ok": false,
@@ -240,12 +240,12 @@
     {
       "id": "max_four_advances_rejected",
       "xp_total": 5000,
-      "char_id": "ws",
+      "char_id": "mel",
       "characteristic_advances": {
-        "ws": 4
+        "mel": 4
       },
       "characteristics": {
-        "ws": 65
+        "mel": 65
       },
       "buy": false,
       "expected": {
@@ -256,12 +256,12 @@
     {
       "id": "primary_intermediate_costs_250",
       "xp_total": 400,
-      "char_id": "ws",
+      "char_id": "mel",
       "characteristic_advances": {
-        "ws": 1
+        "mel": 1
       },
       "characteristics": {
-        "ws": 50
+        "mel": 50
       },
       "buy": true,
       "expected": {
@@ -398,7 +398,7 @@
       "buy": false,
       "expected": {
         "ok": false,
-        "reason_contains": "requires bs 40"
+        "reason_contains": "requires mrk 40"
       }
     },
     {
@@ -500,13 +500,13 @@
         "career_rank_title": "Wick-Watcher",
         "xp_available": 200,
         "characteristic_ids": [
-          "ws",
-          "fel",
+          "mel",
+          "prs",
           "tgh",
           "per"
         ],
-        "ws_eligible": true,
-        "ws_cost": 100,
+        "mel_eligible": true,
+        "mel_cost": 100,
         "int_listed": false,
         "wits_eligible": true,
         "wits_cost": 100,

@@ -744,11 +744,11 @@
         "has_los": true,
         "distance": 9,
         "range_band": "standard",
-        "range_bs_modifier": 0,
+        "range_mrk_modifier": 0,
         "cover_terrain": null,
         "cover_ap": 0,
-        "cover_bs_modifier": 0,
-        "total_bs_modifier": 0
+        "cover_mrk_modifier": 0,
+        "total_mrk_modifier": 0
       }
     },
     {
@@ -782,11 +782,11 @@
         "has_los": true,
         "distance": 2,
         "range_band": "point_blank",
-        "range_bs_modifier": 30,
+        "range_mrk_modifier": 30,
         "cover_terrain": "low_cover",
         "cover_ap": 2,
-        "cover_bs_modifier": -10,
-        "total_bs_modifier": 20
+        "cover_mrk_modifier": -10,
+        "total_mrk_modifier": 20
       }
     },
     {
@@ -820,11 +820,11 @@
         "has_los": true,
         "distance": 3,
         "range_band": "short",
-        "range_bs_modifier": 10,
+        "range_mrk_modifier": 10,
         "cover_terrain": "low_cover",
         "cover_ap": 2,
-        "cover_bs_modifier": -10,
-        "total_bs_modifier": 0
+        "cover_mrk_modifier": -10,
+        "total_mrk_modifier": 0
       }
     },
     {
@@ -858,11 +858,11 @@
         "has_los": false,
         "distance": 9,
         "range_band": null,
-        "range_bs_modifier": 0,
+        "range_mrk_modifier": 0,
         "cover_terrain": null,
         "cover_ap": 0,
-        "cover_bs_modifier": 0,
-        "total_bs_modifier": 0
+        "cover_mrk_modifier": 0,
+        "total_mrk_modifier": 0
       }
     },
     {
@@ -896,11 +896,11 @@
         "has_los": true,
         "distance": 3,
         "range_band": "short",
-        "range_bs_modifier": 10,
+        "range_mrk_modifier": 10,
         "cover_terrain": "high_cover",
         "cover_ap": 4,
-        "cover_bs_modifier": -20,
-        "total_bs_modifier": -10
+        "cover_mrk_modifier": -20,
+        "total_mrk_modifier": -10
       }
     },
     {
@@ -934,11 +934,11 @@
         "has_los": true,
         "distance": 9,
         "range_band": "standard",
-        "range_bs_modifier": 0,
+        "range_mrk_modifier": 0,
         "cover_terrain": "low_cover",
         "cover_ap": 2,
-        "cover_bs_modifier": -10,
-        "total_bs_modifier": -10
+        "cover_mrk_modifier": -10,
+        "total_mrk_modifier": -10
       }
     },
     {
@@ -972,11 +972,11 @@
         "has_los": true,
         "distance": 4,
         "range_band": "short",
-        "range_bs_modifier": 10,
+        "range_mrk_modifier": 10,
         "cover_terrain": null,
         "cover_ap": 0,
-        "cover_bs_modifier": 0,
-        "total_bs_modifier": 10
+        "cover_mrk_modifier": 0,
+        "total_mrk_modifier": 10
       }
     }
   ],
@@ -1589,52 +1589,52 @@
     {
       "distance": 1,
       "expected_id": "point_blank",
-      "expected_bs": 30
+      "expected_mrk": 30
     },
     {
       "distance": 2,
       "expected_id": "point_blank",
-      "expected_bs": 30
+      "expected_mrk": 30
     },
     {
       "distance": 3,
       "expected_id": "short",
-      "expected_bs": 10
+      "expected_mrk": 10
     },
     {
       "distance": 6,
       "expected_id": "short",
-      "expected_bs": 10
+      "expected_mrk": 10
     },
     {
       "distance": 7,
       "expected_id": "standard",
-      "expected_bs": 0
+      "expected_mrk": 0
     },
     {
       "distance": 12,
       "expected_id": "standard",
-      "expected_bs": 0
+      "expected_mrk": 0
     },
     {
       "distance": 13,
       "expected_id": "long",
-      "expected_bs": -10
+      "expected_mrk": -10
     },
     {
       "distance": 24,
       "expected_id": "long",
-      "expected_bs": -10
+      "expected_mrk": -10
     },
     {
       "distance": 25,
       "expected_id": "extreme",
-      "expected_bs": -30
+      "expected_mrk": -30
     },
     {
       "distance": 99,
       "expected_id": "extreme",
-      "expected_bs": -30
+      "expected_mrk": -30
     }
   ],
   "serialization": [

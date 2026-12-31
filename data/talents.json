@@ -23,7 +23,7 @@
       "xp_cost": 200,
       "prerequisites": {
         "characteristics": {
-          "bs": 40
+          "mrk": 40
         }
       },
       "repeatable": false,
@@ -138,7 +138,7 @@
       "xp_cost": 200,
       "prerequisites": {
         "characteristics": {
-          "ws": 35,
+          "mel": 35,
           "agil": 35
         }
       },
@@ -297,7 +297,7 @@
       "xp_cost": 200,
       "prerequisites": {
         "characteristics": {
-          "bs": 40
+          "mrk": 40
         }
       },
       "repeatable": false,
@@ -358,7 +358,7 @@
       "xp_cost": 100,
       "prerequisites": {
         "characteristics": {
-          "fel": 35
+          "prs": 35
         }
       },
       "repeatable": false,

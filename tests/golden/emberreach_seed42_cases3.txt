@@ -860,7 +860,7 @@ Characteristic advances
 - Int: Costs 100 XP. Next step: simple.
 - Wp: Costs 100 XP. Next step: simple.
 - Per: Costs 100 XP. Next step: simple.
-- Fel: Costs 250 XP. Next step: simple.
+- Prs: Costs 250 XP. Next step: simple.
 Skill training
 - Lore Fall: Costs 300 XP. Next training: +20.
 - Lore Hollow: lore_hollow is already at +20
@@ -883,7 +883,7 @@ Actions
    Costs 100 XP. Next step: simple.
 5. Advance Per
    Costs 100 XP. Next step: simple.
-6. Advance Fel
+6. Advance Prs
    Costs 250 XP. Next step: simple.
 7. Train Lore Fall
    Costs 300 XP. Next training: +20.
@@ -916,7 +916,7 @@ Characteristic advances
 - Int: Costs 100 XP. Next step: simple.
 - Wp: Costs 100 XP. Next step: simple.
 - Per: Costs 100 XP. Next step: simple.
-- Fel: Costs 250 XP. Next step: simple.
+- Prs: Costs 250 XP. Next step: simple.
 Skill training
 - Lore Fall: Costs 300 XP. Next training: +20.
 - Lore Hollow: lore_hollow is already at +20
@@ -939,7 +939,7 @@ Actions
    Costs 100 XP. Next step: simple.
 5. Advance Per
    Costs 100 XP. Next step: simple.
-6. Advance Fel
+6. Advance Prs
    Costs 250 XP. Next step: simple.
 7. Train Lore Fall
    Costs 300 XP. Next training: +20.

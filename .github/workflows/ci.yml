@@ -26,16 +26,16 @@ jobs:
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
           dotnet-version: "10.0.x"
-      - run: dotnet build Lanternfall.sln
-      - run: dotnet run --project tests/Lanternfall.Tests
+      - run: dotnet build VesperInquest.sln
+      - run: dotnet run --project tests/VesperInquest.Tests
       - run: echo "C# suite finished; see ALL N TESTS PASSED above."
-      - run: dotnet build src/Lanternfall.Playtester/Lanternfall.Playtester.csproj -warnaserror
+      - run: dotnet build src/VesperInquest.Playtester/VesperInquest.Playtester.csproj -warnaserror
       - name: Golden GameShell transcript (seed 42, 3 cases)
         shell: bash
         run: |
           set -euo pipefail
           out="${RUNNER_TEMP}/emberreach_seed42_cases3.actual.txt"
-          dotnet run --project src/Lanternfall.Playtester --no-build -- --auto-transcript --seed 42 --cases 3 > "$out"
+          dotnet run --project src/VesperInquest.Playtester --no-build -- --auto-transcript --seed 42 --cases 3 > "$out"
           if ! diff -u tests/golden/emberreach_seed42_cases3.txt "$out"; then
             echo "Golden transcript diverged from tests/golden/emberreach_seed42_cases3.txt."
             echo "Update the golden file only for deliberate gameplay changes, never during a refactor."
@@ -44,8 +44,8 @@ jobs:
       - name: Blind-playtester fuzz (seed 42, 8 seeds, 200 steps)
         timeout-minutes: 10
         env:
-          LANTERNFALL_FUZZ_STRICT: "1"
-        run: dotnet run --project src/Lanternfall.Playtester -- --fuzz --seed 42 --fuzz-seeds 8 --steps 200
+          VESPER_FUZZ_STRICT: "1"
+        run: dotnet run --project src/VesperInquest.Playtester -- --fuzz --seed 42 --fuzz-seeds 8 --steps 200
 
   godot:
     name: Godot C# build
@@ -58,7 +58,7 @@ jobs:
           dotnet-version: "10.0.x"
       # Godot.NET.Sdk and GodotSharp restore from godot/local-feed via
       # godot/nuget.config. The editor is not required for this compile.
-      - run: dotnet build godot/Lanternfall.csproj -warnaserror
+      - run: dotnet build godot/VesperInquest.csproj -warnaserror
 
   godot-playthrough:
     name: Godot headless playthrough suites
@@ -83,7 +83,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p playtest-artifacts
-          dotnet build godot/Lanternfall.csproj -warnaserror -v minimal
+          dotnet build godot/VesperInquest.csproj -warnaserror -v minimal
           "$GODOT_EXE" --headless --path godot res://EmberreachPlaythroughSuite.tscn | tee playtest-artifacts/emberreach-playthrough.log
           "$GODOT_EXE" --headless --path godot res://Game2DPlaythroughSuite.tscn | tee playtest-artifacts/game2d-playthrough.log
       - name: Upload playthrough artifacts

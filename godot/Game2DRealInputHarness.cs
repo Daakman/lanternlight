@@ -1,6 +1,6 @@
 using Godot;
-using Lanternfall.Core;
-using Lanternfall.TestSupport;
+using VesperInquest.Core;
+using VesperInquest.TestSupport;
 using System;
 using System.Collections.Generic;
 using System.IO;

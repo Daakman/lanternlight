@@ -1,5 +1,5 @@
 using Godot;
-using Lanternfall.Core;
+using VesperInquest.Core;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -413,7 +413,7 @@ public partial class Game2D : Node2D
         }
         if (exploring)
             RenderExploration();
-        RenderFatePrompt();
+        RenderSparksPrompt();
         if (resetScroll)
             _bodyScroll.ScrollVertical = 0;
     }

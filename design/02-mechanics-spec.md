@@ -112,11 +112,11 @@ Order: **homeworld → career → characteristics → skills → talents/traits/
 - **Hollow-Taint (Corruption)** and **Mental Fracture** are 0–100 meters.
   Gains come from witnessing horrors, channeling powers, and certain
   choices. Thresholds trigger Blights or mental disorders (tables in
-  `data/corruption.json` and `data/insanity.json`). At 100 the character
+  `data/corruption.json` and `data/fracture.json`). At 100 the character
   is beyond help (removed from the retinue) — the Magister's problem,
   not a reload prompt.
 - **Lantern-Sparks**: generated characters start with `starting_sparks_max`
-  from `data/fate.json` (2). Spend `sparks_current` to reroll a failed test
+  from `data/sparks.json` (2). Spend `sparks_current` to reroll a failed test
   or apply another Lantern-Spark use. Regain between missions up to
   `sparks_max`. Losing all Sparks is a meaningful condition.
 
