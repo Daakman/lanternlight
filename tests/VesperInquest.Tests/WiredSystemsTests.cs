@@ -196,7 +196,7 @@ static class WiredSystemsTests
             True(fate > 0);
             lead.Snapshot.Wounds = 0;
             lead.Snapshot.CriticalDamage = lead.Snapshot.MaxCriticalDamage;
-            True(shell.BurnFate(lead.Id), shell.LastError);
+            True(shell.BurnSparks(lead.Id), shell.LastError);
             Eq(fate - 1, lead.Snapshot.SparksMax);
             True(lead.Snapshot.Wounds >= 1);
             True(!lead.Snapshot.Dead);
@@ -307,7 +307,7 @@ static class WiredSystemsTests
             var chargen = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(TestPaths.FindDataDir(), "chargen.json"))).RootElement;
             LoopCombatant Fighter(string id, string faction, int x, int y, params string[] talents) => new()
             {
-                Id = id, Faction = faction, Agility = 30, Ws = 40, Bs = 40, Tgh = 40, Wp = 30,
+                Id = id, Faction = faction, Agility = 30, Melee = 40, Marksmanship = 40, Tgh = 40, Wp = 30,
                 Wounds = 12, WoundsMax = 12, WeaponDamageSides = 20, WeaponBonus = 2, WeaponPen = 0,
                 WeaponRange = 24, WeaponClip = 8, Ammo = 8, ReloadActions = 2, X = x, Y = y, Facing = "n",
                 Talents = [.. talents],
@@ -315,7 +315,7 @@ static class WiredSystemsTests
             MemberSnapshot Person(params string[] talents) => new()
             {
                 Name = "Probe",
-                Characteristics = new Dictionary<string, int> { ["fel"] = 30, ["agil"] = 30, ["per"] = 30, ["wp"] = 30, ["tgh"] = 30 },
+                Characteristics = new Dictionary<string, int> { ["prs"] = 30, ["agil"] = 30, ["per"] = 30, ["wp"] = 30, ["tgh"] = 30 },
                 Skills = new Dictionary<string, int> { ["wits"] = 0, ["awareness"] = 0, ["mobility"] = 0, ["diplomacy"] = 0, ["athletics"] = 0 },
                 Talents = [.. talents],
                 MaxWounds = 10,
@@ -341,9 +341,9 @@ static class WiredSystemsTests
                     "dock_sense" => SkillTests.Target(Person(id), "per", "wits", data) != SkillTests.Target(Person(), "per", "wits", data),
                     "sharp_watch" => SkillTests.Target(Person(id), "per", "awareness", data) != SkillTests.Target(Person(), "per", "awareness", data),
                     "unlit_seam" => SkillTests.Target(Person(id), "agil", "mobility", data) != SkillTests.Target(Person(), "agil", "mobility", data),
-                    "quiet_bargain" => SkillTests.Target(Person(id), "fel", "diplomacy", data) != SkillTests.Target(Person(), "fel", "diplomacy", data),
+                    "quiet_bargain" => SkillTests.Target(Person(id), "prs", "diplomacy", data) != SkillTests.Target(Person(), "prs", "diplomacy", data),
                     "roof_landing" => SkillTests.Target(Person(id), "agil", "athletics", data) != SkillTests.Target(Person(), "agil", "athletics", data),
-                    "lanternate_standing" => SkillTests.Target(Person(id), "fel", "diplomacy", data) != SkillTests.Target(Person(), "fel", "diplomacy", data),
+                    "lanternate_standing" => SkillTests.Target(Person(id), "prs", "diplomacy", data) != SkillTests.Target(Person(), "prs", "diplomacy", data),
                     "whisper_network" => WhisperHelps(),
                     "fear_ward" => FearTarget(data, id) != FearTarget(data, null),
                     "lantern_oath" => FearTarget(data, id) != FearTarget(data, null),
@@ -360,7 +360,7 @@ static class WiredSystemsTests
             var plain = new MemberSnapshot
             {
                 Name = "Plain",
-                Characteristics = new Dictionary<string, int> { ["fel"] = 30, ["agil"] = 30, ["per"] = 30 },
+                Characteristics = new Dictionary<string, int> { ["prs"] = 30, ["agil"] = 30, ["per"] = 30 },
                 Skills = new Dictionary<string, int> { ["athletics"] = 0, ["mobility"] = 0, ["wits"] = 0 },
             };
             var skilled = Clone(plain);
@@ -368,13 +368,13 @@ static class WiredSystemsTests
             skilled.Talents = ["Twin Steel", "Roof Landing", "Unlit Seam", "Lanternate Standing", "Whisper Network", "Dock Sense"];
             Eq(SkillTests.Target(plain, "agil", "athletics", data) + 10, SkillTests.Target(skilled, "agil", "athletics", data));
             Eq(SkillTests.Target(plain, "agil", "mobility", data) + 10, SkillTests.Target(skilled, "agil", "mobility", data));
-            Eq(SkillTests.Target(plain, "fel", "diplomacy", data) + 10, SkillTests.Target(skilled, "fel", "diplomacy", data));
+            Eq(SkillTests.Target(plain, "prs", "diplomacy", data) + 10, SkillTests.Target(skilled, "prs", "diplomacy", data));
             Eq(SkillTests.Target(plain, "per", "wits", data) + 10, SkillTests.Target(skilled, "per", "wits", data));
 
             var catalog = TacticalLoop.LoadTurnOrder();
             LoopCombatant Fighter(string id, string faction, int x, int y, params string[] talents) => new()
             {
-                Id = id, Faction = faction, Agility = 30, Ws = 40, Bs = 40, Tgh = 40, Wp = 30,
+                Id = id, Faction = faction, Agility = 30, Melee = 40, Marksmanship = 40, Tgh = 40, Wp = 30,
                 Wounds = 12, WoundsMax = 12, WeaponDamageSides = 20, WeaponBonus = 0, WeaponPen = 0,
                 WeaponRange = 24, WeaponClip = 8, Ammo = 8, ReloadActions = 1, X = x, Y = y, Facing = "n",
                 Talents = [.. talents],
@@ -424,7 +424,7 @@ static class WiredSystemsTests
                 state.Combatants["mark_a"].ArmourByLocation = TacticalLoop.UniformLocationArmour(0);
                 state.Combatants["mark_a"].CriticalDamage = state.Combatants["mark_a"].MaxCriticalDamage - 1;
                 state.Combatants["mark_a"].Tgh = 99;
-                state.Combatants["acolyte_a"].Bs = 99;
+                state.Combatants["acolyte_a"].Marksmanship = 99;
                 state.Combatants["acolyte_a"].WeaponBonus = 12;
                 var hit = TacticalLoop.ResolveAttack(state, "acolyte_a", "mark_a", new TurnOrderRng(state.RngState, catalog), catalog, TacticalLoop.BoundMaps(), melee: false, reaction: "");
                 if (hit.Hit && state.Combatants["mark_a"].WarrantRefused)
@@ -476,7 +476,7 @@ static class WiredSystemsTests
             shell.OpenHub();
             Eq(fate[0], shell.Party!.Members[0].Snapshot.SparksMax);
             True(shell.Party.Members.All(member => member.Snapshot.Wounds >= 1 && !member.Snapshot.Dead));
-            True(string.IsNullOrEmpty(shell.PendingFateMemberId));
+            True(string.IsNullOrEmpty(shell.PendingSparksMemberId));
         });
 
         Test("a death with a Spark offers burn or accept", () =>
@@ -485,10 +485,10 @@ static class WiredSystemsTests
             FinishWizard(shell);
             var lead = shell.Party!.Members[0];
             lead.Snapshot.CriticalDamage = lead.Snapshot.MaxCriticalDamage;
-            shell.OfferFateSurvival();
-            Eq(lead.Id, shell.PendingFateMemberId);
+            shell.OfferSparksSurvival();
+            Eq(lead.Id, shell.PendingSparksMemberId);
             var fate = lead.Snapshot.SparksMax;
-            True(shell.ResolveFateChoice(true), shell.LastError);
+            True(shell.ResolveSparksChoice(true), shell.LastError);
             Eq(fate - 1, lead.Snapshot.SparksMax);
             True(!lead.Snapshot.Dead && lead.Snapshot.Wounds >= 1);
 
@@ -496,8 +496,8 @@ static class WiredSystemsTests
             FinishWizard(decline);
             var fallen = decline.Party!.Members[0];
             fallen.Snapshot.CriticalDamage = fallen.Snapshot.MaxCriticalDamage;
-            decline.OfferFateSurvival();
-            True(decline.ResolveFateChoice(false), decline.LastError);
+            decline.OfferSparksSurvival();
+            True(decline.ResolveSparksChoice(false), decline.LastError);
             True(fallen.Snapshot.Dead);
 
             var empty = Fresh();
@@ -506,8 +506,8 @@ static class WiredSystemsTests
             spent.Snapshot.SparksMax = 0;
             spent.Snapshot.SparksCurrent = 0;
             spent.Snapshot.CriticalDamage = spent.Snapshot.MaxCriticalDamage;
-            empty.OfferFateSurvival();
-            True(string.IsNullOrEmpty(empty.PendingFateMemberId));
+            empty.OfferSparksSurvival();
+            True(string.IsNullOrEmpty(empty.PendingSparksMemberId));
         });
 
         Test("Last Wick stays standing at 0 wounds until the round ends", () =>
@@ -515,9 +515,9 @@ static class WiredSystemsTests
             var catalog = TacticalLoop.LoadTurnOrder();
             var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse",
             [
-                new LoopCombatant { Id = "acolyte_a", Faction = "lanternate", Agility = 40, Ws = 40, Bs = 99, Tgh = 40, Wounds = 12, WoundsMax = 12, WeaponDamageSides = 2, WeaponBonus = 4, WeaponRange = 24, WeaponClip = 8, Ammo = 8, X = 3, Y = 5, Facing = "n" },
-                    new LoopCombatant { Id = "mark_a", Faction = "opposition", Agility = 20, Ws = 20, Bs = 20, Tgh = 1, Wounds = 1, WoundsMax = 8, Armour = 0, WeaponRange = 1, X = 5, Y = 5, Facing = "s", Talents = ["last_wick"] },
-                new LoopCombatant { Id = "mark_b", Faction = "opposition", Agility = 20, Ws = 20, Bs = 20, Tgh = 30, Wounds = 8, WoundsMax = 8, Armour = 0, WeaponRange = 1, X = 6, Y = 5, Facing = "s" },
+                new LoopCombatant { Id = "acolyte_a", Faction = "lanternate", Agility = 40, Melee = 40, Marksmanship = 99, Tgh = 40, Wounds = 12, WoundsMax = 12, WeaponDamageSides = 2, WeaponBonus = 4, WeaponRange = 24, WeaponClip = 8, Ammo = 8, X = 3, Y = 5, Facing = "n" },
+                    new LoopCombatant { Id = "mark_a", Faction = "opposition", Agility = 20, Melee = 20, Marksmanship = 20, Tgh = 1, Wounds = 1, WoundsMax = 8, Armour = 0, WeaponRange = 1, X = 5, Y = 5, Facing = "s", Talents = ["last_wick"] },
+                new LoopCombatant { Id = "mark_b", Faction = "opposition", Agility = 20, Melee = 20, Marksmanship = 20, Tgh = 30, Wounds = 8, WoundsMax = 8, Armour = 0, WeaponRange = 1, X = 6, Y = 5, Facing = "s" },
                 ], 4, catalog);
             state.Combatants["mark_a"].ArmourByLocation = TacticalLoop.UniformLocationArmour(0);
             var hit = false;
@@ -550,8 +550,8 @@ static class WiredSystemsTests
             {
                 var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse",
                 [
-                    new LoopCombatant { Id = "acolyte_a", Faction = "lanternate", Agility = 30, Ws = 30, Bs = 30, Tgh = 30, Wounds = 8, WoundsMax = 8, WeaponRange = 1, X = 3, Y = 5, Facing = "n", Talents = ["read_the_room"] },
-                    new LoopCombatant { Id = "mark_a", Faction = "opposition", Agility = 30, Ws = 30, Bs = 30, Tgh = 30, Wounds = 8, WoundsMax = 8, WeaponRange = 1, X = 3, Y = 2, Facing = "s" },
+                    new LoopCombatant { Id = "acolyte_a", Faction = "lanternate", Agility = 30, Melee = 30, Marksmanship = 30, Tgh = 30, Wounds = 8, WoundsMax = 8, WeaponRange = 1, X = 3, Y = 5, Facing = "n", Talents = ["read_the_room"] },
+                    new LoopCombatant { Id = "mark_a", Faction = "opposition", Agility = 30, Melee = 30, Marksmanship = 30, Tgh = 30, Wounds = 8, WoundsMax = 8, WeaponRange = 1, X = 3, Y = 2, Facing = "s" },
                 ], seed, catalog);
                 seen.Add(state.Combatants["acolyte_a"].InitiativeReroll);
             }
@@ -747,8 +747,8 @@ static class WiredSystemsTests
             // Rig the foes to hit hard and the caster to fall to one hit.
             foreach (var foe in shell.Encounter.Combatants.Values.Where(unit => !TacticalLoop.IsPlayerFaction(unit.Faction)))
             {
-                foe.Ws = 99;
-                foe.Bs = 99;
+                foe.Melee = 99;
+                foe.Marksmanship = 99;
                 foe.Tgh = 1;
                 foe.WeaponBonus = 12;
                 foe.WeaponDamageSides = 10;
@@ -788,16 +788,16 @@ static class WiredSystemsTests
             FinishWizard(shell);
             var lead = shell.Party!.Members[0];
             lead.Snapshot.CriticalDamage = lead.Snapshot.MaxCriticalDamage;
-            shell.OfferFateSurvival();
-            Eq(lead.Id, shell.PendingFateMemberId);
+            shell.OfferSparksSurvival();
+            Eq(lead.Id, shell.PendingSparksMemberId);
             True(shell.SaveGame("pending"), shell.LastError);
             True(shell.LoadGame("pending"), shell.LastError);
-            Eq(lead.Id, shell.PendingFateMemberId);
-            True(shell.ResolveFateChoice(false), shell.LastError);
+            Eq(lead.Id, shell.PendingSparksMemberId);
+            True(shell.ResolveSparksChoice(false), shell.LastError);
             True(shell.SaveGame("declined"), shell.LastError);
             True(shell.LoadGame("declined"), shell.LastError);
             shell.OpenHub();
-            True(string.IsNullOrEmpty(shell.PendingFateMemberId), "a declined death should not be offered again");
+            True(string.IsNullOrEmpty(shell.PendingSparksMemberId), "a declined death should not be offered again");
             True(shell.Party!.Members[0].Snapshot.Dead);
         });
 
@@ -914,7 +914,7 @@ static class WiredSystemsTests
             var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse",
                 [fighter("acolyte_a", "lanternate", 3, 5, talents), fighter("mark_a", "opposition", 3, 2, [])], seed, catalog);
             state.Combatants["acolyte_a"].AimBonus = 10;
-            state.Combatants["acolyte_a"].Bs = 99;
+            state.Combatants["acolyte_a"].Marksmanship = 99;
             state.Combatants["mark_a"].Armour = 0;
             var shot = TacticalLoop.ResolveAttack(state, "acolyte_a", "mark_a", new TurnOrderRng(state.RngState, catalog), catalog, TacticalLoop.BoundMaps(), melee: false, reaction: "");
             if (shot.Hit) return shot.DamageDealt;
@@ -965,7 +965,7 @@ static class WiredSystemsTests
     {
         var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse",
             [fighter("acolyte_a", "lanternate", 3, 5, []), fighter("mark_a", "opposition", 5, 5, ["last_wick"])], 4, catalog);
-            state.Combatants["acolyte_a"].Bs = 99;
+            state.Combatants["acolyte_a"].Marksmanship = 99;
             state.Combatants["acolyte_a"].WeaponBonus = 4;
             state.Combatants["acolyte_a"].WeaponDamageSides = 2;
             state.Combatants["mark_a"].Wounds = 1;
@@ -991,7 +991,7 @@ static class WiredSystemsTests
             state.Combatants["mark_a"].ArmourByLocation = TacticalLoop.UniformLocationArmour(0);
             state.Combatants["mark_a"].CriticalDamage = state.Combatants["mark_a"].MaxCriticalDamage - 1;
             state.Combatants["mark_a"].Tgh = 99;
-            state.Combatants["acolyte_a"].Bs = 99;
+            state.Combatants["acolyte_a"].Marksmanship = 99;
             state.Combatants["acolyte_a"].WeaponBonus = 12;
             var shot = TacticalLoop.ResolveAttack(state, "acolyte_a", "mark_a", new TurnOrderRng(state.RngState, catalog), catalog, TacticalLoop.BoundMaps(), melee: false, reaction: "");
             if (shot.Hit && state.Combatants["mark_a"].WarrantRefused)
@@ -1048,7 +1048,7 @@ static class WiredSystemsTests
             Characteristics = new Dictionary<string, int> { ["wp"] = 30 },
             Talents = talent is null ? [] : [talent],
         };
-        return Insanity.ResolveFearTest(new RandomRng(3), snap, 1, data).Target;
+        return Fracture.ResolveFearTest(new RandomRng(3), snap, 1, data).Target;
     }
 
     static int ShockAward(GameData data, string? talent)
@@ -1056,7 +1056,7 @@ static class WiredSystemsTests
         for (var seed = 1; seed < 40; seed++)
         {
             var snap = new MemberSnapshot { Name = "Shock", Characteristics = new Dictionary<string, int> { ["wp"] = 10 }, Talents = talent is null ? [] : [talent] };
-            var result = Insanity.ResolveFearTest(new RandomRng(seed), snap, 2, data);
+            var result = Fracture.ResolveFearTest(new RandomRng(seed), snap, 2, data);
             if (!result.Success) return result.FractureAwarded;
         }
         return -1;

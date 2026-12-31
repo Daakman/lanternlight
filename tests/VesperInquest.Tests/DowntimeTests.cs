@@ -16,7 +16,7 @@ static class DowntimeTests
         Dictionary<string, object?> Obj(JsonElement element) =>
             (Dictionary<string, object?>)SaveLoad.FromJsonElement(element)!;
 
-        CellParty PartyFromFixture()
+        RetinueParty PartyFromFixture()
         {
             var party = Party.NewParty();
             foreach (var entry in Fixtures().GetProperty("party_members").EnumerateArray())
@@ -24,7 +24,7 @@ static class DowntimeTests
             return party;
         }
 
-        (CellParty Party, CampaignHubState Hub) HubFromSetup(JsonElement setup)
+        (RetinueParty Party, CampaignHubState Hub) HubFromSetup(JsonElement setup)
         {
             var party = PartyFromFixture();
             var investigation = setup.TryGetProperty("investigation_state", out var inv) ? Obj(inv) : null;
@@ -216,8 +216,8 @@ static class DowntimeTests
                     Eq(dock.GetInt32(), hub.FactionStanding["dock_guilds"], label);
                     Eq(expected.GetProperty("anael_tier").GetString(), (string)members["anael"]["tier"]!, label);
                 }
-                if (expected.TryGetProperty("anael_insanity", out var insanity))
-                    Eq(insanity.GetInt32(), (int)members["anael"]["fracture"]!, label);
+                if (expected.TryGetProperty("anael_fracture", out var fracture))
+                    Eq(fracture.GetInt32(), (int)members["anael"]["fracture"]!, label);
                 if (expected.TryGetProperty("vess_xp", out var xp))
                 {
                     Eq(xp.GetInt32(), (int)members["vess"]["xp"]!, label);
@@ -272,7 +272,7 @@ static class DowntimeTests
             Downtime.ResolveDowntimeCycle(hub);
             Eq(SaveLoad.Int((Dictionary<string, object?>)hub.MemberById("vess")!["snapshot"]!, "wounds"),
                 party.MemberById("vess")!.Snapshot.Wounds);
-            True(ReferenceEquals(hub.Party, party), "hub must keep the creating CellParty as the member store");
+            True(ReferenceEquals(hub.Party, party), "hub must keep the creating RetinueParty as the member store");
         });
 
         return tests;

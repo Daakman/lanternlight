@@ -68,8 +68,8 @@ static class HardeningTests
             var maps = TacticalGrid.LoadTacticalMaps(Path.Combine(TestPaths.FindDataDir(), "tactical_maps.json"));
             var combatants = new List<LoopCombatant>
             {
-                new() { Id = "acolyte_1", Faction = "lanternate", Agility = 45, Ws = 40, Bs = 40, Tgh = 35, Wp = 35, Wounds = 10, WoundsMax = 10, X = 3, Y = 10 },
-                new() { Id = "knife_1", Faction = "opposition", Agility = 20, Ws = 30, Bs = 25, Tgh = 30, Wp = 25, Wounds = 6, WoundsMax = 6, TemplateId = "gutter_knife_pack", AiRole = "skirmisher", X = 8, Y = 1 },
+                new() { Id = "acolyte_1", Faction = "lanternate", Agility = 45, Melee = 40, Marksmanship = 40, Tgh = 35, Wp = 35, Wounds = 10, WoundsMax = 10, X = 3, Y = 10 },
+                new() { Id = "knife_1", Faction = "opposition", Agility = 20, Melee = 30, Marksmanship = 25, Tgh = 30, Wp = 25, Wounds = 6, WoundsMax = 6, TemplateId = "gutter_knife_pack", AiRole = "skirmisher", X = 8, Y = 1 },
             };
             var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", combatants, 7, catalog, maps);
             var current = TacticalLoop.CurrentCombatant(state)!;

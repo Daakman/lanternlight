@@ -557,8 +557,8 @@ static class GameShellTests
                 var maps = TacticalGrid.LoadTacticalMaps(Path.Combine(TestPaths.FindDataDir(), "tactical_maps.json"));
                 var roster = new List<LoopCombatant>
                 {
-                    new() { Id = "acolyte_1", Faction = "lanternate", Agility = 35, Ws = 35, Bs = 35, Tgh = 35, Wounds = 12, WoundsMax = 12, Armour = 2, WeaponDamageSides = 10, WeaponBonus = 1, WeaponPen = 1, WeaponRange = 12, WeaponClip = 10, Ammo = 10, ReloadActions = 1, X = 3, Y = 10, Facing = "n" },
-                    new() { Id = "knife_1", Faction = "opposition", Agility = 20, Ws = 32, Bs = 22, Tgh = 28, Wounds = 20, WoundsMax = 20, Armour = 0, WeaponDamageSides = 10, WeaponBonus = 1, WeaponPen = 0, WeaponRange = 1, X = 8, Y = 1, Facing = "s" },
+                    new() { Id = "acolyte_1", Faction = "lanternate", Agility = 35, Melee = 35, Marksmanship = 35, Tgh = 35, Wounds = 12, WoundsMax = 12, Armour = 2, WeaponDamageSides = 10, WeaponBonus = 1, WeaponPen = 1, WeaponRange = 12, WeaponClip = 10, Ammo = 10, ReloadActions = 1, X = 3, Y = 10, Facing = "n" },
+                    new() { Id = "knife_1", Faction = "opposition", Agility = 20, Melee = 32, Marksmanship = 22, Tgh = 28, Wounds = 20, WoundsMax = 20, Armour = 0, WeaponDamageSides = 10, WeaponBonus = 1, WeaponPen = 0, WeaponRange = 1, X = 8, Y = 1, Facing = "s" },
                 };
                 var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", roster, seed, catalog, maps);
                 var guard = 0;

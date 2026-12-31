@@ -89,22 +89,22 @@ public sealed partial class GameShell
                 return false;
             }
             var member = string.IsNullOrEmpty(memberId) ? Party.Members[0] : Party.MemberById(memberId) ?? throw new ShellRuleException("unknown_member", "unknown member");
-            CellState? cell = null;
+            InvestigationState? investigationState = null;
             if (CampaignState is not null)
             {
-                cell = new CellState
+                investigationState = new InvestigationState
                 {
                     Discretion = CampaignState.Hub.Discretion,
                     Heat = CampaignState.Hub.Heat,
                 };
             }
-            var result = Investigation.RequisitionItem(MakeShellRng(), member.Snapshot, itemId, _gameData, cell, flashSeal);
-            if (CampaignState is not null && cell is not null)
+            var result = Investigation.RequisitionItem(MakeShellRng(), member.Snapshot, itemId, _gameData, investigationState, flashSeal);
+            if (CampaignState is not null && investigationState is not null)
             {
-                CampaignState.Hub.Discretion = cell.Discretion;
-                CampaignState.Hub.Heat = cell.Heat;
+                CampaignState.Hub.Discretion = investigationState.Discretion;
+                CampaignState.Hub.Heat = investigationState.Heat;
                 if (CampaignState.CaseState is not null)
-                    CampaignState.CaseState.Discretion = cell.Discretion;
+                    CampaignState.CaseState.Discretion = investigationState.Discretion;
             }
             if (result.Success)
             {
@@ -165,7 +165,7 @@ public sealed partial class GameShell
         catch (ShellRuleException ex) { Fail(ex.Message); return false; }
     }
 
-    public bool BurnFate(string? memberId = null)
+    public bool BurnSparks(string? memberId = null)
     {
         try
         {
@@ -176,7 +176,7 @@ public sealed partial class GameShell
             if (member is null) { Fail("no fallen acolyte can burn a Lantern-Spark"); return false; }
             if (!member.Snapshot.Dead && member.Snapshot.Wounds > 0)
             { Fail("a Lantern-Spark can be burned only to survive death"); return false; }
-            var result = Fate.BurnFateToSurvive(member.Snapshot, _gameData);
+            var result = Sparks.BurnSparksToSurvive(member.Snapshot, _gameData);
             if (!result.Ok)
             {
                 Fail("no Lantern-Spark remains to burn");
@@ -191,13 +191,13 @@ public sealed partial class GameShell
         catch (ShellRuleException ex) { Fail(ex.Message); return false; }
     }
 
-    internal bool TryBurnFateToSurvive(PartyMember member)
+    internal bool TryBurnSparksToSurvive(PartyMember member)
     {
         if (member.Snapshot.SparksMax <= 0)
             return false;
         if (!member.Snapshot.Dead && member.Snapshot.Wounds > 0 && member.Snapshot.CriticalDamage < member.Snapshot.MaxCriticalDamage)
             return false;
-        var result = Fate.BurnFateToSurvive(member.Snapshot, _gameData);
+        var result = Sparks.BurnSparksToSurvive(member.Snapshot, _gameData);
         if (!result.Ok)
             return false;
         return true;

@@ -8,8 +8,8 @@ static class EmberreachMeterTests
         void Test(string name, Action body) => tests.Add((name, body));
 
         Test("reduce corruption keeps blights", ReduceCorruptionKeepsBlights);
-        Test("reduce insanity keeps disorders", ReduceInsanityKeepsDisorders);
-        Test("apply case meters crosses insanity threshold", ApplyCaseMetersCrossesInsanity);
+        Test("reduce fracture keeps disorders", ReduceFractureKeepsDisorders);
+        Test("apply case meters crosses fracture threshold", ApplyCaseMetersCrossesFracture);
         Test("apply case meters crosses corruption threshold", ApplyCaseMetersCrossesCorruption);
         Test("apply case meters is deterministic", ApplyCaseMetersDeterministic);
         Test("downtime purge and steady use reduce helpers", DowntimeReduceHelpers);
@@ -20,7 +20,7 @@ static class EmberreachMeterTests
         return tests;
     }
 
-    static Dictionary<string, object?> Member(string id, string name, int corruption = 0, int insanity = 0,
+    static Dictionary<string, object?> Member(string id, string name, int corruption = 0, int fracture = 0,
         int xp = 400, int wp = 42, string careerId = "case_scribe")
     {
         return new Dictionary<string, object?>
@@ -38,15 +38,15 @@ static class EmberreachMeterTests
                 ["max_wounds"] = 12,
                 ["wounds"] = 12,
                 ["corruption"] = corruption,
-                ["fracture"] = insanity,
+                ["fracture"] = fracture,
                 ["xp"] = xp,
                 ["xp_total"] = xp,
                 ["xp_spent"] = 0,
                 ["career_rank"] = 1,
                 ["characteristics"] = new Dictionary<string, object?>
                 {
-                    ["ws"] = 35, ["bs"] = 35, ["str"] = 30, ["tgh"] = 35, ["agil"] = 35,
-                    ["int"] = 40, ["per"] = 38, ["wp"] = wp, ["fel"] = 36,
+                    ["mel"] = 35, ["mrk"] = 35, ["str"] = 30, ["tgh"] = 35, ["agil"] = 35,
+                    ["int"] = 40, ["per"] = 38, ["wp"] = wp, ["prs"] = 36,
                 },
                 ["skills"] = new Dictionary<string, object?> { ["awareness"] = 0, ["mettle"] = 0, ["resistance"] = 0 },
                 ["talents"] = new List<object?>(),
@@ -69,27 +69,27 @@ static class EmberreachMeterTests
         True(character.Blights.SequenceEqual(["hollow_chill"]));
     }
 
-    static void ReduceInsanityKeepsDisorders()
+    static void ReduceFractureKeepsDisorders()
     {
         var character = MemberSnapshot.FromDict(new Dictionary<string, object?>
         {
             ["fracture"] = 12,
             ["disorders"] = new List<object?> { new Dictionary<string, object?> { ["id"] = "night_watch", ["severity"] = "minor" } },
         });
-        var result = Insanity.ReduceInsanity(character, 4);
+        var result = Fracture.ReduceFracture(character, 4);
         True((bool)result["ok"]!);
         Eq(8, character.Fracture);
         Eq("night_watch", Convert.ToString(character.Disorders[0]["id"]));
     }
 
-    static void ApplyCaseMetersCrossesInsanity()
+    static void ApplyCaseMetersCrossesFracture()
     {
         var hub = Hub(Member("vess", "Vess", 18, 9), Member("anael", "Anael", 4, 2));
         var result = Campaign.ApplyCaseMeters(hub, 0, 2);
         var members = ((List<object?>)result["members"]!).Cast<Dictionary<string, object?>>().ToList();
         var vess = members.First(entry => Convert.ToString(entry["member_id"]) == "vess");
         Eq(11, Convert.ToInt32(vess["fracture"]));
-        var evt = (Dictionary<string, object?>)vess["insanity_event"]!;
+        var evt = (Dictionary<string, object?>)vess["fracture_event"]!;
         True(((List<object?>)evt["thresholds_crossed"]!).Select(Convert.ToInt32).Contains(10));
         True(!string.IsNullOrEmpty(Convert.ToString(vess["summary"])));
         True(!(Convert.ToString(result["summary"]) ?? "").Contains("cell", StringComparison.OrdinalIgnoreCase));

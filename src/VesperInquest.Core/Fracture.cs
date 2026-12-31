@@ -9,8 +9,8 @@ public sealed class DisorderState
     public string Severity { get; set; } = "minor";
 }
 
-/// <summary>Mental Fracture stage snapshot. Ported from prototype/insanity.py.</summary>
-public sealed record InsanityStage(
+/// <summary>Mental Fracture stage snapshot. Ported from prototype/fracture.py.</summary>
+public sealed record FractureStage(
     string Id,
     string Label,
     int Min,
@@ -42,7 +42,7 @@ public sealed record DisorderChange(
     string? RolledId,
     int? Roll);
 
-public sealed record InsanityThresholdEvent(
+public sealed record FractureThresholdEvent(
     int Threshold,
     string StageId,
     string? TraumaSeverity,
@@ -52,16 +52,16 @@ public sealed record InsanityThresholdEvent(
     bool DisorderTestSuccess,
     DisorderChange? Disorder);
 
-public sealed record InsanityResult(
+public sealed record FractureResult(
     int Old,
     int New,
     int Gained,
     int Requested,
     IReadOnlyList<int> ThresholdsCrossed,
-    IReadOnlyList<InsanityThresholdEvent> Events,
+    IReadOnlyList<FractureThresholdEvent> Events,
     IReadOnlyList<DisorderState> Disorders,
     bool MindShattered,
-    InsanityStage Stage);
+    FractureStage Stage);
 
 public sealed record FearResult(
     int FearRating,
@@ -80,22 +80,22 @@ public sealed record FearResult(
     int ShockFracturePoints,
     int FractureAwarded,
     int JadedReduction,
-    InsanityResult? InsanityResult,
+    FractureResult? FractureResult,
     DisorderChange? ShockDisorder);
 
-/// <summary>Mental Fracture (insanity), Trauma, Disorders, Fear, and Shock.
-/// Ported from prototype/insanity.py.</summary>
-public static class Insanity
+/// <summary>Mental Fracture (fracture), Trauma, Disorders, Fear, and Shock.
+/// Ported from prototype/fracture.py.</summary>
+public static class Fracture
 {
-    public static InsanityStage GetInsanityStage(int insanity, GameData data)
+    public static FractureStage GetFractureStage(int fracture, GameData data)
     {
-        if (insanity is < 0 or > 100)
-            throw new ArgumentOutOfRangeException(nameof(insanity), "insanity must be 0..100");
-        foreach (var stage in data["insanity"].GetProperty("stages").EnumerateArray())
+        if (fracture is < 0 or > 100)
+            throw new ArgumentOutOfRangeException(nameof(fracture), "fracture must be 0..100");
+        foreach (var stage in data["fracture"].GetProperty("stages").EnumerateArray())
         {
             var min = stage.GetProperty("min").GetInt32();
             var max = stage.GetProperty("max").GetInt32();
-            if (min <= insanity && insanity <= max)
+            if (min <= fracture && fracture <= max)
             {
                 int? threshold = stage.TryGetProperty("threshold", out var t) && t.ValueKind == JsonValueKind.Number
                     ? t.GetInt32() : null;
@@ -103,17 +103,17 @@ public static class Insanity
                     ? ts.GetString() : null;
                 var disorder = stage.TryGetProperty("disorder_severity", out var ds) && ds.ValueKind == JsonValueKind.String
                     ? ds.GetString() : null;
-                return new InsanityStage(
+                return new FractureStage(
                     stage.GetProperty("id").GetString()!,
                     stage.GetProperty("label").GetString()!,
                     min, max, threshold, trauma, disorder,
                     JsonHelpers.BoolOr(stage, "escalate_existing", false),
                     JsonHelpers.BoolOr(stage, "willpower_test", false),
                     JsonHelpers.BoolOr(stage, "mind_shattered", false),
-                    insanity);
+                    fracture);
             }
         }
-        throw new InvalidOperationException($"no insanity stage for {insanity}");
+        throw new InvalidOperationException($"no fracture stage for {fracture}");
     }
 
     private static List<string> SeverityOrder(JsonElement payload) =>
@@ -167,7 +167,7 @@ public static class Insanity
         var roll = Dice.RollD100(rng);
         var entry = Corruption.LookupBand(payload.GetProperty("trauma"), roll);
         var immediate = entry.GetProperty("immediate");
-        var insanityPoints = JsonHelpers.IntOr(immediate, "fracture_points", 0);
+        var fracturePoints = JsonHelpers.IntOr(immediate, "fracture_points", 0);
         var needsTest = JsonHelpers.BoolOr(entry, "willpower_test", false);
         int? testRoll = null, testTarget = null;
         bool? testSuccess = null;
@@ -182,26 +182,26 @@ public static class Insanity
             {
                 mitigated = true;
                 if (entry.TryGetProperty("mitigated", out var mit))
-                    insanityPoints = JsonHelpers.IntOr(mit, "fracture_points", 0);
+                    fracturePoints = JsonHelpers.IntOr(mit, "fracture_points", 0);
                 else
-                    insanityPoints = 0;
+                    fracturePoints = 0;
             }
         }
         return new TraumaOutcome(
             roll, entry.GetProperty("id").GetString()!, entry.GetProperty("name").GetString()!,
-            needsTest, mitigated, testRoll, testTarget, testSuccess, insanityPoints);
+            needsTest, mitigated, testRoll, testTarget, testSuccess, fracturePoints);
     }
 
-    private static (List<int> Crossed, List<InsanityThresholdEvent> Events, int Extra) ProcessThresholds(
+    private static (List<int> Crossed, List<FractureThresholdEvent> Events, int Extra) ProcessThresholds(
         IRng rng, MemberSnapshot character, GameData data, JsonElement payload, int old, int neu, int testModifier)
     {
         var crossed = payload.GetProperty("thresholds").EnumerateArray()
             .Select(v => v.GetInt32()).Where(t => old < t && t <= neu).ToList();
-        var events = new List<InsanityThresholdEvent>();
+        var events = new List<FractureThresholdEvent>();
         var extra = 0;
         foreach (var threshold in crossed)
         {
-            var stage = GetInsanityStage(threshold, data);
+            var stage = GetFractureStage(threshold, data);
             var trauma = ResolveTrauma(rng, character, payload, testModifier);
             extra += trauma.FracturePoints;
             var disorderTest = Dice.RollTest(rng, character.Characteristics["wp"] + testModifier);
@@ -215,7 +215,7 @@ public static class Insanity
                     character, payload, rolledId, stage.DisorderSeverity ?? "minor", stage.EscalateExisting)
                     with { Roll = disorderRoll, RolledId = rolledId };
             }
-            events.Add(new InsanityThresholdEvent(
+            events.Add(new FractureThresholdEvent(
                 threshold, stage.Id, stage.TraumaSeverity, trauma,
                 disorderTest.Roll, disorderTest.Target, disorderTest.Success, disorder));
         }
@@ -223,17 +223,17 @@ public static class Insanity
     }
 
     /// <summary>Add Mental Fracture, resolve newly crossed thresholds, and flag a shattered mind.</summary>
-    public static InsanityResult GainInsanity(IRng rng, MemberSnapshot character, int points, GameData data, int testModifier = 0)
+    public static FractureResult GainFracture(IRng rng, MemberSnapshot character, int points, GameData data, int testModifier = 0)
     {
         if (points < 0)
-            throw new ArgumentOutOfRangeException(nameof(points), "insanity gain must be >= 0");
+            throw new ArgumentOutOfRangeException(nameof(points), "fracture gain must be >= 0");
         Corruption.EnsureAfflictionState(character);
-        var payload = data["insanity"];
+        var payload = data["fracture"];
         var old = character.Fracture;
         var neu = Math.Min(JsonHelpers.IntOr(payload, "max", 100), old + points);
         character.Fracture = neu;
         var allCrossed = new List<int>();
-        var events = new List<InsanityThresholdEvent>();
+        var events = new List<FractureThresholdEvent>();
         var pending = neu;
         var cursor = old;
         for (var safety = 0; safety < 8; safety++)
@@ -251,17 +251,17 @@ public static class Insanity
         }
         if (character.Fracture >= JsonHelpers.IntOr(payload, "shattered_at", 100))
             character.MindShattered = true;
-        return new InsanityResult(
+        return new FractureResult(
             old, character.Fracture, character.Fracture - old, points, allCrossed, events,
             character.Disorders.Select(d => new DisorderState { Id = DisorderId(d), Severity = DisorderSeverity(d) }).ToList(),
-            character.MindShattered, GetInsanityStage(character.Fracture, data));
+            character.MindShattered, GetFractureStage(character.Fracture, data));
     }
 
     /// <summary>Lower Mental Fracture. Disorders persist. Shattered minds cannot recover.</summary>
-    public static Dictionary<string, object?> ReduceInsanity(MemberSnapshot character, int points)
+    public static Dictionary<string, object?> ReduceFracture(MemberSnapshot character, int points)
     {
         if (points < 0)
-            throw new ArgumentOutOfRangeException(nameof(points), "insanity reduction must be >= 0");
+            throw new ArgumentOutOfRangeException(nameof(points), "fracture reduction must be >= 0");
         Corruption.EnsureAfflictionState(character);
         var old = character.Fracture;
         if (character.MindShattered)
@@ -296,7 +296,7 @@ public static class Insanity
     public static FearResult ResolveFearTest(IRng rng, MemberSnapshot character, int fearRating, GameData data, int modifier = 0)
     {
         Corruption.EnsureAfflictionState(character);
-        var payload = data["insanity"];
+        var payload = data["fracture"];
         var rating = FearRating(payload, fearRating);
         var talentBonus = Corruption.TalentEffectBonus(character, data, "fear_test_bonus")
                         + Corruption.TalentEffectBonus(character, data, "corruption_resist_bonus");
@@ -318,9 +318,9 @@ public static class Insanity
         var reduction = Corruption.TalentEffectBonus(character, data, "shock_fracture_reduction");
         if (reduction != 0)
             awarded = Math.Max(0, awarded - reduction);
-        InsanityResult? insanityResult = null;
+        FractureResult? fractureResult = null;
         if (awarded > 0)
-            insanityResult = GainInsanity(rng, character, awarded, data, testModifier: modifier);
+            fractureResult = GainFracture(rng, character, awarded, data, testModifier: modifier);
         DisorderChange? shockDisorder = null;
         if (shock.TryGetProperty("effects", out var effects)
             && JsonHelpers.BoolOr(effects, "gain_disorder", false)
@@ -336,6 +336,6 @@ public static class Insanity
             fearRating, rating.GetProperty("label").GetString()!, ratingModifier, talentBonus, modifier,
             result.Target, result.Roll, false, result.DegreesOfFailure,
             shockRoll, shockTotal, shock.GetProperty("id").GetString(), shock.GetProperty("name").GetString(),
-            shockPoints, awarded, reduction, insanityResult, shockDisorder);
+            shockPoints, awarded, reduction, fractureResult, shockDisorder);
     }
 }

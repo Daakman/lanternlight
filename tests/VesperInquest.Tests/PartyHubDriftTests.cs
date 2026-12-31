@@ -1,7 +1,7 @@
 using VesperInquest.Core;
 
 /// <summary>
-/// Task 5 party/hub drift suite. After Task 6b, <see cref="CellParty"/> is the
+/// Task 5 party/hub drift suite. After Task 6b, <see cref="RetinueParty"/> is the
 /// sole member store, so every compared step must report zero drift.
 /// </summary>
 static class PartyHubDriftTests
@@ -37,7 +37,7 @@ static class PartyHubDriftTests
         var found = PartyHubDriftDetector.Collect(shell, "chargen");
         True(found.Count == 0, PartyHubDriftDetector.FormatReport(found));
         True(ReferenceEquals(shell.Party, shell.CampaignState!.Hub.Party),
-            "chargen must attach the live CellParty to the campaign hub");
+            "chargen must attach the live RetinueParty to the campaign hub");
         Eq("Emberreach retinue", shell.CampaignState.Hub.Notes);
     }
 
@@ -45,7 +45,7 @@ static class PartyHubDriftTests
     {
         var shell = Fresh(7);
         FinishWizard(shell);
-        var clone = CellParty.FromDict(shell.Party!.ToDict());
+        var clone = RetinueParty.FromDict(shell.Party!.ToDict());
         var lead = clone.Members[0];
         lead.Snapshot.Wounds = Math.Max(0, lead.Snapshot.Wounds - 1);
         var found = PartyHubDriftDetector.Collect(clone, shell.CampaignState!.Hub, "synthetic-wound");

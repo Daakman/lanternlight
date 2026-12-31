@@ -10,7 +10,7 @@ public static partial class TacticalLoop
 
     public static AttackResult ResolveAttack(
         TacticalEncounterState state, string attackerId, string defenderId, TurnOrderRng rng,
-        TurnOrderCatalog catalog, JsonElement grid, bool? melee = null, int wsBonus = 0,
+        TurnOrderCatalog catalog, JsonElement grid, bool? melee = null, int meleeBonus = 0,
         string? reaction = null, bool opportunity = false, string fireMode = "single")
     {
         var attacker = state.Combatants[attackerId];
@@ -42,7 +42,7 @@ public static partial class TacticalLoop
         var coverAp = 0;
         var gangBonus = 0;
         string? rangeBand = null;
-        var totalBs = 0;
+        var totalMarksmanship = 0;
         int target;
         string attackKind;
         if (useMelee)
@@ -50,7 +50,7 @@ public static partial class TacticalLoop
             var context = TacticalGrid.EvaluateMeleeEngagement(state.Board, attackerId, defenderId, grid);
             Require(context.Ok, context.Reason ?? "not_adjacent", $"{attackerId} cannot melee {defenderId}");
             gangBonus = context.GangBonus;
-            target = attacker.Ws + gangBonus + wsBonus + attacker.AimBonus
+            target = attacker.Melee + gangBonus + meleeBonus + attacker.AimBonus
                 + TalentRules.CombatEffectInt(attacker.Talents, "melee_attack_bonus");
             attackKind = "melee";
         }
@@ -59,7 +59,7 @@ public static partial class TacticalLoop
             Require(distance <= attacker.WeaponRange, "out_of_range", $"{defenderId} is beyond {attackerId} weapon range");
             var context = TacticalGrid.EvaluateRangedShot(state.Board, attackerId, defenderId, grid);
             Require(context.Ok, context.Reason ?? "no_los", $"{attackerId} cannot shoot {defenderId}");
-            target = attacker.Bs + context.TotalBsModifier + attacker.AimBonus + FiringModeConfig(mode).Modifier;
+            target = attacker.Marksmanship + context.TotalMarksmanshipModifier + attacker.AimBonus + FiringModeConfig(mode).Modifier;
             if (attacker.AimBonus > 0)
                 target += TalentRules.CombatEffectInt(attacker.Talents, "ranged_called_shot_bonus");
             if (defender.MovedThisRound)
@@ -68,7 +68,7 @@ public static partial class TacticalLoop
             target -= defender.SustainedDefenceBonus;
             coverAp = catalog.Rules.Combat.CoverAddsArmour ? context.CoverAp : 0;
             rangeBand = context.RangeBand;
-            totalBs = context.TotalBsModifier;
+            totalMarksmanship = context.TotalMarksmanshipModifier;
             attackKind = "ranged";
         }
         target += AttackModifierFromConditions(attacker, catalog);
@@ -107,13 +107,13 @@ public static partial class TacticalLoop
                 DefenderId = defenderId,
                 Kind = attackKind,
                 Melee = useMelee,
-                WsBonus = wsBonus,
+                MeleeBonus = meleeBonus,
                 Opportunity = opportunity,
                 Roll = roll,
                 Target = target,
                 CoverAp = coverAp,
                 RangeBand = rangeBand,
-                TotalBsModifier = totalBs,
+                TotalMarksmanshipModifier = totalMarksmanship,
                 GangBonus = gangBonus,
                 Distance = distance,
                 FireMode = mode,
@@ -148,7 +148,7 @@ public static partial class TacticalLoop
                 DefenderAlive = defender.Alive,
                 CoverAp = coverAp,
                 RangeBand = rangeBand,
-                TotalBsModifier = totalBs,
+                TotalMarksmanshipModifier = totalMarksmanship,
                 GangBonus = gangBonus,
                 Reaction = null,
                 Distance = distance,
@@ -159,13 +159,13 @@ public static partial class TacticalLoop
             };
         }
         return FinishAttack(state, attacker, defender, rng, catalog, attackKind, opportunity, hit, roll, target,
-            coverAp, rangeBand, totalBs, gangBonus, distance, reaction, aimUsed, mode, hit ? hits : 0, ammoSpent, jammedNow, degrees);
+            coverAp, rangeBand, totalMarksmanship, gangBonus, distance, reaction, aimUsed, mode, hit ? hits : 0, ammoSpent, jammedNow, degrees);
     }
 
     static AttackResult FinishAttack(
         TacticalEncounterState state, LoopCombatant attacker, LoopCombatant defender, TurnOrderRng rng,
         TurnOrderCatalog catalog, string attackKind, bool opportunity, bool hit, int roll, int target,
-        int coverAp, string? rangeBand, int totalBs, int gangBonus, int distance, string? reaction, int aimUsed = 0,
+        int coverAp, string? rangeBand, int totalMarksmanship, int gangBonus, int distance, string? reaction, int aimUsed = 0,
         string fireMode = "single", int hits = 1, int ammoSpent = 0, bool jammed = false, int degreesOfSuccess = 0)
     {
         ReactionResult? reactionResult = null;
@@ -251,7 +251,7 @@ public static partial class TacticalLoop
             LocationAp = hit ? locationAp : 0,
             ToughnessBonus = CharacteristicBonus(defender.Tgh),
             RangeBand = rangeBand,
-            TotalBsModifier = totalBs,
+            TotalMarksmanshipModifier = totalMarksmanship,
             GangBonus = gangBonus,
             Reaction = reactionResult,
             Distance = distance,

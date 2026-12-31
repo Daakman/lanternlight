@@ -282,8 +282,8 @@ static class CaseEngineTests
                 Eq(expected.GetProperty("final_target").GetInt32(), result.Test!.Target, id);
                 Eq(expected.GetProperty("assist_bonus").GetInt32(), result.Test.AssistBonus, id);
                 True(state.CluesFound.SequenceEqual(expected.GetProperty("clues_found").EnumerateArray().Select(v => v.GetString()!)), id);
-                if (expected.TryGetProperty("fracture_delta", out var insanity))
-                    Eq(insanity.GetInt32(), state.FractureDelta, id);
+                if (expected.TryGetProperty("fracture_delta", out var fracture))
+                    Eq(fracture.GetInt32(), state.FractureDelta, id);
                 if (expected.TryGetProperty("discretion", out var discretion))
                     Eq(discretion.GetInt32(), state.Discretion, id);
             }

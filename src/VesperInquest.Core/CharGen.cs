@@ -24,7 +24,7 @@ public sealed class CharGenResult
 /// Loads data/chargen.json on its own so it does not depend on GameData.cs.</summary>
 public static class CharGen
 {
-    static readonly string[] CharacterIds = ["ws", "bs", "str", "tgh", "agil", "int", "per", "wp", "fel"];
+    static readonly string[] CharacterIds = ["mel", "mrk", "str", "tgh", "agil", "int", "per", "wp", "prs"];
     static readonly HashSet<string> StatModes = ["rolled", "point_buy"];
 
     public static string DefaultDataDir()
@@ -256,8 +256,8 @@ public static class CharGen
                     AsInt(delta, "invalid_starting_value", $"{entryId}: {key} must be an integer");
             }
             var corruption = entry.TryGetProperty("corruption", out var corr) ? corr.GetInt32() : 0;
-            var insanity = entry.TryGetProperty("fracture", out var ins) ? ins.GetInt32() : 0;
-            Require(corruption >= 0 && insanity >= 0, "invalid_starting_value", $"{entryId}: corruption and insanity must be >= 0");
+            var fracture = entry.TryGetProperty("fracture", out var ins) ? ins.GetInt32() : 0;
+            Require(corruption >= 0 && fracture >= 0, "invalid_starting_value", $"{entryId}: corruption and fracture must be >= 0");
             if (entry.TryGetProperty("traits", out var traits))
                 AsStrList(traits, "invalid_traits", $"{entryId}: traits must be a list");
         }

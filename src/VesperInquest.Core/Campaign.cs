@@ -327,8 +327,8 @@ public static class Campaign
     }
 
     /// <summary>Apply case Hollow-Taint and Mental Fracture deltas through the
-    /// Corruption and Insanity modules so thresholds, Blights, and Disorders fire.</summary>
-    public static Dictionary<string, object?> ApplyCaseMeters(CampaignHubState hub, int corruptionDelta, int insanityDelta,
+    /// Corruption and Fracture modules so thresholds, Blights, and Disorders fire.</summary>
+    public static Dictionary<string, object?> ApplyCaseMeters(CampaignHubState hub, int corruptionDelta, int fractureDelta,
         string? dataDir = null)
     {
         var root = dataDir ?? DefaultDataDir();
@@ -343,15 +343,15 @@ public static class Campaign
             var memberId = SaveLoad.Str(member, "id");
             var name = SaveLoad.Str(member, "name", snapshot.Name);
             Dictionary<string, object?>? corruption = null;
-            Dictionary<string, object?>? insanity = null;
+            Dictionary<string, object?>? fracture = null;
             if (corruptionDelta > 0)
                 corruption = CorruptionEvent(Corruption.GainCorruption(rng, snapshot, corruptionDelta, data));
             else if (corruptionDelta < 0)
                 corruption = Corruption.ReduceCorruption(snapshot, -corruptionDelta);
-            if (insanityDelta > 0)
-                insanity = InsanityEvent(Insanity.GainInsanity(rng, snapshot, insanityDelta, data));
-            else if (insanityDelta < 0)
-                insanity = Insanity.ReduceInsanity(snapshot, -insanityDelta);
+            if (fractureDelta > 0)
+                fracture = FractureEvent(Fracture.GainFracture(rng, snapshot, fractureDelta, data));
+            else if (fractureDelta < 0)
+                fracture = Fracture.ReduceFracture(snapshot, -fractureDelta);
             member["snapshot"] = snapshot.ToDict();
             events.Add(new Dictionary<string, object?>
             {
@@ -364,15 +364,15 @@ public static class Campaign
                 ["blights"] = snapshot.Blights.Cast<object?>().ToList(),
                 ["disorders"] = snapshot.Disorders.Select(d => (object?)new Dictionary<string, object?>(d)).ToList(),
                 ["corruption_event"] = corruption,
-                ["insanity_event"] = insanity,
-                ["summary"] = MeterSummary(name, corruption, insanity),
+                ["fracture_event"] = fracture,
+                ["summary"] = MeterSummary(name, corruption, fracture),
             });
         }
         hub.WriteMembers(roster);
         return new Dictionary<string, object?>
         {
             ["corruption_delta"] = corruptionDelta,
-            ["fracture_delta"] = insanityDelta,
+            ["fracture_delta"] = fractureDelta,
             ["members"] = events,
             ["summary"] = string.Join(" ", events.Select(entry => Convert.ToString(((Dictionary<string, object?>)entry!)["summary"]) ?? "")
                 .Where(text => text.Length > 0)),
@@ -404,7 +404,7 @@ public static class Campaign
         }).ToList(),
     };
 
-    static Dictionary<string, object?> InsanityEvent(InsanityResult result) => new()
+    static Dictionary<string, object?> FractureEvent(FractureResult result) => new()
     {
         ["old"] = result.Old,
         ["new"] = result.New,
@@ -428,7 +428,7 @@ public static class Campaign
         }).ToList(),
     };
 
-    static string MeterSummary(string name, Dictionary<string, object?>? corruption, Dictionary<string, object?>? insanity)
+    static string MeterSummary(string name, Dictionary<string, object?>? corruption, Dictionary<string, object?>? fracture)
     {
         var bits = new List<string>();
         if (corruption is not null)
@@ -440,11 +440,11 @@ public static class Campaign
             if (corruption.TryGetValue("lost_to_hollow", out var lost) && lost is true)
                 bits.Add($"{name} is Lost-to-Hollow");
         }
-        if (insanity is not null)
+        if (fracture is not null)
         {
-            if (insanity.TryGetValue("thresholds_crossed", out var crossed) && crossed is List<object?> thresholds && thresholds.Count > 0)
+            if (fracture.TryGetValue("thresholds_crossed", out var crossed) && crossed is List<object?> thresholds && thresholds.Count > 0)
                 bits.Add($"{name} crossed Mental Fracture {string.Join(", ", thresholds)}");
-            if (insanity.TryGetValue("events", out var events) && events is List<object?> rows)
+            if (fracture.TryGetValue("events", out var events) && events is List<object?> rows)
             {
                 foreach (var row in rows.OfType<Dictionary<string, object?>>())
                 {
@@ -454,7 +454,7 @@ public static class Campaign
                         bits.Add($"{name} gained Disorder {disorder}");
                 }
             }
-            if (insanity.TryGetValue("mind_shattered", out var shattered) && shattered is true)
+            if (fracture.TryGetValue("mind_shattered", out var shattered) && shattered is true)
                 bits.Add($"{name} is mind-shattered");
         }
         return string.Join(". ", bits);
@@ -476,21 +476,21 @@ public static class Campaign
     public static Dictionary<string, object?> CellMeters(CampaignRunState state)
     {
         var corruption = state.CorruptionTotal;
-        var insanity = state.FractureTotal;
+        var fracture = state.FractureTotal;
         var lost = false;
         var shattered = false;
         foreach (var member in state.Hub.ListMembers())
         {
             var snapshot = member["snapshot"] as Dictionary<string, object?> ?? [];
             corruption = Math.Max(corruption, SaveLoad.Int(snapshot, "corruption"));
-            insanity = Math.Max(insanity, SaveLoad.Int(snapshot, "fracture"));
+            fracture = Math.Max(fracture, SaveLoad.Int(snapshot, "fracture"));
             lost = lost || SaveLoad.Bool(snapshot, "lost_to_hollow");
             shattered = shattered || SaveLoad.Bool(snapshot, "mind_shattered");
         }
         return new Dictionary<string, object?>
         {
             ["corruption"] = corruption,
-            ["fracture"] = insanity,
+            ["fracture"] = fracture,
             ["lost_to_hollow"] = lost,
             ["mind_shattered"] = shattered,
         };
@@ -541,10 +541,10 @@ public static class Campaign
         {
             resolved = Downtime.DeserializeHub(Downtime.SerializeHub(hub), downtime);
         }
-        if (party is CellParty cell)
-            resolved.AttachParty(cell);
+        if (party is RetinueParty retinue)
+            resolved.AttachParty(retinue);
         else if (party is Dictionary<string, object?> partyDict)
-            resolved.AttachParty(CellParty.FromDict(partyDict));
+            resolved.AttachParty(RetinueParty.FromDict(partyDict));
         resolved.Discretion = discretion;
         foreach (var factionId in FactionIds)
             resolved.FactionStanding.TryAdd(factionId, 0);
@@ -763,11 +763,11 @@ public static class Campaign
         var meters = CellMeters(state);
         if ((bool)meters["lost_to_hollow"]! || (bool)meters["mind_shattered"]!) return false;
         var corruption = Convert.ToInt32(meters["corruption"]);
-        var insanity = Convert.ToInt32(meters["fracture"]);
+        var fracture = Convert.ToInt32(meters["fracture"]);
         if (requires.TryGetProperty("min_retinue_corruption", out var minCorr) && corruption < minCorr.GetInt32()) return false;
         if (requires.TryGetProperty("max_retinue_corruption", out var maxCorr) && corruption > maxCorr.GetInt32()) return false;
-        if (requires.TryGetProperty("min_retinue_fracture", out var minIns) && insanity < minIns.GetInt32()) return false;
-        if (requires.TryGetProperty("max_retinue_fracture", out var maxIns) && insanity > maxIns.GetInt32()) return false;
+        if (requires.TryGetProperty("min_retinue_fracture", out var minIns) && fracture < minIns.GetInt32()) return false;
+        if (requires.TryGetProperty("max_retinue_fracture", out var maxIns) && fracture > maxIns.GetInt32()) return false;
         if (requires.TryGetProperty("min_standing", out var standing) && standing.ValueKind == JsonValueKind.Object)
         {
             foreach (var pair in standing.EnumerateObject())
@@ -782,11 +782,11 @@ public static class Campaign
         Require(state.CompletedEndings.Count >= 3, "epilogue_locked", "epilogue needs three completed cases");
         var meters = CellMeters(state);
         var corruption = Convert.ToInt32(meters["corruption"]);
-        var insanity = Convert.ToInt32(meters["fracture"]);
+        var fracture = Convert.ToInt32(meters["fracture"]);
         var lost = (bool)meters["lost_to_hollow"]!;
         var shattered = (bool)meters["mind_shattered"]!;
         Dictionary<string, object?> chosen;
-        if (lost || shattered || corruption >= 50 || insanity >= 50)
+        if (lost || shattered || corruption >= 50 || fracture >= 50)
         {
             var chosenId = corruption >= 50 || lost ? "hollow_collapse" : "hollow_collapse_fracture";
             JsonElement? forced = null;
@@ -835,7 +835,7 @@ public static class Campaign
         chosen["sway"] = state.Hub.Sway;
         chosen["heat"] = state.Hub.Heat;
         chosen["retinue_corruption"] = corruption;
-        chosen["retinue_fracture"] = insanity;
+        chosen["retinue_fracture"] = fracture;
         chosen["faction_standing"] = state.Hub.FactionStanding.ToDictionary(p => p.Key, p => (object?)p.Value);
         chosen["endings"] = EndingMap(state).ToDictionary(p => p.Key, p => (object?)p.Value);
         state.Epilogue = chosen;
@@ -922,9 +922,9 @@ public static class Campaign
         var corruptionTotal = 0;
         if (data.TryGetProperty("corruption_total", out var corr))
             corruptionTotal = AsInt(corr, "invalid_progress", "corruption_total must be an integer");
-        var insanityTotal = 0;
+        var fractureTotal = 0;
         if (data.TryGetProperty("fracture_total", out var ins))
-            insanityTotal = AsInt(ins, "invalid_progress", "fracture_total must be an integer");
+            fractureTotal = AsInt(ins, "invalid_progress", "fracture_total must be an integer");
         var seals = SealsMin;
         if (data.TryGetProperty("seals", out var sealsEl))
             seals = Math.Max(SealsMin, AsInt(sealsEl, "invalid_progress", "seals must be an integer"));
@@ -940,7 +940,7 @@ public static class Campaign
             FactionStandingDeltas = deltas,
             Hub = hub,
             CorruptionTotal = corruptionTotal,
-            FractureTotal = insanityTotal,
+            FractureTotal = fractureTotal,
             Seals = seals,
             Epilogue = epilogue,
             Completed = data.TryGetProperty("completed", out var done) && done.ValueKind == JsonValueKind.True,

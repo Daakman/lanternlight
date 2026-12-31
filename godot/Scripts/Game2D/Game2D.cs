@@ -413,7 +413,7 @@ public partial class Game2D : Node2D
         }
         if (exploring)
             RenderExploration();
-        RenderFatePrompt();
+        RenderSparksPrompt();
         if (resetScroll)
             _bodyScroll.ScrollVertical = 0;
     }

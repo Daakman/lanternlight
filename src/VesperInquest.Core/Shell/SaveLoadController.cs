@@ -74,8 +74,8 @@ public sealed partial class GameShell
                     ["wipe_fighter_ids"] = _host._battle.WipeFighterIds.ToList(),
                     ["pending_wipe_recovery"] = _host._battle.PendingWipeRecovery,
                     ["bren_duty_decided"] = _host.BrenDutyDecided,
-                    ["fate_declined"] = _host.FateDeclinedIds.ToList(),
-                    ["pending_fate_member"] = _host.PendingFateMemberIdValue,
+                    ["sparks_declined"] = _host.SparksDeclinedIds.ToList(),
+                    ["pending_sparks_member"] = _host.PendingSparksMemberIdValue,
                     ["requisition_tried"] = _host.RequisitionTriedIds.ToList(),
                     ["requisition_case_id"] = _host.RequisitionCaseId,
                 };
@@ -128,7 +128,7 @@ public sealed partial class GameShell
                 var loaded = SaveLoad.LoadSlot(_host.SaveDirectory, slotName);
                 if (loaded.GetValueOrDefault("ok") is not true)
                 { _host.Fail(Convert.ToString(loaded.GetValueOrDefault("error")) ?? "load failed"); return false; }
-                var nextParty = (CellParty)loaded["party"]!;
+                var nextParty = (RetinueParty)loaded["party"]!;
                 foreach (var member in nextParty.Members)
                 {
                     if (member.Snapshot.Inventory.Count == 0 && member.Snapshot.Gear.Count == 0)
@@ -244,7 +244,7 @@ public sealed partial class GameShell
             return [];
         }
 
-        void ValidateLoadedCatalogRefs(CellParty party, CampaignRunState? campaign)
+        void ValidateLoadedCatalogRefs(RetinueParty party, CampaignRunState? campaign)
         {
             var knownItems = KnownItemIds();
             foreach (var member in party.Members)
@@ -382,10 +382,12 @@ public sealed partial class GameShell
             _host._pausedCaseId = shellBlob is null ? "" : SaveLoad.Str(shellBlob, "paused_case_id", "");
             RestoreIntroduced(shellBlob);
             var declined = new List<string>();
-            if (shellBlob?.GetValueOrDefault("fate_declined") is List<object?> declinedRows)
+            var declinedRows = shellBlob?.GetValueOrDefault("sparks_declined") as List<object?>
+                ?? shellBlob?.GetValueOrDefault("fate_declined") as List<object?>;
+            if (declinedRows is not null)
                 declined.AddRange(declinedRows.Select(item => Convert.ToString(item) ?? "").Where(id => id.Length > 0));
-            var pendingFate = shellBlob is null ? null : SaveLoad.Str(shellBlob, "pending_fate_member", "");
-            _host.RestoreFateState(declined, string.IsNullOrEmpty(pendingFate) ? null : pendingFate);
+            var pendingSparks = shellBlob is null ? null : SaveLoad.Str(shellBlob, "pending_sparks_member", SaveLoad.Str(shellBlob, "pending_fate_member", ""));
+            _host.RestoreSparksState(declined, string.IsNullOrEmpty(pendingSparks) ? null : pendingSparks);
             var tried = new List<string>();
             if (shellBlob?.GetValueOrDefault("requisition_tried") is List<object?> triedRows)
                 tried.AddRange(triedRows.Select(item => Convert.ToString(item) ?? "").Where(id => id.Length > 0));

@@ -5,7 +5,7 @@
     "homeworld_id": "spire_city",
     "career_id": "lanternate_watcher",
     "characteristics": {
-      "ws": 40, "bs": 35, "str": 35, "tgh": 40, "agil": 35, "int": 40, "per": 40, "wp": 40, "fel": 40
+      "mel": 40, "mrk": 35, "str": 35, "tgh": 40, "agil": 35, "int": 40, "per": 40, "wp": 40, "prs": 40
     },
     "skills": {
       "awareness": 10, "wits": 10, "lore_hollow": 0, "interrogation": 10

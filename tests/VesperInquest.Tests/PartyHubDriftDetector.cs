@@ -5,9 +5,9 @@ using System.Text;
 using VesperInquest.Core;
 
 /// <summary>
-/// Field-by-field comparison of <see cref="CellParty"/> member state against
+/// Field-by-field comparison of <see cref="RetinueParty"/> member state against
 /// the hub roster read through <see cref="CampaignHubState.ListMembers"/>.
-/// After Task 6b, <see cref="CellParty"/> is the sole member store and this
+/// After Task 6b, <see cref="RetinueParty"/> is the sole member store and this
 /// detector must report zero drift.
 /// </summary>
 static class PartyHubDriftDetector
@@ -27,7 +27,7 @@ static class PartyHubDriftDetector
         return Collect(shell.Party, shell.CampaignState.Hub, step);
     }
 
-    public static IReadOnlyList<PartyHubDivergence> Collect(CellParty party, CampaignHubState hub, string step)
+    public static IReadOnlyList<PartyHubDivergence> Collect(RetinueParty party, CampaignHubState hub, string step)
     {
         var found = new List<PartyHubDivergence>();
         ComparePartyHubFields(party, hub, step, found);
@@ -73,7 +73,7 @@ static class PartyHubDriftDetector
         AssertNoUnexpectedDrift(shell.Party, shell.CampaignState.Hub, step);
     }
 
-    public static void AssertNoUnexpectedDrift(CellParty party, CampaignHubState hub, string step)
+    public static void AssertNoUnexpectedDrift(RetinueParty party, CampaignHubState hub, string step)
     {
         var found = Collect(party, hub, step);
         if (found.Count == 0)
@@ -102,7 +102,7 @@ static class PartyHubDriftDetector
         return sb.ToString().TrimEnd();
     }
 
-    static void ComparePartyHubFields(CellParty party, CampaignHubState hub, string step, List<PartyHubDivergence> found)
+    static void ComparePartyHubFields(RetinueParty party, CampaignHubState hub, string step, List<PartyHubDivergence> found)
     {
         CompareValue(step, "", "stash", party.SharedStash, hub.Stash, found);
         CompareValue(step, "", "notes", party.Notes ?? "", hub.Notes ?? "", found);

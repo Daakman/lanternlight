@@ -151,11 +151,11 @@ static class TacticalGridTests
                 Eq(expected.GetProperty("has_los").GetBoolean(), got.HasLos, id);
                 Eq(expected.GetProperty("distance").GetInt32(), got.Distance, id);
                 Eq(NullString(expected, "range_band"), got.RangeBand, id);
-                Eq(expected.GetProperty("range_bs_modifier").GetInt32(), got.RangeBsModifier, id);
+                Eq(expected.GetProperty("range_mrk_modifier").GetInt32(), got.RangeMarksmanshipModifier, id);
                 Eq(NullString(expected, "cover_terrain"), got.CoverTerrain, id);
                 Eq(expected.GetProperty("cover_ap").GetInt32(), got.CoverAp, id);
-                Eq(expected.GetProperty("cover_bs_modifier").GetInt32(), got.CoverBsModifier, id);
-                Eq(expected.GetProperty("total_bs_modifier").GetInt32(), got.TotalBsModifier, id);
+                Eq(expected.GetProperty("cover_mrk_modifier").GetInt32(), got.CoverMarksmanshipModifier, id);
+                Eq(expected.GetProperty("total_mrk_modifier").GetInt32(), got.TotalMarksmanshipModifier, id);
             }
         });
 
@@ -257,7 +257,7 @@ static class TacticalGridTests
                 var band = TacticalGrid.RangeBandForDistance(c.GetProperty("distance").GetInt32(), catalog);
                 True(band is not null);
                 Eq(c.GetProperty("expected_id").GetString(), band!.Value.GetProperty("id").GetString());
-                Eq(c.GetProperty("expected_bs").GetInt32(), band.Value.GetProperty("bs_modifier").GetInt32());
+                Eq(c.GetProperty("expected_mrk").GetInt32(), band.Value.GetProperty("mrk_modifier").GetInt32());
             }
         });
 

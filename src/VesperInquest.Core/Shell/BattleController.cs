@@ -594,8 +594,8 @@ public sealed partial class GameShell
                     ["wp"] = combatant.Wp,
                     ["per"] = combatant.Wp,
                     ["agil"] = combatant.Agility,
-                    ["ws"] = combatant.Ws,
-                    ["bs"] = combatant.Bs,
+                    ["mel"] = combatant.Melee,
+                    ["mrk"] = combatant.Marksmanship,
                 },
                 Wounds = combatant.Wounds,
                 MaxWounds = combatant.WoundsMax,
@@ -1040,7 +1040,7 @@ public sealed partial class GameShell
             _battleMemberIds.Clear();
             if (_host.Screen == ShellScreen.Hub)
                 _host.RecoverWipedRetinue();
-            _host.OfferFateSurvival();
+            _host.OfferSparksSurvival();
         }
 
         internal void RecordWipeIfNeeded()
@@ -1172,8 +1172,8 @@ public sealed partial class GameShell
                 Id = spawn.GetProperty("id").GetString() ?? $"acolyte_{index + 1}",
                 Faction = "lanternate",
                 Agility = chars.GetValueOrDefault("agil", 35),
-                Ws = chars.GetValueOrDefault("ws", 35),
-                Bs = chars.GetValueOrDefault("bs", 35),
+                Melee = chars.GetValueOrDefault("mel", 35),
+                Marksmanship = chars.GetValueOrDefault("mrk", 35),
                 Tgh = chars.GetValueOrDefault("tgh", 35),
                 Wp = chars.GetValueOrDefault("wp", 35),
                 Wounds = Math.Max(0, snap.Wounds),
@@ -1232,8 +1232,8 @@ public sealed partial class GameShell
                 Id = spawn.GetProperty("id").GetString() ?? $"foe_{index + 1}",
                 Faction = "opposition",
                 Agility = chars.GetValueOrDefault("agil", 30),
-                Ws = chars.GetValueOrDefault("ws", 30),
-                Bs = chars.GetValueOrDefault("bs", 25),
+                Melee = chars.GetValueOrDefault("mel", 30),
+                Marksmanship = chars.GetValueOrDefault("mrk", 25),
                 Tgh = chars.GetValueOrDefault("tgh", 30),
                 Wp = chars.GetValueOrDefault("wp", 25),
                 Wounds = Math.Max(1, template.Wounds),

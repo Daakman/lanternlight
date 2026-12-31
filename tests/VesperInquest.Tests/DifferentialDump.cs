@@ -14,8 +14,8 @@ static class DifferentialDump
             CareerId = "fixture",
             Characteristics = new Dictionary<string, int>
             {
-                ["ws"] = 40, ["bs"] = 40, ["str"] = 30, ["tgh"] = 30, ["agil"] = 40,
-                ["int"] = 30, ["per"] = 30, ["wp"] = 30, ["fel"] = 30,
+                ["mel"] = 40, ["mrk"] = 40, ["str"] = 30, ["tgh"] = 30, ["agil"] = 40,
+                ["int"] = 30, ["per"] = 30, ["wp"] = 30, ["prs"] = 30,
             },
             MaxWounds = 12,
             Wounds = 4,
@@ -23,7 +23,7 @@ static class DifferentialDump
             SparksCurrent = 2,
         };
         var rng = new SeqRng([3]);
-        var fate = Fate.SpendFate(rng, actor, "heal_d5_wounds", data);
+        var fate = Sparks.SpendSparks(rng, actor, "heal_d5_wounds", data);
         output["fate_heal"] = new Dictionary<string, object?>
         {
             ["ok"] = fate.Ok,
@@ -88,7 +88,7 @@ static class DifferentialDump
         {
             var written = SaveLoad.SaveSlot(tmp, "slot_a", envelope);
             var loaded = SaveLoad.DeserializeSave(File.ReadAllText(Path.Combine(tmp, "slot_a.json")));
-            var party = (CellParty)loaded["party"]!;
+            var party = (RetinueParty)loaded["party"]!;
             output["save_load"] = new Dictionary<string, object?>
             {
                 ["ok"] = written.GetValueOrDefault("ok") is true,
@@ -114,14 +114,14 @@ static class DifferentialDump
         {
             new()
             {
-                Id = "acolyte_a", Faction = "lanternate", Agility = 40, Ws = 40, Bs = 99, Tgh = 35,
+                Id = "acolyte_a", Faction = "lanternate", Agility = 40, Melee = 40, Marksmanship = 99, Tgh = 35,
                 Wounds = 20, WoundsMax = 20, Armour = 0, WeaponDamageSides = 10, WeaponBonus = 4,
                 WeaponPen = 3, WeaponRange = 24, WeaponClip = 10, Ammo = 10, ReloadActions = 1,
                 X = 3, Y = 5, Facing = "n",
             },
             new()
             {
-                Id = "mark_a", Faction = "opposition", Agility = 20, Ws = 20, Bs = 20, Tgh = 11,
+                Id = "mark_a", Faction = "opposition", Agility = 20, Melee = 20, Marksmanship = 20, Tgh = 11,
                 Wounds = 40, WoundsMax = 40, Armour = 0, ArmourByLocation = spread,
                 WeaponDamageSides = 10, WeaponBonus = 0, WeaponPen = 0, WeaponRange = 1,
                 X = 3, Y = 2, Facing = "s",

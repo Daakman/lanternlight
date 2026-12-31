@@ -44,15 +44,15 @@ public partial class Game2D : Node2D
 
     static string CharLabel(string id) => id switch
     {
-        "ws" => "Melee (MEL)",
-        "bs" => "Marksmanship (MRK)",
+        "mel" => "Melee (MEL)",
+        "mrk" => "Marksmanship (MRK)",
         "str" => "Strength (STR)",
         "tgh" => "Toughness (TGH)",
         "agil" => "Agility (AGIL)",
         "int" => "Intelligence (INT)",
         "per" => "Perception (PER)",
         "wp" => "Willpower (WP)",
-        "fel" => "Presence (PRS)",
+        "prs" => "Presence (PRS)",
         _ => id.ToUpperInvariant(),
     };
 

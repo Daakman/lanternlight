@@ -5,7 +5,7 @@
     "homeworld_id": "spire_city",
     "career_id": "wick_listener",
     "characteristics": {
-      "ws": 30, "bs": 30, "str": 30, "tgh": 30, "agil": 30, "int": 40, "per": 40, "wp": 45, "fel": 30
+      "mel": 30, "mrk": 30, "str": 30, "tgh": 30, "agil": 30, "int": 40, "per": 40, "wp": 45, "prs": 30
     },
     "skills": {},
     "talents": ["Seer"],
@@ -187,11 +187,11 @@
         "ok": true, "success": true, "roll": 34,
         "ripple_triggered": true, "ripple_roll": 60, "ripple_total": 80,
         "peril_triggered": true, "peril_id": "taint_kiss",
-        "corruption_gained": 3, "corruption": 3, "insanity_gained": 0
+        "corruption_gained": 3, "corruption": 3, "fracture_gained": 0
       }
     },
     {
-      "id": "unrestrained_high_ripple_escalates_insanity",
+      "id": "unrestrained_high_ripple_escalates_fracture",
       "known_powers": ["wick_spark"],
       "mode": "unrestrained",
       "values": [9, 9, 8, 5, 3, 6],
@@ -199,7 +199,7 @@
         "ok": true, "success": false, "roll": 99,
         "ripple_triggered": true, "ripple_id": "hollow_leans_in",
         "peril_triggered": true, "peril_id": "fracture_whisper",
-        "insanity_gained": 3, "fracture": 3, "corruption_gained": 0
+        "fracture_gained": 3, "fracture": 3, "corruption_gained": 0
       }
     },
     {

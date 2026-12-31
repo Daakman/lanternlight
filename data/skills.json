@@ -96,19 +96,19 @@
     {
       "id": "intimidation",
       "name": "Intimidation",
-      "characteristic": "fel",
+      "characteristic": "prs",
       "description": "Coercion and threats."
     },
     {
       "id": "diplomacy",
       "name": "Diplomacy",
-      "characteristic": "fel",
+      "characteristic": "prs",
       "description": "Subtle persuasion and negotiation."
     },
     {
       "id": "chirurgy",
       "name": "Chirurgy",
-      "characteristic": "fel",
+      "characteristic": "prs",
       "description": "Field first aid and surgery basics."
     },
     {

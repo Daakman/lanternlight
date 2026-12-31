@@ -5,7 +5,7 @@ Hollow-Taint: the soul taking on the colour of the Hollow. **Fracture**
 is Mental Fracture: the mind cracking under what the Reach asks an
 acolyte to witness. All thresholds, tables, Fear ratings, and
 purification costs live in `data/corruption.json` and
-`data/insanity.json`. Engines never hard-code those numbers.
+`data/fracture.json`. Engines never hard-code those numbers.
 
 This spec sits beside the Phase 1 meter helpers in
 `prototype/progression.py`. Those helpers still add points and report
@@ -136,6 +136,6 @@ Every d100 uses the shared tens/units pair (`randint(0, 9)` then
 ## 8. Parity
 
 C# (`src/VesperInquest.Core/Corruption.cs`,
-`src/VesperInquest.Core/Insanity.cs`) is the only rules engine. It must
-match every case in `tests/corruption_insanity_parity_fixtures.json`. Combat fixtures stay
+`src/VesperInquest.Core/Fracture.cs`) is the only rules engine. It must
+match every case in `tests/corruption_fracture_parity_fixtures.json`. Combat fixtures stay
 in `tests/parity_fixtures.json`.

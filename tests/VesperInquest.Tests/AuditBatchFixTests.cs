@@ -76,7 +76,7 @@ static class AuditBatchFixTests
             Eq("shrine_under_pier", logged.PendingEncounter!.MapId);
         });
 
-        Test("epilogue fracture tier uses the insanity collapse entry", () =>
+        Test("epilogue fracture tier uses the fracture collapse entry", () =>
         {
             var campaign = Campaign.LoadCampaign();
             var state = Campaign.StartCampaign(campaign);
@@ -220,13 +220,13 @@ static class AuditBatchFixTests
                 {
                     new()
                     {
-                        Id = "knife_a", Faction = "opposition", Agility = 40, Ws = 90, Bs = 20, Tgh = 30,
+                        Id = "knife_a", Faction = "opposition", Agility = 40, Melee = 90, Marksmanship = 20, Tgh = 30,
                         Wounds = 12, WoundsMax = 12, Armour = 0, WeaponDamageSides = 10, WeaponBonus = 1,
                         WeaponPen = 0, WeaponRange = 1, X = 3, Y = 2, Facing = "s", AimBonus = 10,
                     },
                     new()
                     {
-                        Id = "acolyte_a", Faction = "lanternate", Agility = 35, Ws = 35, Bs = 35, Tgh = 35,
+                        Id = "acolyte_a", Faction = "lanternate", Agility = 35, Melee = 35, Marksmanship = 35, Tgh = 35,
                         Wounds = 12, WoundsMax = 12, Armour = 0, WeaponDamageSides = 10, WeaponBonus = 1,
                         WeaponPen = 0, WeaponRange = 1, X = 3, Y = 3, Facing = "n",
                     },
@@ -297,14 +297,14 @@ static class AuditBatchFixTests
                 {
                     new()
                     {
-                        Id = "acolyte_a", Faction = "lanternate", Agility = 40, Ws = 90, Bs = 99, Tgh = 35,
+                        Id = "acolyte_a", Faction = "lanternate", Agility = 40, Melee = 90, Marksmanship = 99, Tgh = 35,
                         Wounds = 20, WoundsMax = 20, Armour = 0, WeaponDamageCount = 2, WeaponDamageSides = 10,
                         WeaponBonus = 0, WeaponPen = 0, WeaponRange = 24, WeaponClip = 10, Ammo = 10, ReloadActions = 1,
                         X = 3, Y = 5, Facing = "n",
                     },
                     new()
                     {
-                        Id = "mark_a", Faction = "opposition", Agility = 20, Ws = 20, Bs = 20, Tgh = 11,
+                        Id = "mark_a", Faction = "opposition", Agility = 20, Melee = 20, Marksmanship = 20, Tgh = 11,
                         Wounds = 80, WoundsMax = 80, Armour = 0, WeaponDamageSides = 10, WeaponBonus = 0,
                         WeaponPen = 0, WeaponRange = 1, X = 3, Y = 2, Facing = "s",
                     },

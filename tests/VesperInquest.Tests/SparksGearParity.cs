@@ -1,7 +1,7 @@
 using System.Text.Json;
 using VesperInquest.Core;
 
-static class FateGearParity
+static class SparksGearParity
 {
     public static List<(string Name, Action Body)> Collect(GameData data)
     {
@@ -10,7 +10,7 @@ static class FateGearParity
 
         JsonElement Fixtures()
         {
-            return JsonDocument.Parse(File.ReadAllText(Path.Combine(TestPaths.FindTestsDir(), "fate_gear_parity_fixtures.json"))).RootElement.Clone();
+            return JsonDocument.Parse(File.ReadAllText(Path.Combine(TestPaths.FindTestsDir(), "sparks_gear_parity_fixtures.json"))).RootElement.Clone();
         }
 
         MemberSnapshot FixtureCharacter(JsonElement spec)
@@ -38,7 +38,7 @@ static class FateGearParity
                 EquippedArmour = spec.TryGetProperty("equipped_armour", out var ea) ? StringList(ea) : [],
                 EquippedGear = spec.TryGetProperty("equipped_gear", out var eg) ? StringList(eg) : [],
             };
-            Fate.EnsureFateState(character, data);
+            Sparks.EnsureSparksState(character, data);
             Conditions.EnsureConditionState(character);
             Equipment.EnsureEquipmentState(character);
             foreach (var gearId in character.Inventory)
@@ -54,10 +54,10 @@ static class FateGearParity
             return character;
         }
 
-        Test("fate/gear data files load", () =>
+        Test("sparks/gear data files load", () =>
         {
-            Eq(2, data["fate"].GetProperty("starting_sparks_max").GetInt32());
-            Eq(5, data["fate"].GetProperty("uses").GetArrayLength());
+            Eq(2, data["sparks"].GetProperty("starting_sparks_max").GetInt32());
+            Eq(5, data["sparks"].GetProperty("uses").GetArrayLength());
             Eq(8, data["conditions"].GetProperty("conditions").GetArrayLength());
             Eq(12, data["armour"].GetProperty("armour").GetArrayLength());
             Eq(14, data["gear"].GetProperty("gear").GetArrayLength());
@@ -97,12 +97,12 @@ static class FateGearParity
             Eq(3, restored.SparksCurrent);
             True(!generated.ToDict().ContainsKey("sparks_points"));
         });
-        Test("fate/gear fixtures: spend fate", () =>
+        Test("sparks/gear fixtures: spend fate", () =>
         {
-            foreach (var c in Fixtures().GetProperty("spend_fate").EnumerateArray())
+            foreach (var c in Fixtures().GetProperty("spend_sparks").EnumerateArray())
             {
                 var character = FixtureCharacter(c);
-                var result = Fate.SpendFate(new StubRng(Values(c)), character, c.GetProperty("use_id").GetString()!, data);
+                var result = Sparks.SpendSparks(new StubRng(Values(c)), character, c.GetProperty("use_id").GetString()!, data);
                 var expected = c.GetProperty("expected");
                 var id = c.GetProperty("id").GetString() ?? "";
                 Eq(expected.GetProperty("ok").GetBoolean(), result.Ok, id);
@@ -119,12 +119,12 @@ static class FateGearParity
                 if (expected.TryGetProperty("auto_win_initiative", out var init)) Eq(init.GetBoolean(), result.AutoWinInitiative, id);
             }
         });
-        Test("fate/gear fixtures: burn and refresh", () =>
+        Test("sparks/gear fixtures: burn and refresh", () =>
         {
             foreach (var c in Fixtures().GetProperty("burn_spark").EnumerateArray())
             {
                 var character = FixtureCharacter(c);
-                var result = Fate.BurnFateToSurvive(character, data);
+                var result = Sparks.BurnSparksToSurvive(character, data);
                 var expected = c.GetProperty("expected");
                 var id = c.GetProperty("id").GetString() ?? "";
                 Eq(expected.GetProperty("ok").GetBoolean(), result.Ok, id);
@@ -138,14 +138,14 @@ static class FateGearParity
                     True(DictEq(character.Conditions, conditions), id);
                 if (expected.TryGetProperty("survived", out var survived)) Eq(survived.GetBoolean(), result.Survived, id);
             }
-            foreach (var c in Fixtures().GetProperty("refresh_fate").EnumerateArray())
+            foreach (var c in Fixtures().GetProperty("refresh_sparks").EnumerateArray())
             {
                 var character = FixtureCharacter(c);
-                var result = Fate.RefreshFate(character, data);
+                var result = Sparks.RefreshSparks(character, data);
                 Eq(c.GetProperty("expected").GetProperty("sparks_current").GetInt32(), result.SparksCurrent, c.GetProperty("id").GetString() ?? "");
             }
         });
-        Test("fate/gear fixtures: fatigue", () =>
+        Test("sparks/gear fixtures: fatigue", () =>
         {
             foreach (var c in Fixtures().GetProperty("fatigue").EnumerateArray())
             {
@@ -163,7 +163,7 @@ static class FateGearParity
                     True(DictEq(character.Conditions, conditions), id);
             }
         });
-        Test("fate/gear fixtures: conditions", () =>
+        Test("sparks/gear fixtures: conditions", () =>
         {
             foreach (var c in Fixtures().GetProperty("conditions").EnumerateArray())
             {
@@ -194,7 +194,7 @@ static class FateGearParity
                     Eq(mod.GetInt32(), Conditions.GetConditionTestModifier(character, data), id);
             }
         });
-        Test("fate/gear fixtures: armour", () =>
+        Test("sparks/gear fixtures: armour", () =>
         {
             foreach (var c in Fixtures().GetProperty("armour").EnumerateArray())
             {
@@ -230,7 +230,7 @@ static class FateGearParity
                 True(LocationEq(Equipment.ComputeLocationArmour(character, data), expected.GetProperty("location_armour")), id);
             }
         });
-        Test("fate/gear fixtures: encumbrance and consumables", () =>
+        Test("sparks/gear fixtures: encumbrance and consumables", () =>
         {
             foreach (var c in Fixtures().GetProperty("encumbrance").EnumerateArray())
             {

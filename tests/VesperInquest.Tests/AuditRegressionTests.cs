@@ -353,7 +353,7 @@ static class AuditRegressionTests
             ThrowsSave(() => SaveLoad.DeserializeSave(oversized), "invalid_save");
             try
             {
-                var wrapped = CellParty.FromDict(oversizedParty);
+                var wrapped = RetinueParty.FromDict(oversizedParty);
                 True(wrapped.Seals != 5, "oversized seals wrapped to 5");
             }
             catch (SaveLoadException)

@@ -170,7 +170,7 @@ static class ShellExceptionTests
                 var path = Path.Combine(dir, "emberreach.json");
                 var loaded = SaveLoad.LoadSlot(dir, "emberreach");
                 True(loaded.GetValueOrDefault("ok") is true, Convert.ToString(loaded.GetValueOrDefault("error")) ?? "load failed");
-                var party = (CellParty)loaded["party"]!;
+                var party = (RetinueParty)loaded["party"]!;
                 party.Members[0].Snapshot.Inventory.Add("not_a_catalog_item");
                 var payload = (Dictionary<string, object?>)loaded["payload"]!;
                 var rewritten = SaveLoad.SerializeSave(

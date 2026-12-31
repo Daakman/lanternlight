@@ -163,7 +163,7 @@ public static class Bestiary
         var tiers = RequireStringList(payload, "threat_tiers", "invalid_tiers", "threat_tiers must be a list");
         var roles = RequireStringList(payload, "ai_roles", "invalid_roles", "ai_roles must be a list");
         var charIds = RequireStringList(payload, "characteristic_ids", "invalid_characteristics", "characteristic_ids must list the nine d100 stats");
-        Require(charIds.SequenceEqual(new[] { "ws", "bs", "str", "tgh", "agil", "int", "per", "wp", "fel" }),
+        Require(charIds.SequenceEqual(new[] { "mel", "mrk", "str", "tgh", "agil", "int", "per", "wp", "prs" }),
             "invalid_characteristics", "characteristic_ids must list the nine d100 stats");
         var locations = RequireStringList(payload, "armour_locations", "invalid_locations", "armour_locations must list all six hit locations");
         Require(locations.SequenceEqual(new[] { "head", "body", "left_arm", "right_arm", "left_leg", "right_leg" }),

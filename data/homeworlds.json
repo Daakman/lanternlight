@@ -7,7 +7,7 @@
       "description": "A vertical city of towers; life is dense, lawless at the edges, and watched from above.",
       "characteristic_modifiers": {
         "per": 10,
-        "fel": 10,
+        "prs": 10,
         "tgh": -10
       },
       "starting_skills": {
@@ -83,7 +83,7 @@
       "characteristic_modifiers": {
         "per": 10,
         "agil": 10,
-        "fel": -10
+        "prs": -10
       },
       "starting_skills": {
         "piloting": 10,

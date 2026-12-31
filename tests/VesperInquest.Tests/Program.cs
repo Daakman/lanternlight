@@ -133,8 +133,8 @@ MemberSnapshot Hero()
         CareerId = "lanternate_watcher",
         Characteristics = new Dictionary<string, int>
         {
-            ["ws"] = 30, ["bs"] = 30, ["str"] = 30, ["tgh"] = 30, ["agil"] = 30,
-            ["int"] = 30, ["per"] = 40, ["wp"] = 35, ["fel"] = 40,
+            ["mel"] = 30, ["mrk"] = 30, ["str"] = 30, ["tgh"] = 30, ["agil"] = 30,
+            ["int"] = 30, ["per"] = 40, ["wp"] = 35, ["prs"] = 40,
         },
         Skills = new Dictionary<string, int> { ["awareness"] = 10, ["interrogation"] = 10, ["intimidation"] = 10 },
         Talents = ["Sharp Watch"],
@@ -148,18 +148,18 @@ MemberSnapshot Hero()
 }
 Test("advance costs xp and adds 10", () =>
 {
-    var c = Hero(); var before = c.Characteristics["ws"];
+    var c = Hero(); var before = c.Characteristics["mel"];
     Progression.AwardXp(c, 100);
-    True(Progression.AdvanceCharacteristic(data, c, "ws"));
-    Eq(0, c.Xp); Eq(1, c.CharacteristicAdvances["ws"]);
-    Eq(before + 10, c.Characteristics["ws"]);
+    True(Progression.AdvanceCharacteristic(data, c, "mel"));
+    Eq(0, c.Xp); Eq(1, c.CharacteristicAdvances["mel"]);
+    Eq(before + 10, c.Characteristics["mel"]);
 });
-Test("advance requires xp", () => True(!Progression.AdvanceCharacteristic(data, Hero(), "ws")));
+Test("advance requires xp", () => True(!Progression.AdvanceCharacteristic(data, Hero(), "mel")));
 Test("second advance costs more", () =>
 {
     var c = Hero(); Progression.AwardXp(c, 100 + 200);
-    True(Progression.AdvanceCharacteristic(data, c, "ws"));
-    True(Progression.AdvanceCharacteristic(data, c, "ws"));
+    True(Progression.AdvanceCharacteristic(data, c, "mel"));
+    True(Progression.AdvanceCharacteristic(data, c, "mel"));
     Eq(0, c.Xp);
 });
 Test("skill advance", () =>
@@ -173,13 +173,13 @@ Test("skill advance validates skill id", () =>
 Test("advance beyond threshold table fails", () =>
 {
     var c = Hero(); c.Xp = 10_000_000;
-    for (var i = 0; i < 8; i++) True(Progression.AdvanceCharacteristic(data, c, "ws"));
-    True(!Progression.AdvanceCharacteristic(data, c, "ws")); // table exhausted
+    for (var i = 0; i < 8; i++) True(Progression.AdvanceCharacteristic(data, c, "mel"));
+    True(!Progression.AdvanceCharacteristic(data, c, "mel")); // table exhausted
 });
-Test("fate points", () =>
+Test("sparks points", () =>
 {
-    var c = Hero(); True(Progression.SpendFate(c)); Eq(1, c.SparksCurrent);
-    c.SparksCurrent = 0; True(!Progression.SpendFate(c));
+    var c = Hero(); True(Progression.SpendSparks(c)); Eq(1, c.SparksCurrent);
+    c.SparksCurrent = 0; True(!Progression.SpendSparks(c));
 });
 Test("corruption thresholds and cap", () =>
 {
@@ -187,7 +187,7 @@ Test("corruption thresholds and cap", () =>
     Eq("10", string.Join(",", Progression.GainCorruption(c, 12)));
     Eq("20,30,40,50,60,70,80,90,100", string.Join(",", Progression.GainCorruption(c, 200)));
     Eq(100, c.Corruption);
-    Eq("", string.Join(",", Progression.GainInsanity(c, 5)));
+    Eq("", string.Join(",", Progression.GainFracture(c, 5)));
 });
 Test("negative xp and meter gains rejected", () =>
 {
@@ -403,9 +403,9 @@ Test("progression fixtures: list available advances", () =>
         var characteristics = (List<Dictionary<string, object?>>)listing["characteristics"];
         var charIds = characteristics.Select(r => (string)r["id"]!).ToList();
         True(charIds.SequenceEqual(expected.GetProperty("characteristic_ids").EnumerateArray().Select(v => v.GetString()!)));
-        var ws = characteristics.Single(r => (string)r["id"]! == "ws");
-        Eq(expected.GetProperty("ws_eligible").GetBoolean(), (bool)ws["eligible"]!);
-        Eq(expected.GetProperty("ws_cost").GetInt32(), (int)ws["cost"]!);
+        var mel = characteristics.Single(r => (string)r["id"]! == "mel");
+        Eq(expected.GetProperty("mel_eligible").GetBoolean(), (bool)mel["eligible"]!);
+        Eq(expected.GetProperty("mel_cost").GetInt32(), (int)mel["cost"]!);
         Eq(expected.GetProperty("int_listed").GetBoolean(), charIds.Contains("int"));
         var skills = (List<Dictionary<string, object?>>)listing["skills"];
         var wits = skills.Single(r => (string)r["id"]! == "wits");
@@ -428,10 +428,10 @@ Test("progression data files load", () =>
     Eq(24, data["talents"].GetProperty("talents").GetArrayLength());
 });
 
-// -- corruption / insanity parity (shared with prototype/tests/test_corruption_insanity.py)
+// -- corruption / fracture parity (shared with prototype/tests/test_corruption_insanity.py)
 JsonElement AfflictionFixtures()
 {
-    return JsonDocument.Parse(File.ReadAllText(Path.Combine(TestPaths.FindTestsDir(), "corruption_insanity_parity_fixtures.json"))).RootElement.Clone();
+    return JsonDocument.Parse(File.ReadAllText(Path.Combine(TestPaths.FindTestsDir(), "corruption_fracture_parity_fixtures.json"))).RootElement.Clone();
 }
 
 MemberSnapshot FixtureAfflictionCharacter(JsonElement spec)
@@ -482,11 +482,11 @@ Test("affliction fixtures: corruption stages", () =>
         Eq(c.GetProperty("label").GetString(), stage.Label);
     }
 });
-Test("affliction fixtures: insanity stages", () =>
+Test("affliction fixtures: fracture stages", () =>
 {
-    foreach (var c in AfflictionFixtures().GetProperty("insanity_stages").EnumerateArray())
+    foreach (var c in AfflictionFixtures().GetProperty("fracture_stages").EnumerateArray())
     {
-        var stage = Insanity.GetInsanityStage(c.GetProperty("fracture").GetInt32(), data);
+        var stage = Fracture.GetFractureStage(c.GetProperty("fracture").GetInt32(), data);
         Eq(c.GetProperty("id").GetString(), stage.Id);
         Eq(c.GetProperty("label").GetString(), stage.Label);
     }
@@ -520,12 +520,12 @@ Test("affliction fixtures: gain corruption", () =>
         }
     }
 });
-Test("affliction fixtures: gain insanity", () =>
+Test("affliction fixtures: gain fracture", () =>
 {
-    foreach (var c in AfflictionFixtures().GetProperty("gain_insanity").EnumerateArray())
+    foreach (var c in AfflictionFixtures().GetProperty("gain_fracture").EnumerateArray())
     {
         var character = FixtureAfflictionCharacter(c);
-        var result = Insanity.GainInsanity(new StubRng(FixtureValues(c)), character, c.GetProperty("points").GetInt32(), data);
+        var result = Fracture.GainFracture(new StubRng(FixtureValues(c)), character, c.GetProperty("points").GetInt32(), data);
         var expected = c.GetProperty("expected");
         var id = c.GetProperty("id").GetString() ?? "";
         Eq(expected.GetProperty("new").GetInt32(), result.New, id);
@@ -556,7 +556,7 @@ Test("affliction fixtures: fear and shock", () =>
     foreach (var c in AfflictionFixtures().GetProperty("fear").EnumerateArray())
     {
         var character = FixtureAfflictionCharacter(c);
-        var result = Insanity.ResolveFearTest(new StubRng(FixtureValues(c)), character, c.GetProperty("fear_rating").GetInt32(), data);
+        var result = Fracture.ResolveFearTest(new StubRng(FixtureValues(c)), character, c.GetProperty("fear_rating").GetInt32(), data);
         var expected = c.GetProperty("expected");
         var id = c.GetProperty("id").GetString() ?? "";
         Eq(expected.GetProperty("target").GetInt32(), result.Target, id);
@@ -570,7 +570,7 @@ Test("affliction fixtures: fear and shock", () =>
             Eq(shockId.GetString(), result.ShockId, id);
             Eq(expected.GetProperty("shock_roll").GetInt32(), result.ShockRoll ?? -1, id);
             Eq(expected.GetProperty("shock_total").GetInt32(), result.ShockTotal ?? -1, id);
-            Eq(expected.GetProperty("insanity_awarded").GetInt32(), result.FractureAwarded, id);
+            Eq(expected.GetProperty("fracture_awarded").GetInt32(), result.FractureAwarded, id);
             Eq(expected.GetProperty("fracture").GetInt32(), character.Fracture, id);
         }
         else if (expected.TryGetProperty("shock_id", out var none) && none.ValueKind == JsonValueKind.Null)
@@ -581,9 +581,9 @@ Test("affliction fixtures: fear and shock", () =>
 Test("affliction data files load", () =>
 {
     True(data["corruption"].ValueKind == JsonValueKind.Object);
-    True(data["insanity"].ValueKind == JsonValueKind.Object);
+    True(data["fracture"].ValueKind == JsonValueKind.Object);
     Eq(12, data["corruption"].GetProperty("blights").GetArrayLength());
-    Eq(12, data["insanity"].GetProperty("disorders").GetArrayLength());
+    Eq(12, data["fracture"].GetProperty("disorders").GetArrayLength());
 });
 Test("legacy saves hydrate empty affliction fields", () =>
 {
@@ -742,8 +742,8 @@ Test("powers fixtures: focus", () =>
         if (expected.TryGetProperty("peril_id", out var perilId)) Eq(perilId.GetString(), result.Peril!.Id, caseId);
         if (expected.TryGetProperty("corruption_gained", out var cg)) Eq(cg.GetInt32(), result.CorruptionGained, caseId);
         if (expected.TryGetProperty("corruption", out var corr)) Eq(corr.GetInt32(), character.Corruption, caseId);
-        if (expected.TryGetProperty("insanity_gained", out var ig)) Eq(ig.GetInt32(), result.FractureGained, caseId);
-        if (expected.TryGetProperty("fracture", out var insanity)) Eq(insanity.GetInt32(), character.Fracture, caseId);
+        if (expected.TryGetProperty("fracture_gained", out var ig)) Eq(ig.GetInt32(), result.FractureGained, caseId);
+        if (expected.TryGetProperty("fracture", out var fracture)) Eq(fracture.GetInt32(), character.Fracture, caseId);
     }
 });
 Test("powers fixtures: tables", () =>
@@ -769,7 +769,7 @@ Test("powers fixtures: tables", () =>
     }
 });
 
-foreach (var extra in FateGearParity.Collect(data))
+foreach (var extra in SparksGearParity.Collect(data))
     tests.Add(extra);
 foreach (var extra in InvestigationParity.Collect(data))
     tests.Add(extra);

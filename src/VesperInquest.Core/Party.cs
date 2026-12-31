@@ -147,15 +147,16 @@ public sealed class MemberSnapshot
     {
         payload ??= new Dictionary<string, object?>();
         // Legacy save compatibility: pre-rename saves carry `insanity`,
-        // `influence`, and old homeworld ids. Prefer the new keys, fall back
-        // to the legacy ones, and normalize homeworld ids on the way in.
+        // `influence`, old characteristic ids (`ws` / `bs` / `fel`), and old
+        // homeworld ids. Prefer the new keys, fall back to the legacy ones,
+        // and normalize characteristic and homeworld ids on the way in.
         var homeworldId = SaveLoad.NormalizeHomeworldId(SaveLoad.Str(payload, "homeworld_id"));
         var snap = new MemberSnapshot
         {
             Name = SaveLoad.Str(payload, "name"),
             HomeworldId = homeworldId,
             CareerId = SaveLoad.Str(payload, "career_id"),
-            Characteristics = SaveLoad.IntMap(payload, "characteristics"),
+            Characteristics = NormalizeCharacteristicIds(SaveLoad.IntMap(payload, "characteristics")),
             Skills = SaveLoad.IntMap(payload, "skills"),
             Talents = SaveLoad.StrList(payload, "talents"),
             Traits = SaveLoad.StrList(payload, "traits"),
@@ -182,8 +183,8 @@ public sealed class MemberSnapshot
             ChannelRating = SaveLoad.Int(payload, "channel_rating", 0),
             KnownPowers = SaveLoad.StrList(payload, "known_powers"),
             SustainedPowers = SaveLoad.StrList(payload, "sustained_powers"),
-            SparksMax = Fate.ReadFate(payload).SparksMax,
-            SparksCurrent = Fate.ReadFate(payload).SparksCurrent,
+            SparksMax = Sparks.ReadSparks(payload).SparksMax,
+            SparksCurrent = Sparks.ReadSparks(payload).SparksCurrent,
             Fatigue = Math.Max(0, SaveLoad.Int(payload, "fatigue", 0)),
             Conditions = SaveLoad.IntMap(payload, "conditions"),
             Inventory = SaveLoad.StrList(payload, "inventory"),
@@ -195,11 +196,31 @@ public sealed class MemberSnapshot
             Sway = payload.ContainsKey("sway") ? SaveLoad.Int(payload, "sway", 25)
                 : payload.ContainsKey("influence") ? SaveLoad.Int(payload, "influence", 25) : 25,
         };
-        snap.CharacteristicAdvances = SaveLoad.IntMap(payload, "characteristic_advances");
+        snap.CharacteristicAdvances = NormalizeCharacteristicIds(SaveLoad.IntMap(payload, "characteristic_advances"));
         snap.SkillAdvances = SaveLoad.IntMap(payload, "skill_advances");
         snap.SkillTiers = SaveLoad.IntMap(payload, "skill_tiers");
         snap.TalentCounts = SaveLoad.IntMap(payload, "talent_counts");
         return snap;
+    }
+
+    /// <summary>Maps pre-rename characteristic ids (`ws` / `bs` / `fel`) onto
+    /// their current ids (`mel` / `mrk` / `prs`). The new id wins when both
+    /// are present, so direct hydration of old snapshots works even when the
+    /// caller bypassed <see cref="SaveLoad.DeserializeSave"/>.</summary>
+    static Dictionary<string, int> NormalizeCharacteristicIds(Dictionary<string, int> values)
+    {
+        var normalized = new Dictionary<string, int>(values.Count);
+        foreach (var pair in values)
+        {
+            if (pair.Key is not ("ws" or "bs" or "fel"))
+                normalized[pair.Key] = pair.Value;
+        }
+        foreach (var (legacy, current) in new[] { ("ws", "mel"), ("bs", "mrk"), ("fel", "prs") })
+        {
+            if (!normalized.ContainsKey(current) && values.TryGetValue(legacy, out var value))
+                normalized[current] = value;
+        }
+        return normalized;
     }
 }
 
@@ -249,7 +270,7 @@ public sealed class PartyMember
     }
 }
 
-public sealed class CellParty
+public sealed class RetinueParty
 {
     public int MaxSize { get; set; } = Party.DefaultPartySize;
     public List<PartyMember> Members { get; set; } = [];
@@ -270,7 +291,7 @@ public sealed class CellParty
         ["flags"] = Flags.Cast<object?>().ToList(),
     };
 
-    public static CellParty FromDict(IDictionary<string, object?>? payload)
+    public static RetinueParty FromDict(IDictionary<string, object?>? payload)
     {
         payload ??= new Dictionary<string, object?>();
         var members = new List<PartyMember>();
@@ -280,7 +301,7 @@ public sealed class CellParty
                 if (entry is Dictionary<string, object?> dict)
                     members.Add(PartyMember.FromDict(dict));
         }
-        var party = new CellParty
+        var party = new RetinueParty
         {
             MaxSize = SaveLoad.Int(payload, "max_size", Party.DefaultPartySize),
             Members = members,
@@ -320,7 +341,7 @@ public sealed record GroupTestResult(
     bool Success, int PassCount, int RequiredCount, int MemberCount, int NetDegrees, int Modifier,
     IReadOnlyList<GroupMemberOutcome> Members);
 
-/// <summary>Cell party / squad management. Ported from prototype/party.py.</summary>
+/// <summary>Retinue party / squad management. Ported from prototype/party.py.</summary>
 public static class Party
 {
     public static readonly string[] FormationSlots = ["front", "mid", "rear"];
@@ -331,13 +352,13 @@ public static class Party
     public const int AssistCap = 2;
     public const int AssistBonusMax = 20;
 
-    public static CellParty NewParty(int maxSize = DefaultPartySize, int seals = 0, string notes = "")
+    public static RetinueParty NewParty(int maxSize = DefaultPartySize, int seals = 0, string notes = "")
     {
         if (maxSize < MinPartySize || maxSize > MaxPartySize)
             throw new PartyException("invalid_max_size", $"max_size must be {MinPartySize}..{MaxPartySize}");
         if (seals < 0)
             throw new PartyException("invalid_seals", "seals must be >= 0");
-        return new CellParty { MaxSize = maxSize, Seals = seals, Notes = notes ?? "" };
+        return new RetinueParty { MaxSize = maxSize, Seals = seals, Notes = notes ?? "" };
     }
 
     static string RequireSlot(string slot)
@@ -347,10 +368,10 @@ public static class Party
         return slot;
     }
 
-    static PartyMember RequireMember(CellParty party, string memberId) =>
+    static PartyMember RequireMember(RetinueParty party, string memberId) =>
         party.MemberById(memberId) ?? throw new PartyException("unknown_member", $"no party member {memberId}");
 
-    public static Dictionary<string, object?> AddMember(CellParty party, PartyMember member, string? formationSlot = null)
+    public static Dictionary<string, object?> AddMember(RetinueParty party, PartyMember member, string? formationSlot = null)
     {
         if (string.IsNullOrEmpty(member.Id))
             throw new PartyException("invalid_member", "member id is required");
@@ -366,7 +387,7 @@ public static class Party
         return new() { ["ok"] = true, ["member_id"] = member.Id, ["leader_id"] = party.LeaderId, ["size"] = party.Members.Count };
     }
 
-    public static Dictionary<string, object?> RemoveMember(CellParty party, string memberId)
+    public static Dictionary<string, object?> RemoveMember(RetinueParty party, string memberId)
     {
         var index = party.IndexOf(memberId);
         if (index < 0) throw new PartyException("unknown_member", $"no party member {memberId}");
@@ -387,21 +408,21 @@ public static class Party
         };
     }
 
-    public static Dictionary<string, object?> SetLeader(CellParty party, string memberId)
+    public static Dictionary<string, object?> SetLeader(RetinueParty party, string memberId)
     {
         RequireMember(party, memberId);
         party.LeaderId = memberId;
         return new() { ["ok"] = true, ["leader_id"] = party.LeaderId };
     }
 
-    public static Dictionary<string, object?> SetFormation(CellParty party, string memberId, string formationSlot)
+    public static Dictionary<string, object?> SetFormation(RetinueParty party, string memberId, string formationSlot)
     {
         var member = RequireMember(party, memberId);
         member.FormationSlot = RequireSlot(formationSlot);
         return new() { ["ok"] = true, ["member_id"] = memberId, ["formation_slot"] = member.FormationSlot };
     }
 
-    public static Dictionary<string, object?> SwapOrder(CellParty party, int indexA, int indexB)
+    public static Dictionary<string, object?> SwapOrder(RetinueParty party, int indexA, int indexB)
     {
         var size = party.Members.Count;
         if (indexA < 0 || indexB < 0 || indexA >= size || indexB >= size)
@@ -410,14 +431,14 @@ public static class Party
         return new() { ["ok"] = true, ["order"] = party.Members.Select(m => (object?)m.Id).ToList() };
     }
 
-    public static Dictionary<string, object?> AddSeals(CellParty party, int amount)
+    public static Dictionary<string, object?> AddSeals(RetinueParty party, int amount)
     {
         if (amount < 0) throw new PartyException("invalid_seals", "cannot add a negative seal amount");
         party.Seals += amount;
         return new() { ["ok"] = true, ["seals"] = party.Seals, ["delta"] = amount };
     }
 
-    public static Dictionary<string, object?> SpendSeals(CellParty party, int amount)
+    public static Dictionary<string, object?> SpendSeals(RetinueParty party, int amount)
     {
         if (amount < 0) throw new PartyException("invalid_seals", "cannot spend a negative seal amount");
         if (party.Seals < amount) throw new PartyException("insufficient_seals", "not enough seals");
@@ -425,13 +446,13 @@ public static class Party
         return new() { ["ok"] = true, ["seals"] = party.Seals, ["delta"] = -amount };
     }
 
-    static List<string> InventoryOf(CellParty party, string? holder)
+    static List<string> InventoryOf(RetinueParty party, string? holder)
     {
         if (string.IsNullOrEmpty(holder) || holder == "stash") return party.SharedStash;
         return RequireMember(party, holder).Snapshot.Inventory;
     }
 
-    public static Dictionary<string, object?> TransferStashItem(CellParty party, string itemId, string? fromHolder = "stash", string? toHolder = null)
+    public static Dictionary<string, object?> TransferStashItem(RetinueParty party, string itemId, string? fromHolder = "stash", string? toHolder = null)
     {
         if (string.IsNullOrEmpty(itemId)) throw new PartyException("invalid_item", "item id is required");
         if (toHolder is null) throw new PartyException("invalid_holder", "destination holder is required");
@@ -492,7 +513,7 @@ public static class Party
         return new GroupTestResult(passCount >= required, passCount, required, memberTargets.Count, net, modifier, members);
     }
 
-    public static Dictionary<string, object?> ApplyRest(CellParty party, string kind, bool tendingSuccess = false)
+    public static Dictionary<string, object?> ApplyRest(RetinueParty party, string kind, bool tendingSuccess = false)
     {
         if (kind is not ("short" or "long"))
             throw new PartyException("invalid_rest", "rest kind must be short or long");
@@ -504,7 +525,7 @@ public static class Party
             var snap = member.Snapshot;
             var fatigueBefore = snap.Fatigue;
             var woundsBefore = snap.Wounds;
-            var fateBefore = snap.SparksCurrent;
+            var sparksBefore = snap.SparksCurrent;
             var healed = 0;
             if (kind == "short")
             {
@@ -530,7 +551,7 @@ public static class Party
                 ["wounds_before"] = woundsBefore,
                 ["wounds"] = snap.Wounds,
                 ["healed"] = healed,
-                ["sparks_current_before"] = fateBefore,
+                ["sparks_current_before"] = sparksBefore,
                 ["sparks_current"] = snap.SparksCurrent,
                 ["sparks_max"] = snap.SparksMax,
             });

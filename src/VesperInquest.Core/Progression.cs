@@ -18,13 +18,13 @@ public sealed record AdvanceCheck(
 /// <summary>Rank number and career-specific title for a lifetime XP total.</summary>
 public sealed record CareerRankInfo(int Rank, string Title, int XpMin, int? XpMax, int XpTotal);
 
-/// <summary>XP advances, career ranks, talents, fate points, and corruption/insanity meters.
+/// <summary>XP advances, career ranks, talents, sparks, and corruption/fracture meters.
 /// Ported from prototype/progression.py.</summary>
 public static class Progression
 {
     private static readonly int[] Thresholds = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
     public static IReadOnlyList<int> CorruptionThresholds => Thresholds;
-    public static IReadOnlyList<int> InsanityThresholds => Thresholds;
+    public static IReadOnlyList<int> FractureThresholds => Thresholds;
 
     private static int? NextThreshold(GameData data, int advanceCount)
     {
@@ -450,7 +450,7 @@ public static class Progression
         };
     }
 
-    public static bool SpendFate(MemberSnapshot character)
+    public static bool SpendSparks(MemberSnapshot character)
     {
         if (character.SparksCurrent <= 0)
             return false;
@@ -473,6 +473,6 @@ public static class Progression
     public static List<int> GainCorruption(MemberSnapshot character, int amount)
         => ApplyMeter(() => character.Corruption, v => character.Corruption = v, amount);
 
-    public static List<int> GainInsanity(MemberSnapshot character, int amount)
+    public static List<int> GainFracture(MemberSnapshot character, int amount)
         => ApplyMeter(() => character.Fracture, v => character.Fracture = v, amount);
 }

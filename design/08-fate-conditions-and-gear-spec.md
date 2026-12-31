@@ -2,7 +2,7 @@
 
 Vesper Inquest survival sits on three additive engines: **Lantern-Sparks**,
 tactical **Conditions** and **Fatigue**, and **Equipment /
-Armour Loadouts**. All numbers live in `data/fate.json`,
+Armour Loadouts**. All numbers live in `data/sparks.json`,
 `data/conditions.json`, `data/armour.json`, and `data/gear.json`.
 Engines never hard-code those values.
 
@@ -32,7 +32,7 @@ that value.
 
 ## 2. Lantern-Sparks
 
-Starting capacity is `starting_sparks_max` in `data/fate.json` (2).
+Starting capacity is `starting_sparks_max` in `data/sparks.json` (2).
 
 `Fate.SpendFate(rng, character, use_id, data)` requires `sparks_current > 0`.
 On success it deducts 1 and applies the use:
@@ -99,5 +99,5 @@ from `data/gear.json`.
 
 ## 6. Parity
 
-C# (`Fate.cs`, `Conditions.cs`, `Equipment.cs`) is the only rules
-engine. It must match `tests/fate_gear_parity_fixtures.json`.
+C# (`Sparks.cs`, `Conditions.cs`, `Equipment.cs`) is the only rules
+engine. It must match `tests/sparks_gear_parity_fixtures.json`.

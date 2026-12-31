@@ -50,7 +50,7 @@ public sealed class CampaignHubState
     public string SafehouseTier { get; set; } = "cellar_bolt_hole";
     public List<string> Upgrades { get; set; } = [];
     public Dictionary<string, int> FactionStanding { get; set; } = [];
-    public CellParty Party { get; set; } = new();
+    public RetinueParty Party { get; set; } = new();
     public Dictionary<string, Dictionary<string, string>> Assignments { get; set; } = [];
     public List<Dictionary<string, object?>> Leads { get; set; } = [];
     public Dictionary<string, Dictionary<string, object?>> PreparedBonuses { get; set; } = [];
@@ -68,8 +68,8 @@ public sealed class CampaignHubState
     public bool UpkeepUnpaid { get; set; }
 
     /// <summary>Bind this hub to <paramref name="party"/> as the sole member store.</summary>
-    public void AttachParty(CellParty party) =>
-        Party = party ?? throw new DowntimeException("invalid_party", "party must be a CellParty");
+    public void AttachParty(RetinueParty party) =>
+        Party = party ?? throw new DowntimeException("invalid_party", "party must be a RetinueParty");
 
     /// <summary>
     /// Roster records currently stored on <see cref="Party"/>, in roster order.
@@ -235,7 +235,7 @@ public sealed class CampaignHubState
             Leads = leads,
             PreparedBonuses = prepared,
             DamagedGear = damaged,
-            Party = new CellParty
+            Party = new RetinueParty
             {
                 Members = members,
                 SharedStash = SaveLoad.StrList(payload, "stash"),
@@ -603,43 +603,43 @@ public static class Downtime
         var investigation = SaveLoad.DefaultInvestigationState();
         if (investigationState is not null)
             foreach (var pair in investigationState) investigation[pair.Key] = pair.Value;
-        CellParty cell;
-        if (party is CellParty existing)
+        RetinueParty retinue;
+        if (party is RetinueParty existing)
         {
-            cell = existing;
+            retinue = existing;
         }
         else if (party is Dictionary<string, object?> partyDict)
         {
-            cell = CellParty.FromDict(partyDict);
+            retinue = RetinueParty.FromDict(partyDict);
         }
         else
         {
-            cell = Party.NewParty();
+            retinue = Party.NewParty();
             if (party is IEnumerable<object?> list)
             {
                 foreach (var entry in list)
-                    cell.Members.Add(PartyMember.FromDict(MemberRecord(entry!)));
-                if (cell.Members.Count > 0)
-                    cell.LeaderId = cell.Members[0].Id;
+                    retinue.Members.Add(PartyMember.FromDict(MemberRecord(entry!)));
+                if (retinue.Members.Count > 0)
+                    retinue.LeaderId = retinue.Members[0].Id;
             }
         }
         if (!string.IsNullOrEmpty(notes))
-            cell.Notes = notes;
-        var cellSway = sway ?? defaults.GetProperty("sway").GetInt32();
-        if (sway is null && cell.Members.Count > 0)
-            cellSway = cell.Members[0].Snapshot.Sway;
+            retinue.Notes = notes;
+        var retinueSway = sway ?? defaults.GetProperty("sway").GetInt32();
+        if (sway is null && retinue.Members.Count > 0)
+            retinueSway = retinue.Members[0].Snapshot.Sway;
         var standing = FactionIds(catalog).ToDictionary(id => id, _ => catalog.Root.GetProperty("reputation").GetProperty("default").GetInt32());
         var hub = new CampaignHubState
         {
             CampaignId = string.IsNullOrEmpty(campaignId) ? "campaign" : campaignId,
             Cycle = 0,
             Seed = seed,
-            Sway = Clamp(cellSway, defaults.GetProperty("sway_min").GetInt32(), defaults.GetProperty("sway_max").GetInt32()),
+            Sway = Clamp(retinueSway, defaults.GetProperty("sway_min").GetInt32(), defaults.GetProperty("sway_max").GetInt32()),
             Discretion = Clamp(SaveLoad.Int(investigation, "discretion", defaults.GetProperty("discretion").GetInt32()), defaults.GetProperty("discretion_min").GetInt32(), defaults.GetProperty("discretion_max").GetInt32()),
             Heat = Clamp(SaveLoad.Int(investigation, "heat", defaults.GetProperty("heat").GetInt32()), defaults.GetProperty("heat_min").GetInt32(), defaults.GetProperty("heat_max").GetInt32()),
             SafehouseTier = defaults.GetProperty("starting_tier").GetString()!,
             FactionStanding = standing,
-            Party = cell,
+            Party = retinue,
             DamagedGear = damagedGear?.ToDictionary(p => p.Key, p => p.Value.ToList()) ?? [],
         };
         return hub;
@@ -648,7 +648,7 @@ public static class Downtime
     public static CampaignHubState HubFromSave(object save, int seed = 1, DowntimeCatalog? data = null, CampaignHubState? existingHub = null, string? dataDir = null)
     {
         var loaded = SaveLoad.DeserializeSave(save);
-        var party = (CellParty)loaded["party"]!;
+        var party = (RetinueParty)loaded["party"]!;
         var payload = (Dictionary<string, object?>)loaded["payload"]!;
         var investigation = payload["investigation_state"] as Dictionary<string, object?> ?? SaveLoad.DefaultInvestigationState();
         if (existingHub is null)
@@ -986,7 +986,7 @@ public static class Downtime
                     else
                     {
                         var reduced = 0;
-                        Dictionary<string, object?>? insanityEvent = null;
+                        Dictionary<string, object?>? fractureEvent = null;
                         if (success)
                         {
                             reduced = IntProp(action, "reduce_base") + degrees + bonuses.GetValueOrDefault("taint_reduce");
@@ -996,15 +996,15 @@ public static class Downtime
                         {
                             var gained = IntProp(action, "fail_fracture");
                             if (gained > 0)
-                                insanityEvent = InsanityCycleEvent(Insanity.GainInsanity(afflictionRng, snapshot, gained, rules));
+                                fractureEvent = FractureCycleEvent(Fracture.GainFracture(afflictionRng, snapshot, gained, rules));
                         }
                         outcome["reduced"] = reduced;
                         outcome["corruption"] = snapshot.Corruption;
                         outcome["fracture"] = snapshot.Fracture;
-                        outcome["insanity_event"] = insanityEvent;
-                        outcome["thresholds_crossed"] = insanityEvent is null
+                        outcome["fracture_event"] = fractureEvent;
+                        outcome["thresholds_crossed"] = fractureEvent is null
                             ? new List<object?>()
-                            : insanityEvent["thresholds_crossed"];
+                            : fractureEvent["thresholds_crossed"];
                         outcome["disorders"] = snapshot.Disorders.Select(d => (object?)new Dictionary<string, object?>(d)).ToList();
                         outcome["mind_shattered"] = snapshot.MindShattered;
                     }
@@ -1025,7 +1025,7 @@ public static class Downtime
                         if (success)
                         {
                             reduced = IntProp(action, "reduce_base") + degrees + bonuses.GetValueOrDefault("fracture_reduce");
-                            reduced = Convert.ToInt32(Insanity.ReduceInsanity(snapshot, reduced)["removed"]);
+                            reduced = Convert.ToInt32(Fracture.ReduceFracture(snapshot, reduced)["removed"]);
                         }
                         outcome["reduced"] = reduced;
                         outcome["fracture"] = snapshot.Fracture;
@@ -1176,7 +1176,7 @@ public static class Downtime
         };
     }
 
-    static Dictionary<string, object?> InsanityCycleEvent(InsanityResult result) => new()
+    static Dictionary<string, object?> FractureCycleEvent(FractureResult result) => new()
     {
         ["old"] = result.Old,
         ["new"] = result.New,
@@ -1201,7 +1201,7 @@ public static class Downtime
         {
             if (raw is not Dictionary<string, object?> entry) continue;
             var name = Convert.ToString(entry.GetValueOrDefault("member_id")) ?? "retinue member";
-            if (entry.GetValueOrDefault("insanity_event") is not Dictionary<string, object?> evt) continue;
+            if (entry.GetValueOrDefault("fracture_event") is not Dictionary<string, object?> evt) continue;
             if (evt.GetValueOrDefault("thresholds_crossed") is List<object?> crossed && crossed.Count > 0)
                 bits.Add($"{name} crossed Mental Fracture {string.Join(", ", crossed)}");
             if (evt.GetValueOrDefault("events") is List<object?> rows)

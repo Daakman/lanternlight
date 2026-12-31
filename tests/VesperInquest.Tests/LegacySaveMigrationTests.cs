@@ -1,3 +1,4 @@
+using System.Text.Json;
 using VesperInquest.Core;
 
 static class LegacySaveMigrationTests
@@ -160,7 +161,7 @@ static class LegacySaveMigrationTests
         {
             var loaded = SaveLoad.DeserializeSave(LegacyV1Envelope());
             Eq(2, SaveLoad.Int(loaded, "schema_version"));
-            var party = (CellParty)loaded["party"]!;
+            var party = (RetinueParty)loaded["party"]!;
             Eq(2, party.Members.Count);
 
             var vale = party.MemberById("vale")!;
@@ -218,7 +219,7 @@ static class LegacySaveMigrationTests
                 ["payload"] = payload,
             };
             var loaded = SaveLoad.DeserializeSave(envelope);
-            var vale = ((CellParty)loaded["party"]!).MemberById("vale")!;
+            var vale = ((RetinueParty)loaded["party"]!).MemberById("vale")!;
             Eq("bracken_world", vale.Snapshot.HomeworldId);
             Eq(7, vale.Snapshot.Fracture);
             Eq(3, vale.Snapshot.SparksMax);
@@ -271,17 +272,17 @@ static class LegacySaveMigrationTests
             Eq(2, plain.SparksCurrent);
         });
 
-        Test("Fate.ReadFate prefers new keys and falls back to legacy pools", () =>
+        Test("Sparks.ReadSparks prefers new keys and falls back to legacy pools", () =>
         {
-            var (max, current) = Fate.ReadFate(new Dictionary<string, object?> { ["sparks_max"] = 3, ["sparks_current"] = 1, ["fate_max"] = 9 });
+            var (max, current) = Sparks.ReadSparks(new Dictionary<string, object?> { ["sparks_max"] = 3, ["sparks_current"] = 1, ["fate_max"] = 9 });
             Eq(3, max);
             Eq(1, current);
 
-            var legacy = Fate.ReadFate(new Dictionary<string, object?> { ["fate_max"] = 4, ["fate_current"] = 2 });
+            var legacy = Sparks.ReadSparks(new Dictionary<string, object?> { ["fate_max"] = 4, ["fate_current"] = 2 });
             Eq(4, legacy.SparksMax);
             Eq(2, legacy.SparksCurrent);
 
-            var points = Fate.ReadFate(new Dictionary<string, object?> { ["fate_points"] = 5 });
+            var points = Sparks.ReadSparks(new Dictionary<string, object?> { ["fate_points"] = 5 });
             Eq(5, points.SparksMax);
             Eq(5, points.SparksCurrent);
         });
@@ -374,6 +375,128 @@ static class LegacySaveMigrationTests
             Eq("retinue_exposed", restored.PendingEncounter.ConflictId);
             True(restored.ResolvedEncounters.Contains("retinue_exposed"), "direct import encounter migrated");
             True(restored.RerolledChoices.Contains("ask_if_retinue_burns"), "direct import rerolled choice migrated");
+        });
+
+        Test("legacy v1 save migrates ws, bs, and fel characteristic keys to mel, mrk, and prs", () =>
+        {
+            var loaded = SaveLoad.DeserializeSave(LegacyV1Envelope());
+            var party = (RetinueParty)loaded["party"]!;
+
+            var vale = party.MemberById("vale")!;
+            Eq(40, vale.Snapshot.Characteristics["mel"]);
+            Eq(40, vale.Snapshot.Characteristics["mrk"]);
+            Eq(30, vale.Snapshot.Characteristics["prs"]);
+            True(!vale.Snapshot.Characteristics.ContainsKey("ws"), "ws migrated away");
+            True(!vale.Snapshot.Characteristics.ContainsKey("bs"), "bs migrated away");
+            True(!vale.Snapshot.Characteristics.ContainsKey("fel"), "fel migrated away");
+
+            var ren = party.MemberById("ren")!;
+            Eq(30, ren.Snapshot.Characteristics["mel"]);
+            Eq(30, ren.Snapshot.Characteristics["mrk"]);
+            Eq(30, ren.Snapshot.Characteristics["prs"]);
+            True(!ren.Snapshot.Characteristics.ContainsKey("ws"), "ren ws migrated away");
+
+            var serializedParty = (Dictionary<string, object?>)((Dictionary<string, object?>)loaded["payload"]!)["party"]!;
+            var valeDict = ((List<object?>)serializedParty["members"]!).Cast<Dictionary<string, object?>>().First(member => SaveLoad.Str(member, "id") == "vale");
+            var valeSnapshot = (Dictionary<string, object?>)valeDict["snapshot"]!;
+            var valeChars = (Dictionary<string, object?>)valeSnapshot["characteristics"]!;
+            True(valeChars.ContainsKey("mel") && valeChars.ContainsKey("mrk") && valeChars.ContainsKey("prs"), "serialized characteristics use new ids");
+            True(!valeChars.ContainsKey("ws") && !valeChars.ContainsKey("bs") && !valeChars.ContainsKey("fel"), "serialized characteristics drop old ids");
+        });
+
+        Test("MemberSnapshot.FromDict normalizes legacy characteristic ids and new keys win", () =>
+        {
+            var snap = MemberSnapshot.FromDict(new Dictionary<string, object?>
+            {
+                ["name"] = "Old Keys",
+                ["characteristics"] = new Dictionary<string, object?> { ["ws"] = 41, ["bs"] = 42, ["fel"] = 43 },
+                ["characteristic_advances"] = new Dictionary<string, object?> { ["ws"] = 1, ["mrk"] = 2 },
+                ["max_wounds"] = 12,
+                ["wounds"] = 12,
+            });
+            Eq(41, snap.Characteristics["mel"]);
+            Eq(42, snap.Characteristics["mrk"]);
+            Eq(43, snap.Characteristics["prs"]);
+            True(!snap.Characteristics.ContainsKey("ws"), "ws normalized away");
+            Eq(1, snap.CharacteristicAdvances["mel"]);
+            Eq(2, snap.CharacteristicAdvances["mrk"]);
+
+            var both = MemberSnapshot.FromDict(new Dictionary<string, object?>
+            {
+                ["name"] = "Both Keys",
+                ["characteristics"] = new Dictionary<string, object?> { ["ws"] = 10, ["mel"] = 20, ["bs"] = 11, ["mrk"] = 21 },
+                ["max_wounds"] = 12,
+                ["wounds"] = 12,
+            });
+            Eq(20, both.Characteristics["mel"]);
+            Eq(21, both.Characteristics["mrk"]);
+        });
+
+        Test("legacy shell fate keys migrate to sparks keys on load", () =>
+        {
+            var payload = new Dictionary<string, object?>
+            {
+                ["party"] = LegacyParty(),
+                ["investigation_state"] = LegacyInvestigation(),
+                ["world_flags"] = new List<object?>(),
+                ["encounter_log"] = new List<object?>(),
+                ["campaign"] = new Dictionary<string, object?>(),
+                ["shell"] = new Dictionary<string, object?>
+                {
+                    ["fate_declined"] = new List<object?> { "vale" },
+                    ["pending_fate_member"] = "ren",
+                },
+            };
+            var envelope = new Dictionary<string, object?>
+            {
+                ["schema_version"] = 2,
+                ["campaign_id"] = "emberreach_arc",
+                ["slot_name"] = "legacy_shell_keys",
+                ["saved_at_utc"] = "2026-12-20T00:00:00Z",
+                ["checksum"] = SaveLoad.PayloadChecksum(payload),
+                ["payload"] = payload,
+            };
+            var loadedPayload = (Dictionary<string, object?>)SaveLoad.DeserializeSave(envelope)["payload"]!;
+            var shell = (Dictionary<string, object?>)loadedPayload["shell"]!;
+            True(((List<object?>)shell["sparks_declined"]!).Contains("vale"), "fate_declined migrated");
+            Eq("ren", SaveLoad.Str(shell, "pending_sparks_member"));
+            True(!shell.ContainsKey("fate_declined"), "fate_declined migrated away");
+            True(!shell.ContainsKey("pending_fate_member"), "pending_fate_member migrated away");
+        });
+
+        Test("legacy tactical ws, bs, ws_bonus, and total_bs_modifier keys still load", () =>
+        {
+            var combatant = LoopCombatant.FromJson(JsonSerializer.SerializeToElement(new Dictionary<string, object?>
+            {
+                ["id"] = "legacy", ["faction"] = "opposition", ["agility"] = 20,
+                ["ws"] = 33, ["bs"] = 44, ["tgh"] = 20,
+                ["wounds"] = 8, ["wounds_max"] = 8, ["armour"] = 0,
+                ["weapon_damage_sides"] = 10, ["weapon_bonus"] = 0, ["weapon_pen"] = 0, ["weapon_range"] = 1,
+            }));
+            Eq(33, combatant.Melee);
+            Eq(44, combatant.Marksmanship);
+
+            var pending = PendingReactionState.FromJson(JsonSerializer.SerializeToElement(new Dictionary<string, object?>
+            {
+                ["attacker_id"] = "a", ["defender_id"] = "d", ["ws_bonus"] = 5, ["total_bs_modifier"] = -3,
+            }));
+            Eq(5, pending.MeleeBonus);
+            Eq(-3, pending.TotalMarksmanshipModifier);
+
+            var pendingDict = PendingReactionState.FromDictionary(new Dictionary<string, object?>
+            {
+                ["attacker_id"] = "a", ["defender_id"] = "d", ["ws_bonus"] = 6, ["total_bs_modifier"] = 2,
+            });
+            Eq(6, pendingDict.MeleeBonus);
+            Eq(2, pendingDict.TotalMarksmanshipModifier);
+
+            var current = PendingReactionState.FromJson(JsonSerializer.SerializeToElement(new Dictionary<string, object?>
+            {
+                ["attacker_id"] = "a", ["defender_id"] = "d", ["mel_bonus"] = 7, ["ws_bonus"] = 99,
+                ["total_mrk_modifier"] = 4, ["total_bs_modifier"] = -9,
+            }));
+            Eq(7, current.MeleeBonus);
+            Eq(4, current.TotalMarksmanshipModifier);
         });
 
         return tests;

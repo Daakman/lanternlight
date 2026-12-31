@@ -52,8 +52,8 @@ public sealed class LoopCombatant
     public string Id { get; set; } = "";
     public string Faction { get; set; } = "";
     public int Agility { get; set; }
-    public int Ws { get; set; }
-    public int Bs { get; set; }
+    public int Melee { get; set; }
+    public int Marksmanship { get; set; }
     public int Tgh { get; set; }
     public int Wounds { get; set; }
     public int WoundsMax { get; set; }
@@ -113,8 +113,8 @@ public sealed class LoopCombatant
         ["id"] = Id,
         ["faction"] = Faction,
         ["agility"] = Agility,
-        ["ws"] = Ws,
-        ["bs"] = Bs,
+        ["mel"] = Melee,
+        ["mrk"] = Marksmanship,
         ["tgh"] = Tgh,
         ["wounds"] = Wounds,
         ["wounds_max"] = WoundsMax,
@@ -190,8 +190,8 @@ public sealed class LoopCombatant
             Id = id!,
             Faction = faction!,
             Agility = TacticalLoop.AsInt(payload, "agility", "invalid_combatant", "agility must be an integer"),
-            Ws = TacticalLoop.AsInt(payload, "ws", "invalid_combatant", "ws must be an integer"),
-            Bs = TacticalLoop.AsInt(payload, "bs", "invalid_combatant", "bs must be an integer"),
+            Melee = TacticalLoop.AsIntLegacy(payload, "mel", "ws", "invalid_combatant", "mel must be an integer"),
+            Marksmanship = TacticalLoop.AsIntLegacy(payload, "mrk", "bs", "invalid_combatant", "mrk must be an integer"),
             Tgh = TacticalLoop.AsInt(payload, "tgh", "invalid_combatant", "tgh must be an integer"),
             Wounds = wounds,
             WoundsMax = TacticalLoop.AsInt(payload, "wounds_max", "invalid_combatant", "wounds_max must be an integer"),

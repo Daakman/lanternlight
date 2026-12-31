@@ -39,7 +39,7 @@ static class TurnOrderRulesTests
             Eq(20, rules.Action("aim_full").AimBonus);
             Eq("semi", rules.Action("semi_burst").FireMode);
             Eq("full", rules.Action("full_burst").FireMode);
-            Eq(20, rules.Action("charge").WsBonus);
+            Eq(20, rules.Action("charge").MeleeBonus);
             Eq(-20, rules.Action("defensive_stance").IncomingModifier);
             True(rules.Action("standard_attack").ConsumesAim);
             True(rules.Action("disengage").AvoidsOpportunity);
@@ -124,7 +124,7 @@ static class TurnOrderRulesTests
             {
                 new()
                 {
-                    Id = "acolyte_a", Faction = "lanternate", Agility = 40, Ws = 40, Bs = 99, Tgh = 35,
+                    Id = "acolyte_a", Faction = "lanternate", Agility = 40, Melee = 40, Marksmanship = 99, Tgh = 35,
                     Wounds = 20, WoundsMax = 20, Armour = 0, WeaponDamageSides = 10, WeaponBonus = 4,
                     WeaponPen = 0, WeaponRange = 24, WeaponClip = 30, Ammo = 30, ReloadActions = 1,
                     WeaponRofSingle = 1, WeaponRofSemi = 3, WeaponRofFull = 10,
@@ -132,7 +132,7 @@ static class TurnOrderRulesTests
                 },
                 new()
                 {
-                    Id = "mark_a", Faction = "opposition", Agility = 20, Ws = 20, Bs = 20, Tgh = 11,
+                    Id = "mark_a", Faction = "opposition", Agility = 20, Melee = 20, Marksmanship = 20, Tgh = 11,
                     Wounds = 80, WoundsMax = 80, Armour = 0, WeaponDamageSides = 10, WeaponBonus = 0,
                     WeaponPen = 0, WeaponRange = 1, X = 3, Y = 2, Facing = "s",
                 },
@@ -171,14 +171,14 @@ static class TurnOrderRulesTests
             {
                 new()
                 {
-                    Id = "acolyte_a", Faction = "lanternate", Agility = 40, Ws = 40, Bs = 50, Tgh = 35,
+                    Id = "acolyte_a", Faction = "lanternate", Agility = 40, Melee = 40, Marksmanship = 50, Tgh = 35,
                     Wounds = 12, WoundsMax = 12, Armour = 2, WeaponDamageSides = 10, WeaponBonus = 3,
                     WeaponPen = 0, WeaponRange = 24, WeaponClip = 10, Ammo = 10, ReloadActions = 1,
                     X = 3, Y = 8, Facing = "n",
                 },
                 new()
                 {
-                    Id = "knife_a", Faction = "opposition", Agility = 30, Ws = 35, Bs = 20, Tgh = 30,
+                    Id = "knife_a", Faction = "opposition", Agility = 30, Melee = 35, Marksmanship = 20, Tgh = 30,
                     Wounds = 10, WoundsMax = 10, Armour = 0, WeaponDamageSides = 10, WeaponBonus = 1,
                     WeaponPen = 0, WeaponRange = 1, X = 3, Y = 7, Facing = "s",
                 },

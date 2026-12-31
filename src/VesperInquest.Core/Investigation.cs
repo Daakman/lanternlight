@@ -34,8 +34,8 @@ public sealed class HeatEvent
     public int Discretion { get; set; }
 }
 
-/// <summary>Acolyte cell cover plus the Magister's case board.</summary>
-public sealed class CellState
+/// <summary>Acolyte retinue cover plus the Magister's case board.</summary>
+public sealed class InvestigationState
 {
     public int Discretion { get; set; } = 50;
     public List<Clue> Clues { get; set; } = [];
@@ -118,7 +118,7 @@ public sealed record InvestigationResult(
     int ConditionModifier,
     CaseProgress Progress);
 
-/// <summary>Cell Discretion, Sway requisition, and Magister case boards.
+/// <summary>Retinue Discretion, Sway requisition, and Magister case boards.
 /// Ported from prototype/investigation.py.</summary>
 public static class Investigation
 {
@@ -147,12 +147,12 @@ public static class Investigation
         return names.Contains(Norm(talentId)) || names.Contains(Norm(talentName));
     }
 
-    public static CellState NewCell(GameData data, JsonElement? caseTemplate = null, int? discretion = null)
+    public static InvestigationState NewInvestigationState(GameData data, JsonElement? caseTemplate = null, int? discretion = null)
     {
         var payload = data["investigation"];
         var discretionCfg = payload.GetProperty("discretion");
         var inv = payload.GetProperty("investigation");
-        var cell = new CellState
+        var investigationState = new InvestigationState
         {
             Discretion = Math.Clamp(discretion ?? discretionCfg.GetProperty("default").GetInt32(),
                 discretionCfg.GetProperty("min").GetInt32(), discretionCfg.GetProperty("max").GetInt32()),
@@ -160,13 +160,13 @@ public static class Investigation
             Clock = JsonHelpers.IntOr(inv, "default_clock", 0),
         };
         var template = caseTemplate ?? payload.GetProperty("sample_case");
-        cell.CaseId = template.GetProperty("id").GetString() ?? "";
-        cell.ConclusionLeadId = template.TryGetProperty("conclusion_lead_id", out var conclusion)
+        investigationState.CaseId = template.GetProperty("id").GetString() ?? "";
+        investigationState.ConclusionLeadId = template.TryGetProperty("conclusion_lead_id", out var conclusion)
             ? conclusion.GetString() ?? "" : "";
-        cell.RequiredLeadIds = JsonHelpers.StringList(template, "required_lead_ids");
-        cell.ClueCatalog = template.GetProperty("clues").EnumerateArray().Select(ReadClue).ToList();
-        cell.Leads = template.GetProperty("leads").EnumerateArray().Select(ReadLead).ToList();
-        return cell;
+        investigationState.RequiredLeadIds = JsonHelpers.StringList(template, "required_lead_ids");
+        investigationState.ClueCatalog = template.GetProperty("clues").EnumerateArray().Select(ReadClue).ToList();
+        investigationState.Leads = template.GetProperty("leads").EnumerateArray().Select(ReadLead).ToList();
+        return investigationState;
     }
 
     public static DiscretionBand GetDiscretionBand(int discretion, GameData data)
@@ -191,33 +191,33 @@ public static class Investigation
         throw new InvalidOperationException($"no Discretion band covers {score}");
     }
 
-    public static DiscretionAdjustResult AdjustDiscretion(CellState cell, int delta, GameData data, string reason = "")
+    public static DiscretionAdjustResult AdjustDiscretion(InvestigationState investigationState, int delta, GameData data, string reason = "")
     {
         var cfg = data["investigation"].GetProperty("discretion");
-        var old = cell.Discretion;
-        cell.Discretion = Math.Clamp(old + delta, cfg.GetProperty("min").GetInt32(), cfg.GetProperty("max").GetInt32());
-        var band = GetDiscretionBand(cell.Discretion, data);
-        LogHeat(cell, "adjust_discretion", cell.Discretion - old, string.IsNullOrEmpty(reason) ? "adjust_discretion" : reason, 0, data);
-        return new DiscretionAdjustResult(old, cell.Discretion, cell.Discretion - old, band.Id, band.Label,
+        var old = investigationState.Discretion;
+        investigationState.Discretion = Math.Clamp(old + delta, cfg.GetProperty("min").GetInt32(), cfg.GetProperty("max").GetInt32());
+        var band = GetDiscretionBand(investigationState.Discretion, data);
+        LogHeat(investigationState, "adjust_discretion", investigationState.Discretion - old, string.IsNullOrEmpty(reason) ? "adjust_discretion" : reason, 0, data);
+        return new DiscretionAdjustResult(old, investigationState.Discretion, investigationState.Discretion - old, band.Id, band.Label,
             band.CovertModifier, band.RequisitionModifier, reason);
     }
 
-    public static DiscretionAdjustResult ApplyDiscretionEvent(CellState cell, string eventId, GameData data)
+    public static DiscretionAdjustResult ApplyDiscretionEvent(InvestigationState investigationState, string eventId, GameData data)
     {
         var events = data["investigation"].GetProperty("discretion").GetProperty("events");
         var ev = GameData.ById(events, eventId, "discretion event");
-        var result = AdjustDiscretion(cell, ev.GetProperty("delta").GetInt32(), data,
+        var result = AdjustDiscretion(investigationState, ev.GetProperty("delta").GetInt32(), data,
             ev.TryGetProperty("label", out var label) ? label.GetString() ?? eventId : eventId);
         var heatDelta = JsonHelpers.IntOr(ev, "heat", 0);
         if (heatDelta != 0)
-            LogHeat(cell, eventId, ev.GetProperty("delta").GetInt32(),
+            LogHeat(investigationState, eventId, ev.GetProperty("delta").GetInt32(),
                 ev.TryGetProperty("label", out var heatLabel) ? heatLabel.GetString() ?? eventId : eventId,
                 heatDelta, data);
-        return result with { EventId = eventId, Heat = cell.Heat, Clock = cell.Clock };
+        return result with { EventId = eventId, Heat = investigationState.Heat, Clock = investigationState.Clock };
     }
 
     public static RequisitionResult RequisitionItem(IRng rng, MemberSnapshot character, string itemId, GameData data,
-        CellState? cell = null, bool flashSeal = false, int modifier = 0,
+        InvestigationState? investigationState = null, bool flashSeal = false, int modifier = 0,
         string? craftsmanship = null, string? quantity = null, string channel = "official")
     {
         EnsureInvestigationState(character, data);
@@ -234,16 +234,16 @@ public static class Investigation
         var sealBonus = flashSeal ? req.GetProperty("seal_trade").GetProperty("sway_bonus").GetInt32() : 0;
         var scrutiny = 0;
         var discretionDelta = 0;
-        if (cell is not null)
+        if (investigationState is not null)
         {
-            scrutiny = GetDiscretionBand(cell.Discretion, data).RequisitionModifier;
+            scrutiny = GetDiscretionBand(investigationState.Discretion, data).RequisitionModifier;
             if (flashSeal)
             {
                 var trade = req.GetProperty("seal_trade");
-                var before = cell.Discretion;
-                AdjustDiscretion(cell, trade.GetProperty("discretion_delta").GetInt32(), data,
+                var before = investigationState.Discretion;
+                AdjustDiscretion(investigationState, trade.GetProperty("discretion_delta").GetInt32(), data,
                     trade.TryGetProperty("label", out var tradeLabel) ? tradeLabel.GetString() ?? "flash seal" : "flash seal");
-                discretionDelta = cell.Discretion - before;
+                discretionDelta = investigationState.Discretion - before;
             }
         }
         var target = character.Sway + availabilityModifier + talentTotal + sealBonus
@@ -257,23 +257,23 @@ public static class Investigation
             sealBonus, scrutiny, craftsmanshipModifier, quantityModifier, character.Inventory.ToList());
     }
 
-    public static CaseProgress AddClue(CellState cell, Clue clue)
+    public static CaseProgress AddClue(InvestigationState investigationState, Clue clue)
     {
-        if (cell.Clues.All(c => c.Id != clue.Id))
-            cell.Clues.Add(CloneClue(clue));
-        return CheckCaseProgress(cell);
+        if (investigationState.Clues.All(c => c.Id != clue.Id))
+            investigationState.Clues.Add(CloneClue(clue));
+        return CheckCaseProgress(investigationState);
     }
 
-    public static CaseProgress CheckCaseProgress(CellState cell)
+    public static CaseProgress CheckCaseProgress(InvestigationState investigationState)
     {
-        var discovered = cell.Clues.Select(c => c.Id).ToHashSet();
+        var discovered = investigationState.Clues.Select(c => c.Id).ToHashSet();
         var resolved = new List<string>();
         var active = new List<string>();
         var uninvestigated = new List<string>();
         var deadEnd = new List<string>();
-        foreach (var lead in cell.Leads)
+        foreach (var lead in investigationState.Leads)
         {
-            var linkedFound = discovered.Where(cid => CatalogClue(cell, cid).LinkedLeadIds.Contains(lead.Id)).ToList();
+            var linkedFound = discovered.Where(cid => CatalogClue(investigationState, cid).LinkedLeadIds.Contains(lead.Id)).ToList();
             var prereqsMet = lead.PrerequisiteClueIds.All(discovered.Contains);
             var successClueFound = !string.IsNullOrEmpty(lead.ClueOnSuccess) && discovered.Contains(lead.ClueOnSuccess);
             if (lead.Status != "dead_end" && prereqsMet &&
@@ -287,27 +287,27 @@ public static class Investigation
                 default: uninvestigated.Add(lead.Id); break;
             }
         }
-        var required = cell.RequiredLeadIds.Count > 0
-            ? cell.RequiredLeadIds
-            : cell.Leads.Where(l => l.Id != cell.ConclusionLeadId).Select(l => l.Id).ToList();
+        var required = investigationState.RequiredLeadIds.Count > 0
+            ? investigationState.RequiredLeadIds
+            : investigationState.Leads.Where(l => l.Id != investigationState.ConclusionLeadId).Select(l => l.Id).ToList();
         var requiredResolved = required.Count > 0 && required.All(resolved.Contains);
-        var conclusionUnlocked = !string.IsNullOrEmpty(cell.ConclusionLeadId) && requiredResolved;
-        var conclusionResolved = string.IsNullOrEmpty(cell.ConclusionLeadId)
+        var conclusionUnlocked = !string.IsNullOrEmpty(investigationState.ConclusionLeadId) && requiredResolved;
+        var conclusionResolved = string.IsNullOrEmpty(investigationState.ConclusionLeadId)
             ? requiredResolved
-            : resolved.Contains(cell.ConclusionLeadId);
+            : resolved.Contains(investigationState.ConclusionLeadId);
         return new CaseProgress(
             discovered.Count, discovered.OrderBy(id => id).ToList(), resolved, active, uninvestigated, deadEnd,
             requiredResolved, conclusionUnlocked, conclusionResolved && requiredResolved,
-            cell.Heat, cell.Clock, cell.Discretion);
+            investigationState.Heat, investigationState.Clock, investigationState.Discretion);
     }
 
-    public static InvestigationResult InvestigateLead(IRng rng, MemberSnapshot character, CellState cell, string leadId,
+    public static InvestigationResult InvestigateLead(IRng rng, MemberSnapshot character, InvestigationState investigationState, string leadId,
         string skillId, string difficulty, GameData data, object? clueOnSuccess = null, int modifier = 0)
     {
         EnsureInvestigationState(character, data);
-        var lead = cell.Leads.FirstOrDefault(l => l.Id == leadId)
+        var lead = investigationState.Leads.FirstOrDefault(l => l.Id == leadId)
                    ?? throw new KeyNotFoundException($"unknown lead: '{leadId}'");
-        var discovered = cell.Clues.Select(c => c.Id).ToHashSet();
+        var discovered = investigationState.Clues.Select(c => c.Id).ToHashSet();
         if (lead.Status == "dead_end")
             throw new InvalidOperationException($"lead '{leadId}' is a dead end");
         if (lead.PrerequisiteClueIds.Any(prereq => !discovered.Contains(prereq)))
@@ -316,14 +316,14 @@ public static class Investigation
             lead.Status = "active";
         var skill = GameData.ById(data["skills"].GetProperty("skills"), skillId, "skill");
         var conditionModifier = VesperInquest.Core.Conditions.GetConditionTestModifier(character, data);
-        var covertModifier = lead.Covert ? GetDiscretionBand(cell.Discretion, data).CovertModifier : 0;
+        var covertModifier = lead.Covert ? GetDiscretionBand(investigationState.Discretion, data).CovertModifier : 0;
         var target = SkillTests.Target(
             character,
             skill.GetProperty("characteristic").GetString()!,
             skillId,
             data,
             modifier - data.DifficultyPenalty(difficulty) + covertModifier,
-            cell.Heat,
+            investigationState.Heat,
             lead.Covert);
         var result = Dice.RollTest(rng, target);
         string? clueId = null;
@@ -333,7 +333,7 @@ public static class Investigation
         {
             if (clueOnSuccess is Clue clueObj)
             {
-                AddClue(cell, clueObj);
+                AddClue(investigationState, clueObj);
                 clueId = clueObj.Id;
             }
             else
@@ -341,13 +341,13 @@ public static class Investigation
                 var chosen = clueOnSuccess as string ?? lead.ClueOnSuccess;
                 if (!string.IsNullOrEmpty(chosen))
                 {
-                    AddClue(cell, CatalogClue(cell, chosen, leadId));
+                    AddClue(investigationState, CatalogClue(investigationState, chosen, leadId));
                     clueId = chosen;
                 }
             }
             if (result.DegreesOfSuccess >= extraDos && !string.IsNullOrEmpty(lead.InsightClueId))
             {
-                AddClue(cell, CatalogClue(cell, lead.InsightClueId, leadId));
+                AddClue(investigationState, CatalogClue(investigationState, lead.InsightClueId, leadId));
                 insightId = lead.InsightClueId;
             }
         }
@@ -356,28 +356,28 @@ public static class Investigation
             if (lead.Covert)
             {
                 var heatDelta = JsonHelpers.IntOr(data["investigation"].GetProperty("investigation"), "failed_covert_heat", 1);
-                LogHeat(cell, "failed_covert", 0, $"failed covert lead {leadId}", heatDelta, data);
+                LogHeat(investigationState, "failed_covert", 0, $"failed covert lead {leadId}", heatDelta, data);
             }
             if (result.DegreesOfFailure >= 3)
                 lead.Status = "dead_end";
         }
-        var progress = CheckCaseProgress(cell);
-        lead = cell.Leads.First(l => l.Id == leadId);
+        var progress = CheckCaseProgress(investigationState);
+        lead = investigationState.Leads.First(l => l.Id == leadId);
         return new InvestigationResult(
             result.Success, result.Roll, target, result.DegreesOfSuccess, result.DegreesOfFailure,
             leadId, skillId, lead.Status, clueId, insightId, covertModifier, conditionModifier, progress);
     }
 
-    private static void LogHeat(CellState cell, string eventId, int delta, string reason, int heatDelta, GameData data)
+    private static void LogHeat(InvestigationState investigationState, string eventId, int delta, string reason, int heatDelta, GameData data)
     {
         var clockMax = JsonHelpers.IntOr(data["investigation"].GetProperty("investigation"), "clock_max", 6);
-        cell.Heat = Math.Max(0, cell.Heat + heatDelta);
+        investigationState.Heat = Math.Max(0, investigationState.Heat + heatDelta);
         if (heatDelta != 0)
-            cell.Clock = Math.Clamp(cell.Clock + heatDelta, 0, clockMax);
-        cell.HeatEvents.Add(new HeatEvent
+            investigationState.Clock = Math.Clamp(investigationState.Clock + heatDelta, 0, clockMax);
+        investigationState.HeatEvents.Add(new HeatEvent
         {
             EventId = eventId, Delta = delta, Reason = reason,
-            Heat = cell.Heat, Clock = cell.Clock, Discretion = cell.Discretion,
+            Heat = investigationState.Heat, Clock = investigationState.Clock, Discretion = investigationState.Discretion,
         });
     }
 
@@ -420,9 +420,9 @@ public static class Investigation
         return channel == "street" ? (street, peer, street) : (peer + street, peer, street);
     }
 
-    private static Clue CatalogClue(CellState cell, string clueId, string leadId = "")
+    private static Clue CatalogClue(InvestigationState investigationState, string clueId, string leadId = "")
     {
-        var found = cell.ClueCatalog.FirstOrDefault(c => c.Id == clueId) ?? cell.Clues.FirstOrDefault(c => c.Id == clueId);
+        var found = investigationState.ClueCatalog.FirstOrDefault(c => c.Id == clueId) ?? investigationState.Clues.FirstOrDefault(c => c.Id == clueId);
         if (found is not null)
             return CloneClue(found);
         return new Clue

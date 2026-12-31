@@ -243,7 +243,7 @@ public static partial class TacticalLoop
             var mp = HalfMovePoints(combatant, data) * data.Rules.Movement.ChargeMultiplier;
             ApplyMove(DoMove(state, combatant, destX!.Value, destY!.Value, mp, data, grid, rng, action));
             if (combatant.Alive && target is { Dead: false })
-                result.Attack = ResolveAttack(state, combatant.Id, targetId!, rng, data, grid, melee: true, wsBonus: action.WsBonus ?? 0, reaction: reaction);
+                result.Attack = ResolveAttack(state, combatant.Id, targetId!, rng, data, grid, melee: true, meleeBonus: action.MeleeBonus ?? 0, reaction: reaction);
         }
         else if (actionId == "defensive_stance")
         {

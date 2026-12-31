@@ -254,7 +254,7 @@ public sealed partial class GameShell
             catch (ShellRuleException ex) { _host.Fail(ex.Message); return false; }
         }
 
-        internal CellParty BuildParty() => BuildParty(_recruits);
+        internal RetinueParty BuildParty() => BuildParty(_recruits);
 
         void CommitRecruit()
         {
@@ -315,7 +315,7 @@ public sealed partial class GameShell
                 _draft.PointBuy[id] = give;
                 leftover -= give;
             }
-            if (leftover > 0) _draft.PointBuy["ws"] += leftover;
+            if (leftover > 0) _draft.PointBuy["mel"] += leftover;
         }
 
         string BuildCharGenSummary()
@@ -371,7 +371,7 @@ public sealed partial class GameShell
             return "Baseline Lanternate issue already in the kit: " + string.Join(", ", names) + ". Those items stay beside the loadout you choose.";
         }
 
-        static CellParty BuildParty(List<CharGenResult> recruits)
+        static RetinueParty BuildParty(List<CharGenResult> recruits)
         {
             var party = VesperInquest.Core.Party.NewParty(Math.Max(4, recruits.Count), 0, "Emberreach retinue");
             for (var i = 0; i < recruits.Count; i++)
@@ -440,29 +440,29 @@ public sealed partial class GameShell
 
         static string OmenCharLabel(string id) => id switch
         {
-            "ws" => "Melee",
-            "bs" => "Marksmanship",
+            "mel" => "Melee",
+            "mrk" => "Marksmanship",
             "str" => "Strength",
             "tgh" => "Toughness",
             "agil" => "Agility",
             "int" => "Intelligence",
             "per" => "Perception",
             "wp" => "Willpower",
-            "fel" => "Presence",
+            "prs" => "Presence",
             _ => id,
         };
 
         static string CharLabel(string id) => id switch
         {
-            "ws" => "Melee (MEL)",
-            "bs" => "Marksmanship (MRK)",
+            "mel" => "Melee (MEL)",
+            "mrk" => "Marksmanship (MRK)",
             "str" => "Strength (STR)",
             "tgh" => "Toughness (TGH)",
             "agil" => "Agility (AGIL)",
             "int" => "Intelligence (INT)",
             "per" => "Perception (PER)",
             "wp" => "Willpower (WP)",
-            "fel" => "Presence (PRS)",
+            "prs" => "Presence (PRS)",
             _ => id.ToUpperInvariant(),
         };
 

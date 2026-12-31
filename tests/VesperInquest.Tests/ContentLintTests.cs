@@ -55,14 +55,14 @@ static class ContentLintTests
             var blightCount = data["corruption"].GetProperty("blights").GetArrayLength();
             True(blightCount is >= 10 and <= 12);
             Eq(12, blightCount);
-            True(data["insanity"].GetProperty("thresholds").EnumerateArray().Select(v => v.GetInt32()).SequenceEqual(new[] { 10, 40, 60, 80 }));
-            Eq(100, data["insanity"].GetProperty("shattered_at").GetInt32());
-            True(data["insanity"].GetProperty("stages").EnumerateArray().Select(s => s.GetProperty("id").GetString())
+            True(data["fracture"].GetProperty("thresholds").EnumerateArray().Select(v => v.GetInt32()).SequenceEqual(new[] { 10, 40, 60, 80 }));
+            Eq(100, data["fracture"].GetProperty("shattered_at").GetInt32());
+            True(data["fracture"].GetProperty("stages").EnumerateArray().Select(s => s.GetProperty("id").GetString())
                 .SequenceEqual(new[] { "steady", "unsettled", "disturbed", "unhinged", "deranged", "shattered_mind" }));
-            var disorderCount = data["insanity"].GetProperty("disorders").GetArrayLength();
+            var disorderCount = data["fracture"].GetProperty("disorders").GetArrayLength();
             True(disorderCount is >= 10 and <= 12);
             Eq(12, disorderCount);
-            var ratings = data["insanity"].GetProperty("fear_ratings").EnumerateArray().ToList();
+            var ratings = data["fracture"].GetProperty("fear_ratings").EnumerateArray().ToList();
             True(ratings.Select(r => r.GetProperty("rating").GetInt32()).SequenceEqual(new[] { 1, 2, 3, 4 }));
             True(ratings.Select(r => r.GetProperty("modifier").GetInt32()).SequenceEqual(new[] { 0, -10, -20, -30 }));
         });
@@ -97,10 +97,10 @@ static class ContentLintTests
             Eq(4, data["progression"].GetProperty("characteristic_advance").GetProperty("max_advances").GetInt32());
             Eq(5, data["progression"].GetProperty("characteristic_advance").GetProperty("bonus_per_advance").GetInt32());
             Eq(3, data["progression"].GetProperty("skill_training").GetProperty("max_tier").GetInt32());
-            Eq(2, data["fate"].GetProperty("starting_sparks_max").GetInt32());
-            True(data["fate"].GetProperty("uses").EnumerateArray().Select(u => u.GetProperty("id").GetString()!)
+            Eq(2, data["sparks"].GetProperty("starting_sparks_max").GetInt32());
+            True(data["sparks"].GetProperty("uses").EnumerateArray().Select(u => u.GetProperty("id").GetString()!)
                 .ToHashSet().SetEquals(new[] { "reroll_failed_test", "add_bonus_dos", "heal_d5_wounds", "shrug_stun_and_fatigue", "auto_win_initiative" }));
-            Eq("burn_spark", data["fate"].GetProperty("burn").GetProperty("id").GetString());
+            Eq("burn_spark", data["sparks"].GetProperty("burn").GetProperty("id").GetString());
             True(data["conditions"].GetProperty("conditions").EnumerateArray().Select(c => c.GetProperty("id").GetString()!)
                 .ToHashSet().SetEquals(new[] { "stunned", "bleeding", "blinded", "prone", "deafened", "burning", "fatigued", "unconscious" }));
         });

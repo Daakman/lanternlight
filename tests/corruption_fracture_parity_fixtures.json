@@ -5,7 +5,7 @@
     "homeworld_id": "spire_city",
     "career_id": "lanternate_watcher",
     "characteristics": {
-      "ws": 40, "bs": 35, "str": 35, "tgh": 40, "agil": 35, "int": 30, "per": 35, "wp": 40, "fel": 35
+      "mel": 40, "mrk": 35, "str": 35, "tgh": 40, "agil": 35, "int": 30, "per": 35, "wp": 40, "prs": 35
     },
     "skills": {},
     "talents": [],
@@ -25,7 +25,7 @@
     { "corruption": 99, "id": "hollow_touched", "label": "Hollow-Touched" },
     { "corruption": 100, "id": "lost_to_hollow", "label": "Lost to the Hollow" }
   ],
-  "insanity_stages": [
+  "fracture_stages": [
     { "fracture": 0, "id": "steady", "label": "Steady" },
     { "fracture": 9, "id": "steady", "label": "Steady" },
     { "fracture": 10, "id": "unsettled", "label": "Unsettled" },
@@ -144,7 +144,7 @@
       }
     }
   ],
-  "gain_insanity": [
+  "gain_fracture": [
     {
       "id": "gain_without_threshold",
       "fracture": 0,
@@ -256,7 +256,7 @@
         "shock_roll": 25,
         "shock_total": 45,
         "shock_id": "reeling",
-        "insanity_awarded": 1,
+        "fracture_awarded": 1,
         "fracture": 1
       }
     },
@@ -275,7 +275,7 @@
       "expected": { "target": 20, "talent_bonus": 10, "roll": 15, "success": true }
     },
     {
-      "id": "jaded_reduces_shock_insanity",
+      "id": "jaded_reduces_shock_fracture",
       "fear_rating": 1,
       "talents": ["case_hardened"],
       "values": [6, 10, 5, 10],
@@ -288,7 +288,7 @@
         "shock_total": 90,
         "shock_id": "broken_nerve",
         "jaded_reduction": 1,
-        "insanity_awarded": 1,
+        "fracture_awarded": 1,
         "fracture": 1
       }
     }

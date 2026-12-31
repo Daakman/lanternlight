@@ -21,8 +21,8 @@ public static partial class TacticalLoop
         var characteristic = rules.Characteristic switch
         {
             "agil" => defender.Agility,
-            "ws" => defender.Ws,
-            _ => defender.Bs,
+            "mel" => defender.Melee,
+            _ => defender.Marksmanship,
         };
         var target = characteristic + rules.Modifier;
         var roll = rng.D100();
@@ -88,7 +88,7 @@ public static partial class TacticalLoop
             pending.Target,
             pending.CoverAp,
             pending.RangeBand,
-            pending.TotalBsModifier,
+            pending.TotalMarksmanshipModifier,
             pending.GangBonus,
             pending.Distance,
             reaction,

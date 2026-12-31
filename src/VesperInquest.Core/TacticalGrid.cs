@@ -209,10 +209,10 @@ public sealed record PathResult(bool Ok, IReadOnlyList<(int X, int Y)> Path, int
 public sealed record ReachableTile(int X, int Y, int Cost);
 public sealed record HazardTick(int X, int Y, string? Tag, string? Damage, string? DamageType, string? Condition);
 public sealed record MoveResult(bool Ok, IReadOnlyList<(int X, int Y)> Path, int Cost, int MovementPoints, string Facing, IReadOnlyList<HazardTick> Hazards);
-public sealed record CoverResult(string? CoverTerrain, int CoverAp, int CoverBsModifier, int CoverRank, int? CoverX, int? CoverY);
+public sealed record CoverResult(string? CoverTerrain, int CoverAp, int CoverMarksmanshipModifier, int CoverRank, int? CoverX, int? CoverY);
 public sealed record RangedShotContext(
     bool Ok, string? Reason, string AttackerId, string DefenderId, bool HasLos, int Distance,
-    string? RangeBand, int RangeBsModifier, string? CoverTerrain, int CoverAp, int CoverBsModifier, int TotalBsModifier);
+    string? RangeBand, int RangeMarksmanshipModifier, string? CoverTerrain, int CoverAp, int CoverMarksmanshipModifier, int TotalMarksmanshipModifier);
 public sealed record MeleeEngagementContext(
     bool Ok, string? Reason, string AttackerId, string DefenderId, bool Adjacent, int Distance,
     IReadOnlyList<string> AlliesEngaging, int AllyCount, int GangBonus, bool AttackerEngaged, bool DefenderEngaged);
@@ -685,13 +685,13 @@ public static class TacticalGrid
             var candidate = new CoverResult(
                 terrain.GetProperty("id").GetString(),
                 terrain.GetProperty("cover_ap").GetInt32(),
-                terrain.GetProperty("bs_modifier").GetInt32(),
+                terrain.GetProperty("mrk_modifier").GetInt32(),
                 terrain.GetProperty("cover_rank").GetInt32(),
                 x, y);
             if (best is null) { best = candidate; continue; }
             var better = candidate.CoverRank > best.CoverRank
-                || (candidate.CoverRank == best.CoverRank && candidate.CoverBsModifier < best.CoverBsModifier)
-                || (candidate.CoverRank == best.CoverRank && candidate.CoverBsModifier == best.CoverBsModifier
+                || (candidate.CoverRank == best.CoverRank && candidate.CoverMarksmanshipModifier < best.CoverMarksmanshipModifier)
+                || (candidate.CoverRank == best.CoverRank && candidate.CoverMarksmanshipModifier == best.CoverMarksmanshipModifier
                     && string.CompareOrdinal(candidate.CoverTerrain, best.CoverTerrain) < 0);
             if (better) best = candidate;
         }
@@ -715,11 +715,11 @@ public static class TacticalGrid
         if (band is null)
             return new RangedShotContext(false, "out_of_range", attackerId, defenderId, true, distance, null, 0, null, 0, 0, 0);
         var cover = EvaluateCover(board, attacker, defender, data);
-        var rangeBs = band.Value.GetProperty("bs_modifier").GetInt32();
+        var rangeMarksmanship = band.Value.GetProperty("mrk_modifier").GetInt32();
         return new RangedShotContext(
             true, null, attackerId, defenderId, true, distance,
-            band.Value.GetProperty("id").GetString(), rangeBs,
-            cover.CoverTerrain, cover.CoverAp, cover.CoverBsModifier, rangeBs + cover.CoverBsModifier);
+            band.Value.GetProperty("id").GetString(), rangeMarksmanship,
+            cover.CoverTerrain, cover.CoverAp, cover.CoverMarksmanshipModifier, rangeMarksmanship + cover.CoverMarksmanshipModifier);
     }
 
     public static MeleeEngagementContext EvaluateMeleeEngagement(TacticalBoard board, string attackerId, string defenderId, JsonElement? catalog = null)

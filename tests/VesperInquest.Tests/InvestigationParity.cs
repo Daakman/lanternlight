@@ -74,8 +74,8 @@ static class InvestigationParity
         {
             foreach (var fixture in Fixtures().GetProperty("adjust_discretion").EnumerateArray())
             {
-                var cell = Investigation.NewCell(data, discretion: fixture.GetProperty("discretion").GetInt32());
-                var result = Investigation.AdjustDiscretion(cell, fixture.GetProperty("delta").GetInt32(), data, fixture.GetProperty("reason").GetString()!);
+                var investigationState = Investigation.NewInvestigationState(data, discretion: fixture.GetProperty("discretion").GetInt32());
+                var result = Investigation.AdjustDiscretion(investigationState, fixture.GetProperty("delta").GetInt32(), data, fixture.GetProperty("reason").GetString()!);
                 var expected = fixture.GetProperty("expected");
                 var id = fixture.GetProperty("id").GetString();
                 Eq(expected.GetProperty("discretion").GetInt32(), result.Discretion, id);
@@ -89,8 +89,8 @@ static class InvestigationParity
         {
             foreach (var fixture in Fixtures().GetProperty("discretion_events").EnumerateArray())
             {
-                var cell = Investigation.NewCell(data, discretion: fixture.GetProperty("start").GetInt32());
-                var result = Investigation.ApplyDiscretionEvent(cell, fixture.GetProperty("id").GetString()!, data);
+                var investigationState = Investigation.NewInvestigationState(data, discretion: fixture.GetProperty("start").GetInt32());
+                var result = Investigation.ApplyDiscretionEvent(investigationState, fixture.GetProperty("id").GetString()!, data);
                 var expected = fixture.GetProperty("expected");
                 var id = fixture.GetProperty("id").GetString();
                 Eq(expected.GetProperty("discretion").GetInt32(), result.Discretion, id);
@@ -106,12 +106,12 @@ static class InvestigationParity
             foreach (var fixture in Fixtures().GetProperty("requisition").EnumerateArray())
             {
                 var character = FixtureCharacter(fixture);
-                CellState? cell = null;
+                InvestigationState? investigationState = null;
                 if (fixture.TryGetProperty("discretion", out var discretion) || BoolOr(fixture, "flash_seal", false))
-                    cell = Investigation.NewCell(data, discretion: fixture.TryGetProperty("discretion", out discretion) ? discretion.GetInt32() : 50);
+                    investigationState = Investigation.NewInvestigationState(data, discretion: fixture.TryGetProperty("discretion", out discretion) ? discretion.GetInt32() : 50);
                 var result = Investigation.RequisitionItem(
                     new StubRng(Values(fixture)), character, fixture.GetProperty("item_id").GetString()!, data,
-                    cell, BoolOr(fixture, "flash_seal", false));
+                    investigationState, BoolOr(fixture, "flash_seal", false));
                 var expected = fixture.GetProperty("expected");
                 var id = fixture.GetProperty("id").GetString();
                 Eq(expected.GetProperty("success").GetBoolean(), result.Success, id);
@@ -126,7 +126,7 @@ static class InvestigationParity
                 if (expected.TryGetProperty("scrutiny_modifier", out var scrutiny)) Eq(scrutiny.GetInt32(), result.ScrutinyModifier, id);
                 Eq(expected.TryGetProperty("discretion_delta", out var sd) ? sd.GetInt32() : 0, result.DiscretionDelta, id);
                 Eq(expected.GetProperty("inventory_contains").GetBoolean(), character.Inventory.Contains(fixture.GetProperty("item_id").GetString()!), id);
-                if (expected.TryGetProperty("discretion", out var left)) Eq(left.GetInt32(), cell!.Discretion, id);
+                if (expected.TryGetProperty("discretion", out var left)) Eq(left.GetInt32(), investigationState!.Discretion, id);
             }
         });
 
@@ -135,9 +135,9 @@ static class InvestigationParity
             foreach (var fixture in Fixtures().GetProperty("investigation").EnumerateArray())
             {
                 var character = FixtureCharacter(fixture);
-                var cell = Investigation.NewCell(data, discretion: fixture.GetProperty("discretion").GetInt32());
+                var investigationState = Investigation.NewInvestigationState(data, discretion: fixture.GetProperty("discretion").GetInt32());
                 var result = Investigation.InvestigateLead(
-                    new StubRng(Values(fixture)), character, cell,
+                    new StubRng(Values(fixture)), character, investigationState,
                     fixture.GetProperty("lead_id").GetString()!,
                     fixture.GetProperty("skill_id").GetString()!,
                     fixture.GetProperty("difficulty").GetString()!,
@@ -158,7 +158,7 @@ static class InvestigationParity
                 if (expected.TryGetProperty("clue_count", out var count)) Eq(count.GetInt32(), result.Progress.ClueCount, id);
                 if (expected.TryGetProperty("resolved_leads", out var resolved))
                     True(resolved.EnumerateArray().Select(v => v.GetString()).SequenceEqual(result.Progress.ResolvedLeads), id);
-                if (expected.TryGetProperty("heat", out var heat)) Eq(heat.GetInt32(), cell.Heat, id);
+                if (expected.TryGetProperty("heat", out var heat)) Eq(heat.GetInt32(), investigationState.Heat, id);
                 if (expected.TryGetProperty("case_complete", out var complete)) Eq(complete.GetBoolean(), result.Progress.CaseComplete, id);
             }
         });
@@ -166,15 +166,15 @@ static class InvestigationParity
         Test("case completion parity fixture", () =>
         {
             var character = FixtureCharacter(Fixtures().GetProperty("base_character"));
-            var cell = Investigation.NewCell(data);
+            var investigationState = Investigation.NewInvestigationState(data);
             var spec = Fixtures().GetProperty("case_completion");
             foreach (var step in spec.GetProperty("steps").EnumerateArray())
             {
-                Investigation.InvestigateLead(new StubRng(Values(step)), character, cell,
+                Investigation.InvestigateLead(new StubRng(Values(step)), character, investigationState,
                     step.GetProperty("lead_id").GetString()!, step.GetProperty("skill_id").GetString()!,
                     "normal", data);
             }
-            var progress = Investigation.CheckCaseProgress(cell);
+            var progress = Investigation.CheckCaseProgress(investigationState);
             var expected = spec.GetProperty("expected");
             Eq(expected.GetProperty("clue_count").GetInt32(), progress.ClueCount);
             True(expected.GetProperty("resolved_leads").EnumerateArray().Select(v => v.GetString()).SequenceEqual(progress.ResolvedLeads));
@@ -184,10 +184,10 @@ static class InvestigationParity
 
         Test("add clue is idempotent", () =>
         {
-            var cell = Investigation.NewCell(data);
-            Investigation.AddClue(cell, cell.ClueCatalog[0]);
-            Investigation.AddClue(cell, cell.ClueCatalog[0]);
-            Eq(1, Investigation.CheckCaseProgress(cell).ClueCount);
+            var investigationState = Investigation.NewInvestigationState(data);
+            Investigation.AddClue(investigationState, investigationState.ClueCatalog[0]);
+            Investigation.AddClue(investigationState, investigationState.ClueCatalog[0]);
+            Eq(1, Investigation.CheckCaseProgress(investigationState).ClueCount);
         });
 
         return tests;

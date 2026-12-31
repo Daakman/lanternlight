@@ -374,6 +374,29 @@ public static class SaveLoad
         ["push_bonus_max"] = "overdrive_bonus_max",
         ["push_bonus"] = "overdrive_bonus",
         ["ripple_bonus_per_push"] = "ripple_bonus_per_overdrive",
+        // Pre-rename characteristic ids. Applied recursively, so old `ws` /
+        // `bs` / `fel` keys inside nested party-snapshot characteristic maps,
+        // chargen drafts, and tactical state all land on the current ids.
+        ["ws"] = "mel",
+        ["bs"] = "mrk",
+        ["fel"] = "prs",
+        ["ws_bonus"] = "mel_bonus",
+        ["total_bs_modifier"] = "total_mrk_modifier",
+        ["range_bs_modifier"] = "range_mrk_modifier",
+        ["cover_bs_modifier"] = "cover_mrk_modifier",
+        ["bs_modifier"] = "mrk_modifier",
+        ["expected_bs"] = "expected_mrk",
+        ["ws_eligible"] = "mel_eligible",
+        ["ws_cost"] = "mel_cost",
+        ["reroll_tied_lowest_ws"] = "reroll_tied_lowest_mel",
+        ["fate_declined"] = "sparks_declined",
+        ["pending_fate_member"] = "pending_sparks_member",
+        ["insanity_event"] = "fracture_event",
+        ["insanity_gained"] = "fracture_gained",
+        ["insanity_awarded"] = "fracture_awarded",
+        ["spend_fate"] = "spend_sparks",
+        ["refresh_fate"] = "refresh_sparks",
+        ["out_of_fate_rejected"] = "out_of_sparks_rejected",
     };
 
     /// <summary>Pre-rename party-sense ids (scene, ending, epilogue, choice,
@@ -499,10 +522,10 @@ public static class SaveLoad
                 if (payloadSrc.TryGetValue(key, out var found) && found is not null) { characters = found; break; }
         characters ??= new List<object?>();
 
-        CellParty party;
+        RetinueParty party;
         if (characters is Dictionary<string, object?> partyDict && partyDict.ContainsKey("members"))
         {
-            party = CellParty.FromDict(partyDict);
+            party = RetinueParty.FromDict(partyDict);
         }
         else
         {
@@ -514,7 +537,7 @@ public static class SaveLoad
                 : data.ContainsKey("seals") ? Int(data, "seals")
                 : Int(payloadSrc, "seals", 0);
             var maxSize = data.ContainsKey("max_size") ? Int(data, "max_size") : Math.Max(4, members.Count == 0 ? 4 : members.Count);
-            party = CellParty.FromDict(new Dictionary<string, object?>
+            party = RetinueParty.FromDict(new Dictionary<string, object?>
             {
                 ["max_size"] = maxSize,
                 ["members"] = members,
@@ -683,9 +706,9 @@ public static class SaveLoad
     {
         Dictionary<string, object?> partyDict = party switch
         {
-            CellParty cell => cell.ToDict(),
-            Dictionary<string, object?> dict => CellParty.FromDict(dict).ToDict(),
-            _ => throw new SaveLoadException("invalid_payload", "party must be a CellParty or dict"),
+            RetinueParty retinue => retinue.ToDict(),
+            Dictionary<string, object?> dict => RetinueParty.FromDict(dict).ToDict(),
+            _ => throw new SaveLoadException("invalid_payload", "party must be a RetinueParty or dict"),
         };
         var investigation = DefaultInvestigationState();
         if (investigationState is not null)
@@ -752,7 +775,7 @@ public static class SaveLoad
         payload = RenameLegacyKeys(payload);
         if (payload["party"] is not Dictionary<string, object?> partyDict)
             throw new SaveLoadException("missing_field", "payload.party must be an object", "payload.party");
-        var party = CellParty.FromDict(partyDict);
+        var party = RetinueParty.FromDict(partyDict);
         ValidatePartyRanges(party);
         ValidateEncounterLog(payload["encounter_log"] as List<object?> ?? []);
         if (payload["campaign"] is not Dictionary<string, object?> campaign)
@@ -890,7 +913,7 @@ public static class SaveLoad
         catch (Exception ex) { return Fail(ex); }
     }
 
-    static void ValidatePartyRanges(CellParty party)
+    static void ValidatePartyRanges(RetinueParty party)
     {
         if (party.MaxSize < Party.MinPartySize || party.MaxSize > Party.MaxPartySize)
             throw new SaveLoadException("invalid_party", $"max_size must be {Party.MinPartySize}..{Party.MaxPartySize}", "payload.party.max_size");

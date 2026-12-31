@@ -5,14 +5,14 @@
     "homeworld_id": "spire_city",
     "career_id": "lanternate_watcher",
     "characteristics": {
-      "ws": 40, "bs": 35, "str": 35, "tgh": 40, "agil": 35, "int": 30, "per": 35, "wp": 40, "fel": 35
+      "mel": 40, "mrk": 35, "str": 35, "tgh": 40, "agil": 35, "int": 30, "per": 35, "wp": 40, "prs": 35
     },
     "max_wounds": 12,
     "wounds": 12,
     "sparks_max": 2,
     "sparks_current": 2
   },
-  "spend_fate": [
+  "spend_sparks": [
     {
       "id": "heal_d5",
       "use_id": "heal_d5_wounds",
@@ -83,7 +83,7 @@
       }
     },
     {
-      "id": "out_of_fate_rejected",
+      "id": "out_of_sparks_rejected",
       "use_id": "heal_d5_wounds",
       "sparks_current": 0,
       "wounds": 5,
@@ -128,7 +128,7 @@
       }
     }
   ],
-  "refresh_fate": [
+  "refresh_sparks": [
     {
       "id": "refresh_between_missions",
       "sparks_max": 2,

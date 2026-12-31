@@ -49,29 +49,29 @@
         ],
         "reroll_dice": [],
         "base_rolls": {
-          "ws": 3,
-          "bs": 7,
+          "mel": 3,
+          "mrk": 7,
           "str": 11,
           "tgh": 15,
           "agil": 19,
           "int": 3,
           "per": 7,
           "wp": 11,
-          "fel": 15
+          "prs": 15
         },
         "reroll_lowest": false,
         "rerolled_characteristic": null,
         "reroll_total": null,
         "characteristics": {
-          "ws": 23,
-          "bs": 27,
+          "mel": 23,
+          "mrk": 27,
           "str": 31,
           "tgh": 30,
           "agil": 39,
           "int": 23,
           "per": 32,
           "wp": 31,
-          "fel": 35
+          "prs": 35
         }
       }
     },
@@ -123,36 +123,36 @@
         ],
         "reroll_dice": [],
         "base_rolls": {
-          "ws": 20,
-          "bs": 17,
+          "mel": 20,
+          "mrk": 17,
           "str": 13,
           "tgh": 9,
           "agil": 5,
           "int": 2,
           "per": 5,
           "wp": 9,
-          "fel": 13
+          "prs": 13
         },
         "reroll_lowest": false,
         "rerolled_characteristic": null,
         "reroll_total": null,
         "characteristics": {
-          "ws": 40,
-          "bs": 37,
+          "mel": 40,
+          "mrk": 37,
           "str": 33,
           "tgh": 34,
           "agil": 25,
           "int": 17,
           "per": 25,
           "wp": 29,
-          "fel": 33
+          "prs": 33
         }
       }
     }
   ],
   "reroll_lowest": [
     {
-      "id": "reroll_tied_lowest_ws",
+      "id": "reroll_tied_lowest_mel",
       "homeworld_id": "ash_hab_stacks",
       "dice": [
         1,
@@ -205,29 +205,29 @@
           10
         ],
         "base_rolls": {
-          "ws": 20,
-          "bs": 7,
+          "mel": 20,
+          "mrk": 7,
           "str": 11,
           "tgh": 15,
           "agil": 19,
           "int": 3,
           "per": 7,
           "wp": 11,
-          "fel": 15
+          "prs": 15
         },
         "reroll_lowest": true,
-        "rerolled_characteristic": "ws",
+        "rerolled_characteristic": "mel",
         "reroll_total": 20,
         "characteristics": {
-          "ws": 40,
-          "bs": 27,
+          "mel": 40,
+          "mrk": 27,
           "str": 31,
           "tgh": 30,
           "agil": 39,
           "int": 23,
           "per": 32,
           "wp": 31,
-          "fel": 35
+          "prs": 35
         }
       }
     }
@@ -237,40 +237,40 @@
       "id": "even_spread_cinder",
       "homeworld_id": "cinder_parish",
       "allocations": {
-        "ws": 8,
-        "bs": 7,
+        "mel": 8,
+        "mrk": 7,
         "str": 6,
         "tgh": 7,
         "agil": 8,
         "int": 6,
         "per": 6,
         "wp": 6,
-        "fel": 6
+        "prs": 6
       },
       "expected": {
         "homeworld_id": "cinder_parish",
         "allocations": {
-          "ws": 8,
-          "bs": 7,
+          "mel": 8,
+          "mrk": 7,
           "str": 6,
           "tgh": 7,
           "agil": 8,
           "int": 6,
           "per": 6,
           "wp": 6,
-          "fel": 6
+          "prs": 6
         },
         "points_spent": 60,
         "characteristics": {
-          "ws": 33,
-          "bs": 32,
+          "mel": 33,
+          "mrk": 32,
           "str": 31,
           "tgh": 32,
           "agil": 28,
           "int": 31,
           "per": 31,
           "wp": 36,
-          "fel": 31
+          "prs": 31
         }
       }
     },
@@ -278,40 +278,40 @@
       "id": "focus_lantern_archive",
       "homeworld_id": "lantern_archive",
       "allocations": {
-        "ws": 15,
-        "bs": 15,
+        "mel": 15,
+        "mrk": 15,
         "str": 10,
         "tgh": 10,
         "agil": 10,
         "int": 0,
         "per": 0,
         "wp": 0,
-        "fel": 0
+        "prs": 0
       },
       "expected": {
         "homeworld_id": "lantern_archive",
         "allocations": {
-          "ws": 15,
-          "bs": 15,
+          "mel": 15,
+          "mrk": 15,
           "str": 10,
           "tgh": 10,
           "agil": 10,
           "int": 0,
           "per": 0,
           "wp": 0,
-          "fel": 0
+          "prs": 0
         },
         "points_spent": 60,
         "characteristics": {
-          "ws": 40,
-          "bs": 40,
+          "mel": 40,
+          "mrk": 40,
           "str": 30,
           "tgh": 35,
           "agil": 35,
           "int": 30,
           "per": 25,
           "wp": 25,
-          "fel": 25
+          "prs": 25
         }
       }
     }
@@ -320,60 +320,60 @@
     {
       "id": "negative",
       "allocations": {
-        "ws": -1,
-        "bs": 7,
+        "mel": -1,
+        "mrk": 7,
         "str": 6,
         "tgh": 7,
         "agil": 8,
         "int": 6,
         "per": 6,
         "wp": 6,
-        "fel": 6
+        "prs": 6
       },
       "code": "invalid_allocation"
     },
     {
       "id": "over_cap",
       "allocations": {
-        "ws": 16,
-        "bs": 0,
+        "mel": 16,
+        "mrk": 0,
         "str": 6,
         "tgh": 7,
         "agil": 8,
         "int": 6,
         "per": 6,
         "wp": 6,
-        "fel": 6
+        "prs": 6
       },
       "code": "invalid_allocation"
     },
     {
       "id": "wrong_total",
       "allocations": {
-        "ws": 6,
-        "bs": 6,
+        "mel": 6,
+        "mrk": 6,
         "str": 6,
         "tgh": 6,
         "agil": 6,
         "int": 6,
         "per": 6,
         "wp": 6,
-        "fel": 6
+        "prs": 6
       },
       "code": "invalid_points"
     },
     {
       "id": "unknown_key",
       "allocations": {
-        "ws": 8,
-        "bs": 7,
+        "mel": 8,
+        "mrk": 7,
         "str": 6,
         "tgh": 7,
         "agil": 8,
         "int": 6,
         "per": 6,
         "wp": 6,
-        "fel": 6,
+        "prs": 6,
         "luck": 0
       },
       "code": "invalid_characteristic"
@@ -453,15 +453,15 @@
         "homeworld_id": "ash_hab_stacks",
         "career_id": "case_scribe",
         "characteristics": {
-          "ws": 23,
-          "bs": 27,
+          "mel": 23,
+          "mrk": 27,
           "str": 31,
           "tgh": 30,
           "agil": 39,
           "int": 23,
           "per": 37,
           "wp": 31,
-          "fel": 35
+          "prs": 35
         },
         "skills": {
           "awareness": 10,
@@ -537,27 +537,27 @@
         "reroll_lowest": false,
         "rerolled_characteristic": null,
         "base_rolls": {
-          "ws": 3,
-          "bs": 7,
+          "mel": 3,
+          "mrk": 7,
           "str": 11,
           "tgh": 15,
           "agil": 19,
           "int": 3,
           "per": 7,
           "wp": 11,
-          "fel": 15
+          "prs": 15
         },
         "point_buy_allocations": {},
         "characteristics": {
-          "ws": 23,
-          "bs": 27,
+          "mel": 23,
+          "mrk": 27,
           "str": 31,
           "tgh": 30,
           "agil": 39,
           "int": 23,
           "per": 37,
           "wp": 31,
-          "fel": 35
+          "prs": 35
         },
         "seed": null
       }
@@ -571,15 +571,15 @@
         "career_id": "pyre_warden",
         "stat_mode": "point_buy",
         "allocations": {
-          "ws": 8,
-          "bs": 7,
+          "mel": 8,
+          "mrk": 7,
           "str": 6,
           "tgh": 7,
           "agil": 8,
           "int": 6,
           "per": 6,
           "wp": 6,
-          "fel": 6
+          "prs": 6
         },
         "talent_choice": "case_hardened",
         "skill_choice": "resistance",
@@ -592,15 +592,15 @@
         "homeworld_id": "glass_waste",
         "career_id": "pyre_warden",
         "characteristics": {
-          "ws": 33,
-          "bs": 32,
+          "mel": 33,
+          "mrk": 32,
           "str": 31,
           "tgh": 37,
           "agil": 33,
           "int": 26,
           "per": 31,
           "wp": 31,
-          "fel": 31
+          "prs": 31
         },
         "skills": {
           "resistance": 20,
@@ -680,26 +680,26 @@
         "rerolled_characteristic": null,
         "base_rolls": {},
         "point_buy_allocations": {
-          "ws": 8,
-          "bs": 7,
+          "mel": 8,
+          "mrk": 7,
           "str": 6,
           "tgh": 7,
           "agil": 8,
           "int": 6,
           "per": 6,
           "wp": 6,
-          "fel": 6
+          "prs": 6
         },
         "characteristics": {
-          "ws": 33,
-          "bs": 32,
+          "mel": 33,
+          "mrk": 32,
           "str": 31,
           "tgh": 37,
           "agil": 33,
           "int": 26,
           "per": 31,
           "wp": 31,
-          "fel": 31
+          "prs": 31
         },
         "seed": null
       }
@@ -748,15 +748,15 @@
         "homeworld_id": "keel_hold",
         "career_id": "tunnel_scout",
         "characteristics": {
-          "ws": 42,
-          "bs": 27,
+          "mel": 42,
+          "mrk": 27,
           "str": 31,
           "tgh": 35,
           "agil": 44,
           "int": 23,
           "per": 27,
           "wp": 31,
-          "fel": 30
+          "prs": 30
         },
         "skills": {
           "piloting": 10,
@@ -832,29 +832,29 @@
         "starting_xp": 400,
         "rank_1_title": "Shaft-Runner",
         "reroll_lowest": true,
-        "rerolled_characteristic": "ws",
+        "rerolled_characteristic": "mel",
         "base_rolls": {
-          "ws": 17,
-          "bs": 7,
+          "mel": 17,
+          "mrk": 7,
           "str": 11,
           "tgh": 15,
           "agil": 19,
           "int": 3,
           "per": 7,
           "wp": 11,
-          "fel": 15
+          "prs": 15
         },
         "point_buy_allocations": {},
         "characteristics": {
-          "ws": 42,
-          "bs": 27,
+          "mel": 42,
+          "mrk": 27,
           "str": 31,
           "tgh": 35,
           "agil": 44,
           "int": 23,
           "per": 27,
           "wp": 31,
-          "fel": 30
+          "prs": 30
         },
         "seed": null
       }
@@ -869,15 +869,15 @@
         "homeworld_id": "glass_waste",
         "career_id": "tunnel_scout",
         "characteristics": {
-          "ws": 30,
-          "bs": 39,
+          "mel": 30,
+          "mrk": 39,
           "str": 26,
           "tgh": 40,
           "agil": 36,
           "int": 31,
           "per": 39,
           "wp": 40,
-          "fel": 24
+          "prs": 24
         },
         "skills": {
           "resistance": 10,
@@ -958,27 +958,27 @@
         "reroll_lowest": false,
         "rerolled_characteristic": null,
         "base_rolls": {
-          "ws": 10,
-          "bs": 19,
+          "mel": 10,
+          "mrk": 19,
           "str": 6,
           "tgh": 15,
           "agil": 16,
           "int": 16,
           "per": 19,
           "wp": 15,
-          "fel": 4
+          "prs": 4
         },
         "point_buy_allocations": {},
         "characteristics": {
-          "ws": 30,
-          "bs": 39,
+          "mel": 30,
+          "mrk": 39,
           "str": 26,
           "tgh": 40,
           "agil": 36,
           "int": 31,
           "per": 39,
           "wp": 40,
-          "fel": 24
+          "prs": 24
         },
         "seed": 42,
         "dice": [
@@ -1011,15 +1011,15 @@
         "homeworld_id": "lantern_archive",
         "career_id": "lanternate_watcher",
         "characteristics": {
-          "ws": 32,
-          "bs": 37,
+          "mel": 32,
+          "mrk": 37,
           "str": 23,
           "tgh": 33,
           "agil": 18,
           "int": 42,
           "per": 27,
           "wp": 24,
-          "fel": 28
+          "prs": 28
         },
         "skills": {
           "lore_hollow": 10,
@@ -1100,27 +1100,27 @@
         "reroll_lowest": false,
         "rerolled_characteristic": null,
         "base_rolls": {
-          "ws": 12,
-          "bs": 17,
+          "mel": 12,
+          "mrk": 17,
           "str": 8,
           "tgh": 13,
           "agil": 3,
           "int": 12,
           "per": 7,
           "wp": 4,
-          "fel": 8
+          "prs": 8
         },
         "point_buy_allocations": {},
         "characteristics": {
-          "ws": 32,
-          "bs": 37,
+          "mel": 32,
+          "mrk": 37,
           "str": 23,
           "tgh": 33,
           "agil": 18,
           "int": 42,
           "per": 27,
           "wp": 24,
-          "fel": 28
+          "prs": 28
         },
         "seed": 7,
         "dice": [
@@ -1153,15 +1153,15 @@
         "homeworld_id": "ash_hab_stacks",
         "career_id": "lanternate_watcher",
         "characteristics": {
-          "ws": 31,
-          "bs": 29,
+          "mel": 31,
+          "mrk": 29,
           "str": 40,
           "tgh": 21,
           "agil": 29,
           "int": 31,
           "per": 30,
           "wp": 27,
-          "fel": 30
+          "prs": 30
         },
         "skills": {
           "awareness": 20,
@@ -1242,27 +1242,27 @@
         "reroll_lowest": false,
         "rerolled_characteristic": null,
         "base_rolls": {
-          "ws": 11,
-          "bs": 9,
+          "mel": 11,
+          "mrk": 9,
           "str": 20,
           "tgh": 6,
           "agil": 9,
           "int": 11,
           "per": 5,
           "wp": 7,
-          "fel": 10
+          "prs": 10
         },
         "point_buy_allocations": {},
         "characteristics": {
-          "ws": 31,
-          "bs": 29,
+          "mel": 31,
+          "mrk": 29,
           "str": 40,
           "tgh": 21,
           "agil": 29,
           "int": 31,
           "per": 30,
           "wp": 27,
-          "fel": 30
+          "prs": 30
         },
         "seed": 1,
         "dice": [
@@ -1295,15 +1295,15 @@
         "homeworld_id": "cinder_parish",
         "career_id": "tunnel_scout",
         "characteristics": {
-          "ws": 31,
-          "bs": 39,
+          "mel": 31,
+          "mrk": 39,
           "str": 25,
           "tgh": 39,
           "agil": 36,
           "int": 29,
           "per": 24,
           "wp": 40,
-          "fel": 28
+          "prs": 28
         },
         "skills": {
           "lore_fall": 10,
@@ -1384,27 +1384,27 @@
         "reroll_lowest": false,
         "rerolled_characteristic": null,
         "base_rolls": {
-          "ws": 11,
-          "bs": 19,
+          "mel": 11,
+          "mrk": 19,
           "str": 10,
           "tgh": 19,
           "agil": 16,
           "int": 9,
           "per": 4,
           "wp": 15,
-          "fel": 8
+          "prs": 8
         },
         "point_buy_allocations": {},
         "characteristics": {
-          "ws": 31,
-          "bs": 39,
+          "mel": 31,
+          "mrk": 39,
           "str": 25,
           "tgh": 39,
           "agil": 36,
           "int": 29,
           "per": 24,
           "wp": 40,
-          "fel": 28
+          "prs": 28
         },
         "seed": 12345,
         "dice": [

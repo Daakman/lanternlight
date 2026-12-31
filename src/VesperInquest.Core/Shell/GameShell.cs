@@ -6,7 +6,7 @@ namespace VesperInquest.Core;
 /// Godot scenes bind to the view-models; tests drive the same methods.</summary>
 public sealed partial class GameShell
 {
-    static readonly string[] CharIds = ["ws", "bs", "str", "tgh", "agil", "int", "per", "wp", "fel"];
+    static readonly string[] CharIds = ["mel", "mrk", "str", "tgh", "agil", "int", "per", "wp", "prs"];
     public const string CompanionBrenId = "companion_bren";
     public const string CompanionSeraId = "companion_sera";
     public const string CompanionHoltId = "companion_holt";
@@ -41,7 +41,7 @@ public sealed partial class GameShell
     public string LastMessage { get; private set; } = "";
     public int Seed { get; private set; }
     public string SaveDirectory { get; }
-    public CellParty? Party { get; private set; }
+    public RetinueParty? Party { get; private set; }
     public CampaignRunState? CampaignState { get; private set; }
     public TacticalEncounterState? Encounter => _battle.Encounter;
     public int? ForcedRoll { get; set; }
@@ -863,7 +863,7 @@ public sealed partial class GameShell
         _pausedCaseId = CampaignState.CurrentCaseId;
         Screen = ShellScreen.Hub;
         RecoverWipedRetinue();
-        OfferFateSurvival();
+        OfferSparksSurvival();
     }
 
     /// <summary>When every member who fought a battle ends it downed or dead,
@@ -887,43 +887,43 @@ public sealed partial class GameShell
         _battle.PendingWipeRecovery = false;
         _battle.WipeFighterIds.Clear();
         LastMessage = "The fallen are patched up enough to stand.";
-        PendingFateMemberId = null;
+        PendingSparksMemberId = null;
     }
 
-    public string? PendingFateMemberId { get; private set; }
-    readonly HashSet<string> _fateDeclined = new(StringComparer.Ordinal);
+    public string? PendingSparksMemberId { get; private set; }
+    readonly HashSet<string> _sparksDeclined = new(StringComparer.Ordinal);
 
-    public void OfferFateSurvival()
+    public void OfferSparksSurvival()
     {
         if (_battle.PendingWipeRecovery || Party is null)
         {
-            PendingFateMemberId = null;
+            PendingSparksMemberId = null;
             return;
         }
         var member = Party.Members.FirstOrDefault(entry =>
-            entry.Snapshot.Dead && entry.Snapshot.SparksMax > 0 && !_fateDeclined.Contains(entry.Id));
-        PendingFateMemberId = member?.Id;
+            entry.Snapshot.Dead && entry.Snapshot.SparksMax > 0 && !_sparksDeclined.Contains(entry.Id));
+        PendingSparksMemberId = member?.Id;
     }
 
-    public bool ResolveFateChoice(bool burn)
+    public bool ResolveSparksChoice(bool burn)
     {
-        if (string.IsNullOrEmpty(PendingFateMemberId) || Party?.MemberById(PendingFateMemberId) is not { } member)
+        if (string.IsNullOrEmpty(PendingSparksMemberId) || Party?.MemberById(PendingSparksMemberId) is not { } member)
         {
             Fail("no Lantern-Spark choice is waiting");
             return false;
         }
         if (burn)
         {
-            if (!BurnFate(member.Id)) return false;
+            if (!BurnSparks(member.Id)) return false;
         }
         else
         {
-            _fateDeclined.Add(member.Id);
+            _sparksDeclined.Add(member.Id);
             LastError = "";
             LastMessage = $"{member.Name} does not burn a Lantern-Spark.";
         }
-        PendingFateMemberId = null;
-        OfferFateSurvival();
+        PendingSparksMemberId = null;
+        OfferSparksSurvival();
         return true;
     }
 
@@ -1233,22 +1233,22 @@ public sealed partial class GameShell
         _introducedMembers.Clear();
         _pausedSceneId = null;
         _pausedCaseId = null;
-        _fateDeclined.Clear();
-        PendingFateMemberId = null;
+        _sparksDeclined.Clear();
+        PendingSparksMemberId = null;
         _requisitionTried.Clear();
         _requisitionCaseId = null;
     }
 
-    internal IReadOnlyCollection<string> FateDeclinedIds => _fateDeclined;
-    internal string? PendingFateMemberIdValue => PendingFateMemberId;
+    internal IReadOnlyCollection<string> SparksDeclinedIds => _sparksDeclined;
+    internal string? PendingSparksMemberIdValue => PendingSparksMemberId;
     internal IReadOnlyCollection<string> RequisitionTriedIds => _requisitionTried;
     internal string? RequisitionCaseId => _requisitionCaseId;
 
-    internal void RestoreFateState(IEnumerable<string> declined, string? pending)
+    internal void RestoreSparksState(IEnumerable<string> declined, string? pending)
     {
-        _fateDeclined.Clear();
-        foreach (var id in declined) _fateDeclined.Add(id);
-        PendingFateMemberId = pending;
+        _sparksDeclined.Clear();
+        foreach (var id in declined) _sparksDeclined.Add(id);
+        PendingSparksMemberId = pending;
     }
 
     internal void RestoreRequisitionState(IEnumerable<string> tried, string? caseId)

@@ -184,7 +184,7 @@ static class TacticalLoopTests
                 Eq(expected.GetProperty("target").GetInt32(), shot.Shot.Target);
                 Eq(expected.GetProperty("damage_dealt").GetInt32(), shot.Shot.DamageDealt);
                 Eq(expected.GetProperty("range_band").GetString(), shot.Shot.RangeBand);
-                Eq(expected.GetProperty("total_bs_modifier").GetInt32(), shot.Shot.TotalBsModifier);
+                Eq(expected.GetProperty("total_mrk_modifier").GetInt32(), shot.Shot.TotalMarksmanshipModifier);
                 Eq(expected.GetProperty("cover_ap").GetInt32(), shot.Shot.CoverAp);
                 Eq(expected.GetProperty("distance").GetInt32(), shot.Shot.Distance);
                 Eq(expected.GetProperty("defender_wounds").GetInt32(), shot.Shot.DefenderWounds);
@@ -321,7 +321,7 @@ static class TacticalLoopTests
         {
             var defender = new LoopCombatant
             {
-                Id = "mark_a", Faction = "opposition", Agility = 20, Ws = 20, Bs = 20, Tgh = 11,
+                Id = "mark_a", Faction = "opposition", Agility = 20, Melee = 20, Marksmanship = 20, Tgh = 11,
                 Wounds = 40, WoundsMax = 40, Armour = armour, WeaponDamageSides = 10, WeaponBonus = 0,
                 WeaponPen = 0, WeaponRange = 1, X = 3, Y = 2, Facing = "s",
             };
@@ -331,7 +331,7 @@ static class TacticalLoopTests
             [
                 new LoopCombatant
                 {
-                    Id = "acolyte_a", Faction = "lanternate", Agility = 40, Ws = 40, Bs = 99, Tgh = 35,
+                    Id = "acolyte_a", Faction = "lanternate", Agility = 40, Melee = 40, Marksmanship = 99, Tgh = 35,
                     Wounds = 20, WoundsMax = 20, Armour = 0, WeaponDamageSides = 10, WeaponBonus = 4,
                     WeaponPen = pen, WeaponRange = 24, WeaponClip = 10, Ammo = 10, ReloadActions = 1,
                     X = 3, Y = 5, Facing = "n",
@@ -398,7 +398,7 @@ static class TacticalLoopTests
             Eq(3, hit.LocationAp);
             var payload = JsonSerializer.SerializeToElement(new Dictionary<string, object?>
             {
-                ["id"] = "mark_a", ["faction"] = "opposition", ["agility"] = 20, ["ws"] = 20, ["bs"] = 20,
+                ["id"] = "mark_a", ["faction"] = "opposition", ["agility"] = 20, ["mel"] = 20, ["mrk"] = 20,
                 ["tgh"] = 11, ["wounds"] = 8, ["wounds_max"] = 8, ["armour"] = 3,
                 ["weapon_damage_sides"] = 10, ["weapon_bonus"] = 0, ["weapon_pen"] = 0, ["weapon_range"] = 1,
             });
@@ -457,7 +457,7 @@ static class TacticalLoopTests
         [
             new LoopCombatant
             {
-                Id = "acolyte_a", Faction = "lanternate", Agility = 40, Ws = 40, Bs = 99, Tgh = 35,
+                Id = "acolyte_a", Faction = "lanternate", Agility = 40, Melee = 40, Marksmanship = 99, Tgh = 35,
                 Wounds = 20, WoundsMax = 20, Armour = 0, WeaponDamageSides = 10, WeaponBonus = 4,
                 WeaponPen = 0, WeaponRange = 24, WeaponClip = 30, Ammo = ammo, ReloadActions = 1,
                 WeaponRofSingle = 1, WeaponRofSemi = semi, WeaponRofFull = full, Jammed = jammed,
@@ -466,7 +466,7 @@ static class TacticalLoopTests
             },
             new LoopCombatant
             {
-                Id = "mark_a", Faction = "opposition", Agility = 20, Ws = 20, Bs = 20, Tgh = 11,
+                Id = "mark_a", Faction = "opposition", Agility = 20, Melee = 20, Marksmanship = 20, Tgh = 11,
                 Wounds = 80, WoundsMax = 80, Armour = 0, WeaponDamageSides = 10, WeaponBonus = 0,
                 WeaponPen = 0, WeaponRange = 1, X = 3, Y = 2, Facing = "s",
                 ArmourByLocation = new Dictionary<string, int>(StringComparer.Ordinal)
@@ -484,7 +484,7 @@ static class TacticalLoopTests
             return TacticalLoop.ResolveAttack(state, "acolyte_a", "mark_a", rng, catalog, maps, melee: false, reaction: "", fireMode: fireMode);
         }
 
-        Test("semi-auto burst adds BS, spends RoF, and records per-hit details", () =>
+        Test("semi-auto burst adds MRK, spends RoF, and records per-hit details", () =>
         {
             var catalog = Catalog();
             var maps = TacticalGrid.LoadTacticalMaps();
@@ -628,7 +628,7 @@ static class TacticalLoopTests
             [
                 new LoopCombatant
                 {
-                    Id = "acolyte_a", Faction = "lanternate", Agility = 40, Ws = 40, Bs = 99, Tgh = 35,
+                    Id = "acolyte_a", Faction = "lanternate", Agility = 40, Melee = 40, Marksmanship = 99, Tgh = 35,
                     Wounds = 20, WoundsMax = 20, Armour = 0, WeaponDamageSides = 10, WeaponBonus = bonus,
                     WeaponPen = 0, WeaponRange = 24, WeaponClip = 30, Ammo = 30, ReloadActions = 1,
                     WeaponRofSingle = 1, WeaponRofSemi = 3, WeaponRofFull = 10, WeaponDamageType = damageType,
@@ -636,7 +636,7 @@ static class TacticalLoopTests
                 },
                 new LoopCombatant
                 {
-                    Id = "mark_a", Faction = "opposition", Agility = 20, Ws = 20, Bs = 20, Tgh = 11,
+                    Id = "mark_a", Faction = "opposition", Agility = 20, Melee = 20, Marksmanship = 20, Tgh = 11,
                     Wounds = wounds, WoundsMax = 12, Armour = 0, WeaponDamageSides = 10, WeaponBonus = 0,
                     WeaponPen = 0, WeaponRange = 1, CriticalDamage = critical, Alive = wounds > 0,
                     X = 3, Y = 2, Facing = "s",
@@ -797,7 +797,7 @@ static class TacticalLoopTests
             Eq("rending", restored.Combatants["mark_a"].WeaponDamageType);
             True(restored.Combatants["mark_a"].DisabledLimbs.SequenceEqual(["right_leg"]));
             using var legacy = JsonDocument.Parse("""
-                {"id":"legacy","faction":"opposition","agility":20,"ws":20,"bs":20,"tgh":20,"wounds":8,"wounds_max":8,"armour":0,"weapon_damage_sides":10,"weapon_bonus":0,"weapon_pen":0,"weapon_range":1}
+                {"id":"legacy","faction":"opposition","agility":20,"mel":20,"mrk":20,"tgh":20,"wounds":8,"wounds_max":8,"armour":0,"weapon_damage_sides":10,"weapon_bonus":0,"weapon_pen":0,"weapon_range":1}
                 """);
             var loaded = LoopCombatant.FromJson(legacy.RootElement);
             Eq("impact", loaded.WeaponDamageType);

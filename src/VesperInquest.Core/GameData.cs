@@ -27,7 +27,7 @@ public sealed class GameData
     public static GameData LoadFromDirectory(string dataDir)
     {
         var files = new Dictionary<string, JsonElement>(StringComparer.OrdinalIgnoreCase);
-        foreach (var key in new[] { "characteristics", "skills", "homeworlds", "careers", "weapons", "combat", "talents", "progression", "corruption", "insanity", "powers", "perils", "fate", "conditions", "armour", "gear", "investigation", "criticals", "shell_content", "iso_rooms" })
+        foreach (var key in new[] { "characteristics", "skills", "homeworlds", "careers", "weapons", "combat", "talents", "progression", "corruption", "fracture", "powers", "perils", "sparks", "conditions", "armour", "gear", "investigation", "criticals", "shell_content", "iso_rooms" })
         {
             using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(dataDir, key + ".json")));
             files[key] = doc.RootElement.Clone();
@@ -37,7 +37,7 @@ public sealed class GameData
         data.ValidateProgressionData();
         data.ValidateAfflictionData();
         data.ValidatePowersData();
-        data.ValidateFateGearData();
+        data.ValidateSparksGearData();
         data.ValidateInvestigationData();
         data.ValidateShellContentData(dataDir);
         data.ValidateIsoRoomsData(dataDir);
@@ -444,18 +444,18 @@ public sealed class GameData
     }
 
     /// <summary>Strict checks for Lantern-Sparks, conditions, armour, and gear.</summary>
-    public void ValidateFateGearData()
+    public void ValidateSparksGearData()
     {
-        var uses = RequireEntries(_files["fate"], "uses", "fate.json");
+        var uses = RequireEntries(_files["sparks"], "uses", "sparks.json");
         if (uses.GetArrayLength() == 0)
-            throw new InvalidDataException("fate.json: uses must be a non-empty list");
-        UniqueIds(uses, "fate.json", "uses");
-        if (!_files["fate"].TryGetProperty("burn", out var burn) || burn.ValueKind != JsonValueKind.Object
+            throw new InvalidDataException("sparks.json: uses must be a non-empty list");
+        UniqueIds(uses, "sparks.json", "uses");
+        if (!_files["sparks"].TryGetProperty("burn", out var burn) || burn.ValueKind != JsonValueKind.Object
             || !burn.TryGetProperty("id", out var burnId) || burnId.ValueKind != JsonValueKind.String || string.IsNullOrEmpty(burnId.GetString()))
-            throw new InvalidDataException("fate.json: burn needs a non-empty id");
-        var startingFate = RequireInt(_files["fate"], "starting_sparks_max", "fate.json: starting_sparks_max must be an integer >= 0");
-        if (startingFate < 0)
-            throw new InvalidDataException("fate.json: starting_sparks_max must be an integer >= 0");
+            throw new InvalidDataException("sparks.json: burn needs a non-empty id");
+        var startingSparks = RequireInt(_files["sparks"], "starting_sparks_max", "sparks.json: starting_sparks_max must be an integer >= 0");
+        if (startingSparks < 0)
+            throw new InvalidDataException("sparks.json: starting_sparks_max must be an integer >= 0");
 
         var conditions = RequireEntries(_files["conditions"], "conditions", "conditions.json");
         if (conditions.GetArrayLength() == 0)
@@ -593,35 +593,35 @@ public sealed class GameData
         if (!corruption.TryGetProperty("purification", out var purification) || purification.ValueKind != JsonValueKind.Object)
             throw new InvalidDataException("corruption.json: missing purification rules");
 
-        var insanity = _files["insanity"];
-        if (insanity.ValueKind != JsonValueKind.Object)
-            throw new InvalidDataException("insanity.json: root must be an object");
-        ValidateThresholds(insanity, "insanity.json", "shattered_at");
-        ValidateStages(insanity, "insanity.json");
-        var disorders = RequireArray(insanity, "disorders", "insanity.json: disorders must be a non-empty list");
-        ValidateD100Table(disorders, "insanity.json", "disorders");
-        ValidateD100Table(RequireArray(insanity, "trauma", "insanity.json: trauma must be a non-empty list"), "insanity.json", "trauma");
-        ValidateD100Table(RequireArray(insanity, "shock", "insanity.json: shock must be a non-empty list"), "insanity.json", "shock", allowOver100: true);
-        var ratings = RequireArray(insanity, "fear_ratings", "insanity.json: fear_ratings must be a non-empty list");
+        var fracture = _files["fracture"];
+        if (fracture.ValueKind != JsonValueKind.Object)
+            throw new InvalidDataException("fracture.json: root must be an object");
+        ValidateThresholds(fracture, "fracture.json", "shattered_at");
+        ValidateStages(fracture, "fracture.json");
+        var disorders = RequireArray(fracture, "disorders", "fracture.json: disorders must be a non-empty list");
+        ValidateD100Table(disorders, "fracture.json", "disorders");
+        ValidateD100Table(RequireArray(fracture, "trauma", "fracture.json: trauma must be a non-empty list"), "fracture.json", "trauma");
+        ValidateD100Table(RequireArray(fracture, "shock", "fracture.json: shock must be a non-empty list"), "fracture.json", "shock", allowOver100: true);
+        var ratings = RequireArray(fracture, "fear_ratings", "fracture.json: fear_ratings must be a non-empty list");
         if (ratings.GetArrayLength() == 0)
-            throw new InvalidDataException("insanity.json: fear_ratings must be a non-empty list");
+            throw new InvalidDataException("fracture.json: fear_ratings must be a non-empty list");
         var seenRatings = new HashSet<int>();
         foreach (var rating in ratings.EnumerateArray())
         {
             if (rating.ValueKind != JsonValueKind.Object)
-                throw new InvalidDataException("insanity.json: fear_ratings entries need integer rating and modifier");
-            var value = RequireInt(rating, "rating", "insanity.json: fear_ratings entries need integer rating and modifier");
-            RequireInt(rating, "modifier", "insanity.json: fear_ratings entries need integer rating and modifier");
+                throw new InvalidDataException("fracture.json: fear_ratings entries need integer rating and modifier");
+            var value = RequireInt(rating, "rating", "fracture.json: fear_ratings entries need integer rating and modifier");
+            RequireInt(rating, "modifier", "fracture.json: fear_ratings entries need integer rating and modifier");
             if (!seenRatings.Add(value))
-                throw new InvalidDataException($"insanity.json: duplicate fear rating {value}");
+                throw new InvalidDataException($"fracture.json: duplicate fear rating {value}");
         }
         foreach (var disorder in disorders.EnumerateArray())
         {
-            var id = RequireString(disorder, "id", "insanity.json");
+            var id = RequireString(disorder, "id", "fracture.json");
             if (!disorder.TryGetProperty("modifiers", out var mods) || mods.ValueKind != JsonValueKind.Object
                 || !mods.TryGetProperty("minor", out _) || !mods.TryGetProperty("severe", out _) || !mods.TryGetProperty("acute", out _)
                 || mods.EnumerateObject().Count() != 3)
-                throw new InvalidDataException($"insanity.json: '{id}' needs minor/severe/acute modifiers");
+                throw new InvalidDataException($"fracture.json: '{id}' needs minor/severe/acute modifiers");
         }
     }
 

@@ -90,6 +90,13 @@ public static partial class TacticalLoop
         obj.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var n)
             ? n : fallback;
 
+    /// <summary>Reads an integer under its current key, falling back to a
+    /// pre-rename key so saved tactical state from before the characteristic
+    /// rename still loads. Throws the same error as <see cref="AsInt"/> when
+    /// neither key is present.</summary>
+    public static int AsIntLegacy(JsonElement obj, string current, string legacy, string code, string message) =>
+        obj.TryGetProperty(current, out _) ? AsInt(obj, current, code, message) : AsInt(obj, legacy, code, message);
+
     public static bool AsBoolOr(JsonElement obj, string name, bool fallback)
     {
         if (!obj.TryGetProperty(name, out var value) || value.ValueKind is not (JsonValueKind.True or JsonValueKind.False))

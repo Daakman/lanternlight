@@ -1,5 +1,5 @@
 {
-  "$comment": "Lantern-Sparks (Fate). Spend options cost sparks_current; Burn permanently reduces sparks_max. Adventure rerolls spend the same sparks_current pool.",
+  "$comment": "Lantern-Sparks. Spend options cost sparks_current; Burn permanently reduces sparks_max. Adventure rerolls spend the same sparks_current pool.",
   "starting_sparks_max": 2,
   "spend_cost": 1,
   "uses": [

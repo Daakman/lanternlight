@@ -153,13 +153,13 @@ public sealed class PendingReactionState
     public string DefenderId { get; init; } = "";
     public string Kind { get; init; } = "melee";
     public bool Melee { get; init; }
-    public int WsBonus { get; init; }
+    public int MeleeBonus { get; init; }
     public bool Opportunity { get; init; }
     public int Roll { get; init; }
     public int Target { get; init; }
     public int CoverAp { get; init; }
     public string? RangeBand { get; init; }
-    public int TotalBsModifier { get; init; }
+    public int TotalMarksmanshipModifier { get; init; }
     public int GangBonus { get; init; }
     public int Distance { get; init; }
     public string FireMode { get; init; } = "single";
@@ -174,13 +174,13 @@ public sealed class PendingReactionState
         ["defender_id"] = DefenderId,
         ["kind"] = Kind,
         ["melee"] = Melee,
-        ["ws_bonus"] = WsBonus,
+        ["mel_bonus"] = MeleeBonus,
         ["opportunity"] = Opportunity,
         ["roll"] = Roll,
         ["target"] = Target,
         ["cover_ap"] = CoverAp,
         ["range_band"] = RangeBand,
-        ["total_bs_modifier"] = TotalBsModifier,
+        ["total_mrk_modifier"] = TotalMarksmanshipModifier,
         ["gang_bonus"] = GangBonus,
         ["distance"] = Distance,
         ["fire_mode"] = FireMode,
@@ -196,13 +196,13 @@ public sealed class PendingReactionState
         DefenderId = payload.TryGetProperty("defender_id", out var defender) ? defender.GetString() ?? "" : "",
         Kind = payload.TryGetProperty("kind", out var kind) ? kind.GetString() ?? "melee" : "melee",
         Melee = payload.TryGetProperty("melee", out var melee) && melee.ValueKind == JsonValueKind.True,
-        WsBonus = payload.TryGetProperty("ws_bonus", out var ws) && ws.ValueKind == JsonValueKind.Number ? ws.GetInt32() : 0,
+        MeleeBonus = (payload.TryGetProperty("mel_bonus", out var mel) || payload.TryGetProperty("ws_bonus", out mel)) && mel.ValueKind == JsonValueKind.Number ? mel.GetInt32() : 0,
         Opportunity = payload.TryGetProperty("opportunity", out var opportunity) && opportunity.ValueKind == JsonValueKind.True,
         Roll = payload.TryGetProperty("roll", out var roll) && roll.ValueKind == JsonValueKind.Number ? roll.GetInt32() : 0,
         Target = payload.TryGetProperty("target", out var target) && target.ValueKind == JsonValueKind.Number ? target.GetInt32() : 0,
         CoverAp = payload.TryGetProperty("cover_ap", out var cover) && cover.ValueKind == JsonValueKind.Number ? cover.GetInt32() : 0,
         RangeBand = payload.TryGetProperty("range_band", out var band) && band.ValueKind == JsonValueKind.String ? band.GetString() : null,
-        TotalBsModifier = payload.TryGetProperty("total_bs_modifier", out var bs) && bs.ValueKind == JsonValueKind.Number ? bs.GetInt32() : 0,
+        TotalMarksmanshipModifier = (payload.TryGetProperty("total_mrk_modifier", out var mrk) || payload.TryGetProperty("total_bs_modifier", out mrk)) && mrk.ValueKind == JsonValueKind.Number ? mrk.GetInt32() : 0,
         GangBonus = payload.TryGetProperty("gang_bonus", out var gang) && gang.ValueKind == JsonValueKind.Number ? gang.GetInt32() : 0,
         Distance = payload.TryGetProperty("distance", out var distance) && distance.ValueKind == JsonValueKind.Number ? distance.GetInt32() : 0,
         FireMode = payload.TryGetProperty("fire_mode", out var mode) && mode.ValueKind == JsonValueKind.String ? mode.GetString() ?? "single" : "single",
@@ -218,13 +218,13 @@ public sealed class PendingReactionState
         DefenderId = LoopResultConvert.String(payload, "defender_id"),
         Kind = LoopResultConvert.String(payload, "kind", "melee"),
         Melee = LoopResultConvert.Bool(payload, "melee"),
-        WsBonus = LoopResultConvert.Int(payload, "ws_bonus"),
+        MeleeBonus = LoopResultConvert.IntLegacy(payload, "mel_bonus", "ws_bonus"),
         Opportunity = LoopResultConvert.Bool(payload, "opportunity"),
         Roll = LoopResultConvert.Int(payload, "roll"),
         Target = LoopResultConvert.Int(payload, "target"),
         CoverAp = LoopResultConvert.Int(payload, "cover_ap"),
         RangeBand = LoopResultConvert.StringOrNull(payload, "range_band"),
-        TotalBsModifier = LoopResultConvert.Int(payload, "total_bs_modifier"),
+        TotalMarksmanshipModifier = LoopResultConvert.IntLegacy(payload, "total_mrk_modifier", "total_bs_modifier"),
         GangBonus = LoopResultConvert.Int(payload, "gang_bonus"),
         Distance = LoopResultConvert.Int(payload, "distance"),
         FireMode = LoopResultConvert.String(payload, "fire_mode", "single"),
@@ -262,7 +262,7 @@ public sealed class AttackResult
     public int LocationAp { get; init; }
     public int ToughnessBonus { get; init; }
     public string? RangeBand { get; init; }
-    public int TotalBsModifier { get; init; }
+    public int TotalMarksmanshipModifier { get; init; }
     public int GangBonus { get; init; }
     public ReactionResult? Reaction { get; init; }
     public int Distance { get; init; }
@@ -299,7 +299,7 @@ public sealed class AttackResult
                 ["defender_alive"] = DefenderAlive,
                 ["cover_ap"] = CoverAp,
                 ["range_band"] = RangeBand,
-                ["total_bs_modifier"] = TotalBsModifier,
+                ["total_mrk_modifier"] = TotalMarksmanshipModifier,
                 ["gang_bonus"] = GangBonus,
                 ["reaction"] = null,
                 ["distance"] = Distance,
@@ -336,7 +336,7 @@ public sealed class AttackResult
             ["location_ap"] = LocationAp,
             ["toughness_bonus"] = ToughnessBonus,
             ["range_band"] = RangeBand,
-            ["total_bs_modifier"] = TotalBsModifier,
+            ["total_mrk_modifier"] = TotalMarksmanshipModifier,
             ["gang_bonus"] = GangBonus,
             ["reaction"] = Reaction?.ToDictionary(),
             ["distance"] = Distance,
@@ -492,7 +492,7 @@ public sealed class ActionResult
     public int? CoverAp => Shot?.CoverAp;
     public int? Distance => Shot?.Distance;
     public bool? DefenderAlive => Shot?.DefenderAlive;
-    public int? TotalBsModifier => Shot?.TotalBsModifier;
+    public int? TotalMarksmanshipModifier => Shot?.TotalMarksmanshipModifier;
     public bool EncounterStopped { get; set; }
 
     public Dictionary<string, object?> ToDictionary()
@@ -633,6 +633,11 @@ static class LoopResultConvert
         if (value is JsonElement el) return el.ValueKind == JsonValueKind.Number ? el.GetInt32() : 0;
         return Convert.ToInt32(value);
     }
+
+    /// <summary>Reads an integer under its current key, falling back to a
+    /// pre-rename key (e.g. `ws_bonus` for `mel_bonus`).</summary>
+    public static int IntLegacy(Dictionary<string, object?> payload, string current, string legacy) =>
+        payload.ContainsKey(current) ? Int(payload, current) : Int(payload, legacy);
 
     public static bool Bool(Dictionary<string, object?> payload, string key)
     {

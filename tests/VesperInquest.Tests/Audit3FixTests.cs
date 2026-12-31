@@ -52,8 +52,8 @@ static class Audit3FixTests
                 TacticalLoop.BindDataDirectory(custom);
                 List<LoopCombatant> Roster() =>
                 [
-                    new() { Id = "acolyte_1", Faction = "lanternate", Agility = 35, Ws = 35, Bs = 35, Tgh = 35, Wp = 35, Wounds = 10, WoundsMax = 10, X = 3, Y = 10 },
-                    new() { Id = "knife_1", Faction = "opposition", Agility = 30, Ws = 30, Bs = 25, Tgh = 30, Wp = 25, Wounds = 6, WoundsMax = 6, TemplateId = "gutter_knife_pack", AiRole = "skirmisher", X = 8, Y = 1 },
+                    new() { Id = "acolyte_1", Faction = "lanternate", Agility = 35, Melee = 35, Marksmanship = 35, Tgh = 35, Wp = 35, Wounds = 10, WoundsMax = 10, X = 3, Y = 10 },
+                    new() { Id = "knife_1", Faction = "opposition", Agility = 30, Melee = 30, Marksmanship = 25, Tgh = 30, Wp = 25, Wounds = 6, WoundsMax = 6, TemplateId = "gutter_knife_pack", AiRole = "skirmisher", X = 8, Y = 1 },
                 ];
                 // No catalog, grid catalog, or bestiary is passed: every
                 // fallback must resolve through the bound folder.
@@ -200,8 +200,8 @@ static class Audit3FixTests
                 CopyDirectory(TestPaths.FindDataDir(), custom);
                 List<LoopCombatant> Roster() =>
                 [
-                    new() { Id = "acolyte_1", Faction = "lanternate", Agility = 35, Ws = 35, Bs = 35, Tgh = 35, Wp = 35, Wounds = 10, WoundsMax = 10, X = 3, Y = 10 },
-                    new() { Id = "knife_1", Faction = "opposition", Agility = 30, Ws = 30, Bs = 25, Tgh = 30, Wp = 25, Wounds = 6, WoundsMax = 6, TemplateId = "gutter_knife_pack", AiRole = "skirmisher", X = 8, Y = 1 },
+                    new() { Id = "acolyte_1", Faction = "lanternate", Agility = 35, Melee = 35, Marksmanship = 35, Tgh = 35, Wp = 35, Wounds = 10, WoundsMax = 10, X = 3, Y = 10 },
+                    new() { Id = "knife_1", Faction = "opposition", Agility = 30, Melee = 30, Marksmanship = 25, Tgh = 30, Wp = 25, Wounds = 6, WoundsMax = 6, TemplateId = "gutter_knife_pack", AiRole = "skirmisher", X = 8, Y = 1 },
                 ];
                 var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", Roster(), 42);
                 var saved = System.Text.Json.Nodes.JsonNode.Parse(TacticalLoop.SerializeEncounter(state))!.AsObject();

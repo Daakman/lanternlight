@@ -48,7 +48,7 @@ public sealed record BacklashOutcome(
     int CorruptionGained,
     int FractureGained,
     CorruptionResult? CorruptionResult,
-    InsanityResult? InsanityResult,
+    FractureResult? FractureResult,
     FearResult? FearResult);
 
 /// <summary>Structured Focus Power outcome. Ported from prototype/powers.py.</summary>
@@ -273,7 +273,7 @@ public static class Powers
         TableRoll? peril = null;
         BacklashOutcome? backlash = null;
         var corruptionGained = 0;
-        var insanityGained = 0;
+        var fractureGained = 0;
         var fatigueGained = 0;
         var stunRounds = 0;
         if (triggerRipples)
@@ -288,7 +288,7 @@ public static class Powers
                 peril = RollHollowBacklash(rng, data);
                 backlash = ApplyPerilEffects(rng, character, data, peril);
                 corruptionGained = backlash.CorruptionGained;
-                insanityGained = backlash.FractureGained;
+                fractureGained = backlash.FractureGained;
                 fatigueGained = backlash.Fatigue;
                 stunRounds = backlash.StunRounds;
             }
@@ -297,7 +297,7 @@ public static class Powers
         return new FocusPowerResult(
             true, "", powerId, mode, overdriveBonus, rating, snapshot, test.Success, test.DegreesOfSuccess,
             damage, healing, opposed, doubles, ripple, peril, ripple is not null, peril is not null,
-            corruptionGained, insanityGained, fatigueGained, stunRounds, backlash, sustained, focusTarget);
+            corruptionGained, fractureGained, fatigueGained, stunRounds, backlash, sustained, focusTarget);
     }
 
     private static JsonElement ModeCfg(GameData data, string mode)
@@ -418,25 +418,25 @@ public static class Powers
             corruptionResult = Corruption.GainCorruption(rng, character, corr, data);
             corruptionGained = character.Corruption - before;
         }
-        InsanityResult? insanityResult = null;
-        var insanityGained = 0;
+        FractureResult? fractureResult = null;
+        var fractureGained = 0;
         var ins = EffectInt(effects, "fracture");
         if (ins > 0)
         {
             var before = character.Fracture;
-            insanityResult = Insanity.GainInsanity(rng, character, ins, data);
-            insanityGained = character.Fracture - before;
+            fractureResult = Fracture.GainFracture(rng, character, ins, data);
+            fractureGained = character.Fracture - before;
         }
         FearResult? fearResult = null;
         var fear = EffectInt(effects, "fear_rating");
         if (fear > 0)
         {
-            fearResult = Insanity.ResolveFearTest(rng, character, fear, data);
-            insanityGained += fearResult.FractureAwarded;
+            fearResult = Fracture.ResolveFearTest(rng, character, fear, data);
+            fractureGained += fearResult.FractureAwarded;
         }
         return new BacklashOutcome(
             damage, woundsLost, criticalGained, stun, fatigue,
-            corruptionGained, insanityGained, corruptionResult, insanityResult, fearResult);
+            corruptionGained, fractureGained, corruptionResult, fractureResult, fearResult);
     }
 
     private static int EffectInt(IReadOnlyDictionary<string, object?> effects, string key)

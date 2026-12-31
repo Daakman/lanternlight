@@ -57,8 +57,8 @@ static class AuditFixTests
             CareerId = "fixture",
             Characteristics = new Dictionary<string, int>
             {
-                ["ws"] = 40, ["bs"] = 40, ["str"] = 30, ["tgh"] = 30, ["agil"] = 40,
-                ["int"] = 30, ["per"] = 30, ["wp"] = 30, ["fel"] = 30,
+                ["mel"] = 40, ["mrk"] = 40, ["str"] = 30, ["tgh"] = 30, ["agil"] = 40,
+                ["int"] = 30, ["per"] = 30, ["wp"] = 30, ["prs"] = 30,
             },
             Skills = [],
             MaxWounds = 100,
@@ -468,8 +468,8 @@ static class AuditFixTests
             var bestiary = Bestiary.LoadBestiary(Path.Combine(custom, "bestiary.json"));
             var combatants = new List<LoopCombatant>
             {
-                new() { Id = "acolyte_1", Faction = "lanternate", Agility = 35, Ws = 35, Bs = 35, Tgh = 35, Wp = 35, Wounds = 10, WoundsMax = 10, X = 3, Y = 10 },
-                new() { Id = "knife_1", Faction = "opposition", Agility = 30, Ws = 30, Bs = 25, Tgh = 30, Wp = 25, Wounds = 6, WoundsMax = 6, TemplateId = "gutter_knife_pack", AiRole = "skirmisher", X = 8, Y = 1 },
+                new() { Id = "acolyte_1", Faction = "lanternate", Agility = 35, Melee = 35, Marksmanship = 35, Tgh = 35, Wp = 35, Wounds = 10, WoundsMax = 10, X = 3, Y = 10 },
+                new() { Id = "knife_1", Faction = "opposition", Agility = 30, Melee = 30, Marksmanship = 25, Tgh = 30, Wp = 25, Wounds = 6, WoundsMax = 6, TemplateId = "gutter_knife_pack", AiRole = "skirmisher", X = 8, Y = 1 },
             };
             var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", combatants, 42, catalog, maps);
             var guard = 0;

@@ -33,7 +33,7 @@ static class ForbiddenTermsTests
     //     the LegacyKeyRenames dictionary and NormalizeHomeworldId. Those
     //     lines exist solely to read saves written before the rename; all
     //     other code must use current names. (Party.cs still falls back to
-    //     legacy "insanity"/"influence" keys, which are not forbidden
+    //     legacy "fracture"/"influence" keys, which are not forbidden
     //     terms.)
     //  3. design/03-ip-and-naming.md and design/IP-PROVENANCE.md carry no
     //     exception: they were cleaned to original-content phrasing.
@@ -138,7 +138,7 @@ static class ForbiddenTermsTests
             True(PatternFor("near unique").IsMatch("near-unique"), "near-unique");
             True(PatternFor("ubiquitous").IsMatch("UBIQUITOUS"), "ubiquitous case");
             True(!PatternFor("ork").IsMatch("the work of the fork"), "work/fork spare ork");
-            True(!PatternFor("cell").IsMatch("CellParty"), "CellParty spare cell");
+            True(!PatternFor("cell").IsMatch("RetinueParty"), "RetinueParty spare cell");
             True(PatternFor("lanternfall").IsMatch("Lanternfall.Core"), "lanternfall raw");
             Eq(1, UnallowedLanternfallCount("namespace Lanternfall.Core;"), "old namespace flagged");
             Eq(1, UnallowedLanternfallCount("using Lanternfall.Core;"), "old using flagged");
@@ -195,8 +195,8 @@ static class ForbiddenTermsTests
             True(PatternFor("cell").IsMatch("cell-burned"), "hyphen-joined cell-burned");
             True(!PatternFor("cell").IsMatch("cellar"), "cellar spared");
             True(!PatternFor("cell").IsMatch("cancel"), "cancel spared");
-            True(!PatternFor("cell").IsMatch("CellParty"), "CellParty spared");
-            True(!PatternFor("cell").IsMatch("CellState"), "CellState spared");
+            True(!PatternFor("cell").IsMatch("RetinueParty"), "RetinueParty spared");
+            True(!PatternFor("cell").IsMatch("InvestigationState"), "InvestigationState spared");
             Eq(0, UnallowedCellCount("the choir-master's cell"), "choir-master's cell room allowed");
             Eq(0, UnallowedCellCount("Choir-Master's Cell"), "Choir-Master's Cell title allowed");
             Eq(0, UnallowedCellCount("A narrow cell behind the loft holds the choir-master"), "narrow cell behind the loft allowed");

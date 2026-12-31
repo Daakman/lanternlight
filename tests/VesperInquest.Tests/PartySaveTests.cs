@@ -126,7 +126,7 @@ static class PartySaveTests
         {
             foreach (var fixture in Fixtures().GetProperty("rest").EnumerateArray())
             {
-                var party = CellParty.FromDict(Obj(Fixtures().GetProperty("rest_party")));
+                var party = RetinueParty.FromDict(Obj(Fixtures().GetProperty("rest_party")));
                 Party.ApplyRest(party, fixture.GetProperty("kind").GetString()!, fixture.GetProperty("tending_success").GetBoolean());
                 foreach (var expectedMember in fixture.GetProperty("expected").EnumerateObject())
                 {
@@ -143,7 +143,7 @@ static class PartySaveTests
 
         Test("invalid rest and group tests throw", () =>
         {
-            var party = CellParty.FromDict(Obj(Fixtures().GetProperty("rest_party")));
+            var party = RetinueParty.FromDict(Obj(Fixtures().GetProperty("rest_party")));
             ThrowsCode(() => Party.ApplyRest(party, "camp"), "invalid_rest");
             ThrowsCode(() => Party.ResolveGroupTest([40], [10, 20]), "mismatched_rolls");
             ThrowsCode(() => Party.ResolveGroupTest([], []), "empty_group");
@@ -168,7 +168,7 @@ static class PartySaveTests
             Eq(save.GetProperty("checksum").GetString(), SaveLoad.Str(envelope, "checksum"));
             var loaded = SaveLoad.DeserializeSave(envelope);
             Eq(save.GetProperty("checksum").GetString(), SaveLoad.Str(loaded, "checksum"));
-            Eq("vess", ((CellParty)loaded["party"]!).LeaderId);
+            Eq("vess", ((RetinueParty)loaded["party"]!).LeaderId);
             var investigation = (Dictionary<string, object?>)((Dictionary<string, object?>)loaded["payload"]!)["investigation_state"]!;
             Eq(42, SaveLoad.Int(investigation, "discretion"));
             var sway = (Dictionary<string, object?>)investigation["sway"]!;
@@ -223,7 +223,7 @@ static class PartySaveTests
             Eq(expected.GetProperty("canonical_payload").GetString(), SaveLoad.CanonicalJson(migrated["payload"]));
             var loaded = SaveLoad.DeserializeSave(Obj(Fixtures().GetProperty("legacy_v0")));
             Eq(expected.GetProperty("checksum").GetString(), SaveLoad.Str(loaded, "checksum"));
-            Eq(7, ((CellParty)loaded["party"]!).Seals);
+            Eq(7, ((RetinueParty)loaded["party"]!).Seals);
             Eq(2, SaveLoad.Int(loaded, "schema_version"));
         });
 

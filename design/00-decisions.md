@@ -2,6 +2,30 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-31 — Internal rename pass 3: characteristic ids and old C# identifiers
+- **Characteristic ids `ws` / `bs` / `fel` become `mel` / `mrk` / `prs`** in
+  all data files, core, Godot UI, playtester, and tests. Player-facing names
+  (Melee, Marksmanship, Presence) and abbreviations (MEL, MRK, PRS) were
+  already in use; only the ids changed. Derived keys follow the new ids
+  (`mel_bonus`, `*_mrk_modifier`, `expected_mrk`, and so on).
+- **Old C# identifiers follow the new wording:** `Fate*` → `Sparks*`
+  (`data/fate.json` → `data/sparks.json`), `Insanity*` → `Fracture*`
+  (`data/insanity.json` → `data/fracture.json`), `CellParty` →
+  `RetinueParty`, `CellState` → `InvestigationState`, and tactical
+  `Ws`/`Bs` members become `Melee`/`Marksmanship`. Tactical grid squares
+  keep their own naming — only the party sense is renamed.
+- **Old saves keep loading:** `SaveLoad.RenameLegacyKeys` now also maps
+  `ws`/`bs`/`fel` and the renamed serialized keys (`ws_bonus`,
+  `*_bs_modifier`, `fate_declined`, `pending_fate_member`, `insanity_*`)
+  recursively, after checksum verification. `MemberSnapshot.FromDict`
+  normalizes characteristic ids directly, and the tactical `FromJson`
+  readers fall back to `ws`/`bs`/`ws_bonus`/`total_bs_modifier` for saved
+  `encounter_json` state. Saves serialize plain JSON dictionaries only —
+  no .NET type or assembly names — so no type-name migration is needed.
+  The only player-facing change is the raw id shown by `Pretty(id)` in the
+  progression screen (`Fel` → `Prs`); the golden transcript was regenerated
+  for that alone.
+
 ## 2026-12-31 — Internal rename pass 2: environment variables become VESPER_
 - **Environment variables take the `VESPER_` prefix** (same suffix as before) in the C# playtester and Godot real-input suite, the PowerShell and shell runners, CI, and the real-input playtest doc. The pre-rename prefix stays as a fallback: `VesperEnvironment` in the shared `FuzzSupport.cs` reads the `VESPER_` name first and, when it is unset or empty, the legacy prefix, and the runners do the same, so existing scripts and CI settings keep working.
 - **Forbidden-term scan tightened:** the old prefix is now allowed only on the single fallback-prefix declaration in `VesperEnvironment`; every other occurrence in scanned files is flagged.
@@ -437,7 +461,7 @@ Record every locked decision here, newest first. Format: date — decision — w
   engines. The duplicate legacy `FatePoints` / `fate_points` field is removed.
 - **Adventure rerolls, progression spends, and chargen** read and write
   `sparks_current` / `sparks_max`. Generated characters start from
-  `starting_sparks_max` in `data/fate.json`.
+  `starting_sparks_max` in `data/sparks.json`.
 - **Serialization** writes `sparks_current` and `sparks_max` only. Older
   payloads that only have `fate_points` hydrate both current and max from
   that legacy pool.
@@ -802,7 +826,7 @@ Record every locked decision here, newest first. Format: date — decision — w
 
 ## 2026-12-23 — Lantern-Sparks, Conditions, Fatigue, and Gear
 - **Lantern-Sparks** use additive `sparks_max` / `sparks_current` (default 2).
-  Spend options and Burn live in `data/fate.json`. Adventure rerolls
+  Spend options and Burn live in `data/sparks.json`. Adventure rerolls
   spend the same `sparks_current` pool.
 - **Burn** permanently reduces `sparks_max` by 1, stabilizes the character
   at 1 wound, and clears bleeding and stun.

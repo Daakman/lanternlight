@@ -60,7 +60,7 @@ public static class TalentRules
 
     public static int PresenceBonus(MemberSnapshot character, GameData data, string characteristic)
     {
-        if (!string.Equals(characteristic, "fel", StringComparison.Ordinal))
+        if (!string.Equals(characteristic, "prs", StringComparison.Ordinal))
             return 0;
         return EffectInt(character, data, "presence_bonus");
     }
