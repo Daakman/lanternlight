@@ -123,10 +123,10 @@ skip without needing an assignment.
 
 `purge_taint` success reduces Hollow-Taint through
 `Corruption.ReduceCorruption` / `reduce_corruption`. A dramatic failure
-adds Mental Fracture through `Insanity.GainInsanity` / `gain_fracture`,
+adds Mental Fracture through `Fracture.GainFracture` / `gain_fracture`,
 so a crossing of 10 / 40 / 60 / 80 resolves Trauma and Disorders.
 `steady_mind` success reduces Mental Fracture through
-`Insanity.ReduceInsanity` / `reduce_fracture`. Reducing a meter never
+`Fracture.ReduceFracture` / `reduce_fracture`. Reducing a meter never
 lifts a Blight or Disorder. Cycle summaries include any newly acquired
 Blight, Disorder, or threshold crossing, and player-facing copy names
 the **retinue**.

@@ -103,9 +103,9 @@
 
 ## Later systems now in the repo
 - [x] Progression, talents, and career ranks (`design/05-progression-spec.md`)
-- [x] Corruption, fracture, fear, and shock (`design/06-corruption-and-insanity-spec.md`)
+- [x] Corruption, fracture, fear, and shock (`design/06-corruption-and-fracture-spec.md`)
 - [x] Seer powers and Hollow Backlash (`design/07-powers-and-perils-spec.md`)
-- [x] Lantern-Sparks, conditions, armour, and gear (`design/08-fate-conditions-and-gear-spec.md`)
+- [x] Lantern-Sparks, conditions, armour, and gear (`design/08-sparks-conditions-and-gear-spec.md`)
 - [x] Investigation, Discretion, and requisition (`design/09-investigation-and-requisition-spec.md`)
 - [x] Party roster and save/load (`design/10-party-and-save-load-spec.md`)
 - [x] Bestiary and encounter budgets (`design/11-bestiary-and-encounters-spec.md`)

@@ -7,7 +7,7 @@ Hollow Ripples, and Hollow Backlash live in `data/powers.json` and
 
 This spec sits beside the Corruption and Mental Fracture engines.
 Backlash that stains the soul or cracks the mind is applied through
-`Corruption.GainCorruption` and `Insanity.GainInsanity`.
+`Corruption.GainCorruption` and `Fracture.GainFracture`.
 
 ## 1. Character fields
 

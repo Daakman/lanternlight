@@ -34,7 +34,7 @@ that value.
 
 Starting capacity is `starting_sparks_max` in `data/sparks.json` (2).
 
-`Fate.SpendFate(rng, character, use_id, data)` requires `sparks_current > 0`.
+`Sparks.SpendSparks(rng, character, use_id, data)` requires `sparks_current > 0`.
 On success it deducts 1 and applies the use:
 
 | Use | Immediate effect |
@@ -47,12 +47,12 @@ On success it deducts 1 and applies the use:
 
 If `sparks_current` is 0, the spend is rejected and nothing changes.
 
-`Fate.BurnFateToSurvive(character)` requires `sparks_max > 0`. It permanently
+`Sparks.BurnSparksToSurvive(character)` requires `sparks_max > 0`. It permanently
 decrements `sparks_max` by 1, clamps `sparks_current` to the new maximum,
 sets wounds to 1, clears a full critical-damage pool so the character
 is no longer dead, and removes Bleeding and Stunned.
 
-`Fate.RefreshFate(character)` restores `sparks_current = sparks_max` between
+`Sparks.RefreshSparks(character)` restores `sparks_current = sparks_max` between
 missions.
 
 ## 3. Conditions

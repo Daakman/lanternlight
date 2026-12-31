@@ -124,7 +124,7 @@ When a case reaches an ending, the runner:
 A positive Hollow-Taint delta calls `Corruption.GainCorruption` /
 `gain_corruption`. A negative delta calls `ReduceCorruption` /
 `reduce_corruption`. A positive Mental Fracture delta calls
-`Insanity.GainInsanity` / `gain_fracture`. A negative delta calls
+`Fracture.GainFracture` / `gain_fracture`. A negative delta calls
 `ReduceFracture` / `reduce_fracture`. Threshold crossings therefore
 resolve Willpower tests, Blights, Trauma, and Disorders. The settle
 record and campaign step log include `meter_events` for each retinue

@@ -838,7 +838,7 @@ Record every locked decision here, newest first. Format: date — decision — w
 - **Armour and gear** live in `data/armour.json` and `data/gear.json`.
   Per-location AP is computed for later hit-location combat. Carry limit
   is keyed by Strength bonus + Toughness bonus. Details:
-  `design/08-fate-conditions-and-gear-spec.md`.
+  `design/08-sparks-conditions-and-gear-spec.md`.
 
 ## 2026-12-23 — Lanternlight Powers and Hollow Backlash
 - **Channel Rating** is an additive character field (default 0). Known and
@@ -868,7 +868,7 @@ Record every locked decision here, newest first. Format: date — decision — w
   `data/talents.json`.
 - Purification can reduce Corruption; Blights persist unless a named
   cleansing succeeds. Legacy `gain_corruption` / `gain_fracture` meter
-  helpers stay in place. Details: `design/06-corruption-and-insanity-spec.md`.
+  helpers stay in place. Details: `design/06-corruption-and-fracture-spec.md`.
 
 ## 2026-12-23 — Talents, XP progression, and career ranks
 - **Eight career ranks** keyed off lifetime `xp_total` (0–499 through
