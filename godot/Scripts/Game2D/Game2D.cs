@@ -100,7 +100,9 @@ public partial class Game2D : Node2D
 
     public override void _Ready()
     {
-        var saveDir = Path.Combine(OS.GetUserDataDir(), "saves");
+        var userDataDir = OS.GetUserDataDir();
+        LegacySaveDirectoryMigration.Migrate(userDataDir);
+        var saveDir = Path.Combine(userDataDir, "saves");
         var seed = SeedOverride;
         foreach (var arg in OS.GetCmdlineUserArgs())
         {

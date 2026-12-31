@@ -775,6 +775,7 @@ foreach (var extra in InvestigationParity.Collect(data))
     tests.Add(extra);
 tests.AddRange(PartySaveTests.RunAll());
 tests.AddRange(LegacySaveMigrationTests.RunAll());
+tests.AddRange(LegacySaveDirectoryMigrationTests.RunAll());
 tests.AddRange(BestiaryTests.RunAll());
 tests.AddRange(CaseEngineTests.RunAll());
 tests.AddRange(CharGenTests.RunAll());

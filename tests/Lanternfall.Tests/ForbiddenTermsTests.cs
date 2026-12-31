@@ -32,6 +32,11 @@ static class ForbiddenTermsTests
     //     terms.)
     //  3. design/03-ip-and-naming.md and design/IP-PROVENANCE.md carry no
     //     exception: they were cleaned to original-content phrasing.
+    //  4. The previous project directory name is allowed only on the
+    //     single declaration of LegacyProjectDirectoryName in
+    //     src/Lanternfall.Core/LegacySaveDirectoryMigration.cs. That
+    //     constant locates pre-rename saves so they can be copied once;
+    //     no prose, comment, or other code may use the old name.
     static readonly string[] ForbiddenTerms =
     [
         "warhammer", "dark heresy", "games workshop", "bolter", "lasgun",
@@ -76,6 +81,8 @@ static class ForbiddenTermsTests
                 {
                     if (legacyRanges.Any(range => i >= range.Start && i <= range.End))
                         continue;
+                    if (IsAllowedLegacyDirectoryNameLine(file, lines[i]))
+                        continue;
                     foreach (var term in ForbiddenTerms)
                     {
                         var count = PatternFor(term).Matches(lines[i]).Count;
@@ -110,9 +117,28 @@ static class ForbiddenTermsTests
             Eq(0, UnallowedLanternfallCount("using Lanternfall.Core;"), "using allowed");
             Eq(0, UnallowedLanternfallCount("Launch Lanternfall Game.bat"), "launcher allowed");
             Eq(1, UnallowedLanternfallCount("// Lanternfall was the old name"), "prose lanternfall flagged");
+            True(IsAllowedLegacyDirectoryNameLine("src/Lanternfall.Core/LegacySaveDirectoryMigration.cs",
+                "    public const string LegacyProjectDirectoryName = \"Lanternfall\";"), "legacy directory constant allowed");
+            True(!IsAllowedLegacyDirectoryNameLine("src/Lanternfall.Core/LegacySaveDirectoryMigration.cs",
+                "// Lanternfall was the old name"), "prose in migration file flagged");
+            True(!IsAllowedLegacyDirectoryNameLine("src/Lanternfall.Core/SaveLoad.cs",
+                "    public const string LegacyProjectDirectoryName = \"Lanternfall\";"), "constant allowed only in migration file");
         });
 
         return tests;
+    }
+
+    // Documented exception 4: only the constant declaration line in
+    // LegacySaveDirectoryMigration.cs may name the previous project
+    // directory. Everything else in that file, and the same line
+    // anywhere else, is still flagged.
+    static bool IsAllowedLegacyDirectoryNameLine(string file, string line)
+    {
+        if (!file.EndsWith("src/Lanternfall.Core/LegacySaveDirectoryMigration.cs", StringComparison.OrdinalIgnoreCase) &&
+            !file.EndsWith(Path.Combine("src", "Lanternfall.Core", "LegacySaveDirectoryMigration.cs"), StringComparison.OrdinalIgnoreCase))
+            return false;
+        return line.Contains("const string LegacyProjectDirectoryName", StringComparison.Ordinal)
+            && line.Contains("\"Lanternfall\"", StringComparison.Ordinal);
     }
 
     static int UnallowedLanternfallCount(string line)

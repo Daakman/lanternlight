@@ -2,6 +2,10 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-31 — Preserve saves across the project rename
+- **One-time save-directory migration:** after the project rename changed the name the engine uses to derive the user-data directory, both Godot front ends call `LegacySaveDirectoryMigration.Migrate(OS.GetUserDataDir())` before constructing `GameShell`. The core copies `*.json` files from the sibling previous project saves directory into the current saves directory, never overwriting an existing file and never modifying the originals.
+- **Once only:** a marker file in the current user-data directory records completion, so a deleted save is not resurrected. The marker has no `.json` extension and does not live in the saves directory, so `SaveLoad.ListSlots` never treats it as a slot. Copy or I/O failures leave no marker and retry on the next launch; a missing previous directory is a no-op.
+
 ## 2026-12-30 — QA round 2: sustained powers, Focus hotbar, and final death choices
 - **Sustained power effects** are rebuilt from `sustained_powers` on battle start and on load. Marks are cleared before the bonus is applied, so a load cannot stack or skip the bonus.
 - **Drop** ends a sustained power and removes its effects. A downed or incapacitated caster loses every sustained power.

@@ -41,7 +41,9 @@ public partial class Shell : Control
     public override void _Ready()
     {
         SetAnchorsPreset(LayoutPreset.FullRect, false);
-        var saveDir = Path.Combine(OS.GetUserDataDir(), "saves");
+        var userDataDir = OS.GetUserDataDir();
+        LegacySaveDirectoryMigration.Migrate(userDataDir);
+        var saveDir = Path.Combine(userDataDir, "saves");
         var seed = 0;
         foreach (var arg in OS.GetCmdlineUserArgs())
         {
