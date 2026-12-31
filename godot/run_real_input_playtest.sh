@@ -11,18 +11,28 @@ VISUAL=0
 DEEP=0
 BOTH=0
 SEED=42
-WIDTH="${LANTERNFALL_PLAYTEST_WIDTH:-1280}"
-HEIGHT="${LANTERNFALL_PLAYTEST_HEIGHT:-720}"
-FUZZ_SEEDS="${LANTERNFALL_FUZZ_SEEDS:-2}"
-FUZZ_STEPS="${LANTERNFALL_FUZZ_STEPS:-36}"
-ARTIFACT_DIR="${LANTERNFALL_ARTIFACT_DIR:-$ROOT/playtest-artifacts}"
-SCREENSHOT_DIR="${LANTERNFALL_SCREENSHOT_DIR:-}"
-REPORT="${LANTERNFALL_REPORT:-}"
+# VESPER_ names win; the pre-rename prefix is a fallback when a VESPER_
+# name is unset or empty, so existing settings keep working.
+env_or_legacy() {
+  local suffix="$1" default="${2:-}" name
+  name="VESPER_${suffix}"
+  if [[ -n "${!name:-}" ]]; then printf '%s' "${!name}"; return; fi
+  name="LANTERNFALL_${suffix}"
+  if [[ -n "${!name:-}" ]]; then printf '%s' "${!name}"; return; fi
+  printf '%s' "$default"
+}
+WIDTH="$(env_or_legacy PLAYTEST_WIDTH 1280)"
+HEIGHT="$(env_or_legacy PLAYTEST_HEIGHT 720)"
+FUZZ_SEEDS="$(env_or_legacy FUZZ_SEEDS 2)"
+FUZZ_STEPS="$(env_or_legacy FUZZ_STEPS 36)"
+ARTIFACT_DIR="$(env_or_legacy ARTIFACT_DIR "$ROOT/playtest-artifacts")"
+SCREENSHOT_DIR="$(env_or_legacy SCREENSHOT_DIR "")"
+REPORT="$(env_or_legacy REPORT "")"
 SCREENSHOT_EXPLICIT=0
 REPORT_EXPLICIT=0
 ARTIFACT_EXPLICIT=0
-if [[ -n "${LANTERNFALL_SCREENSHOT_DIR:-}" ]]; then SCREENSHOT_EXPLICIT=1; fi
-if [[ -n "${LANTERNFALL_REPORT:-}" ]]; then REPORT_EXPLICIT=1; fi
+if [[ -n "${VESPER_SCREENSHOT_DIR:-}" || -n "${LANTERNFALL_SCREENSHOT_DIR:-}" ]]; then SCREENSHOT_EXPLICIT=1; fi
+if [[ -n "${VESPER_REPORT:-}" || -n "${LANTERNFALL_REPORT:-}" ]]; then REPORT_EXPLICIT=1; fi
 
 usage() {
   cat <<'EOF'

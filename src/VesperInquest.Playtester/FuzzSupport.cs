@@ -8,6 +8,41 @@ using System.Text.Json.Serialization;
 // Godot real-input suite. Linked into the playtester, tests, and Godot project.
 namespace VesperInquest.TestSupport;
 
+/// <summary>
+/// Reads renamed environment variables. Callers pass the bare suffix; the
+/// VESPER_ name wins, and when it is unset or empty the pre-rename prefix
+/// is tried as a fallback so existing scripts and CI settings keep
+/// working. All renamed-variable reads in the shared code go through here.
+/// The getter overload lets Godot pass OS.GetEnvironment and tests inject
+/// a dictionary instead of touching the real environment.
+/// </summary>
+public static class VesperEnvironment
+{
+    const string NewPrefix = "VESPER_";
+
+    // Fallback only: the pre-rename prefix, kept so settings written
+    // before the rename still take effect when the new name is absent.
+    const string LegacyPrefix = "LANTERNFALL_";
+
+    public static string? Get(string suffix, Func<string, string?>? read = null)
+    {
+        read ??= static name => Environment.GetEnvironmentVariable(name);
+        var value = read(NewPrefix + suffix);
+        if (!string.IsNullOrEmpty(value)) return value;
+        var legacy = read(LegacyPrefix + suffix);
+        return string.IsNullOrEmpty(legacy) ? null : legacy;
+    }
+
+    public static string Get(string suffix, string fallback, Func<string, string?>? read = null) =>
+        Get(suffix, read) ?? fallback;
+
+    public static int GetInt(string suffix, int fallback, Func<string, string?>? read = null)
+    {
+        var raw = Get(suffix, read);
+        return int.TryParse(raw, out var parsed) ? parsed : fallback;
+    }
+}
+
 public sealed class FuzzHarnessException : InvalidOperationException
 {
     public FuzzHarnessException(string message) : base(message) { }
@@ -452,13 +487,13 @@ public static class InvalidActionProbes
 
     // Known game bugs still open on this build. They remain in every report.
     // Any other violation, or a changed or fixed known violation, fails the
-    // run. Set LANTERNFALL_FUZZ_STRICT=1 to fail on known bugs too. Remove an
+    // run. Set VESPER_FUZZ_STRICT=1 to fail on known bugs too. Remove an
     // entry when the matching game bug is fixed.
     static readonly Dictionary<string, string> KnownIssues = new(StringComparer.Ordinal);
 
     public static bool FailsRun(FuzzProbeResult result) =>
         result.KnownIssue
-            ? result.Passed || Environment.GetEnvironmentVariable("LANTERNFALL_FUZZ_STRICT") == "1"
+            ? result.Passed || VesperEnvironment.Get("FUZZ_STRICT") == "1"
             : !result.Passed;
 
     public static List<FuzzProbeResult> RunIsolated(string dataDir)

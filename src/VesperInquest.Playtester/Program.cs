@@ -489,7 +489,7 @@ static void PrintHelp()
     Console.WriteLine("Interactive mode prints only the player-facing screen and numbered actions.");
     Console.WriteLine("Auto-transcript walks chargen, the Magister's Study, Safe House, Loadout, and up to three Emberreach cases.");
     Console.WriteLine("--fuzz runs random valid actions plus deliberate invalid and wrong-screen probes, reporting skips, harness errors, game errors, and stuck runs; it exits nonzero on harness errors, game errors, or stuck runs.");
-    Console.WriteLine("--steps N sets the number of fuzz steps per seed (default 200). --fuzz-seeds N sets the number of seeds (default 1). Known game bugs are reported; LANTERNFALL_FUZZ_STRICT=1 makes them fail too.");
+    Console.WriteLine("--steps N sets the number of fuzz steps per seed (default 200). --fuzz-seeds N sets the number of seeds (default 1). Known game bugs are reported; VESPER_FUZZ_STRICT=1 makes them fail too.");
     Console.WriteLine("--cases N selects how many cases to walk (clamped to 1–3). Default is 1.");
     Console.WriteLine("--check-golden compares the seed 42, three-case transcript byte for byte with tests/golden/emberreach_seed42_cases3.txt.");
     Console.WriteLine("--write-golden overwrites that golden file with the current transcript (deliberate gameplay changes only).");

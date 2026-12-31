@@ -2,6 +2,10 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2026-12-31 — Internal rename pass 2: environment variables become VESPER_
+- **Environment variables take the `VESPER_` prefix** (same suffix as before) in the C# playtester and Godot real-input suite, the PowerShell and shell runners, CI, and the real-input playtest doc. The pre-rename prefix stays as a fallback: `VesperEnvironment` in the shared `FuzzSupport.cs` reads the `VESPER_` name first and, when it is unset or empty, the legacy prefix, and the runners do the same, so existing scripts and CI settings keep working.
+- **Forbidden-term scan tightened:** the old prefix is now allowed only on the single fallback-prefix declaration in `VesperEnvironment`; every other occurrence in scanned files is flagged.
+
 ## 2026-12-31 — Internal rename: previous identifiers become VesperInquest
 - **Namespaces, projects, folders, assemblies, and references** move to `VesperInquest.*` (solution, `VesperInquest.Core`, `VesperInquest.Playtester`, `VesperInquest.Tests`, and the Godot project/assembly). The legacy-prefixed environment variables, characteristic ids, and class names stay for the next pass. The display name `config/name="Vesper Inquest"` is unchanged.
 - **Saves stay findable:** Godot derives `OS.GetUserDataDir()` from `application/config/name`, not from `project/assembly_name`, so renaming the assembly does not move the user-data directory. Saves already under the `Vesper Inquest` directory remain where the front ends look, and no second migration is needed. `LegacySaveDirectoryMigration.LegacyProjectDirectoryName` keeps its pre-rename value so saves from before the display-name rename are still copied once.

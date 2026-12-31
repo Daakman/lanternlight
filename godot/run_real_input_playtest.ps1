@@ -6,16 +6,41 @@ param(
     [switch]$BothResolutions,
     [string]$Mode = "all",
     [int]$Seed = 42,
-    [int]$Width = $(if ($env:LANTERNFALL_PLAYTEST_WIDTH) { [int]$env:LANTERNFALL_PLAYTEST_WIDTH } else { 1280 }),
-    [int]$Height = $(if ($env:LANTERNFALL_PLAYTEST_HEIGHT) { [int]$env:LANTERNFALL_PLAYTEST_HEIGHT } else { 720 }),
-    [int]$FuzzSeeds = $(if ($env:LANTERNFALL_FUZZ_SEEDS) { [int]$env:LANTERNFALL_FUZZ_SEEDS } else { 2 }),
-    [int]$FuzzSteps = $(if ($env:LANTERNFALL_FUZZ_STEPS) { [int]$env:LANTERNFALL_FUZZ_STEPS } else { 36 }),
-    [string]$ArtifactDir = $(if ($env:LANTERNFALL_ARTIFACT_DIR) { $env:LANTERNFALL_ARTIFACT_DIR } else { "" }),
-    [string]$ScreenshotDir = $(if ($env:LANTERNFALL_SCREENSHOT_DIR) { $env:LANTERNFALL_SCREENSHOT_DIR } else { "" }),
-    [string]$Report = $(if ($env:LANTERNFALL_REPORT) { $env:LANTERNFALL_REPORT } else { "" })
+    [int]$Width = 1280,
+    [int]$Height = 720,
+    [int]$FuzzSeeds = 2,
+    [int]$FuzzSteps = 36,
+    [string]$ArtifactDir = "",
+    [string]$ScreenshotDir = "",
+    [string]$Report = ""
 )
 
 $ErrorActionPreference = "Stop"
+
+# VESPER_ names win; the pre-rename prefix is a fallback when a VESPER_
+# name is unset or empty, so existing settings keep working. Explicit
+# parameters always override both.
+function Get-EnvOrLegacy {
+    param([string]$Suffix)
+    $newValue = [System.Environment]::GetEnvironmentVariable("VESPER_$Suffix")
+    if ($newValue) { return $newValue }
+    $legacyValue = [System.Environment]::GetEnvironmentVariable("LANTERNFALL_$Suffix")
+    if ($legacyValue) { return $legacyValue }
+    return ""
+}
+function Get-EnvIntOrLegacy {
+    param([string]$Suffix, [int]$Default)
+    $value = Get-EnvOrLegacy $Suffix
+    if ($value) { return [int]$value }
+    return $Default
+}
+if (-not $PSBoundParameters.ContainsKey("Width")) { $Width = Get-EnvIntOrLegacy "PLAYTEST_WIDTH" $Width }
+if (-not $PSBoundParameters.ContainsKey("Height")) { $Height = Get-EnvIntOrLegacy "PLAYTEST_HEIGHT" $Height }
+if (-not $PSBoundParameters.ContainsKey("FuzzSeeds")) { $FuzzSeeds = Get-EnvIntOrLegacy "FUZZ_SEEDS" $FuzzSeeds }
+if (-not $PSBoundParameters.ContainsKey("FuzzSteps")) { $FuzzSteps = Get-EnvIntOrLegacy "FUZZ_STEPS" $FuzzSteps }
+if (-not $PSBoundParameters.ContainsKey("ArtifactDir")) { $ArtifactDir = Get-EnvOrLegacy "ARTIFACT_DIR" }
+if (-not $PSBoundParameters.ContainsKey("ScreenshotDir")) { $ScreenshotDir = Get-EnvOrLegacy "SCREENSHOT_DIR" }
+if (-not $PSBoundParameters.ContainsKey("Report")) { $Report = Get-EnvOrLegacy "REPORT" }
 if ($args -contains "--visual" -or $args -contains "-Visual") { $Visual = $true }
 if ($args -contains "--deep" -or $args -contains "-Deep") { $Deep = $true }
 if ($args -contains "--both-resolutions" -or $args -contains "-BothResolutions") { $BothResolutions = $true }

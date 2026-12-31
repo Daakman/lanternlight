@@ -44,7 +44,7 @@ jobs:
       - name: Blind-playtester fuzz (seed 42, 8 seeds, 200 steps)
         timeout-minutes: 10
         env:
-          LANTERNFALL_FUZZ_STRICT: "1"
+          VESPER_FUZZ_STRICT: "1"
         run: dotnet run --project src/VesperInquest.Playtester -- --fuzz --seed 42 --fuzz-seeds 8 --steps 200
 
   godot:

@@ -18,12 +18,13 @@ static class ForbiddenTermsTests
     // not "140k" (the preceding digit is alphanumeric) or "40kb".
     //
     // Documented exceptions (kept minimal and explicit):
-    //  1. "lanternfall" is allowed only as LANTERNFALL_* environment
-    //     variables, which are renamed in a later pass. Namespaces,
-    //     assemblies, project/file-path names, temp-directory prefixes,
-    //     and the Godot assembly name now use VesperInquest, so any
-    //     remaining "lanternfall" identifier — e.g. prose naming the
-    //     old working title, a bare quoted "Lanternfall", or
+    //  1. "lanternfall" is allowed only on the single fallback-prefix
+    //     declaration in VesperEnvironment (src/VesperInquest.Playtester/
+    //     FuzzSupport.cs), which reads the pre-rename prefix when the
+    //     VESPER_ name is unset or empty; see
+    //     IsAllowedLegacyEnvFallbackLine. Every other occurrence — an
+    //     env var read, a namespace, prose naming the old working
+    //     title, a bare quoted "Lanternfall", or
     //     `config/name="Lanternfall"` in project.godot — is flagged.
     //     The old launcher name is not allowed; the launcher is now
     //     "Launch Vesper Inquest.bat".
@@ -57,16 +58,6 @@ static class ForbiddenTermsTests
         "voidborn", "death world", "underhive", "hab-block", "fettered",
         "unfettered", "perils of the", "subtlety", "ubiquitous",
         "near unique", "faithful interpretation", "lanternfall", "40k",
-    ];
-
-    // Occurrences of "lanternfall" that are not player-facing content:
-    // only LANTERNFALL_* environment variables, which are renamed in a
-    // later pass. Counted per line and subtracted from the raw match
-    // count. Everything else — namespaces, assembly names, prose, or a
-    // bare quoted "Lanternfall" — is flagged.
-    static readonly Regex[] AllowedLanternfall =
-    [
-        new(@"\bLANTERNFALL_[A-Z0-9_]+\b"),
     ];
 
     // Allowances for "cell" in the player-facing scan, counted per line
@@ -106,15 +97,12 @@ static class ForbiddenTermsTests
                         continue;
                     if (IsAllowedLegacyDirectoryNameLine(file, lines[i]))
                         continue;
+                    if (IsAllowedLegacyEnvFallbackLine(file, lines[i]))
+                        continue;
                     foreach (var term in ForbiddenTerms)
                     {
                         var count = PatternFor(term).Matches(lines[i]).Count;
                         if (count == 0) continue;
-                        if (term == "lanternfall")
-                        {
-                            count -= AllowedLanternfall.Sum(re => re.Matches(lines[i]).Count);
-                            if (count <= 0) continue;
-                        }
                         hits.Add($"{relative}:{i + 1} [{term}] {lines[i].Trim()}");
                     }
                 }
@@ -164,7 +152,15 @@ static class ForbiddenTermsTests
             Eq(0, UnallowedLanternfallCount("project/assembly_name=\"VesperInquest\""), "new assembly name has no old name");
             Eq(1, UnallowedLanternfallCount("""if (self.GetName().Name == "Lanternfall") return;"""), "old assembly name check flagged");
             Eq(0, UnallowedLanternfallCount("""if (self.GetName().Name == "VesperInquest") return;"""), "new assembly name check has no old name");
-            Eq(0, UnallowedLanternfallCount("LANTERNFALL_FUZZ_STRICT"), "env var allowed pending next pass");
+            Eq(1, UnallowedLanternfallCount("LANTERNFALL_FUZZ_STRICT"), "renamed env var flagged outside the fallback declaration");
+            True(IsAllowedLegacyEnvFallbackLine("src/VesperInquest.Playtester/FuzzSupport.cs",
+                "    const string LegacyPrefix = \"LANTERNFALL_\";"), "fallback prefix declaration allowed");
+            True(!IsAllowedLegacyEnvFallbackLine("src/VesperInquest.Playtester/Program.cs",
+                "    const string LegacyPrefix = \"LANTERNFALL_\";"), "fallback declaration allowed only in FuzzSupport.cs");
+            True(!IsAllowedLegacyEnvFallbackLine("src/VesperInquest.Playtester/FuzzSupport.cs",
+                "    var value = read(\"LANTERNFALL_FUZZ_STRICT\");"), "direct legacy env read flagged");
+            True(!IsAllowedLegacyEnvFallbackLine("src/VesperInquest.Playtester/FuzzSupport.cs",
+                "    // LANTERNFALL_FUZZ_STRICT was the old name"), "prose legacy env name flagged");
             Eq(1, UnallowedLanternfallCount("""var name = "Lanternfall";"""), "bare quoted lanternfall flagged");
             True(IsAllowedLegacyDirectoryNameLine("src/VesperInquest.Core/LegacySaveDirectoryMigration.cs",
                 "    public const string LegacyProjectDirectoryName = \"Lanternfall\";"), "legacy directory constant allowed");
@@ -253,6 +249,28 @@ static class ForbiddenTermsTests
                 "src and godot are not cell-scanned");
         });
 
+        Test("renamed env vars appear only on the fallback-prefix declaration in scanned files", () =>
+        {
+            var root = TestPaths.FindRepoRoot();
+            var legacyEnv = new Regex(@"\bLANTERNFALL_[A-Z0-9_]*\b");
+            var hits = new List<string>();
+            var fallbackLines = 0;
+            foreach (var file in EnumerateScannedFiles(root))
+            {
+                var relative = Path.GetRelativePath(root, file).Replace('\\', '/');
+                var lines = File.ReadAllLines(file);
+                for (var i = 0; i < lines.Length; i++)
+                {
+                    if (!legacyEnv.IsMatch(lines[i])) continue;
+                    if (IsAllowedLegacyEnvFallbackLine(file, lines[i])) { fallbackLines++; continue; }
+                    hits.Add($"{relative}:{i + 1} {lines[i].Trim()}");
+                }
+            }
+            True(hits.Count == 0,
+                "legacy env prefix outside the fallback declaration:\n" + string.Join("\n", hits.Take(20)));
+            Eq(1, fallbackLines, "exactly one fallback-prefix declaration keeps the old prefix readable");
+        });
+
         return tests;
     }
 
@@ -269,11 +287,21 @@ static class ForbiddenTermsTests
             && line.Contains("\"Lanternfall\"", StringComparison.Ordinal);
     }
 
-    static int UnallowedLanternfallCount(string line)
+    // Documented exception 1 (Pass 2): only the LegacyPrefix declaration
+    // in VesperEnvironment may carry the pre-rename prefix. That single
+    // line is the fallback read for renamed environment variables; the
+    // same token on any other line, in any other file, is flagged.
+    static bool IsAllowedLegacyEnvFallbackLine(string file, string line)
     {
-        var count = PatternFor("lanternfall").Matches(line).Count;
-        return count - AllowedLanternfall.Sum(re => re.Matches(line).Count);
+        if (!file.EndsWith("src/VesperInquest.Playtester/FuzzSupport.cs", StringComparison.OrdinalIgnoreCase) &&
+            !file.EndsWith(Path.Combine("src", "VesperInquest.Playtester", "FuzzSupport.cs"), StringComparison.OrdinalIgnoreCase))
+            return false;
+        return line.Contains("const string LegacyPrefix", StringComparison.Ordinal)
+            && line.Contains("\"LANTERNFALL_\"", StringComparison.Ordinal);
     }
+
+    static int UnallowedLanternfallCount(string line) =>
+        PatternFor("lanternfall").Matches(line).Count;
 
     static int UnallowedCellCount(string line)
     {
