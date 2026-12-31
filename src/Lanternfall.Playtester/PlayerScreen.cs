@@ -330,6 +330,15 @@ static class PlayerScreen
             text.AppendLine($"- {upgrade.Label}: {upgrade.Detail}");
 
         Add(actions, view.LeaveLabel, view.LeaveDetail, () => { shell.LeaveSafehouse(); return shell.Screen != ShellScreen.Hub || string.IsNullOrEmpty(shell.LastError); });
+        // Parity with the Godot Hubs: Bren's come-or-stay decision must be
+        // reachable from the Safe House itself, because Leave is blocked
+        // until it is made and the Case screen is not reachable to make it.
+        var bren = view.Party.FirstOrDefault(member =>
+            member.Id == GameShell.CompanionBrenId
+            || (member.Name == "Acolyte Bren" && view.Party.Count > 0 && member.Id != view.Party[0].Id));
+        if (bren is not null)
+            Add(actions, bren.Active ? "Leave Acolyte Bren at the Safe House" : "Take Acolyte Bren with the retinue",
+                view.BrenToggleDetail, () => shell.ToggleBrenAccompanying());
         Add(actions, "Inspect Loadout", view.InspectLoadoutDetail, () => { shell.OpenLoadout(); return true; });
         Add(actions, "Spend Experience", view.SpendXpDetail, () => { shell.OpenSpendXp(); return true; });
         if (shell.RequisitionChoices().Count > 0)
