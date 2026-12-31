@@ -9,8 +9,8 @@
     },
     "max_wounds": 12,
     "wounds": 12,
-    "fate_max": 2,
-    "fate_current": 2
+    "sparks_max": 2,
+    "sparks_current": 2
   },
   "spend_fate": [
     {
@@ -20,7 +20,7 @@
       "values": [4],
       "expected": {
         "ok": true,
-        "fate_current": 1,
+        "sparks_current": 1,
         "heal_roll": 4,
         "healed": 4,
         "wounds": 9
@@ -33,7 +33,7 @@
       "values": [5],
       "expected": {
         "ok": true,
-        "fate_current": 1,
+        "sparks_current": 1,
         "heal_roll": 5,
         "healed": 1,
         "wounds": 12
@@ -47,7 +47,7 @@
       "values": [],
       "expected": {
         "ok": true,
-        "fate_current": 1,
+        "sparks_current": 1,
         "fatigue": 0,
         "conditions": {}
       }
@@ -58,7 +58,7 @@
       "values": [],
       "expected": {
         "ok": true,
-        "fate_current": 1,
+        "sparks_current": 1,
         "reroll": true
       }
     },
@@ -68,7 +68,7 @@
       "values": [],
       "expected": {
         "ok": true,
-        "fate_current": 1,
+        "sparks_current": 1,
         "bonus_dos": 1
       }
     },
@@ -78,37 +78,37 @@
       "values": [],
       "expected": {
         "ok": true,
-        "fate_current": 1,
+        "sparks_current": 1,
         "auto_win_initiative": true
       }
     },
     {
       "id": "out_of_fate_rejected",
       "use_id": "heal_d5_wounds",
-      "fate_current": 0,
+      "sparks_current": 0,
       "wounds": 5,
       "values": [],
       "expected": {
         "ok": false,
-        "reason": "no_fate",
-        "fate_current": 0,
+        "reason": "no_sparks",
+        "sparks_current": 0,
         "wounds": 5
       }
     }
   ],
-  "burn_fate": [
+  "burn_spark": [
     {
       "id": "burn_to_survive",
-      "fate_max": 2,
-      "fate_current": 2,
+      "sparks_max": 2,
+      "sparks_current": 2,
       "wounds": 0,
       "critical_damage": 10,
       "conditions": { "bleeding": 0, "stunned": 1 },
       "expected": {
         "ok": true,
         "survived": true,
-        "fate_max": 1,
-        "fate_current": 1,
+        "sparks_max": 1,
+        "sparks_current": 1,
         "wounds": 1,
         "critical_damage": 9,
         "dead": false,
@@ -117,13 +117,13 @@
     },
     {
       "id": "burn_rejected_at_zero_max",
-      "fate_max": 0,
-      "fate_current": 0,
+      "sparks_max": 0,
+      "sparks_current": 0,
       "wounds": 0,
       "expected": {
         "ok": false,
-        "reason": "no_fate_max",
-        "fate_max": 0,
+        "reason": "no_sparks_max",
+        "sparks_max": 0,
         "wounds": 0
       }
     }
@@ -131,9 +131,9 @@
   "refresh_fate": [
     {
       "id": "refresh_between_missions",
-      "fate_max": 2,
-      "fate_current": 0,
-      "expected": { "fate_max": 2, "fate_current": 2 }
+      "sparks_max": 2,
+      "sparks_current": 0,
+      "expected": { "sparks_max": 2, "sparks_current": 2 }
     }
   ],
   "fatigue": [

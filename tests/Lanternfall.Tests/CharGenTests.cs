@@ -7,9 +7,9 @@ static class CharGenTests
     static readonly string[] MemberKeys =
     [
         "name", "homeworld_id", "career_id", "characteristics", "skills", "talents", "traits", "gear",
-        "max_wounds", "wounds", "corruption", "insanity", "xp", "psychic", "xp_total",
-        "xp_spent", "career_rank", "career_rank_title", "channel_rating", "fate_max", "fate_current",
-        "inventory", "equipped_gear", "influence",
+        "max_wounds", "wounds", "corruption", "fracture", "xp", "psychic", "xp_total",
+        "xp_spent", "career_rank", "career_rank_title", "channel_rating", "sparks_max", "sparks_current",
+        "inventory", "equipped_gear", "sway",
     ];
 
     public static List<(string Name, Action Body)> RunAll()

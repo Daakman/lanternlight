@@ -10,10 +10,10 @@
       "ap": 2,
       "weight_kg": 3.0,
       "max_agility": null,
-      "availability": "common",
+      "availability": "standard",
       "cost_crowns": 40,
       "stackable": true,
-      "description": "Quilted hab-block padding. Cheap, quiet, and easy to hide under a coat."
+      "description": "Quilted tenement padding. Cheap, quiet, and easy to hide under a coat."
     },
     {
       "id": "undercity_wrap",
@@ -23,7 +23,7 @@
       "ap": 1,
       "weight_kg": 1.0,
       "max_agility": null,
-      "availability": "common",
+      "availability": "standard",
       "cost_crowns": 15,
       "stackable": true,
       "description": "Layered cloth and scavenged plates from the lower stacks. A last scrap of protection."
@@ -36,7 +36,7 @@
       "ap": 3,
       "weight_kg": 6.0,
       "max_agility": 45,
-      "availability": "average",
+      "availability": "uncommon",
       "cost_crowns": 120,
       "stackable": false,
       "description": "A Lawkeeper's heavy coat with riveted lining. Turns blades and keeps the rain out."
@@ -62,7 +62,7 @@
       "ap": 5,
       "weight_kg": 8.0,
       "max_agility": 40,
-      "availability": "very_rare",
+      "availability": "hoarded",
       "cost_crowns": 750,
       "stackable": false,
       "description": "A consecrated mantle issued to trusted Magisters. The hood and shoulders are plated against the dark."
@@ -75,7 +75,7 @@
       "ap": 1,
       "weight_kg": 0.5,
       "max_agility": null,
-      "availability": "common",
+      "availability": "standard",
       "cost_crowns": 10,
       "stackable": false,
       "description": "A padded watch cap. Better than a bare skull on the docks."
@@ -88,7 +88,7 @@
       "ap": 3,
       "weight_kg": 2.0,
       "max_agility": null,
-      "availability": "average",
+      "availability": "uncommon",
       "cost_crowns": 80,
       "stackable": false,
       "description": "An open-faced helm issued to night watches. Leaves the eyes clear."
@@ -114,7 +114,7 @@
       "ap": 2,
       "weight_kg": 1.5,
       "max_agility": null,
-      "availability": "common",
+      "availability": "standard",
       "cost_crowns": 25,
       "stackable": false,
       "description": "Padded sleeves with leather plates. Favoured by runners who still want their hands free."
@@ -140,7 +140,7 @@
       "ap": 2,
       "weight_kg": 2.0,
       "max_agility": null,
-      "availability": "common",
+      "availability": "standard",
       "cost_crowns": 30,
       "stackable": false,
       "description": "Quilted trousers with knee patches. Quiet enough for a search."

@@ -345,18 +345,18 @@ static class DialogueCharacterStateTests
             True(shell.LoadGame("owned"), shell.LastError);
         });
 
-        Test("a pending reroll does not report Subtlety as already settled", () =>
+        Test("a pending reroll does not report Discretion as already settled", () =>
         {
             var shell = Fresh();
             FinishWizard(shell);
             True(shell.ChooseCase("depart_for_pier_nine"), shell.LastError);
-            var before = shell.CampaignState!.CaseState!.Subtlety;
+            var before = shell.CampaignState!.CaseState!.Discretion;
             shell.ForcedRoll = 100;
             True(shell.ChooseCase("bribe_watch") || shell.CampaignState.CaseState.PendingReroll is not null, shell.LastError);
             True(shell.CampaignState.CaseState.PendingReroll is not null, "failed bribe should wait for a reroll");
             True(!shell.LastMessage.Contains("is now"), shell.LastMessage);
             True(shell.LastMessage.Contains("not settled"), shell.LastMessage);
-            Eq(before, shell.CampaignState.CaseState.Subtlety);
+            Eq(before, shell.CampaignState.CaseState.Discretion);
         });
 
         LoopCombatant Fighter(string id, string faction, int x, int y, int agility) => new()

@@ -50,8 +50,8 @@
         "next_case_modifiers": {
           "cinder_choir": {
             "bonus_clues": ["pier_nine_mark"],
-            "subtlety_shift": 5,
-            "influence_stipend": 3,
+            "discretion_shift": 5,
+            "sway_stipend": 3,
             "add_flags": ["pier_nine_closed_quietly"]
           }
         }
@@ -69,8 +69,8 @@
         "next_case_modifiers": {
           "cinder_choir": {
             "bonus_clues": [],
-            "subtlety_shift": -5,
-            "influence_stipend": 1,
+            "discretion_shift": -5,
+            "sway_stipend": 1,
             "add_flags": ["pier_nine_closed_loudly"]
           }
         }
@@ -88,8 +88,8 @@
         "next_case_modifiers": {
           "cinder_choir": {
             "bonus_clues": [],
-            "subtlety_shift": -10,
-            "influence_stipend": 0,
+            "discretion_shift": -10,
+            "sway_stipend": 0,
             "add_flags": ["pier_nine_cell_named"]
           }
         }
@@ -109,8 +109,8 @@
         "next_case_modifiers": {
           "lantern_vault": {
             "bonus_clues": ["choir_cipher_copy"],
-            "subtlety_shift": 5,
-            "influence_stipend": 3,
+            "discretion_shift": 5,
+            "sway_stipend": 3,
             "add_flags": ["choir_silenced_quietly"]
           }
         }
@@ -128,8 +128,8 @@
         "next_case_modifiers": {
           "lantern_vault": {
             "bonus_clues": [],
-            "subtlety_shift": -5,
-            "influence_stipend": 1,
+            "discretion_shift": -5,
+            "sway_stipend": 1,
             "add_flags": ["choir_silenced_loudly"]
           }
         }
@@ -147,8 +147,8 @@
         "next_case_modifiers": {
           "lantern_vault": {
             "bonus_clues": [],
-            "subtlety_shift": -10,
-            "influence_stipend": 0,
+            "discretion_shift": -10,
+            "sway_stipend": 0,
             "add_flags": ["choir_cell_named"]
           }
         }
@@ -200,7 +200,7 @@
       "title": "The Hollow Takes the Retinue",
       "summary": "Hollow-Taint or Mental Fracture has gone too far. The Emberreach Arc ends with a retinue that can no longer be trusted with a lantern.",
       "requires": {
-        "min_cell_corruption": 50
+        "min_retinue_corruption": 50
       }
     },
     {
@@ -209,23 +209,23 @@
       "title": "The Hollow Takes the Retinue",
       "summary": "Hollow-Taint or Mental Fracture has gone too far. The Emberreach Arc ends with a retinue that can no longer be trusted with a lantern.",
       "requires": {
-        "min_cell_insanity": 50
+        "min_retinue_fracture": 50
       }
     },
     {
       "id": "cell_burned",
       "priority": 80,
       "title": "The Retinue Is Burned",
-      "summary": "Subtlety is gone, or the vault closed on an exposed retinue. Magister Ivelle pulls the warrant and does not send this retinue back into Emberreach.",
+      "summary": "Discretion is gone, or the vault closed on an exposed retinue. Magister Ivelle pulls the warrant and does not send this retinue back into Emberreach.",
       "requires": {
-        "max_subtlety": 24
+        "max_discretion": 24
       }
     },
     {
       "id": "cell_burned_vault",
       "priority": 79,
       "title": "The Retinue Is Burned",
-      "summary": "Subtlety is gone, or the vault closed on an exposed retinue. Magister Ivelle pulls the warrant and does not send this retinue back into Emberreach.",
+      "summary": "Discretion is gone, or the vault closed on an exposed retinue. Magister Ivelle pulls the warrant and does not send this retinue back into Emberreach.",
       "requires": {
         "endings": { "lantern_vault": "lantern_unmade" }
       }
@@ -241,9 +241,9 @@
           "cinder_choir": "clean_silence",
           "lantern_vault": "vault_sealed"
         },
-        "min_subtlety": 50,
-        "max_cell_corruption": 29,
-        "max_cell_insanity": 29,
+        "min_discretion": 50,
+        "max_retinue_corruption": 29,
+        "max_retinue_fracture": 29,
         "min_standing": { "lanternate_curia": 20 }
       }
     },
@@ -254,7 +254,7 @@
       "summary": "The vault is sealed and the Curia still answers the retinue. The reckoning is quiet, official, and expensive for whoever signed the second book.",
       "requires": {
         "endings": { "lantern_vault": "vault_sealed" },
-        "min_subtlety": 35,
+        "min_discretion": 35,
         "min_standing": { "lanternate_curia": 20 }
       }
     },

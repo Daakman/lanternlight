@@ -143,7 +143,7 @@
       ],
       "fear_rating": 0,
       "swarm_magnitude": 10,
-      "traits": ["pack", "underhive"],
+      "traits": ["pack", "undercity"],
       "ai_role": "skirmisher",
       "loot_tags": ["scrap_coin", "gutter_token"],
       "description": "Starved stack-runners who hunt in knots, knives still wet with ash-market dye."

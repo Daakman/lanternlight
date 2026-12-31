@@ -31,7 +31,7 @@
     {
       "id": "hooded_lantern",
       "name": "Hooded Lantern",
-      "availability": "average",
+      "availability": "uncommon",
       "weight_kg": 1.5,
       "slot": "hand",
       "skill_bonuses": { "awareness": 10 },
@@ -83,7 +83,7 @@
     {
       "id": "vigil_chrono",
       "name": "Vigil-Chrono",
-      "availability": "near_unique",
+      "availability": "fabled",
       "weight_kg": 0.1,
       "slot": "wrist",
       "skill_bonuses": {},
@@ -119,7 +119,7 @@
     {
       "id": "vigil_draught",
       "name": "Vigil Draught",
-      "availability": "average",
+      "availability": "uncommon",
       "weight_kg": 0.1,
       "slot": "belt",
       "skill_bonuses": {},
@@ -135,7 +135,7 @@
     {
       "id": "field_dressing",
       "name": "Field Dressing",
-      "availability": "plentiful",
+      "availability": "stocked",
       "weight_kg": 0.2,
       "slot": "belt",
       "skill_bonuses": {},
@@ -151,7 +151,7 @@
     {
       "id": "far_glass",
       "name": "Far-Glass",
-      "availability": "very_rare",
+      "availability": "hoarded",
       "weight_kg": 0.7,
       "slot": "hand",
       "skill_bonuses": { "awareness": 10 },
@@ -163,7 +163,7 @@
     {
       "id": "case_ledger",
       "name": "Case Ledger",
-      "availability": "common",
+      "availability": "standard",
       "weight_kg": 0.5,
       "slot": "pack",
       "skill_bonuses": { "wits": 10 },
@@ -175,7 +175,7 @@
     {
       "id": "glow_rod",
       "name": "Glow-Rod",
-      "availability": "abundant",
+      "availability": "common",
       "weight_kg": 0.4,
       "slot": "belt",
       "skill_bonuses": {},
@@ -187,7 +187,7 @@
     {
       "id": "evidence_satchel",
       "name": "Evidence Satchel",
-      "availability": "common",
+      "availability": "standard",
       "weight_kg": 0.6,
       "slot": "pack",
       "skill_bonuses": {},
@@ -199,7 +199,7 @@
     {
       "id": "filter_plugs",
       "name": "Filter Plugs",
-      "availability": "ubiquitous",
+      "availability": "everyday",
       "weight_kg": 0.1,
       "slot": "head",
       "skill_bonuses": { "resistance": 0 },

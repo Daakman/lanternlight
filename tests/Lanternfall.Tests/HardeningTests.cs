@@ -113,7 +113,7 @@ static class HardeningTests
 
             shell.CampaignState!.CaseState!.Completed = true;
             shell.CampaignState.CaseState.EndingId = "clean_purge";
-            shell.CampaignState.CaseState.Debrief = new CaseDebrief { XpReward = 10, InfluenceReward = 1, EndingTier = "clean", Summary = "Closed." };
+            shell.CampaignState.CaseState.Debrief = new CaseDebrief { XpReward = 10, SwayReward = 1, EndingTier = "clean", Summary = "Closed." };
             shell.ContinueFromCase();
             Eq(ShellScreen.Hub, shell.Screen);
             Eq("downtime", shell.CampaignState.Phase);
@@ -137,7 +137,7 @@ static class HardeningTests
             FinishWizard(shell);
             shell.CampaignState!.CaseState!.Completed = true;
             shell.CampaignState.CaseState.EndingId = "clean_purge";
-            shell.CampaignState.CaseState.Debrief = new CaseDebrief { XpReward = 8, InfluenceReward = 1, EndingTier = "clean", Summary = "The ledger is closed." };
+            shell.CampaignState.CaseState.Debrief = new CaseDebrief { XpReward = 8, SwayReward = 1, EndingTier = "clean", Summary = "The ledger is closed." };
             True(shell.SaveGame("debrief"));
             var loaded = Fresh(saveDir: dir);
             True(loaded.LoadGame("debrief"), loaded.LastError);
@@ -307,7 +307,7 @@ static class HardeningTests
 
         Test("differential dump is stable json", () =>
         {
-            const string expected = """{"fate_heal":{"fate_current":1,"heal_roll":3,"healed":3,"ok":true,"rng_used":1,"wounds":7},"incapacitation":{"incapacitated":true,"wounds":0},"save_load":{"checksum":"c5b22c855e43caf9db8d2956f801103ccd6b9e4ab5683f0b7dc8b8d515ee2e2f","leader_id":"lead","ok":true,"wounds":9,"xp_total":40},"tactical_hit_location":{"cover_ap":2,"damage_dealt":0,"defender_wounds":40,"hit":true,"hit_location":"body","location_ap":8,"mapping":{"1":"right_arm","10":"head","100":"left_leg","11":"right_arm","20":"head","21":"right_arm","30":"head","31":"right_arm","70":"right_arm","71":"right_arm","85":"body","86":"right_leg"},"roll":93,"soak":8},"xp":{"career_rank":1,"xp":40,"xp_total":40}}""";
+            const string expected = """{"fate_heal":{"sparks_current":1,"heal_roll":3,"healed":3,"ok":true,"rng_used":1,"wounds":7},"incapacitation":{"incapacitated":true,"wounds":0},"save_load":{"checksum":"500447fcce1073ba75225ddb46605a104f802b18e2e7070e6b12ba203113a319","leader_id":"lead","ok":true,"wounds":9,"xp_total":40},"tactical_hit_location":{"cover_ap":2,"damage_dealt":0,"defender_wounds":40,"hit":true,"hit_location":"body","location_ap":8,"mapping":{"1":"right_arm","10":"head","100":"left_leg","11":"right_arm","20":"head","21":"right_arm","30":"head","31":"right_arm","70":"right_arm","71":"right_arm","85":"body","86":"right_leg"},"roll":93,"soak":8},"xp":{"career_rank":1,"xp":40,"xp_total":40}}""";
             var actual = DifferentialDump.Run();
             using var expectedDoc = JsonDocument.Parse(expected);
             using var actualDoc = JsonDocument.Parse(actual);

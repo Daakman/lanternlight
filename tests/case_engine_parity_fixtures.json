@@ -62,7 +62,7 @@
   "gating": [
     {
       "id": "briefing_opens_before_the_field",
-      "subtlety": 50,
+      "discretion": 50,
       "seals": 0,
       "steps": [],
       "expected_choice_ids": [
@@ -75,7 +75,7 @@
     },
     {
       "id": "flash_requires_seal",
-      "subtlety": 50,
+      "discretion": 50,
       "seals": 0,
       "steps": [
         {
@@ -96,7 +96,7 @@
     },
     {
       "id": "flash_available_with_seal",
-      "subtlety": 50,
+      "discretion": 50,
       "seals": 1,
       "steps": [
         {
@@ -118,7 +118,7 @@
     },
     {
       "id": "quiet_purge_locked_without_clues",
-      "subtlety": 50,
+      "discretion": 50,
       "seals": 0,
       "steps": [
         {
@@ -142,7 +142,7 @@
     },
     {
       "id": "quiet_and_named_purge_unlocked",
-      "subtlety": 50,
+      "discretion": 50,
       "seals": 2,
       "steps": [
         {
@@ -224,7 +224,7 @@
         "clues_found": [
           "ash_stain"
         ],
-        "insanity_delta": 1
+        "fracture_delta": 1
       }
     },
     {
@@ -257,7 +257,7 @@
           "ash_stain",
           "ash_ledger_page"
         ],
-        "insanity_delta": 0
+        "fracture_delta": 0
       }
     },
     {
@@ -281,7 +281,7 @@
         "clues_found": [
           "ash_stain"
         ],
-        "insanity_delta": 0
+        "fracture_delta": 0
       }
     },
     {
@@ -303,14 +303,14 @@
         "final_target": 110,
         "assist_bonus": 20,
         "clues_found": [],
-        "subtlety": 50
+        "discretion": 50
       }
     }
   ],
   "playthroughs": [
     {
       "id": "clean_purge",
-      "subtlety": 50,
+      "discretion": 50,
       "seals": 2,
       "steps": [
         {
@@ -381,17 +381,17 @@
           "cinder_brand",
           "unlight_rite"
         ],
-        "subtlety": 65,
+        "discretion": 65,
         "seals": 2,
-        "influence_delta": 3,
+        "sway_delta": 3,
         "corruption_delta": 0,
-        "insanity_delta": 1,
+        "fracture_delta": 1,
         "pending_encounter": null,
         "completed": true,
         "ending_id": "clean_purge",
         "debrief": {
           "xp_reward": 450,
-          "influence_reward": 8,
+          "sway_reward": 8,
           "ending_tier": "clean",
           "summary": "The retinue closed Pier Nine without a harbour riot. The ash-ledger and the buyer mark reached Magister Ivelle intact."
         },
@@ -400,7 +400,7 @@
     },
     {
       "id": "compromised_victory",
-      "subtlety": 50,
+      "discretion": 50,
       "seals": 2,
       "steps": [
         {
@@ -452,11 +452,11 @@
           "ash_ledger_page",
           "cinder_brand"
         ],
-        "subtlety": 0,
+        "discretion": 0,
         "seals": 0,
-        "influence_delta": 2,
+        "sway_delta": 2,
         "corruption_delta": 1,
-        "insanity_delta": 0,
+        "fracture_delta": 0,
         "pending_encounter": {
           "encounter_id": "barge_purge",
           "adversary_ids": [
@@ -470,7 +470,7 @@
         "ending_id": "compromised_victory",
         "debrief": {
           "xp_reward": 300,
-          "influence_reward": 4,
+          "sway_reward": 4,
           "ending_tier": "compromised",
           "summary": "The ash trade on Pier Nine is broken for a season. The retinue's cover is thinner, and the harbour will remember the noise."
         },
@@ -479,7 +479,7 @@
     },
     {
       "id": "cell_exposed",
-      "subtlety": 50,
+      "discretion": 50,
       "seals": 0,
       "steps": [
         {
@@ -521,17 +521,17 @@
           "withdrew_late"
         ],
         "clues_found": [],
-        "subtlety": 5,
+        "discretion": 5,
         "seals": 0,
-        "influence_delta": 0,
+        "sway_delta": 0,
         "corruption_delta": 0,
-        "insanity_delta": 0,
+        "fracture_delta": 0,
         "pending_encounter": null,
         "completed": true,
         "ending_id": "cell_exposed",
         "debrief": {
           "xp_reward": 120,
-          "influence_reward": 0,
+          "sway_reward": 0,
           "ending_tier": "exposed",
           "summary": "Pier Nine kept its book, or destroyed it. The retinue is exposed, and the next investigation will start from a colder room."
         },
@@ -540,7 +540,7 @@
     }
   ],
   "export_import": {
-    "subtlety": 50,
+    "discretion": 50,
     "seals": 2,
     "steps": [
       {
@@ -569,11 +569,11 @@
       "clues_found": [
         "ash_stain"
       ],
-      "subtlety": 55,
+      "discretion": 55,
       "seals": 2,
-      "influence_delta": 0,
+      "sway_delta": 0,
       "corruption_delta": 0,
-      "insanity_delta": 0,
+      "fracture_delta": 0,
       "pending_encounter": null,
       "completed": false,
       "ending_id": null,

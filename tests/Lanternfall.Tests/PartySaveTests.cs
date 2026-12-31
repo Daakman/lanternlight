@@ -58,20 +58,20 @@ static class PartySaveTests
 
         Test("member snapshot round-trips serialized fields", () =>
         {
-            var snap = new MemberSnapshot { Name = "Hero", Fatigue = 2, FateCurrent = 1, FateMax = 2, Wounds = 12, MaxWounds = 12 };
+            var snap = new MemberSnapshot { Name = "Hero", Fatigue = 2, SparksCurrent = 1, SparksMax = 2, Wounds = 12, MaxWounds = 12 };
             Eq("Hero", snap.Name);
             Eq(2, snap.Fatigue);
-            Eq(1, snap.FateCurrent);
+            Eq(1, snap.SparksCurrent);
             snap.Wounds = Math.Max(1, snap.Wounds - 1);
             Eq(11, snap.Wounds);
-            True(!snap.ToDict().ContainsKey("fate_points"));
+            True(!snap.ToDict().ContainsKey("sparks_points"));
             var legacy = MemberSnapshot.FromDict(new Dictionary<string, object?>
             {
                 ["name"] = "Hero",
-                ["fate_points"] = 3,
+                ["sparks_points"] = 3,
             });
-            Eq(3, legacy.FateMax);
-            Eq(3, legacy.FateCurrent);
+            Eq(3, legacy.SparksMax);
+            Eq(3, legacy.SparksCurrent);
         });
 
         Test("party max size bounds", () =>
@@ -135,8 +135,8 @@ static class PartySaveTests
                     var id = $"{fixture.GetProperty("id").GetString()} {expectedMember.Name}";
                     if (expected.TryGetProperty("fatigue", out var fatigue)) Eq(fatigue.GetInt32(), snap.Fatigue, id);
                     if (expected.TryGetProperty("wounds", out var wounds)) Eq(wounds.GetInt32(), snap.Wounds, id);
-                    if (expected.TryGetProperty("fate_current", out var fate)) Eq(fate.GetInt32(), snap.FateCurrent, id);
-                    if (expected.TryGetProperty("fate_max", out var fateMax)) Eq(fateMax.GetInt32(), snap.FateMax, id);
+                    if (expected.TryGetProperty("sparks_current", out var fate)) Eq(fate.GetInt32(), snap.SparksCurrent, id);
+                    if (expected.TryGetProperty("sparks_max", out var sparksMax)) Eq(sparksMax.GetInt32(), snap.SparksMax, id);
                 }
             }
         });
@@ -170,9 +170,9 @@ static class PartySaveTests
             Eq(save.GetProperty("checksum").GetString(), SaveLoad.Str(loaded, "checksum"));
             Eq("vess", ((CellParty)loaded["party"]!).LeaderId);
             var investigation = (Dictionary<string, object?>)((Dictionary<string, object?>)loaded["payload"]!)["investigation_state"]!;
-            Eq(42, SaveLoad.Int(investigation, "subtlety"));
-            var influence = (Dictionary<string, object?>)investigation["influence"]!;
-            Eq(30, Convert.ToInt32(influence["anael"]));
+            Eq(42, SaveLoad.Int(investigation, "discretion"));
+            var sway = (Dictionary<string, object?>)investigation["sway"]!;
+            Eq(30, Convert.ToInt32(sway["anael"]));
         });
 
         Test("save text round trip keeps checksum", () =>
@@ -304,11 +304,11 @@ static class PartySaveTests
             }
         });
 
-        Test("default investigation state has subtlety and influence", () =>
+        Test("default investigation state has discretion and sway", () =>
         {
             var state = SaveLoad.DefaultInvestigationState();
-            Eq(50, SaveLoad.Int(state, "subtlety"));
-            True(state["influence"] is Dictionary<string, object?>);
+            Eq(50, SaveLoad.Int(state, "discretion"));
+            True(state["sway"] is Dictionary<string, object?>);
             True(state.ContainsKey("clues") && state.ContainsKey("leads"));
             Eq(2, SaveLoad.CurrentSchemaVersion);
         });
@@ -329,8 +329,8 @@ static class PartySaveTests
             ["max_wounds"] = 12,
             ["wounds"] = 12,
             ["fatigue"] = 0,
-            ["fate_max"] = 2,
-            ["fate_current"] = 2,
+            ["sparks_max"] = 2,
+            ["sparks_current"] = 2,
             ["inventory"] = (inventory ?? []).Cast<object?>().ToList(),
         },
     };

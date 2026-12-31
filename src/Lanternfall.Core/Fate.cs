@@ -8,8 +8,8 @@ public sealed record FateSpendResult(
     string? Reason,
     string UseId,
     string? Effect,
-    int FateCurrent,
-    int FateMax,
+    int SparksCurrent,
+    int SparksMax,
     int Healed,
     int? HealRoll,
     int Wounds,
@@ -23,8 +23,8 @@ public sealed record FateSpendResult(
 public sealed record FateBurnResult(
     bool Ok,
     string? Reason,
-    int FateMax,
-    int FateCurrent,
+    int SparksMax,
+    int SparksCurrent,
     int Wounds,
     int CriticalDamage,
     IReadOnlyList<string> ClearedConditions,
@@ -35,32 +35,44 @@ public sealed record FateBurnResult(
 /// Ported from prototype/fate.py.</summary>
 public static class Fate
 {
-    /// <summary>Reads Lantern-Sparks from a serialized member. Older payloads
-    /// that only have <c>fate_points</c> hydrate both current and max from that
-    /// legacy pool. New payloads use <c>fate_current</c> / <c>fate_max</c>.</summary>
-    public static (int FateMax, int FateCurrent) ReadFate(IDictionary<string, object?> payload, int defaultMax = 2)
+    /// <summary>Reads Lantern-Sparks from a serialized member. New payloads use
+    /// <c>sparks_current</c> / <c>sparks_max</c>. Pre-rename saves used
+    /// <c>fate_max</c> / <c>fate_current</c> / <c>fate_points</c>, and the
+    /// pre-rename pool key <c>fate</c> (a plain integer) and
+    /// <c>sparks_points</c>; those hydrate both current and max when the new
+    /// keys are absent.</summary>
+    public static (int SparksMax, int SparksCurrent) ReadFate(IDictionary<string, object?> payload, int defaultMax = 2)
     {
-        var hasMax = payload.TryGetValue("fate_max", out var maxVal) && maxVal is not null;
-        var hasCurrent = payload.TryGetValue("fate_current", out var curVal) && curVal is not null;
+        var hasMax = payload.TryGetValue("sparks_max", out var maxVal) && maxVal is not null;
+        var hasCurrent = payload.TryGetValue("sparks_current", out var curVal) && curVal is not null;
+        var legacyMax = payload.TryGetValue("fate_max", out var legacyMaxVal) && legacyMaxVal is not null;
+        var legacyCurrent = payload.TryGetValue("fate_current", out var legacyCurrentVal) && legacyCurrentVal is not null;
         var hasLegacy = payload.TryGetValue("fate_points", out var legVal) && legVal is not null;
-        var fateMax = hasMax ? SaveLoad.Int(payload, "fate_max", 0) : 0;
-        var fateCurrent = hasCurrent ? SaveLoad.Int(payload, "fate_current", 0) : 0;
-        var fatePoints = hasLegacy ? SaveLoad.Int(payload, "fate_points", 0) : 0;
-        if (!hasMax)
-            fateMax = !hasCurrent && hasLegacy ? fatePoints : defaultMax;
-        if (!hasCurrent)
-            fateCurrent = hasMax ? fateMax : hasLegacy ? fatePoints : defaultMax;
-        return (Math.Max(0, fateMax), Math.Max(0, fateCurrent));
+        var hasPool = payload.TryGetValue("sparks_points", out var poolVal) && poolVal is not null;
+        var hasPlain = payload.TryGetValue("fate", out var plainVal) && plainVal is not null;
+        var sparksMax = hasMax ? SaveLoad.Int(payload, "sparks_max", 0)
+            : legacyMax ? SaveLoad.Int(payload, "fate_max", 0) : 0;
+        var sparksCurrent = hasCurrent ? SaveLoad.Int(payload, "sparks_current", 0)
+            : legacyCurrent ? SaveLoad.Int(payload, "fate_current", 0) : 0;
+        var poolValue = hasLegacy ? SaveLoad.Int(payload, "fate_points", 0)
+            : hasPool ? SaveLoad.Int(payload, "sparks_points", 0)
+            : hasPlain ? SaveLoad.Int(payload, "fate", 0) : 0;
+        var hasPoolValue = hasLegacy || hasPool || hasPlain;
+        if (!hasMax && !legacyMax)
+            sparksMax = !hasCurrent && !legacyCurrent && hasPoolValue ? poolValue : defaultMax;
+        if (!hasCurrent && !legacyCurrent)
+            sparksCurrent = hasMax || legacyMax ? sparksMax : hasPoolValue ? poolValue : defaultMax;
+        return (Math.Max(0, sparksMax), Math.Max(0, sparksCurrent));
     }
 
     public static MemberSnapshot EnsureFateState(MemberSnapshot character, GameData? data = null)
     {
         var defaultMax = 2;
         if (data is not null)
-            defaultMax = JsonHelpers.IntOr(data["fate"], "starting_fate_max", 2);
-        if (character.FateMax < 0) character.FateMax = defaultMax;
-        character.FateMax = Math.Max(0, character.FateMax);
-        character.FateCurrent = Math.Max(0, Math.Min(character.FateCurrent, character.FateMax));
+            defaultMax = JsonHelpers.IntOr(data["fate"], "starting_sparks_max", 2);
+        if (character.SparksMax < 0) character.SparksMax = defaultMax;
+        character.SparksMax = Math.Max(0, character.SparksMax);
+        character.SparksCurrent = Math.Max(0, Math.Min(character.SparksCurrent, character.SparksMax));
         return character;
     }
 
@@ -69,15 +81,15 @@ public static class Fate
         EnsureFateState(character, data);
         Conditions.EnsureConditionState(character);
         if (useId == data["fate"].GetProperty("burn").GetProperty("id").GetString())
-            throw new ArgumentException("burn_fate is not a spend use; call BurnFateToSurvive");
+            throw new ArgumentException("burn_spark is not a spend use; call BurnFateToSurvive");
         var use = GameData.ById(data["fate"].GetProperty("uses"), useId, "fate use");
         var cost = JsonHelpers.IntOr(use, "cost", JsonHelpers.IntOr(data["fate"], "spend_cost", 1));
-        if (character.FateCurrent < cost)
+        if (character.SparksCurrent < cost)
         {
-            return new FateSpendResult(false, "no_fate", useId, null, character.FateCurrent, character.FateMax,
+            return new FateSpendResult(false, "no_sparks", useId, null, character.SparksCurrent, character.SparksMax,
                 0, null, character.Wounds, 0, false, false, [], character.Fatigue);
         }
-        character.FateCurrent -= cost;
+        character.SparksCurrent -= cost;
         var effect = use.GetProperty("effect").GetString()!;
         var healed = 0;
         int? healRoll = null;
@@ -129,7 +141,7 @@ public static class Fate
             default:
                 throw new ArgumentException($"unknown fate effect: '{effect}'");
         }
-        return new FateSpendResult(true, null, useId, effect, character.FateCurrent, character.FateMax,
+        return new FateSpendResult(true, null, useId, effect, character.SparksCurrent, character.SparksMax,
             healed, healRoll, character.Wounds, bonusDos, reroll, autoWin, cleared, character.Fatigue);
     }
 
@@ -139,13 +151,13 @@ public static class Fate
         Conditions.EnsureConditionState(character);
         JsonElement burn = default;
         var hasBurn = data is not null && data["fate"].TryGetProperty("burn", out burn);
-        if (character.FateMax <= 0)
+        if (character.SparksMax <= 0)
         {
-            return new FateBurnResult(false, "no_fate_max", character.FateMax, character.FateCurrent,
+            return new FateBurnResult(false, "no_sparks_max", character.SparksMax, character.SparksCurrent,
                 character.Wounds, character.CriticalDamage, [], false, character.Dead);
         }
-        character.FateMax -= 1;
-        character.FateCurrent = Math.Min(character.FateCurrent, character.FateMax);
+        character.SparksMax -= 1;
+        character.SparksCurrent = Math.Min(character.SparksCurrent, character.SparksMax);
         var remaining = hasBurn ? JsonHelpers.IntOr(burn, "wounds_remaining", 1) : 1;
         character.Wounds = remaining;
         var clearFatal = !hasBurn || JsonHelpers.BoolOr(burn, "clears_fatal_critical", true);
@@ -162,14 +174,14 @@ public static class Fate
                 cleared.Add(conditionId);
             }
         }
-        return new FateBurnResult(true, null, character.FateMax, character.FateCurrent, character.Wounds,
+        return new FateBurnResult(true, null, character.SparksMax, character.SparksCurrent, character.Wounds,
             character.CriticalDamage, cleared, true, character.Dead);
     }
 
-    public static (int FateMax, int FateCurrent) RefreshFate(MemberSnapshot character, GameData? data = null)
+    public static (int SparksMax, int SparksCurrent) RefreshFate(MemberSnapshot character, GameData? data = null)
     {
         EnsureFateState(character, data);
-        character.FateCurrent = character.FateMax;
-        return (character.FateMax, character.FateCurrent);
+        character.SparksCurrent = character.SparksMax;
+        return (character.SparksMax, character.SparksCurrent);
     }
 }

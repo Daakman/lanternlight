@@ -32,7 +32,7 @@ static class InvestigationParity
                 Characteristics = chars,
                 Skills = skills,
                 Talents = talents,
-                Influence = spec.TryGetProperty("influence", out var inf) ? inf.GetInt32() : baseSpec.GetProperty("influence").GetInt32(),
+                Sway = spec.TryGetProperty("sway", out var inf) ? inf.GetInt32() : baseSpec.GetProperty("sway").GetInt32(),
                 Fatigue = spec.TryGetProperty("fatigue", out var fat) ? fat.GetInt32() : 0,
                 MaxWounds = baseSpec.GetProperty("max_wounds").GetInt32(),
                 Wounds = baseSpec.GetProperty("wounds").GetInt32(),
@@ -41,28 +41,28 @@ static class InvestigationParity
 
         Test("investigation data file loads", () =>
         {
-            Eq(50, data["investigation"].GetProperty("subtlety").GetProperty("default").GetInt32());
-            Eq(25, data["investigation"].GetProperty("influence").GetProperty("default").GetInt32());
-            Eq(-60, data["investigation"].GetProperty("availability_modifiers").GetProperty("near_unique").GetInt32());
+            Eq(50, data["investigation"].GetProperty("discretion").GetProperty("default").GetInt32());
+            Eq(25, data["investigation"].GetProperty("sway").GetProperty("default").GetInt32());
+            Eq(-60, data["investigation"].GetProperty("availability_modifiers").GetProperty("fabled").GetInt32());
             var generated = new MemberSnapshot { Name = "Hero", HomeworldId = "foundry_world", CareerId = "case_scribe" };
-            Eq(25, generated.Influence);
+            Eq(25, generated.Sway);
         });
 
-        Test("legacy saves hydrate default influence", () =>
+        Test("legacy saves hydrate default sway", () =>
         {
             var generated = new MemberSnapshot { Name = "Hero", HomeworldId = "spire_city", CareerId = "lanternate_watcher" };
-            generated.Influence = 41;
+            generated.Sway = 41;
             var payload = generated.ToDict();
-            Eq(41, MemberSnapshot.FromDict(payload).Influence);
-            payload.Remove("influence");
-            Eq(25, MemberSnapshot.FromDict(payload).Influence);
+            Eq(41, MemberSnapshot.FromDict(payload).Sway);
+            payload.Remove("sway");
+            Eq(25, MemberSnapshot.FromDict(payload).Sway);
         });
 
-        Test("subtlety band parity fixtures", () =>
+        Test("discretion band parity fixtures", () =>
         {
-            foreach (var fixture in Fixtures().GetProperty("subtlety_bands").EnumerateArray())
+            foreach (var fixture in Fixtures().GetProperty("discretion_bands").EnumerateArray())
             {
-                var band = Investigation.GetSubtletyBand(fixture.GetProperty("subtlety").GetInt32(), data);
+                var band = Investigation.GetDiscretionBand(fixture.GetProperty("discretion").GetInt32(), data);
                 Eq(fixture.GetProperty("id").GetString(), band.Id);
                 Eq(fixture.GetProperty("label").GetString(), band.Label);
                 Eq(fixture.GetProperty("covert_modifier").GetInt32(), band.CovertModifier);
@@ -70,30 +70,30 @@ static class InvestigationParity
             }
         });
 
-        Test("adjust subtlety parity fixtures", () =>
+        Test("adjust discretion parity fixtures", () =>
         {
-            foreach (var fixture in Fixtures().GetProperty("adjust_subtlety").EnumerateArray())
+            foreach (var fixture in Fixtures().GetProperty("adjust_discretion").EnumerateArray())
             {
-                var cell = Investigation.NewCell(data, subtlety: fixture.GetProperty("subtlety").GetInt32());
-                var result = Investigation.AdjustSubtlety(cell, fixture.GetProperty("delta").GetInt32(), data, fixture.GetProperty("reason").GetString()!);
+                var cell = Investigation.NewCell(data, discretion: fixture.GetProperty("discretion").GetInt32());
+                var result = Investigation.AdjustDiscretion(cell, fixture.GetProperty("delta").GetInt32(), data, fixture.GetProperty("reason").GetString()!);
                 var expected = fixture.GetProperty("expected");
                 var id = fixture.GetProperty("id").GetString();
-                Eq(expected.GetProperty("subtlety").GetInt32(), result.Subtlety, id);
+                Eq(expected.GetProperty("discretion").GetInt32(), result.Discretion, id);
                 Eq(expected.GetProperty("delta").GetInt32(), result.Delta, id);
                 Eq(expected.GetProperty("band_id").GetString(), result.BandId, id);
                 Eq(expected.GetProperty("covert_modifier").GetInt32(), result.CovertModifier, id);
             }
         });
 
-        Test("subtlety event parity fixtures", () =>
+        Test("discretion event parity fixtures", () =>
         {
-            foreach (var fixture in Fixtures().GetProperty("subtlety_events").EnumerateArray())
+            foreach (var fixture in Fixtures().GetProperty("discretion_events").EnumerateArray())
             {
-                var cell = Investigation.NewCell(data, subtlety: fixture.GetProperty("start").GetInt32());
-                var result = Investigation.ApplySubtletyEvent(cell, fixture.GetProperty("id").GetString()!, data);
+                var cell = Investigation.NewCell(data, discretion: fixture.GetProperty("start").GetInt32());
+                var result = Investigation.ApplyDiscretionEvent(cell, fixture.GetProperty("id").GetString()!, data);
                 var expected = fixture.GetProperty("expected");
                 var id = fixture.GetProperty("id").GetString();
-                Eq(expected.GetProperty("subtlety").GetInt32(), result.Subtlety, id);
+                Eq(expected.GetProperty("discretion").GetInt32(), result.Discretion, id);
                 Eq(expected.GetProperty("delta").GetInt32(), result.Delta, id);
                 Eq(expected.GetProperty("band_id").GetString(), result.BandId, id);
                 Eq(expected.GetProperty("heat").GetInt32(), result.Heat, id);
@@ -107,8 +107,8 @@ static class InvestigationParity
             {
                 var character = FixtureCharacter(fixture);
                 CellState? cell = null;
-                if (fixture.TryGetProperty("subtlety", out var subtlety) || BoolOr(fixture, "flash_seal", false))
-                    cell = Investigation.NewCell(data, subtlety: fixture.TryGetProperty("subtlety", out subtlety) ? subtlety.GetInt32() : 50);
+                if (fixture.TryGetProperty("discretion", out var discretion) || BoolOr(fixture, "flash_seal", false))
+                    cell = Investigation.NewCell(data, discretion: fixture.TryGetProperty("discretion", out discretion) ? discretion.GetInt32() : 50);
                 var result = Investigation.RequisitionItem(
                     new StubRng(Values(fixture)), character, fixture.GetProperty("item_id").GetString()!, data,
                     cell, BoolOr(fixture, "flash_seal", false));
@@ -124,9 +124,9 @@ static class InvestigationParity
                 if (expected.TryGetProperty("streetwise_bonus", out var street)) Eq(street.GetInt32(), result.StreetwiseBonus, id);
                 if (expected.TryGetProperty("seal_bonus", out var seal)) Eq(seal.GetInt32(), result.SealBonus, id);
                 if (expected.TryGetProperty("scrutiny_modifier", out var scrutiny)) Eq(scrutiny.GetInt32(), result.ScrutinyModifier, id);
-                Eq(expected.TryGetProperty("subtlety_delta", out var sd) ? sd.GetInt32() : 0, result.SubtletyDelta, id);
+                Eq(expected.TryGetProperty("discretion_delta", out var sd) ? sd.GetInt32() : 0, result.DiscretionDelta, id);
                 Eq(expected.GetProperty("inventory_contains").GetBoolean(), character.Inventory.Contains(fixture.GetProperty("item_id").GetString()!), id);
-                if (expected.TryGetProperty("subtlety", out var left)) Eq(left.GetInt32(), cell!.Subtlety, id);
+                if (expected.TryGetProperty("discretion", out var left)) Eq(left.GetInt32(), cell!.Discretion, id);
             }
         });
 
@@ -135,7 +135,7 @@ static class InvestigationParity
             foreach (var fixture in Fixtures().GetProperty("investigation").EnumerateArray())
             {
                 var character = FixtureCharacter(fixture);
-                var cell = Investigation.NewCell(data, subtlety: fixture.GetProperty("subtlety").GetInt32());
+                var cell = Investigation.NewCell(data, discretion: fixture.GetProperty("discretion").GetInt32());
                 var result = Investigation.InvestigateLead(
                     new StubRng(Values(fixture)), character, cell,
                     fixture.GetProperty("lead_id").GetString()!,

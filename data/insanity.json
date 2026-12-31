@@ -1,6 +1,6 @@
 {
   "$comment": "Original Vesper Inquest Mental Fracture, Trauma, Disorder, Fear, and Shock rules.",
-  "meter": "insanity",
+  "meter": "fracture",
   "min": 0,
   "max": 100,
   "thresholds": [10, 40, 60, 80],
@@ -125,9 +125,9 @@
       "name": "Blank Hour",
       "min": 76,
       "max": 88,
-      "immediate": { "lost_time_hours": 1, "insanity_points": 1 },
+      "immediate": { "lost_time_hours": 1, "fracture_points": 1 },
       "willpower_test": true,
-      "mitigated": { "lost_time_hours": 0, "insanity_points": 0 },
+      "mitigated": { "lost_time_hours": 0, "fracture_points": 0 },
       "description": "A stretch of the case is simply gone. The notebook does not remember writing itself."
     },
     {
@@ -135,9 +135,9 @@
       "name": "Hollow Echo",
       "min": 89,
       "max": 100,
-      "immediate": { "insanity_points": 2, "willpower_penalty_hours": 1 },
+      "immediate": { "fracture_points": 2, "willpower_penalty_hours": 1 },
       "willpower_test": true,
-      "mitigated": { "insanity_points": 1, "willpower_penalty_hours": 0 },
+      "mitigated": { "fracture_points": 1, "willpower_penalty_hours": 0 },
       "description": "Something answers from inside the skull. Even a successful stand leaves a bruise."
     }
   ],
@@ -172,9 +172,9 @@
       "min": 17,
       "max": 24,
       "modifiers": {
-        "minor": { "fellowship_penalty": 5 },
-        "severe": { "fellowship_penalty": 10, "trust_party": false },
-        "acute": { "fellowship_penalty": 20, "must_test_to_accept_aid": true }
+        "minor": { "presence_penalty": 5 },
+        "severe": { "presence_penalty": 10, "trust_party": false },
+        "acute": { "presence_penalty": 20, "must_test_to_accept_aid": true }
       },
       "description": "Every kindness is a ledger entry. Every ally is a future witness for the other side."
     },
@@ -258,7 +258,7 @@
       "modifiers": {
         "minor": { "cannot_accept_surrender_without_test": true },
         "severe": { "must_finish_downed_foes": true },
-        "acute": { "fellowship_penalty": 15, "allies_fear_you": true }
+        "acute": { "presence_penalty": 15, "allies_fear_you": true }
       },
       "description": "Mercy looks like a door left open. You close every door, including the ones that were never threats."
     },
@@ -301,7 +301,7 @@
       "name": "Startled",
       "min": 1,
       "max": 20,
-      "insanity_points": 0,
+      "fracture_points": 0,
       "effects": { "next_test_penalty": 0 },
       "description": "A sharp breath. You keep the weapon up."
     },
@@ -310,7 +310,7 @@
       "name": "Shaken",
       "min": 21,
       "max": 40,
-      "insanity_points": 0,
+      "fracture_points": 0,
       "effects": { "next_test_penalty": 10 },
       "description": "The hands remember the sight after the eyes have left it."
     },
@@ -319,7 +319,7 @@
       "name": "Reeling",
       "min": 41,
       "max": 60,
-      "insanity_points": 1,
+      "fracture_points": 1,
       "effects": { "half_action_only": true },
       "description": "The world tilts. You can still act, but only at half pace."
     },
@@ -328,7 +328,7 @@
       "name": "Terrified",
       "min": 61,
       "max": 80,
-      "insanity_points": 1,
+      "fracture_points": 1,
       "effects": { "flee_or_cower": true },
       "description": "Courage becomes a rumour. Distance or a corner looks like safety."
     },
@@ -337,8 +337,8 @@
       "name": "Broken Nerve",
       "min": 81,
       "max": 100,
-      "insanity_points": 2,
-      "effects": { "cannot_act_rounds": 1, "insanity_points": 2 },
+      "fracture_points": 2,
+      "effects": { "cannot_act_rounds": 1, "fracture_points": 2 },
       "description": "The nerve simply parts. One round is lost to shaking and prayer."
     },
     {
@@ -346,7 +346,7 @@
       "name": "Catatonic",
       "min": 101,
       "max": 120,
-      "insanity_points": 3,
+      "fracture_points": 3,
       "effects": { "helpless_rounds": 2 },
       "description": "You sit inside the body and cannot find the door."
     },
@@ -355,7 +355,7 @@
       "name": "Mind-Rending Shock",
       "min": 121,
       "max": 140,
-      "insanity_points": 4,
+      "fracture_points": 4,
       "effects": { "helpless_rounds": 3, "gain_disorder": true },
       "description": "Something in the mind tears along an old seam."
     },
@@ -364,7 +364,7 @@
       "name": "Collapse",
       "min": 141,
       "max": 999,
-      "insanity_points": 5,
+      "fracture_points": 5,
       "effects": { "helpless_rounds": 4, "gain_disorder": true },
       "description": "The self folds. Allies drag a breathing weight out of the dark."
     }

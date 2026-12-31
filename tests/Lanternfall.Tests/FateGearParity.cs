@@ -30,8 +30,8 @@ static class FateGearParity
                 MaxWounds = spec.TryGetProperty("max_wounds", out var mw) ? mw.GetInt32() : baseSpec.GetProperty("max_wounds").GetInt32(),
                 Wounds = spec.TryGetProperty("wounds", out var w) ? w.GetInt32() : baseSpec.GetProperty("wounds").GetInt32(),
                 CriticalDamage = spec.TryGetProperty("critical_damage", out var cd) ? cd.GetInt32() : 0,
-                FateMax = spec.TryGetProperty("fate_max", out var fm) ? fm.GetInt32() : baseSpec.GetProperty("fate_max").GetInt32(),
-                FateCurrent = spec.TryGetProperty("fate_current", out var fc) ? fc.GetInt32() : baseSpec.GetProperty("fate_current").GetInt32(),
+                SparksMax = spec.TryGetProperty("sparks_max", out var fm) ? fm.GetInt32() : baseSpec.GetProperty("sparks_max").GetInt32(),
+                SparksCurrent = spec.TryGetProperty("sparks_current", out var fc) ? fc.GetInt32() : baseSpec.GetProperty("sparks_current").GetInt32(),
                 Fatigue = spec.TryGetProperty("fatigue", out var fat) ? fat.GetInt32() : 0,
                 Conditions = spec.TryGetProperty("conditions", out var cond) ? IntMap(cond) : [],
                 Inventory = spec.TryGetProperty("inventory", out var inv) ? StringList(inv) : [],
@@ -56,7 +56,7 @@ static class FateGearParity
 
         Test("fate/gear data files load", () =>
         {
-            Eq(2, data["fate"].GetProperty("starting_fate_max").GetInt32());
+            Eq(2, data["fate"].GetProperty("starting_sparks_max").GetInt32());
             Eq(5, data["fate"].GetProperty("uses").GetArrayLength());
             Eq(8, data["conditions"].GetProperty("conditions").GetArrayLength());
             Eq(12, data["armour"].GetProperty("armour").GetArrayLength());
@@ -65,8 +65,8 @@ static class FateGearParity
         Test("generated character has survival defaults", () =>
         {
             var character = new MemberSnapshot { Name = "Hero", HomeworldId = "foundry_world", CareerId = "case_scribe" };
-            Eq(2, character.FateMax);
-            Eq(2, character.FateCurrent);
+            Eq(2, character.SparksMax);
+            Eq(2, character.SparksCurrent);
             Eq(0, character.Fatigue);
             Eq(0, character.Conditions.Count);
             Eq(0, character.Inventory.Count);
@@ -75,27 +75,27 @@ static class FateGearParity
         {
             var generated = new MemberSnapshot { Name = "Hero", HomeworldId = "spire_city", CareerId = "lanternate_watcher" };
             var payload = generated.ToDict();
-            foreach (var key in new[] { "fate_max", "fate_current", "fatigue", "conditions", "inventory", "equipped_armour", "equipped_gear", "crowns", "consumable_uses" })
+            foreach (var key in new[] { "sparks_max", "sparks_current", "fatigue", "conditions", "inventory", "equipped_armour", "equipped_gear", "crowns", "consumable_uses" })
                 payload.Remove(key);
             var restored = MemberSnapshot.FromDict(payload);
-            Eq(2, restored.FateMax);
-            Eq(2, restored.FateCurrent);
+            Eq(2, restored.SparksMax);
+            Eq(2, restored.SparksCurrent);
             Eq(0, restored.Fatigue);
             Eq(0, restored.Conditions.Count);
             Eq(0, restored.Inventory.Count);
         });
-        Test("legacy fate_points hydrates fate_current and fate_max", () =>
+        Test("legacy sparks_points hydrates sparks_current and sparks_max", () =>
         {
             var generated = new MemberSnapshot { Name = "Hero", HomeworldId = "spire_city", CareerId = "lanternate_watcher" };
             var payload = generated.ToDict();
-            payload.Remove("fate_max");
-            payload.Remove("fate_current");
-            payload["fate_points"] = 3;
-            True(!payload.ContainsKey("fate_max") && !payload.ContainsKey("fate_current"));
+            payload.Remove("sparks_max");
+            payload.Remove("sparks_current");
+            payload["sparks_points"] = 3;
+            True(!payload.ContainsKey("sparks_max") && !payload.ContainsKey("sparks_current"));
             var restored = MemberSnapshot.FromDict(payload);
-            Eq(3, restored.FateMax);
-            Eq(3, restored.FateCurrent);
-            True(!generated.ToDict().ContainsKey("fate_points"));
+            Eq(3, restored.SparksMax);
+            Eq(3, restored.SparksCurrent);
+            True(!generated.ToDict().ContainsKey("sparks_points"));
         });
         Test("fate/gear fixtures: spend fate", () =>
         {
@@ -106,7 +106,7 @@ static class FateGearParity
                 var expected = c.GetProperty("expected");
                 var id = c.GetProperty("id").GetString() ?? "";
                 Eq(expected.GetProperty("ok").GetBoolean(), result.Ok, id);
-                Eq(expected.GetProperty("fate_current").GetInt32(), character.FateCurrent, id);
+                Eq(expected.GetProperty("sparks_current").GetInt32(), character.SparksCurrent, id);
                 if (expected.TryGetProperty("reason", out var reason)) Eq(reason.GetString(), result.Reason, id);
                 if (expected.TryGetProperty("wounds", out var wounds)) Eq(wounds.GetInt32(), character.Wounds, id);
                 if (expected.TryGetProperty("heal_roll", out var healRoll)) Eq(healRoll.GetInt32(), result.HealRoll ?? -1, id);
@@ -121,17 +121,17 @@ static class FateGearParity
         });
         Test("fate/gear fixtures: burn and refresh", () =>
         {
-            foreach (var c in Fixtures().GetProperty("burn_fate").EnumerateArray())
+            foreach (var c in Fixtures().GetProperty("burn_spark").EnumerateArray())
             {
                 var character = FixtureCharacter(c);
                 var result = Fate.BurnFateToSurvive(character, data);
                 var expected = c.GetProperty("expected");
                 var id = c.GetProperty("id").GetString() ?? "";
                 Eq(expected.GetProperty("ok").GetBoolean(), result.Ok, id);
-                Eq(expected.GetProperty("fate_max").GetInt32(), character.FateMax, id);
+                Eq(expected.GetProperty("sparks_max").GetInt32(), character.SparksMax, id);
                 Eq(expected.GetProperty("wounds").GetInt32(), character.Wounds, id);
                 if (expected.TryGetProperty("reason", out var reason)) Eq(reason.GetString(), result.Reason, id);
-                if (expected.TryGetProperty("fate_current", out var fc)) Eq(fc.GetInt32(), character.FateCurrent, id);
+                if (expected.TryGetProperty("sparks_current", out var fc)) Eq(fc.GetInt32(), character.SparksCurrent, id);
                 if (expected.TryGetProperty("critical_damage", out var crit)) Eq(crit.GetInt32(), character.CriticalDamage, id);
                 if (expected.TryGetProperty("dead", out var dead)) Eq(dead.GetBoolean(), character.Dead, id);
                 if (expected.TryGetProperty("conditions", out var conditions))
@@ -142,7 +142,7 @@ static class FateGearParity
             {
                 var character = FixtureCharacter(c);
                 var result = Fate.RefreshFate(character, data);
-                Eq(c.GetProperty("expected").GetProperty("fate_current").GetInt32(), result.FateCurrent, c.GetProperty("id").GetString() ?? "");
+                Eq(c.GetProperty("expected").GetProperty("sparks_current").GetInt32(), result.SparksCurrent, c.GetProperty("id").GetString() ?? "");
             }
         });
         Test("fate/gear fixtures: fatigue", () =>

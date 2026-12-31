@@ -38,7 +38,7 @@ static class EmberreachMeterTests
                 ["max_wounds"] = 12,
                 ["wounds"] = 12,
                 ["corruption"] = corruption,
-                ["insanity"] = insanity,
+                ["fracture"] = insanity,
                 ["xp"] = xp,
                 ["xp_total"] = xp,
                 ["xp_spent"] = 0,
@@ -55,7 +55,7 @@ static class EmberreachMeterTests
     }
 
     static CampaignHubState Hub(params Dictionary<string, object?>[] members) =>
-        Downtime.CreateHub(members.Cast<object?>().ToList(), campaignId: "emberreach_arc", seed: 42, influence: 40);
+        Downtime.CreateHub(members.Cast<object?>().ToList(), campaignId: "emberreach_arc", seed: 42, sway: 40);
 
     static void ReduceCorruptionKeepsBlights()
     {
@@ -73,12 +73,12 @@ static class EmberreachMeterTests
     {
         var character = MemberSnapshot.FromDict(new Dictionary<string, object?>
         {
-            ["insanity"] = 12,
+            ["fracture"] = 12,
             ["disorders"] = new List<object?> { new Dictionary<string, object?> { ["id"] = "night_watch", ["severity"] = "minor" } },
         });
         var result = Insanity.ReduceInsanity(character, 4);
         True((bool)result["ok"]!);
-        Eq(8, character.Insanity);
+        Eq(8, character.Fracture);
         Eq("night_watch", Convert.ToString(character.Disorders[0]["id"]));
     }
 
@@ -88,12 +88,12 @@ static class EmberreachMeterTests
         var result = Campaign.ApplyCaseMeters(hub, 0, 2);
         var members = ((List<object?>)result["members"]!).Cast<Dictionary<string, object?>>().ToList();
         var vess = members.First(entry => Convert.ToString(entry["member_id"]) == "vess");
-        Eq(11, Convert.ToInt32(vess["insanity"]));
+        Eq(11, Convert.ToInt32(vess["fracture"]));
         var evt = (Dictionary<string, object?>)vess["insanity_event"]!;
         True(((List<object?>)evt["thresholds_crossed"]!).Select(Convert.ToInt32).Contains(10));
         True(!string.IsNullOrEmpty(Convert.ToString(vess["summary"])));
         True(!(Convert.ToString(result["summary"]) ?? "").Contains("cell", StringComparison.OrdinalIgnoreCase));
-        Eq(11, SaveLoad.Int((Dictionary<string, object?>)hub.ListMembers()[0]["snapshot"]!, "insanity"));
+        Eq(11, SaveLoad.Int((Dictionary<string, object?>)hub.ListMembers()[0]["snapshot"]!, "fracture"));
     }
 
     static void ApplyCaseMetersCrossesCorruption()
@@ -114,7 +114,7 @@ static class EmberreachMeterTests
         Eq(Convert.ToString(first["summary"]), Convert.ToString(second["summary"]));
         var firstMembers = ((List<object?>)first["members"]!).Cast<Dictionary<string, object?>>().ToList();
         var secondMembers = ((List<object?>)second["members"]!).Cast<Dictionary<string, object?>>().ToList();
-        Eq(Convert.ToInt32(firstMembers[0]["insanity"]), Convert.ToInt32(secondMembers[0]["insanity"]));
+        Eq(Convert.ToInt32(firstMembers[0]["fracture"]), Convert.ToInt32(secondMembers[0]["fracture"]));
         Eq(Convert.ToInt32(firstMembers[0]["corruption"]), Convert.ToInt32(secondMembers[0]["corruption"]));
     }
 
@@ -122,14 +122,14 @@ static class EmberreachMeterTests
     {
         var hub = Downtime.CreateHub(
             new List<object?> { Member("vess", "Vess", 18, 9), Member("anael", "Anael", 4, 6) },
-            campaignId: "ash_ledger", seed: 7, influence: 50);
+            campaignId: "ash_ledger", seed: 7, sway: 50);
         Downtime.AssignDowntimeAction(hub, "vess", "purge_taint");
         Downtime.AssignDowntimeAction(hub, "anael", "steady_mind");
         var result = Downtime.ResolveDowntimeCycle(hub);
         var members = ((List<object?>)result["members"]!).Cast<Dictionary<string, object?>>()
             .ToDictionary(entry => Convert.ToString(entry["member_id"])!, entry => entry);
         True(Convert.ToInt32(members["vess"]["corruption"]) <= 18);
-        True(Convert.ToInt32(members["anael"]["insanity"]) <= 6);
+        True(Convert.ToInt32(members["anael"]["fracture"]) <= 6);
         True(result.ContainsKey("meter_summary"));
     }
 

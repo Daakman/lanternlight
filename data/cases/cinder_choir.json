@@ -95,7 +95,7 @@
             "add_clues": [
               "quarantine_seal"
             ],
-            "subtlety_delta": 5
+            "discretion_delta": 5
           },
           "outcome_text": "The shuttered-lantern mark from Pier Nine is enough. The cordon watch looks at the wax, not at you, and a quarantine seal finds its way into your notes.",
           "description": "Show the Pier Nine buyer mark at the quarantine cordon."
@@ -123,7 +123,7 @@
             "add_flags": [
               "quiet_cordon"
             ],
-            "subtlety_delta": 5
+            "discretion_delta": 5
           },
           "outcome_text": "You keep the warrant close and walk the cordon as if you belonged to the rain. The watch-lamps do not lift.",
           "description": "Approach the cordon quietly, as if you belonged to the rain."
@@ -138,8 +138,8 @@
               "flashed_parish_seal"
             ],
             "seals_delta": -1,
-            "subtlety_delta": -10,
-            "influence_delta": 2
+            "discretion_delta": -10,
+            "sway_delta": 2
           },
           "outcome_text": "The presented Seal opens the quarantine rolls and every mouth on the parish street. Saint Vael now knows a Lanternate coat has come to count the living.",
           "description": "Present the Lanternate Seal and demand the quarantine rolls."
@@ -152,7 +152,7 @@
             "add_flags": [
               "watcher_escort"
             ],
-            "subtlety_delta": -5
+            "discretion_delta": -5
           },
           "outcome_text": "Hollow Watchers fall in beside you. Their lamps are honest, and the cordon hears them coming.",
           "description": "Call a Hollow Watcher escort to the cordon."
@@ -177,7 +177,7 @@
           },
           "on_failure": {
             "next_scene": "cordon_gate",
-            "subtlety_delta": -5,
+            "discretion_delta": -5,
             "text": "The wax smears under a careless thumb. The watch notices the interest, and the chain-post suddenly has more eyes than lamps."
           },
           "description": "Inspect the quarantine seal stamped on the chain-post."
@@ -205,7 +205,7 @@
             "add_flags": [
               "watch_hostile"
             ],
-            "subtlety_delta": -5,
+            "discretion_delta": -5,
             "text": "The cordon watch closes like a fist. Someone notes your coats, and the humming beyond the rope does not stop."
           },
           "description": "Question the cordon watch about the midnight hymn."
@@ -213,7 +213,7 @@
         {
           "id": "bribe_cordon",
           "label": "Buy a quiet gap in the cordon",
-          "min_subtlety": 30,
+          "min_discretion": 30,
           "skill_check": {
             "skill": "diplomacy",
             "characteristic": "fel",
@@ -224,7 +224,7 @@
             "add_flags": [
               "cordon_bribed"
             ],
-            "subtlety_delta": 5,
+            "discretion_delta": 5,
             "text": "Coin buys a quiet gap in the chain. For an hour the cordon agrees that rain is the only thing moving."
           },
           "on_failure": {
@@ -232,7 +232,7 @@
             "add_flags": [
               "cordon_alerted"
             ],
-            "subtlety_delta": -10,
+            "discretion_delta": -10,
             "text": "The watch takes the coin and the insult. A lamp flares, a chain rattles, and the parish learns you tried to buy a door."
           },
           "description": "Offer coin for a quiet gap in the cordon chain."
@@ -255,7 +255,7 @@
           ],
           "next_scene": "ash_chapel",
           "effects": {
-            "subtlety_delta": -5
+            "discretion_delta": -5
           },
           "outcome_text": "The presented Seal opens the cordon. Chains drop, witnesses gather, and the chapel doors receive you like a public accusation.",
           "description": "Use the authority of the Seal you already presented on the parish street. This does not spend another formal invocation."
@@ -265,7 +265,7 @@
           "label": "Walk the cordon without a quiet cover",
           "next_scene": "ash_chapel",
           "effects": {
-            "subtlety_delta": -10
+            "discretion_delta": -10
           },
           "outcome_text": "You walk the cordon without a quiet cover. The watch lets you through because stopping you would make a scene, and the scene follows you into the nave.",
           "description": "Walk the cordon without a quiet cover."
@@ -288,7 +288,7 @@
             "add_flags": [
               "withdrew_parish"
             ],
-            "subtlety_delta": -15
+            "discretion_delta": -15
           },
           "outcome_text": "You withdraw and report the parish lost. The hymn keeps its rest, and the cordon keeps a description of your coats.",
           "description": "Withdraw from Saint Vael and report the parish lost."
@@ -317,13 +317,13 @@
             "add_flags": [
               "hymn_heard"
             ],
-            "insanity_delta": 1,
+            "fracture_delta": 1,
             "text": "You listen without answering. Three lines of ash-choir notation settle in your memory, and the rests are longer than the notes."
           },
           "on_failure": {
             "next_scene": "ash_chapel",
             "corruption_delta": 2,
-            "insanity_delta": 2,
+            "fracture_delta": 2,
             "text": "The hymn answers you anyway. A rest opens behind your eyes, and the Hollow takes a warmer seat than you offered."
           },
           "description": "Listen to the ash-choir hymn without answering it."
@@ -345,7 +345,7 @@
           },
           "on_failure": {
             "next_scene": "ash_chapel",
-            "insanity_delta": 3,
+            "fracture_delta": 3,
             "text": "The rafters keep the hymn, and so do you. The rest lasts too long, and something in you starts to hum it."
           },
           "description": "Hold your nerve while the hymn finds the rafters."
@@ -370,7 +370,7 @@
           },
           "on_failure": {
             "next_scene": "ash_chapel",
-            "subtlety_delta": -5,
+            "discretion_delta": -5,
             "text": "Ash fills your gloves and nothing else. A candle pops, and the loft goes quiet in a way that means you were heard."
           },
           "description": "Search the pews for a dropped parish token."
@@ -404,8 +404,8 @@
             "add_flags": [
               "chapel_fight"
             ],
-            "subtlety_delta": -10,
-            "insanity_delta": 1,
+            "discretion_delta": -10,
+            "fracture_delta": 1,
             "encounter": {
               "encounter_id": "chapel_choir",
               "adversary_ids": [
@@ -454,7 +454,7 @@
           },
           "on_failure": {
             "next_scene": "hymn_loft",
-            "insanity_delta": 1,
+            "fracture_delta": 1,
             "text": "The ash shifts. The rests smear. For a moment the notation looks like a mouth, and you look away too late to keep a clean copy."
           },
           "description": "Copy the loft cipher before the ash shifts."
@@ -462,7 +462,7 @@
         {
           "id": "lift_loft_slate",
           "label": "Slip the cipher slate into a coat",
-          "min_subtlety": 40,
+          "min_discretion": 40,
           "skill_check": {
             "skill": "sleight_of_hand",
             "characteristic": "agil",
@@ -483,7 +483,7 @@
             "add_flags": [
               "loft_spotted"
             ],
-            "subtlety_delta": -10,
+            "discretion_delta": -10,
             "encounter": {
               "encounter_id": "loft_knives",
               "adversary_ids": [
@@ -568,8 +568,8 @@
           },
           "on_failure": {
             "next_scene": "quarantine_ward",
-            "insanity_delta": 2,
-            "subtlety_delta": -5,
+            "fracture_delta": 2,
+            "discretion_delta": -5,
             "text": "The patient starts the rest and cannot stop. The ward hears you asking, and the humming thickens until it is almost a choir."
           },
           "description": "Question a lucid patient about the midnight hymn."
@@ -587,13 +587,13 @@
             "add_flags": [
               "ward_steadied"
             ],
-            "influence_delta": 1,
+            "sway_delta": 1,
             "text": "You steady a fracturing patient through the hymn. The rest breaks. For a moment the ward is only a room with cots, and the sister nods once."
           },
           "on_failure": {
             "next_scene": "quarantine_ward",
             "corruption_delta": 1,
-            "insanity_delta": 2,
+            "fracture_delta": 2,
             "text": "The hymn takes the patient and brushes you on the way through. Ash-water slops. The sister finally looks at you, and wishes she had not."
           },
           "description": "Steady a fracturing patient through the hymn."
@@ -645,7 +645,7 @@
             "add_flags": [
               "ward_fight"
             ],
-            "subtlety_delta": -10,
+            "discretion_delta": -10,
             "encounter": {
               "encounter_id": "ward_husks",
               "adversary_ids": [
@@ -687,7 +687,7 @@
           },
           "on_failure": {
             "next_scene": "parish_scriptorium",
-            "insanity_delta": 1,
+            "fracture_delta": 1,
             "text": "The cinder-ink crawls. A struck name seems to look up from the vellum, and the stove's poor heat feels like a held breath."
           },
           "description": "Reconstruct the struck names from the burial roll."
@@ -715,7 +715,7 @@
             "add_flags": [
               "sister_silent"
             ],
-            "subtlety_delta": -5,
+            "discretion_delta": -5,
             "text": "The sister finds a harder silence. A door latches. Someone in the chapel will hear that you pressed her."
           },
           "description": "Press the parish sister until the choir-master is named."
@@ -755,7 +755,7 @@
           ],
           "next_scene": "confrontation",
           "effects": {
-            "subtlety_delta": -10
+            "discretion_delta": -10
           },
           "outcome_text": "The Seal you already presented is all the warrant you have. You call the purge anyway, and the loft hears boots before it hears a name.",
           "description": "Call the purge on the authority of the Seal already presented on this case. This does not spend another formal invocation."
@@ -788,7 +788,7 @@
           },
           "on_failure": {
             "next_scene": "cinder_ossuary",
-            "subtlety_delta": -5,
+            "discretion_delta": -5,
             "text": "Niches give you bone and dust and no iron. Something in the dark shifts, and the gate suddenly feels farther away."
           },
           "description": "Search the niches for the branding iron."
@@ -809,13 +809,13 @@
             "add_flags": [
               "ossuary_rite_read"
             ],
-            "insanity_delta": 1,
+            "fracture_delta": 1,
             "text": "You read the ash-rite without stepping the circle. The hymn fragment is written in the grooves, and the wick is older than this parish."
           },
           "on_failure": {
             "next_scene": "cinder_ossuary",
             "corruption_delta": 2,
-            "insanity_delta": 2,
+            "fracture_delta": 2,
             "text": "The circle leans. Ash jumps the groove. The Hollow takes a taste, and the ossuary keeps a piece of your quiet."
           },
           "description": "Read the ash-rite without stepping the circle."
@@ -828,7 +828,7 @@
             "add_flags": [
               "ossuary_fight"
             ],
-            "subtlety_delta": -15,
+            "discretion_delta": -15,
             "encounter": {
               "encounter_id": "ossuary_floor",
               "adversary_ids": [
@@ -912,7 +912,7 @@
           },
           "on_failure": {
             "next_scene": "choir_master",
-            "subtlety_delta": -5,
+            "discretion_delta": -5,
             "encounter": {
               "encounter_id": "master_knives",
               "adversary_ids": [
@@ -946,8 +946,8 @@
           },
           "on_failure": {
             "next_scene": "choir_master",
-            "subtlety_delta": -10,
-            "insanity_delta": 1,
+            "discretion_delta": -10,
+            "fracture_delta": 1,
             "text": "The bargain sours. The hymn in the next room finds a louder rest, and the choir-master's smile does not reach the eyes."
           },
           "description": "Offer the choir-master a quiet exit for the notes."
@@ -981,7 +981,7 @@
           "label": "Drag the choir-master to the purge",
           "next_scene": "confrontation",
           "effects": {
-            "subtlety_delta": -10
+            "discretion_delta": -10
           },
           "outcome_text": "You drag the choir-master to the purge. The parish will remember the noise, and the hymn will remember the interruption.",
           "description": "Drag the choir-master to the purge."
@@ -1001,14 +1001,14 @@
             "choir_cipher",
             "ossuary_brand"
           ],
-          "min_subtlety": 40,
+          "min_discretion": 40,
           "next_scene": "clean_silence",
           "effects": {
             "add_flags": [
               "quiet_silence_done"
             ],
-            "subtlety_delta": 10,
-            "influence_delta": 3
+            "discretion_delta": 10,
+            "sway_delta": 3
           },
           "outcome_text": "Cipher and brand in hand, you close the hymn without a shout. The loft empties. Saint Vael will invent a stove fire, and the cordon will be glad of it.",
           "description": "Close the hymn quietly with cipher and brand in hand."
@@ -1020,7 +1020,7 @@
             "choir_cipher",
             "fracture_notes"
           ],
-          "min_subtlety": 35,
+          "min_discretion": 35,
           "forbids_flags": [
             "cordon_alerted"
           ],
@@ -1029,8 +1029,8 @@
             "add_flags": [
               "named_silence_done"
             ],
-            "subtlety_delta": 5,
-            "influence_delta": 2
+            "discretion_delta": 5,
+            "sway_delta": 2
           },
           "outcome_text": "You name the wick and the buyer, then close the hymn. The cordon stays quiet. The parish will tell a smaller story than the truth.",
           "description": "Name the wick and the buyer, then close the hymn."
@@ -1043,7 +1043,7 @@
             "add_flags": [
               "loud_silence_done"
             ],
-            "subtlety_delta": -20,
+            "discretion_delta": -20,
             "corruption_delta": 1,
             "encounter": {
               "encounter_id": "loft_purge",
@@ -1071,8 +1071,8 @@
             "add_flags": [
               "choir_bargain"
             ],
-            "influence_delta": 1,
-            "subtlety_delta": -5,
+            "sway_delta": 1,
+            "discretion_delta": -5,
             "text": "The choir takes the quiet exit and leaves the cipher. The hymn breaks. The parish is not clean, but it is no longer singing."
           },
           "on_failure": {
@@ -1080,7 +1080,7 @@
             "add_flags": [
               "choir_bargain_failed"
             ],
-            "subtlety_delta": -25,
+            "discretion_delta": -25,
             "encounter": {
               "encounter_id": "consumed_parish",
               "adversary_ids": [
@@ -1102,7 +1102,7 @@
             "add_flags": [
               "withdrew_parish_late"
             ],
-            "subtlety_delta": -15
+            "discretion_delta": -15
           },
           "outcome_text": "You withdraw before the retinue is named, but the cordon has already counted your coats. The hymn finishes without you.",
           "description": "Withdraw from the midnight hymn before the parish rolls take your names."
@@ -1117,7 +1117,7 @@
       "choices": [],
       "debrief": {
         "xp_reward": 500,
-        "influence_reward": 8,
+        "sway_reward": 8,
         "ending_tier": "clean",
         "summary": "The retinue silenced St. Vael without a parish riot. The choir cipher and the ossuary brand reached Magister Ivelle intact."
       }
@@ -1130,7 +1130,7 @@
       "choices": [],
       "debrief": {
         "xp_reward": 320,
-        "influence_reward": 4,
+        "sway_reward": 4,
         "ending_tier": "compromised",
         "summary": "The ash-choir of St. Vael is broken for a season. The retinue's cover is thinner, and the parish will remember the noise."
       }
@@ -1143,7 +1143,7 @@
       "choices": [],
       "debrief": {
         "xp_reward": 140,
-        "influence_reward": 0,
+        "sway_reward": 0,
         "ending_tier": "exposed",
         "summary": "St. Vael kept its hymn, or finished it. The retinue is exposed, and the last investigation will start from a colder room."
       }

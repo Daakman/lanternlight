@@ -224,8 +224,8 @@
     "skill_choice_bonus": 10,
     "starting_xp": 400,
     "starting_rank": 1,
-    "starting_fate_points_legacy": 3,
-    "starting_influence": 25,
+    "starting_sparks_legacy": 3,
+    "starting_sway": 25,
     "starting_armour_body": 2,
     "characteristic_min": 1,
     "characteristic_max": 100,
@@ -235,7 +235,7 @@
     {
       "id": "ash_hab_stacks",
       "name": "Ash-Hab Stacks",
-      "description": "Stacked hab-blocks over old ash pits. Neighbours watch, and the stairwells never sleep.",
+      "description": "Stacked tenements over old ash pits. Neighbours watch, and the stairwells never sleep.",
       "characteristic_modifiers": {
         "per": 5,
         "tgh": -5
@@ -653,7 +653,7 @@
       "wounds_delta": 0,
       "sparks_delta": 0,
       "corruption": 0,
-      "insanity": 0,
+      "fracture": 0,
       "traits": []
     },
     {
@@ -669,7 +669,7 @@
       "wounds_delta": 0,
       "sparks_delta": 0,
       "corruption": 0,
-      "insanity": 0,
+      "fracture": 0,
       "traits": [
         "Glass Nerve"
       ]
@@ -686,7 +686,7 @@
       "wounds_delta": 0,
       "sparks_delta": 0,
       "corruption": 0,
-      "insanity": 2,
+      "fracture": 2,
       "traits": [
         "Crowded Dreams"
       ]
@@ -703,7 +703,7 @@
       "wounds_delta": 0,
       "sparks_delta": 0,
       "corruption": 2,
-      "insanity": 0,
+      "fracture": 0,
       "traits": [
         "Ash Vein"
       ]
@@ -718,7 +718,7 @@
       "wounds_delta": 1,
       "sparks_delta": 0,
       "corruption": 0,
-      "insanity": 0,
+      "fracture": 0,
       "traits": []
     },
     {
@@ -734,7 +734,7 @@
       "wounds_delta": 0,
       "sparks_delta": 0,
       "corruption": 0,
-      "insanity": 0,
+      "fracture": 0,
       "traits": [
         "Uneasy Hands"
       ]
@@ -751,7 +751,7 @@
       "wounds_delta": 0,
       "sparks_delta": 0,
       "corruption": 0,
-      "insanity": 1,
+      "fracture": 1,
       "traits": [
         "Borrowed Courage"
       ]
@@ -768,7 +768,7 @@
       "wounds_delta": 0,
       "sparks_delta": 0,
       "corruption": 0,
-      "insanity": 0,
+      "fracture": 0,
       "traits": []
     },
     {
@@ -783,7 +783,7 @@
       "wounds_delta": 0,
       "sparks_delta": 0,
       "corruption": 0,
-      "insanity": 3,
+      "fracture": 3,
       "traits": [
         "Hollow Echo"
       ]
@@ -798,7 +798,7 @@
       "wounds_delta": 1,
       "sparks_delta": 0,
       "corruption": 2,
-      "insanity": 0,
+      "fracture": 0,
       "traits": [
         "Magister's Mark"
       ]

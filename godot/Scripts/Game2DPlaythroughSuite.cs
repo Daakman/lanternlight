@@ -154,7 +154,7 @@ public partial class Game2DPlaythroughSuite : Control
         await h.Press("Safe House");
         h.Assert(h.Screen == ShellScreen.Hub, "Safe House button did not open the hub");
         var text = h.VisibleText();
-        h.Assert(text.Contains("Influence"), "Influence missing");
+        h.Assert(text.Contains("Sway"), "Sway missing");
         h.Assert(h.Ui.Explore.View.Interactables.Any(item => item.Action == "leave" || item.Label.Contains("Leave")), "Leave missing");
         h.Assert(h.Ui.ExploreVisible, "Safe House isometric room was not shown");
         h.Assert(h.Ui.Explore.View.RoomId == "emberreach_safehouse", "Safe House room id missing");

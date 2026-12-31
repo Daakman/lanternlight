@@ -20,7 +20,7 @@ public sealed class CaseEncounter
 public sealed class CaseDebrief
 {
     public int XpReward { get; set; }
-    public int InfluenceReward { get; set; }
+    public int SwayReward { get; set; }
     public string EndingTier { get; set; } = "";
     public string Summary { get; set; } = "";
 }
@@ -59,12 +59,12 @@ public sealed class CaseRunState
     public List<string> VisitedScenes { get; set; } = [];
     public List<string> Flags { get; set; } = [];
     public List<string> CluesFound { get; set; } = [];
-    public int Subtlety { get; set; } = 50;
+    public int Discretion { get; set; } = 50;
     public int Heat { get; set; }
     public int Seals { get; set; }
-    public int InfluenceDelta { get; set; }
+    public int SwayDelta { get; set; }
     public int CorruptionDelta { get; set; }
-    public int InsanityDelta { get; set; }
+    public int FractureDelta { get; set; }
     public CaseEncounter? PendingEncounter { get; set; }
     public bool Completed { get; set; }
     public string? EndingId { get; set; }
@@ -113,9 +113,9 @@ public static class CaseEngine
     public const int AssistBonusPer = 10;
     public const int AssistCap = 2;
     public const int AssistBonusMax = 20;
-    public const int SubtletyMin = 0;
-    public const int SubtletyMax = 100;
-    public const int SubtletyDefault = 50;
+    public const int DiscretionMin = 0;
+    public const int DiscretionMax = 100;
+    public const int DiscretionDefault = 50;
     public const int SealsMin = 0;
     static readonly HashSet<string> Difficulties = ["routine", "standard", "perilous", "deadly"];
 
@@ -254,7 +254,7 @@ public static class CaseEngine
         Require(blob.ValueKind == JsonValueKind.Object, "invalid_effects", $"{path} effects must be an object");
         foreach (var key in new[] { "add_flags", "remove_flags", "add_clues" })
             AsStrList(blob, key, "invalid_effects", $"{path}.{key} must be a string list");
-        foreach (var key in new[] { "subtlety_delta", "seals_delta", "influence_delta", "corruption_delta", "insanity_delta" })
+        foreach (var key in new[] { "discretion_delta", "seals_delta", "sway_delta", "corruption_delta", "fracture_delta" })
         {
             if (blob.TryGetProperty(key, out var delta))
                 AsInt(delta, "invalid_effects", $"{path}.{key} must be an integer");
@@ -284,7 +284,7 @@ public static class CaseEngine
         AsStr(choice.TryGetProperty("label", out var labelEl) ? labelEl : default, "missing_choice_label", $"choice '{choiceId}' needs a label");
         foreach (var key in new[] { "requires_flags", "forbids_flags", "requires_clues", "forbids_clues" })
             AsStrList(choice, key, "invalid_gating", $"choice '{choiceId}'.{key} must be a string list");
-        foreach (var key in new[] { "min_subtlety", "min_seals" })
+        foreach (var key in new[] { "min_discretion", "min_seals" })
         {
             if (choice.TryGetProperty(key, out var gate))
             {
@@ -372,7 +372,7 @@ public static class CaseEngine
                 Require(scene.TryGetProperty("debrief", out var debrief) && debrief.ValueKind == JsonValueKind.Object,
                     "invalid_debrief", $"ending '{sceneId}' needs a debrief");
                 AsInt(debrief.GetProperty("xp_reward"), "invalid_debrief", $"ending '{sceneId}' needs xp_reward");
-                AsInt(debrief.GetProperty("influence_reward"), "invalid_debrief", $"ending '{sceneId}' needs influence_reward");
+                AsInt(debrief.GetProperty("sway_reward"), "invalid_debrief", $"ending '{sceneId}' needs sway_reward");
                 AsStr(debrief.TryGetProperty("ending_tier", out var tier) ? tier : default, "invalid_debrief", $"ending '{sceneId}' needs ending_tier");
                 AsStr(debrief.TryGetProperty("summary", out var summary) ? summary : default, "invalid_debrief", $"ending '{sceneId}' needs summary");
                 Require(choiceCount == 0, "ending_has_choices", $"ending '{sceneId}' must not offer choices");
@@ -433,10 +433,10 @@ public static class CaseEngine
         return caseDef;
     }
 
-    public static CaseRunState StartCase(JsonElement caseDef, int subtlety = SubtletyDefault, int seals = 0, int heat = 0)
+    public static CaseRunState StartCase(JsonElement caseDef, int discretion = DiscretionDefault, int seals = 0, int heat = 0)
     {
         caseDef = ValidateCase(caseDef);
-        subtlety = Clamp(subtlety, SubtletyMin, SubtletyMax);
+        discretion = Clamp(discretion, DiscretionMin, DiscretionMax);
         seals = Math.Max(SealsMin, seals);
         var start = caseDef.GetProperty("start_scene").GetString()!;
         return new CaseRunState
@@ -444,7 +444,7 @@ public static class CaseEngine
             CaseId = caseDef.GetProperty("id").GetString()!,
             CurrentSceneId = start,
             VisitedScenes = [start],
-            Subtlety = subtlety,
+            Discretion = discretion,
             Heat = Math.Max(0, heat),
             Seals = seals,
         };
@@ -490,9 +490,9 @@ public static class CaseEngine
             return false;
         if (AsStrList(choice, "forbids_clues", "invalid_gating", "forbids_clues").Any(clues.Contains))
             return false;
-        var minSubtlety = choice.TryGetProperty("min_subtlety", out var ms) ? ms.GetInt32() : 0;
+        var minDiscretion = choice.TryGetProperty("min_discretion", out var ms) ? ms.GetInt32() : 0;
         var minSeals = choice.TryGetProperty("min_seals", out var mse) ? mse.GetInt32() : 0;
-        if (state.Subtlety < minSubtlety || state.Seals < minSeals)
+        if (state.Discretion < minDiscretion || state.Seals < minSeals)
             return false;
         if (choice.TryGetProperty("min_heat", out var minHeat) && state.Heat < minHeat.GetInt32())
             return false;
@@ -642,16 +642,16 @@ public static class CaseEngine
         if (remove.Count > 0)
             state.Flags = state.Flags.Where(flag => !remove.Contains(flag)).ToList();
         AddUnique(state.CluesFound, AsStrList(blob, "add_clues", "invalid_effects", "add_clues"));
-        if (blob.TryGetProperty("subtlety_delta", out var sd))
-            state.Subtlety = Clamp(state.Subtlety + sd.GetInt32(), SubtletyMin, SubtletyMax);
+        if (blob.TryGetProperty("discretion_delta", out var sd))
+            state.Discretion = Clamp(state.Discretion + sd.GetInt32(), DiscretionMin, DiscretionMax);
         if (blob.TryGetProperty("seals_delta", out var seals))
             state.Seals = Math.Max(SealsMin, state.Seals + seals.GetInt32());
-        if (blob.TryGetProperty("influence_delta", out var inf))
-            state.InfluenceDelta += inf.GetInt32();
+        if (blob.TryGetProperty("sway_delta", out var inf))
+            state.SwayDelta += inf.GetInt32();
         if (blob.TryGetProperty("corruption_delta", out var corr))
             state.CorruptionDelta += corr.GetInt32();
-        if (blob.TryGetProperty("insanity_delta", out var ins))
-            state.InsanityDelta += ins.GetInt32();
+        if (blob.TryGetProperty("fracture_delta", out var ins))
+            state.FractureDelta += ins.GetInt32();
         var encounter = ReadEncounter(blob);
         if (encounter is not null && !EncounterResolved(state, encounter))
             state.PendingEncounter = encounter;
@@ -671,7 +671,7 @@ public static class CaseEngine
             state.Debrief = new CaseDebrief
             {
                 XpReward = debrief.GetProperty("xp_reward").GetInt32(),
-                InfluenceReward = debrief.GetProperty("influence_reward").GetInt32(),
+                SwayReward = debrief.GetProperty("sway_reward").GetInt32(),
                 EndingTier = debrief.GetProperty("ending_tier").GetString()!,
                 Summary = debrief.GetProperty("summary").GetString()!,
             };
@@ -876,12 +876,12 @@ public static class CaseEngine
             ["visited_scenes"] = state.VisitedScenes.ToList(),
             ["flags"] = state.Flags.ToList(),
             ["clues_found"] = state.CluesFound.ToList(),
-            ["subtlety"] = state.Subtlety,
+            ["discretion"] = state.Discretion,
             ["heat"] = state.Heat,
             ["seals"] = state.Seals,
-            ["influence_delta"] = state.InfluenceDelta,
+            ["sway_delta"] = state.SwayDelta,
             ["corruption_delta"] = state.CorruptionDelta,
-            ["insanity_delta"] = state.InsanityDelta,
+            ["fracture_delta"] = state.FractureDelta,
             ["pending_encounter"] = EncounterDict(state.PendingEncounter),
             ["completed"] = state.Completed,
             ["ending_id"] = state.EndingId,
@@ -915,7 +915,7 @@ public static class CaseEngine
         debrief is null ? null : new Dictionary<string, object?>
         {
             ["xp_reward"] = debrief.XpReward,
-            ["influence_reward"] = debrief.InfluenceReward,
+            ["sway_reward"] = debrief.SwayReward,
             ["ending_tier"] = debrief.EndingTier,
             ["summary"] = debrief.Summary,
         };
@@ -992,8 +992,8 @@ public static class CaseEngine
         Require(data.ValueKind == JsonValueKind.Object, "invalid_progress", "progress payload must be an object");
         var caseId = AsStr(data.TryGetProperty("case_id", out var cid) ? cid : default, "invalid_progress", "progress needs case_id");
         var sceneId = AsStr(data.TryGetProperty("current_scene_id", out var sid) ? sid : default, "invalid_progress", "progress needs current_scene_id");
-        var subtlety = Clamp(data.TryGetProperty("subtlety", out var sub) ? AsInt(sub, "invalid_progress", "subtlety must be an integer") : SubtletyDefault,
-            SubtletyMin, SubtletyMax);
+        var discretion = Clamp(data.TryGetProperty("discretion", out var sub) ? AsInt(sub, "invalid_progress", "discretion must be an integer") : DiscretionDefault,
+            DiscretionMin, DiscretionMax);
         var seals = Math.Max(SealsMin, data.TryGetProperty("seals", out var sealsEl) ? AsInt(sealsEl, "invalid_progress", "seals must be an integer") : 0);
         CaseEncounter? pending = null;
         if (data.TryGetProperty("pending_encounter", out var pendingEl) && pendingEl.ValueKind == JsonValueKind.Object)
@@ -1015,7 +1015,7 @@ public static class CaseEngine
             debrief = new CaseDebrief
             {
                 XpReward = debriefEl.GetProperty("xp_reward").GetInt32(),
-                InfluenceReward = debriefEl.GetProperty("influence_reward").GetInt32(),
+                SwayReward = debriefEl.GetProperty("sway_reward").GetInt32(),
                 EndingTier = debriefEl.GetProperty("ending_tier").GetString()!,
                 Summary = debriefEl.GetProperty("summary").GetString()!,
             };
@@ -1088,12 +1088,12 @@ public static class CaseEngine
             VisitedScenes = ReadStringArray(data, "visited_scenes"),
             Flags = ReadStringArray(data, "flags"),
             CluesFound = ReadStringArray(data, "clues_found"),
-            Subtlety = subtlety,
+            Discretion = discretion,
             Heat = data.TryGetProperty("heat", out var heatEl) ? Math.Max(0, AsInt(heatEl, "invalid_progress", "heat must be an integer")) : 0,
             Seals = seals,
-            InfluenceDelta = data.TryGetProperty("influence_delta", out var inf) ? inf.GetInt32() : 0,
+            SwayDelta = data.TryGetProperty("sway_delta", out var inf) ? inf.GetInt32() : 0,
             CorruptionDelta = data.TryGetProperty("corruption_delta", out var corr) ? corr.GetInt32() : 0,
-            InsanityDelta = data.TryGetProperty("insanity_delta", out var ins) ? ins.GetInt32() : 0,
+            FractureDelta = data.TryGetProperty("fracture_delta", out var ins) ? ins.GetInt32() : 0,
             PendingEncounter = pending,
             Completed = data.TryGetProperty("completed", out var done) && done.ValueKind == JsonValueKind.True,
             EndingId = data.TryGetProperty("ending_id", out var eid) && eid.ValueKind == JsonValueKind.String ? eid.GetString() : null,

@@ -452,9 +452,9 @@ public static class Progression
 
     public static bool SpendFate(MemberSnapshot character)
     {
-        if (character.FateCurrent <= 0)
+        if (character.SparksCurrent <= 0)
             return false;
-        character.FateCurrent--;
+        character.SparksCurrent--;
         return true;
     }
 
@@ -474,5 +474,5 @@ public static class Progression
         => ApplyMeter(() => character.Corruption, v => character.Corruption = v, amount);
 
     public static List<int> GainInsanity(MemberSnapshot character, int amount)
-        => ApplyMeter(() => character.Insanity, v => character.Insanity = v, amount);
+        => ApplyMeter(() => character.Fracture, v => character.Fracture = v, amount);
 }

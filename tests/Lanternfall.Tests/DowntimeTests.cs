@@ -34,7 +34,7 @@ static class DowntimeTests
                 investigation,
                 setup.GetProperty("campaign_id").GetString()!,
                 setup.GetProperty("seed").GetInt32(),
-                setup.GetProperty("influence").GetInt32());
+                setup.GetProperty("sway").GetInt32());
             if (setup.TryGetProperty("upgrade_to", out var upgradeTo))
                 Downtime.UpgradeSafehouse(hub, upgradeTo.GetString()!);
             if (setup.TryGetProperty("install", out var install))
@@ -114,12 +114,12 @@ static class DowntimeTests
                 Obj(spec.GetProperty("investigation_state")),
                 spec.GetProperty("campaign_id").GetString()!,
                 spec.GetProperty("seed").GetInt32(),
-                spec.GetProperty("influence").GetInt32());
+                spec.GetProperty("sway").GetInt32());
             var expected = spec.GetProperty("expected");
             Eq(expected.GetProperty("safehouse_tier").GetString(), hub.SafehouseTier);
-            Eq(expected.GetProperty("subtlety").GetInt32(), hub.Subtlety);
+            Eq(expected.GetProperty("discretion").GetInt32(), hub.Discretion);
             Eq(expected.GetProperty("heat").GetInt32(), hub.Heat);
-            Eq(expected.GetProperty("influence").GetInt32(), hub.Influence);
+            Eq(expected.GetProperty("sway").GetInt32(), hub.Sway);
             True(hub.ListMembers().Select(m => SaveLoad.Str(m, "id")).SequenceEqual(
                 expected.GetProperty("member_ids").EnumerateArray().Select(v => v.GetString()!)));
         });
@@ -141,11 +141,11 @@ static class DowntimeTests
         Test("upgrade and install fixture", () =>
         {
             var spec = Fixtures().GetProperty("upgrade_and_install");
-            var hub = Downtime.CreateHub(PartyFromFixture(), influence: spec.GetProperty("influence_start").GetInt32());
+            var hub = Downtime.CreateHub(PartyFromFixture(), sway: spec.GetProperty("sway_start").GetInt32());
             Downtime.UpgradeSafehouse(hub, spec.GetProperty("upgrade_to").GetString()!);
             foreach (var upgradeId in spec.GetProperty("install").EnumerateArray())
                 Downtime.InstallUpgrade(hub, upgradeId.GetString()!);
-            Eq(spec.GetProperty("expected_influence").GetInt32(), hub.Influence);
+            Eq(spec.GetProperty("expected_sway").GetInt32(), hub.Sway);
             Eq(spec.GetProperty("expected_tier").GetString(), hub.SafehouseTier);
             True(hub.Upgrades.SequenceEqual(spec.GetProperty("expected_upgrades").EnumerateArray().Select(v => v.GetString()!)));
             ThrowsCode(() => Downtime.UpgradeSafehouse(hub, "sanctified_manor"), "invalid_upgrade_path");
@@ -186,9 +186,9 @@ static class DowntimeTests
                 if (expected.TryGetProperty("upkeep_unpaid", out var unpaid))
                     Eq(unpaid.GetBoolean(), (bool)result["upkeep_unpaid"]!, label);
                 Eq(expected.GetProperty("heat").GetInt32(), (int)result["heat"]!, label);
-                if (expected.TryGetProperty("subtlety", out var subtlety))
-                    Eq(subtlety.GetInt32(), (int)result["subtlety"]!, label);
-                Eq(expected.GetProperty("influence").GetInt32(), (int)result["influence"]!, label);
+                if (expected.TryGetProperty("discretion", out var discretion))
+                    Eq(discretion.GetInt32(), (int)result["discretion"]!, label);
+                Eq(expected.GetProperty("sway").GetInt32(), (int)result["sway"]!, label);
                 var members = ((List<object?>)result["members"]!).Cast<Dictionary<string, object?>>()
                     .ToDictionary(entry => (string)entry["member_id"]!);
                 if (expected.TryGetProperty("vess_roll", out var vessRoll))
@@ -229,7 +229,7 @@ static class DowntimeTests
                     Eq(expected.GetProperty("anael_tier").GetString(), (string)members["anael"]["tier"]!, label);
                 }
                 if (expected.TryGetProperty("anael_insanity", out var insanity))
-                    Eq(insanity.GetInt32(), (int)members["anael"]["insanity"]!, label);
+                    Eq(insanity.GetInt32(), (int)members["anael"]["fracture"]!, label);
                 if (expected.TryGetProperty("vess_xp", out var xp))
                 {
                     Eq(xp.GetInt32(), (int)members["vess"]["xp"]!, label);
@@ -251,7 +251,7 @@ static class DowntimeTests
 
         Test("missing assignment is rejected", () =>
         {
-            var hub = Downtime.CreateHub(PartyFromFixture(), influence: 40);
+            var hub = Downtime.CreateHub(PartyFromFixture(), sway: 40);
             Downtime.AssignDowntimeAction(hub, "vess", "recuperate");
             ThrowsCode(() => Downtime.ResolveDowntimeCycle(hub), "missing_assignment");
         });
@@ -275,9 +275,9 @@ static class DowntimeTests
             var fromSave = Downtime.HubFromSave(save, spec.GetProperty("seed").GetInt32());
             True(fromSave.ListMembers().Select(m => SaveLoad.Str(m, "id")).SequenceEqual(
                 spec.GetProperty("expected_member_ids").EnumerateArray().Select(v => v.GetString()!)));
-            Eq(spec.GetProperty("expected_subtlety").GetInt32(), fromSave.Subtlety);
+            Eq(spec.GetProperty("expected_discretion").GetInt32(), fromSave.Discretion);
             Eq(spec.GetProperty("expected_heat").GetInt32(), fromSave.Heat);
-            Eq(spec.GetProperty("expected_subtlety").GetInt32(), (int)Downtime.InvestigationPatch(fromSave)["subtlety"]!);
+            Eq(spec.GetProperty("expected_discretion").GetInt32(), (int)Downtime.InvestigationPatch(fromSave)["discretion"]!);
 
             Downtime.AssignDowntimeAction(hub, "vess", "recuperate");
             Downtime.AssignDowntimeAction(hub, "anael", "lay_low");

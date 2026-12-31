@@ -493,7 +493,7 @@ public sealed partial class GameShell
                 { _host.Fail(selfOnly ? "that power can be focused only on yourself" : "choose a living ally"); return false; }
                 LoopCombatant? foe = hostile ? chosenTarget : null;
                 MemberSnapshot? targetSnap = SnapshotForPowerTarget(chosenTarget);
-                var result = Powers.FocusPower(_host.MakeShellRng(), member.Snapshot, chosen, _host._gameData, "unfettered", target: targetSnap);
+                var result = Powers.FocusPower(_host.MakeShellRng(), member.Snapshot, chosen, _host._gameData, "unrestrained", target: targetSnap);
                 if (!result.Ok)
                 { _host.Fail(string.IsNullOrWhiteSpace(result.Reason) ? "that power cannot be focused" : result.Reason); return false; }
                 current.HalfActionsLeft -= cost;

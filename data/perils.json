@@ -1,28 +1,28 @@
 {
-  "$comment": "Original Vesper Inquest casting modes, Hollow Ripples, and Perils of the Fall. Engines never hard-code these tables.",
+  "$comment": "Original Vesper Inquest casting modes, Hollow Ripples, and Hollow Backlash. Engines never hard-code these tables.",
   "sustained_penalty_per_power": 1,
   "focus_bonus_per_rating": 5,
   "doubles": [11, 22, 33, 44, 55, 66, 77, 88, 99, 100],
   "casting_modes": {
-    "fettered": {
-      "id": "fettered",
-      "name": "Fettered",
+    "restrained": {
+      "id": "restrained",
+      "name": "Restrained",
       "rating_rule": "ceil_half",
       "min_effective_rating": 1,
       "triggers_ripples_on_doubles": false,
       "always_triggers_ripples": false,
-      "ripple_bonus_per_push": 0,
+      "ripple_bonus_per_overdrive": 0,
       "overdriven_perils_at": null,
-      "notes": "Effective rating is ceil(available channel rating / 2), minimum 1. Fettered never triggers Hollow Ripples on doubles, including a roll of 100."
+      "notes": "Effective rating is ceil(available channel rating / 2), minimum 1. Restrained never triggers Hollow Ripples on doubles, including a roll of 100."
     },
-    "unfettered": {
-      "id": "unfettered",
-      "name": "Unfettered",
+    "unrestrained": {
+      "id": "unrestrained",
+      "name": "Steady",
       "rating_rule": "full",
       "min_effective_rating": 0,
       "triggers_ripples_on_doubles": true,
       "always_triggers_ripples": false,
-      "ripple_bonus_per_push": 0,
+      "ripple_bonus_per_overdrive": 0,
       "overdriven_perils_at": null,
       "notes": "Effective rating equals available channel rating. Any doubles roll (11, 22, 33, 44, 55, 66, 77, 88, 99, 100) triggers Hollow Ripples, success or failure."
     },
@@ -31,13 +31,13 @@
       "name": "Overdriven",
       "rating_rule": "full_plus_push",
       "min_effective_rating": 0,
-      "push_bonus_min": 1,
-      "push_bonus_max": 3,
+      "overdrive_bonus_min": 1,
+      "overdrive_bonus_max": 3,
       "triggers_ripples_on_doubles": true,
       "always_triggers_ripples": true,
-      "ripple_bonus_per_push": 10,
+      "ripple_bonus_per_overdrive": 10,
       "overdriven_perils_at": 75,
-      "notes": "Effective rating is available channel rating plus push_bonus (+1 to +3). Hollow Ripples always trigger. The Ripple roll gains +10 per push point. A Ripple total of 75 or higher escalates straight to Perils of the Fall."
+      "notes": "Effective rating is available channel rating plus overdrive_bonus (+1 to +3). Hollow Ripples always trigger. The Ripple roll gains +10 per overdrive point. A Ripple total of 75 or higher escalates straight to Hollow Backlash."
     }
   },
   "hollow_ripples": [
@@ -150,7 +150,7 @@
       "description": "The working is answered. The answer is not the channeler's to keep."
     }
   ],
-  "perils_of_the_fall": [
+  "hollow_backlash": [
     {
       "id": "feedback_burn",
       "name": "Feedback Burn",
@@ -188,7 +188,7 @@
       "name": "Fracture Whisper",
       "min": 33,
       "max": 40,
-      "effects": { "insanity": 3 },
+      "effects": { "fracture": 3 },
       "description": "A voice that is almost the channeler's own explains, kindly, that the mind is a rented room."
     },
     {
@@ -204,7 +204,7 @@
       "name": "Blood from the Eyes",
       "min": 49,
       "max": 56,
-      "effects": { "damage_expr": "1d5", "insanity": 2, "ignore_armour": true },
+      "effects": { "damage_expr": "1d5", "fracture": 2, "ignore_armour": true },
       "description": "Sight becomes a wound. Tears come red, and the world does not look the same after."
     },
     {
@@ -220,7 +220,7 @@
       "name": "Mind Shear",
       "min": 65,
       "max": 72,
-      "effects": { "insanity": 5, "stun_rounds": 1 },
+      "effects": { "fracture": 5, "stun_rounds": 1 },
       "description": "A clean cut through attention. Names, orders, and the reason for standing here all go missing."
     },
     {
@@ -228,7 +228,7 @@
       "name": "Catastrophic Backlash",
       "min": 73,
       "max": 80,
-      "effects": { "damage_expr": "1d10+2", "corruption": 3, "insanity": 3, "ignore_armour": true },
+      "effects": { "damage_expr": "1d10+2", "corruption": 3, "fracture": 3, "ignore_armour": true },
       "description": "The working detonates in the channeler's own bones. Allies feel the heat of it."
     },
     {
@@ -244,7 +244,7 @@
       "name": "The Fall Takes Notice",
       "min": 91,
       "max": 999,
-      "effects": { "damage_expr": "2d10", "corruption": 8, "insanity": 6, "fear_rating": 4, "stun_rounds": 1, "ignore_armour": true },
+      "effects": { "damage_expr": "2d10", "corruption": 8, "fracture": 6, "fear_rating": 4, "stun_rounds": 1, "ignore_armour": true },
       "description": "Something vast turns its attention this way. Survival is no longer a private matter."
     }
   ]

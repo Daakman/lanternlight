@@ -31,10 +31,10 @@ static class CampaignTests
         {
             var hub = Downtime.CreateHub(
                 PartyMembers(),
-                new Dictionary<string, object?> { ["subtlety"] = setup.GetProperty("subtlety").GetInt32(), ["heat"] = 0 },
+                new Dictionary<string, object?> { ["discretion"] = setup.GetProperty("discretion").GetInt32(), ["heat"] = 0 },
                 "emberreach_arc",
                 setup.GetProperty("seed").GetInt32(),
-                setup.GetProperty("influence").GetInt32());
+                setup.GetProperty("sway").GetInt32());
             if (setup.TryGetProperty("tainted", out var tainted) && tainted.GetBoolean())
             {
                 var roster = hub.ListMembers().ToList();
@@ -65,8 +65,8 @@ static class CampaignTests
         {
             var campaign = Campaign.LoadCampaign();
             var hub = HubFromFixture(play);
-            var state = Campaign.StartCampaign(campaign, hub, play.GetProperty("subtlety").GetInt32(),
-                play.GetProperty("seals").GetInt32(), play.GetProperty("seed").GetInt32(), play.GetProperty("influence").GetInt32());
+            var state = Campaign.StartCampaign(campaign, hub, play.GetProperty("discretion").GetInt32(),
+                play.GetProperty("seals").GetInt32(), play.GetProperty("seed").GetInt32(), play.GetProperty("sway").GetInt32());
             var cycles = new List<int>();
             foreach (var steps in play.GetProperty("cases").EnumerateArray())
             {
@@ -110,13 +110,13 @@ static class CampaignTests
                 Convert.ToString(entry["case_id"])!,
                 Convert.ToString(entry["ending_id"])!,
                 Convert.ToString(entry["ending_tier"])!)).SequenceEqual(endings), label);
-            Eq(expected.GetProperty("subtlety").GetInt32(), state.Hub.Subtlety, label);
-            Eq(expected.GetProperty("influence").GetInt32(), state.Hub.Influence, label);
+            Eq(expected.GetProperty("discretion").GetInt32(), state.Hub.Discretion, label);
+            Eq(expected.GetProperty("sway").GetInt32(), state.Hub.Sway, label);
             Eq(expected.GetProperty("heat").GetInt32(), state.Hub.Heat, label);
             Eq(expected.GetProperty("cycle").GetInt32(), state.Hub.Cycle, label);
             Eq(expected.GetProperty("seals").GetInt32(), state.Seals, label);
             Eq(expected.GetProperty("corruption_total").GetInt32(), state.CorruptionTotal, label);
-            Eq(expected.GetProperty("insanity_total").GetInt32(), state.InsanityTotal, label);
+            Eq(expected.GetProperty("fracture_total").GetInt32(), state.FractureTotal, label);
             foreach (var pair in expected.GetProperty("faction_standing").EnumerateObject())
                 Eq(pair.Value.GetInt32(), state.Hub.FactionStanding[pair.Name], label + " " + pair.Name);
             foreach (var pair in expected.GetProperty("faction_standing_deltas").EnumerateObject())
@@ -170,7 +170,7 @@ static class CampaignTests
                         }
                     }
                 }
-                foreach (var required in new[] { "requires_flags", "forbids_flags", "requires_clues", "min_subtlety", "min_seals", "skill_check" })
+                foreach (var required in new[] { "requires_flags", "forbids_flags", "requires_clues", "min_discretion", "min_seals", "skill_check" })
                     True(keys.Contains(required), caseId + " missing " + required);
                 True(checks >= 8, caseId);
                 True(encounters >= 3, caseId);
@@ -182,7 +182,7 @@ static class CampaignTests
             foreach (var play in Fixtures().GetProperty("case_playthroughs").EnumerateArray())
             {
                 var caseDef = CaseEngine.LoadCase(Path.Combine(RepoRoot(), play.GetProperty("path").GetString()!));
-                var state = CaseEngine.StartCase(caseDef, play.GetProperty("subtlety").GetInt32(), play.GetProperty("seals").GetInt32());
+                var state = CaseEngine.StartCase(caseDef, play.GetProperty("discretion").GetInt32(), play.GetProperty("seals").GetInt32());
                 if (play.TryGetProperty("flags", out var flags))
                     foreach (var flag in flags.EnumerateArray())
                         if (!state.Flags.Contains(flag.GetString()!)) state.Flags.Add(flag.GetString()!);
@@ -233,8 +233,8 @@ static class CampaignTests
             var campaign = Campaign.LoadCampaign();
             var play = Fixtures().GetProperty("campaign_playthroughs")[0];
             var hub = HubFromFixture(play);
-            var state = Campaign.StartCampaign(campaign, hub, play.GetProperty("subtlety").GetInt32(),
-                play.GetProperty("seals").GetInt32(), play.GetProperty("seed").GetInt32(), play.GetProperty("influence").GetInt32());
+            var state = Campaign.StartCampaign(campaign, hub, play.GetProperty("discretion").GetInt32(),
+                play.GetProperty("seals").GetInt32(), play.GetProperty("seed").GetInt32(), play.GetProperty("sway").GetInt32());
             var expected = Fixtures().GetProperty("campaign_start").GetProperty("expected");
             Eq(expected.GetProperty("phase").GetString(), state.Phase);
             Eq(expected.GetProperty("chapter_index").GetInt32(), state.ChapterIndex);
@@ -252,8 +252,8 @@ static class CampaignTests
             var after = Fixtures().GetProperty("after_case1_clean");
             Eq(after.GetProperty("phase").GetString(), state.Phase);
             True(state.CampaignFlags.SequenceEqual(Strings(after.GetProperty("campaign_flags"))));
-            Eq(after.GetProperty("subtlety").GetInt32(), state.Hub.Subtlety);
-            Eq(after.GetProperty("influence").GetInt32(), state.Hub.Influence);
+            Eq(after.GetProperty("discretion").GetInt32(), state.Hub.Discretion);
+            Eq(after.GetProperty("sway").GetInt32(), state.Hub.Sway);
             foreach (var assignment in Fixtures().GetProperty("downtime_assignments").EnumerateArray())
                 Campaign.AssignCampaignDowntime(state, assignment.GetProperty("member_id").GetString()!, assignment.GetProperty("action_id").GetString()!);
             Campaign.ResolveCampaignDowntime(campaign, state);
@@ -261,7 +261,7 @@ static class CampaignTests
             Eq(opened.GetProperty("current_case_id").GetString(), state.CurrentCaseId);
             True(state.CaseState!.CluesFound.SequenceEqual(Strings(opened.GetProperty("case_clues"))));
             True(state.CaseState.Flags.SequenceEqual(Strings(opened.GetProperty("case_flags"))));
-            Eq(opened.GetProperty("case_subtlety").GetInt32(), state.CaseState.Subtlety);
+            Eq(opened.GetProperty("case_discretion").GetInt32(), state.CaseState.Discretion);
             var choir = CaseEngine.LoadCase(Path.Combine(TestPaths.FindDataDir(), "cases", "cinder_choir.json"));
             True(CaseEngine.GetAvailableChoices(choir, state.CaseState).Any(choice => choice.GetProperty("id").GetString() == "use_pier_nine_mark"));
         });
@@ -291,8 +291,8 @@ static class CampaignTests
             var campaign = Campaign.LoadCampaign();
             var play = Fixtures().GetProperty("campaign_playthroughs")[0];
             var hub = HubFromFixture(play);
-            var state = Campaign.StartCampaign(campaign, hub, play.GetProperty("subtlety").GetInt32(),
-                play.GetProperty("seals").GetInt32(), play.GetProperty("seed").GetInt32(), play.GetProperty("influence").GetInt32());
+            var state = Campaign.StartCampaign(campaign, hub, play.GetProperty("discretion").GetInt32(),
+                play.GetProperty("seals").GetInt32(), play.GetProperty("seed").GetInt32(), play.GetProperty("sway").GetInt32());
             foreach (var step in play.GetProperty("cases")[0].EnumerateArray())
             {
                 if (state.CaseState?.PendingEncounter is not null)
@@ -312,8 +312,8 @@ static class CampaignTests
             True(restored.CampaignFlags.SequenceEqual(Strings(expected.GetProperty("campaign_flags"))));
             True(restored.CompletedEndings.Select(entry => Convert.ToString(entry["ending_id"])!)
                 .SequenceEqual(Strings(expected.GetProperty("completed_ending_ids"))));
-            Eq(expected.GetProperty("hub_subtlety").GetInt32(), restored.Hub.Subtlety);
-            Eq(expected.GetProperty("hub_influence").GetInt32(), restored.Hub.Influence);
+            Eq(expected.GetProperty("hub_discretion").GetInt32(), restored.Hub.Discretion);
+            Eq(expected.GetProperty("hub_sway").GetInt32(), restored.Hub.Sway);
             Eq(expected.GetProperty("step_count").GetInt32(), restored.StepLog.Count);
         });
 
@@ -334,17 +334,17 @@ static class CampaignTests
         True(state.VisitedScenes.SequenceEqual(expected.GetProperty("visited_scenes").EnumerateArray().Select(v => v.GetString()!)), id);
         True(state.Flags.SequenceEqual(expected.GetProperty("flags").EnumerateArray().Select(v => v.GetString()!)), id);
         True(state.CluesFound.SequenceEqual(expected.GetProperty("clues_found").EnumerateArray().Select(v => v.GetString()!)), id);
-        Eq(expected.GetProperty("subtlety").GetInt32(), state.Subtlety, id);
+        Eq(expected.GetProperty("discretion").GetInt32(), state.Discretion, id);
         Eq(expected.GetProperty("seals").GetInt32(), state.Seals, id);
-        Eq(expected.GetProperty("influence_delta").GetInt32(), state.InfluenceDelta, id);
+        Eq(expected.GetProperty("sway_delta").GetInt32(), state.SwayDelta, id);
         Eq(expected.GetProperty("corruption_delta").GetInt32(), state.CorruptionDelta, id);
-        Eq(expected.GetProperty("insanity_delta").GetInt32(), state.InsanityDelta, id);
+        Eq(expected.GetProperty("fracture_delta").GetInt32(), state.FractureDelta, id);
         Eq(expected.GetProperty("completed").GetBoolean(), state.Completed, id);
         Eq(expected.GetProperty("ending_id").GetString(), state.EndingId, id);
         Eq(expected.GetProperty("step_count").GetInt32(), state.StepLog.Count, id);
         var debrief = expected.GetProperty("debrief");
         Eq(debrief.GetProperty("xp_reward").GetInt32(), state.Debrief!.XpReward, id);
-        Eq(debrief.GetProperty("influence_reward").GetInt32(), state.Debrief.InfluenceReward, id);
+        Eq(debrief.GetProperty("sway_reward").GetInt32(), state.Debrief.SwayReward, id);
         Eq(debrief.GetProperty("ending_tier").GetString(), state.Debrief.EndingTier, id);
         Eq(debrief.GetProperty("summary").GetString(), state.Debrief.Summary, id);
         if (expected.GetProperty("pending_encounter").ValueKind == JsonValueKind.Null)

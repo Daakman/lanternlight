@@ -234,7 +234,7 @@ static class PlayerScreen
         if (!string.IsNullOrEmpty(view.DebriefSummary))
             text.AppendLine(view.DebriefSummary);
         text.AppendLine();
-        text.AppendLine($"Subtlety {view.Subtlety}  ·  {view.SealLabel}  ·  Lantern-Sparks {view.LanternSparks}  ·  Clues: {(view.Clues.Count == 0 ? "none" : string.Join(", ", view.Clues))}");
+        text.AppendLine($"Discretion {view.Discretion}  ·  {view.SealLabel}  ·  Lantern-Sparks {view.LanternSparks}  ·  Clues: {(view.Clues.Count == 0 ? "none" : string.Join(", ", view.Clues))}");
         if (!string.IsNullOrEmpty(view.LoadoutSummary))
             text.AppendLine(view.LoadoutSummary);
         if (!string.IsNullOrEmpty(view.CompanionNote))
@@ -301,7 +301,7 @@ static class PlayerScreen
         text.AppendLine(view.ResourceLine);
         text.AppendLine();
         text.AppendLine(view.Description);
-        text.AppendLine(view.InfluenceNote);
+        text.AppendLine(view.SwayNote);
         if (!string.IsNullOrEmpty(view.CompanionNote))
             text.AppendLine(view.CompanionNote);
         text.AppendLine();
@@ -312,7 +312,7 @@ static class PlayerScreen
             if (member.LostToHollow) flags += "  Lost-to-Hollow";
             if (member.MindShattered) flags += "  Mind-shattered";
             if (member.TaggedGear) flags += "  tagged gear";
-            text.AppendLine($"{member.Name}  {member.Role}  Wounds {member.Wounds}/{member.MaxWounds}  Taint {member.Corruption}  Fracture {member.Insanity}{flags}");
+            text.AppendLine($"{member.Name}  {member.Role}  Wounds {member.Wounds}/{member.MaxWounds}  Taint {member.Corruption}  Fracture {member.Fracture}{flags}");
         }
         if (!string.IsNullOrEmpty(view.ResourceHelp))
             text.AppendLine(view.ResourceHelp);

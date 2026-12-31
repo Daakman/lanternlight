@@ -48,7 +48,7 @@ static class CaseEngineTests
             {
                 var debrief = caseDef.GetProperty("scenes").GetProperty(endingId).GetProperty("debrief");
                 True(debrief.TryGetProperty("xp_reward", out _));
-                True(debrief.TryGetProperty("influence_reward", out _));
+                True(debrief.TryGetProperty("sway_reward", out _));
                 True(debrief.TryGetProperty("ending_tier", out _));
                 True(debrief.TryGetProperty("summary", out _));
             }
@@ -151,25 +151,25 @@ static class CaseEngineTests
             ThrowsCode(() => CaseEngine.ApplyChoice(caseDef, state, "search_pilings", roll: 20), "missing_target");
         });
 
-        Test("subtlety and seals clamp", () =>
+        Test("discretion and seals clamp", () =>
         {
             var caseDef = CaseDef();
-            var state = CaseEngine.StartCase(caseDef, subtlety: 98, seals: 0);
+            var state = CaseEngine.StartCase(caseDef, discretion: 98, seals: 0);
             CaseEngine.ApplyChoice(caseDef, state, "depart_for_pier_nine");
             CaseEngine.ApplyChoice(caseDef, state, "take_quiet_brief");
-            Eq(100, state.Subtlety);
-            state = CaseEngine.StartCase(caseDef, subtlety: 4, seals: 1);
+            Eq(100, state.Discretion);
+            state = CaseEngine.StartCase(caseDef, discretion: 4, seals: 1);
             CaseEngine.ApplyChoice(caseDef, state, "depart_for_pier_nine");
             CaseEngine.ApplyChoice(caseDef, state, "flash_authority");
             Eq(0, state.Seals);
-            Eq(0, state.Subtlety);
+            Eq(0, state.Discretion);
         });
 
         Test("export import round trip", () =>
         {
             var spec = Fixtures().GetProperty("export_import");
             var caseDef = CaseDef();
-            var state = CaseEngine.StartCase(caseDef, spec.GetProperty("subtlety").GetInt32(), spec.GetProperty("seals").GetInt32());
+            var state = CaseEngine.StartCase(caseDef, spec.GetProperty("discretion").GetInt32(), spec.GetProperty("seals").GetInt32());
             ApplySteps(caseDef, state, spec.GetProperty("steps"));
             var exported = CaseEngine.ExportCaseProgressJson(state);
             var restored = CaseEngine.ImportCaseProgressJson(exported);
@@ -210,7 +210,7 @@ static class CaseEngineTests
             var result = CaseEngine.ApplyChoice(caseDef, state, "decode_ash_ledger", 90, 40, lanternSparks: 2);
             True(result.Success == false);
             True(result.PendingReroll);
-            Eq(0, state.InsanityDelta);
+            Eq(0, state.FractureDelta);
             True(!ChoiceIds(caseDef, state).Contains("decode_ash_ledger"));
             var pending = CaseEngine.GetPendingReroll(state);
             Eq("decode_ash_ledger", pending!.ChoiceId);
@@ -230,7 +230,7 @@ static class CaseEngineTests
             var result = CaseEngine.ApplyChoice(caseDef, state, "decode_ash_ledger", 90, 40, lanternSparks: 0);
             True(result.Success == false);
             True(!result.PendingReroll);
-            Eq(1, state.InsanityDelta);
+            Eq(1, state.FractureDelta);
             var available = ChoiceIds(caseDef, state);
             True(!available.Contains("decode_ash_ledger"));
             True(available.Contains("tally_to_warehouse"));
@@ -271,7 +271,7 @@ static class CaseEngineTests
             var caseDef = CaseDef();
             foreach (var c in Fixtures().GetProperty("gating").EnumerateArray())
             {
-                var state = CaseEngine.StartCase(caseDef, c.GetProperty("subtlety").GetInt32(), c.GetProperty("seals").GetInt32());
+                var state = CaseEngine.StartCase(caseDef, c.GetProperty("discretion").GetInt32(), c.GetProperty("seals").GetInt32());
                 ApplySteps(caseDef, state, c.GetProperty("steps"));
                 True(ChoiceIds(caseDef, state).SequenceEqual(c.GetProperty("expected_choice_ids").EnumerateArray().Select(v => v.GetString()!)),
                     c.GetProperty("id").GetString() ?? "");
@@ -294,10 +294,10 @@ static class CaseEngineTests
                 Eq(expected.GetProperty("final_target").GetInt32(), result.Test!.Target, id);
                 Eq(expected.GetProperty("assist_bonus").GetInt32(), result.Test.AssistBonus, id);
                 True(state.CluesFound.SequenceEqual(expected.GetProperty("clues_found").EnumerateArray().Select(v => v.GetString()!)), id);
-                if (expected.TryGetProperty("insanity_delta", out var insanity))
-                    Eq(insanity.GetInt32(), state.InsanityDelta, id);
-                if (expected.TryGetProperty("subtlety", out var subtlety))
-                    Eq(subtlety.GetInt32(), state.Subtlety, id);
+                if (expected.TryGetProperty("fracture_delta", out var insanity))
+                    Eq(insanity.GetInt32(), state.FractureDelta, id);
+                if (expected.TryGetProperty("discretion", out var discretion))
+                    Eq(discretion.GetInt32(), state.Discretion, id);
             }
         });
 
@@ -306,7 +306,7 @@ static class CaseEngineTests
             var caseDef = CaseDef();
             foreach (var c in Fixtures().GetProperty("playthroughs").EnumerateArray())
             {
-                var state = CaseEngine.StartCase(caseDef, c.GetProperty("subtlety").GetInt32(), c.GetProperty("seals").GetInt32());
+                var state = CaseEngine.StartCase(caseDef, c.GetProperty("discretion").GetInt32(), c.GetProperty("seals").GetInt32());
                 ApplySteps(caseDef, state, c.GetProperty("steps"));
                 AssertExpected(state, c.GetProperty("expected"), c.GetProperty("id").GetString() ?? "");
             }
@@ -321,17 +321,17 @@ static class CaseEngineTests
         True(state.VisitedScenes.SequenceEqual(expected.GetProperty("visited_scenes").EnumerateArray().Select(v => v.GetString()!)), id);
         True(state.Flags.SequenceEqual(expected.GetProperty("flags").EnumerateArray().Select(v => v.GetString()!)), id);
         True(state.CluesFound.SequenceEqual(expected.GetProperty("clues_found").EnumerateArray().Select(v => v.GetString()!)), id);
-        Eq(expected.GetProperty("subtlety").GetInt32(), state.Subtlety, id);
+        Eq(expected.GetProperty("discretion").GetInt32(), state.Discretion, id);
         Eq(expected.GetProperty("seals").GetInt32(), state.Seals, id);
-        Eq(expected.GetProperty("influence_delta").GetInt32(), state.InfluenceDelta, id);
+        Eq(expected.GetProperty("sway_delta").GetInt32(), state.SwayDelta, id);
         Eq(expected.GetProperty("corruption_delta").GetInt32(), state.CorruptionDelta, id);
-        Eq(expected.GetProperty("insanity_delta").GetInt32(), state.InsanityDelta, id);
+        Eq(expected.GetProperty("fracture_delta").GetInt32(), state.FractureDelta, id);
         Eq(expected.GetProperty("completed").GetBoolean(), state.Completed, id);
         Eq(expected.GetProperty("ending_id").GetString(), state.EndingId, id);
         Eq(expected.GetProperty("step_count").GetInt32(), state.StepLog.Count, id);
         var debrief = expected.GetProperty("debrief");
         Eq(debrief.GetProperty("xp_reward").GetInt32(), state.Debrief!.XpReward, id);
-        Eq(debrief.GetProperty("influence_reward").GetInt32(), state.Debrief.InfluenceReward, id);
+        Eq(debrief.GetProperty("sway_reward").GetInt32(), state.Debrief.SwayReward, id);
         Eq(debrief.GetProperty("ending_tier").GetString(), state.Debrief.EndingTier, id);
         Eq(debrief.GetProperty("summary").GetString(), state.Debrief.Summary, id);
         if (expected.GetProperty("pending_encounter").ValueKind == JsonValueKind.Null)

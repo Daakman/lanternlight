@@ -102,8 +102,8 @@ static class WiredSystemsTests
                 Characteristics = new Dictionary<string, int> { ["wp"] = 40, ["tgh"] = 40 },
                 MaxWounds = 12,
                 Wounds = 12,
-                FateMax = 2,
-                FateCurrent = 2,
+                SparksMax = 2,
+                SparksCurrent = 2,
             };
             var sawStunOrFatigue = false;
             for (var seed = 1; seed < 400 && !sawStunOrFatigue; seed++)
@@ -144,7 +144,7 @@ static class WiredSystemsTests
             var shell = Fresh();
             FinishWizard(shell);
             var lead = shell.Party!.Members[0];
-            lead.Snapshot.Influence = 90;
+            lead.Snapshot.Sway = 90;
             lead.Snapshot.Inventory.Remove("far_glass");
             lead.Snapshot.Gear.Remove("far_glass");
             shell.OpenHub();
@@ -192,12 +192,12 @@ static class WiredSystemsTests
             var shell = Fresh();
             FinishWizard(shell);
             var lead = shell.Party!.Members[0];
-            var fate = lead.Snapshot.FateMax;
+            var fate = lead.Snapshot.SparksMax;
             True(fate > 0);
             lead.Snapshot.Wounds = 0;
             lead.Snapshot.CriticalDamage = lead.Snapshot.MaxCriticalDamage;
             True(shell.BurnFate(lead.Id), shell.LastError);
-            Eq(fate - 1, lead.Snapshot.FateMax);
+            Eq(fate - 1, lead.Snapshot.SparksMax);
             True(lead.Snapshot.Wounds >= 1);
             True(!lead.Snapshot.Dead);
         });
@@ -290,7 +290,7 @@ static class WiredSystemsTests
             Eq(ShellScreen.Requisition, shell.Screen);
             var pick = choices.First(item => item.Id != choices[0].Id);
             var lead = shell.Party!.Members[0];
-            lead.Snapshot.Influence = 90;
+            lead.Snapshot.Sway = 90;
             shell.ForcedRoll = 1;
             var ok = shell.RequisitionItem(pick.Id, lead.Id);
             True(ok, shell.LastError + " " + shell.LastMessage);
@@ -445,7 +445,7 @@ static class WiredSystemsTests
                 ["id"] = "rumor_whisper",
                 ["title"] = "A quiet berth",
                 ["member_id"] = lead.Id,
-                ["subtlety_risk"] = 0,
+                ["discretion_risk"] = 0,
             });
             shell.ForcedRoll = Math.Min(100, plain + 1);
             True(shell.FollowLead("rumor_whisper"), shell.LastError);
@@ -458,7 +458,7 @@ static class WiredSystemsTests
             FinishWizard(shell);
             shell.StartHubSkirmish();
             True(shell.Encounter is not null, shell.LastError);
-            var fate = shell.Party!.Members.Select(member => member.Snapshot.FateMax).ToList();
+            var fate = shell.Party!.Members.Select(member => member.Snapshot.SparksMax).ToList();
             foreach (var combatant in shell.Encounter!.Combatants.Values.Where(unit => TacticalLoop.IsPlayerFaction(unit.Faction)))
             {
                 combatant.Wounds = 0;
@@ -474,7 +474,7 @@ static class WiredSystemsTests
             shell.Encounter!.Status = "defeat";
             shell.LeaveBattle();
             shell.OpenHub();
-            Eq(fate[0], shell.Party!.Members[0].Snapshot.FateMax);
+            Eq(fate[0], shell.Party!.Members[0].Snapshot.SparksMax);
             True(shell.Party.Members.All(member => member.Snapshot.Wounds >= 1 && !member.Snapshot.Dead));
             True(string.IsNullOrEmpty(shell.PendingFateMemberId));
         });
@@ -487,9 +487,9 @@ static class WiredSystemsTests
             lead.Snapshot.CriticalDamage = lead.Snapshot.MaxCriticalDamage;
             shell.OfferFateSurvival();
             Eq(lead.Id, shell.PendingFateMemberId);
-            var fate = lead.Snapshot.FateMax;
+            var fate = lead.Snapshot.SparksMax;
             True(shell.ResolveFateChoice(true), shell.LastError);
-            Eq(fate - 1, lead.Snapshot.FateMax);
+            Eq(fate - 1, lead.Snapshot.SparksMax);
             True(!lead.Snapshot.Dead && lead.Snapshot.Wounds >= 1);
 
             var decline = Fresh();
@@ -503,8 +503,8 @@ static class WiredSystemsTests
             var empty = Fresh();
             FinishWizard(empty);
             var spent = empty.Party!.Members[0];
-            spent.Snapshot.FateMax = 0;
-            spent.Snapshot.FateCurrent = 0;
+            spent.Snapshot.SparksMax = 0;
+            spent.Snapshot.SparksCurrent = 0;
             spent.Snapshot.CriticalDamage = spent.Snapshot.MaxCriticalDamage;
             empty.OfferFateSurvival();
             True(string.IsNullOrEmpty(empty.PendingFateMemberId));
@@ -565,7 +565,7 @@ static class WiredSystemsTests
             shell.OpenHub();
             True(!shell.RequisitionItem("rebreather_mask"), "requisition outside the picker should fail");
             shell.OpenRequisition();
-            shell.Party!.Members[0].Snapshot.Influence = 0;
+            shell.Party!.Members[0].Snapshot.Sway = 0;
             shell.ForcedRoll = 100;
             True(!shell.RequisitionItem("rebreather_mask"), shell.LastMessage);
             True(!shell.RequisitionItem("rebreather_mask"), "a second attempt should be refused");
@@ -575,7 +575,7 @@ static class WiredSystemsTests
             shell.OpenHub();
             shell.OpenRequisition();
             shell.ForcedRoll = 1;
-            shell.Party.Members[0].Snapshot.Influence = 90;
+            shell.Party.Members[0].Snapshot.Sway = 90;
             True(!shell.RequisitionItem("rebreather_mask"), "leaving the Safe House should not reopen the same request");
             True(shell.LastError.Contains("already"), shell.LastError);
         });
@@ -718,7 +718,7 @@ static class WiredSystemsTests
                 ["title"] = "Ash on the tide",
                 ["hook"] = "A hauler saw warm ash.",
                 ["member_id"] = shell.Party!.Members[0].Id,
-                ["subtlety_risk"] = 1,
+                ["discretion_risk"] = 1,
             });
             shell.ForcedRoll = 1;
             True(shell.FollowLead("rumor_test"), shell.LastError);
@@ -890,7 +890,7 @@ static class WiredSystemsTests
         var lead = shell.Party!.Members[0];
         var plain = shell.SkillTarget(lead.Snapshot, "per", "wits");
         lead.Snapshot.Talents.Add("whisper_network");
-        shell.CampaignState!.Hub.Leads.Add(new Dictionary<string, object?> { ["id"] = "rumor_probe", ["title"] = "A quiet berth", ["member_id"] = lead.Id, ["subtlety_risk"] = 0 });
+        shell.CampaignState!.Hub.Leads.Add(new Dictionary<string, object?> { ["id"] = "rumor_probe", ["title"] = "A quiet berth", ["member_id"] = lead.Id, ["discretion_risk"] = 0 });
         shell.ForcedRoll = Math.Min(100, plain + 1);
         return shell.FollowLead("rumor_probe") && shell.LastMessage.Contains("brings back");
     }
@@ -912,7 +912,7 @@ static class WiredSystemsTests
         {
             var snap = new MemberSnapshot { Name = "Shock", Characteristics = new Dictionary<string, int> { ["wp"] = 10 }, Talents = talent is null ? [] : [talent] };
             var result = Insanity.ResolveFearTest(new RandomRng(seed), snap, 2, data);
-            if (!result.Success) return result.InsanityAwarded;
+            if (!result.Success) return result.FractureAwarded;
         }
         return -1;
     }
@@ -925,8 +925,8 @@ static class WiredSystemsTests
         Characteristics = new Dictionary<string, int>(source.Characteristics),
         MaxWounds = source.MaxWounds,
         Wounds = source.Wounds,
-        FateMax = source.FateMax,
-        FateCurrent = source.FateCurrent,
+        SparksMax = source.SparksMax,
+        SparksCurrent = source.SparksCurrent,
     };
 
     static void Eq<T>(T expected, T actual, string what = "")

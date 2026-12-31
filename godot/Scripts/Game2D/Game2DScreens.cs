@@ -162,7 +162,7 @@ public partial class Game2D : Node2D
         _body.AddChild(resources);
         AddBrenDutyToggle(view);
         _body.AddChild(MakeWrap(view.Description));
-        _body.AddChild(MakeWrap(view.InfluenceNote));
+        _body.AddChild(MakeWrap(view.SwayNote));
         _body.AddChild(MakeButton(view.LeaveLabel, () => { _shell.LeaveSafehouse(); Render(); }, view.CanLeave));
         if (!string.IsNullOrEmpty(view.LeaveDetail))
             _body.AddChild(MakeWrap(view.LeaveDetail));
@@ -206,7 +206,7 @@ public partial class Game2D : Node2D
             var mark = _selectedMemberId == id ? "▸ " : "";
             var duty = member.Active ? "accompanying" : "Safe House";
             _body.AddChild(MakeButton(
-                $"{mark}{member.Name}  {member.Role}  Wounds {member.Wounds}/{member.MaxWounds}  Taint {member.Corruption}  Fracture {member.Insanity}  [{(string.IsNullOrEmpty(member.Assignment) ? "unassigned" : member.Assignment)}]  {duty}",
+                $"{mark}{member.Name}  {member.Role}  Wounds {member.Wounds}/{member.MaxWounds}  Taint {member.Corruption}  Fracture {member.Fracture}  [{(string.IsNullOrEmpty(member.Assignment) ? "unassigned" : member.Assignment)}]  {duty}",
                 () => { _selectedMemberId = id; Render(); }));
         }
         _downtimeAnchor = MakeLabel("Downtime action", 14, Gold);
@@ -289,7 +289,7 @@ public partial class Game2D : Node2D
             _body.AddChild(MakeLabel(view.EndingTitle, 16, Gold));
         if (!string.IsNullOrEmpty(view.DebriefSummary))
             _body.AddChild(MakeWrap(view.DebriefSummary));
-        _body.AddChild(MakeLabel($"Subtlety {view.Subtlety}  ·  {view.SealLabel}  ·  Lantern-Sparks {view.LanternSparks}  ·  Clues: {(view.Clues.Count == 0 ? "none" : string.Join(", ", view.Clues))}", 13, Muted));
+        _body.AddChild(MakeLabel($"Discretion {view.Discretion}  ·  {view.SealLabel}  ·  Lantern-Sparks {view.LanternSparks}  ·  Clues: {(view.Clues.Count == 0 ? "none" : string.Join(", ", view.Clues))}", 13, Muted));
         if (!string.IsNullOrEmpty(view.LoadoutSummary))
             _body.AddChild(MakeWrap(view.LoadoutSummary));
         if (!string.IsNullOrEmpty(view.CompanionNote))

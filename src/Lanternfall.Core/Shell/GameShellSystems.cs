@@ -54,7 +54,7 @@ public sealed partial class GameShell
         catch (ShellRuleException ex) { Fail(ex.Message); return false; }
     }
 
-    public bool FocusPower(string powerId, string? memberId = null, string mode = "unfettered")
+    public bool FocusPower(string powerId, string? memberId = null, string mode = "unrestrained")
     {
         try
         {
@@ -89,17 +89,17 @@ public sealed partial class GameShell
             {
                 cell = new CellState
                 {
-                    Subtlety = CampaignState.Hub.Subtlety,
+                    Discretion = CampaignState.Hub.Discretion,
                     Heat = CampaignState.Hub.Heat,
                 };
             }
             var result = Investigation.RequisitionItem(MakeShellRng(), member.Snapshot, itemId, _gameData, cell, flashSeal);
             if (CampaignState is not null && cell is not null)
             {
-                CampaignState.Hub.Subtlety = cell.Subtlety;
+                CampaignState.Hub.Discretion = cell.Discretion;
                 CampaignState.Hub.Heat = cell.Heat;
                 if (CampaignState.CaseState is not null)
-                    CampaignState.CaseState.Subtlety = cell.Subtlety;
+                    CampaignState.CaseState.Discretion = cell.Discretion;
             }
             if (result.Success)
             {
@@ -149,9 +149,9 @@ public sealed partial class GameShell
             }
             else
             {
-                var risk = lead.GetValueOrDefault("subtlety_risk") is { } raw ? Convert.ToInt32(raw) : 0;
+                var risk = lead.GetValueOrDefault("discretion_risk") is { } raw ? Convert.ToInt32(raw) : 0;
                 if (risk != 0)
-                    hub.Subtlety = Math.Clamp(hub.Subtlety - risk, 0, 100);
+                    hub.Discretion = Math.Clamp(hub.Discretion - risk, 0, 100);
                 LastMessage = $"{member.Name} follows {title} and comes back with nothing the case can use.";
             }
             LastError = "";
@@ -188,7 +188,7 @@ public sealed partial class GameShell
 
     internal bool TryBurnFateToSurvive(PartyMember member)
     {
-        if (member.Snapshot.FateMax <= 0)
+        if (member.Snapshot.SparksMax <= 0)
             return false;
         if (!member.Snapshot.Dead && member.Snapshot.Wounds > 0 && member.Snapshot.CriticalDamage < member.Snapshot.MaxCriticalDamage)
             return false;

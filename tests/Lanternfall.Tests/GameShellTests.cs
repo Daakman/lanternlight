@@ -287,20 +287,20 @@ static class GameShellTests
             True(shell.Screen is ShellScreen.Case or ShellScreen.Hub or ShellScreen.Epilogue);
         });
 
-        Test("hub upgrade and install spend influence when affordable", () =>
+        Test("hub upgrade and install spend sway when affordable", () =>
         {
             var shell = Fresh();
             FinishWizard(shell);
             PlayChoices(shell, "depart_for_pier_nine", "take_quiet_brief", "search_pilings", "follow_ash_stain", "decode_ash_ledger",
                 "tally_to_warehouse", "infiltrate_stacks", "warehouse_to_shrine", "read_rite",
                 "shrine_to_confrontation", "quiet_purge");
-            var before = shell.CampaignState!.Hub.Influence;
-            True(before >= 8, $"influence {before} cannot buy the dockside loft");
+            var before = shell.CampaignState!.Hub.Sway;
+            True(before >= 8, $"sway {before} cannot buy the dockside loft");
             var tier = shell.CampaignState.Hub.SafehouseTier;
             True(shell.UpgradeSafehouse(), shell.LastError);
             True(shell.CampaignState.Hub.SafehouseTier != tier, "safe house tier did not change");
-            Eq(before - 8, shell.CampaignState.Hub.Influence);
-            True(shell.CampaignState.Hub.Influence >= 5, "influence too low to install armoury locker");
+            Eq(before - 8, shell.CampaignState.Hub.Sway);
+            True(shell.CampaignState.Hub.Sway >= 5, "sway too low to install armoury locker");
             True(shell.InstallUpgrade("armoury_locker"), shell.LastError);
             True(shell.Hub().Installed.Contains("armoury_locker"), "armoury locker was not installed");
             True(shell.Hub().SafehouseTier.Length > 0);
@@ -347,14 +347,14 @@ static class GameShellTests
             True(view.LastResult == view.OutcomeNarrative);
         });
 
-        Test("safe house shows influence, downtime tradeoffs, and a leave button", () =>
+        Test("safe house shows sway, downtime tradeoffs, and a leave button", () =>
         {
             var shell = Fresh();
             FinishWizard(shell);
             shell.OpenHub();
             var hub = shell.Hub();
-            True(hub.ResourceLine.Contains("Influence"));
-            True(hub.InfluenceNote.Contains("Influence"));
+            True(hub.ResourceLine.Contains("Sway"));
+            True(hub.SwayNote.Contains("Sway"));
             True(hub.Description.Contains("coal cellar") || hub.Description.Length > 40);
             True(hub.LeaveLabel.Contains("Leave the Safe House"));
             True(hub.Actions.All(action => action.Detail.Contains("Advantage:") && action.Detail.Contains("Tradeoff:")));
@@ -460,7 +460,7 @@ static class GameShellTests
             True(hub.Party.Any(member => member.Name == "Acolyte Vale" || member.Name.Length > 0));
             True(hub.Party.Any(member => member.Name == "Acolyte Bren"));
             True(hub.Party.All(member => member.Name is not "Acolyte Sera" and not "Acolyte Holt"));
-            True(hub.Upgrades.All(upgrade => upgrade.Detail.Contains("Influence") && upgrade.Detail.Length > 40));
+            True(hub.Upgrades.All(upgrade => upgrade.Detail.Contains("Sway") && upgrade.Detail.Length > 40));
         });
 
         Test("chargen starting equipment is chosen and equipped", () =>

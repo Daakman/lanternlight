@@ -46,7 +46,7 @@ public sealed record BacklashOutcome(
     int StunRounds,
     int Fatigue,
     int CorruptionGained,
-    int InsanityGained,
+    int FractureGained,
     CorruptionResult? CorruptionResult,
     InsanityResult? InsanityResult,
     FearResult? FearResult);
@@ -57,7 +57,7 @@ public sealed record FocusPowerResult(
     string Reason,
     string PowerId,
     string Mode,
-    int PushBonus,
+    int OverdriveBonus,
     int EffectiveRating,
     FocusTestSnapshot? Test,
     bool Success,
@@ -71,19 +71,19 @@ public sealed record FocusPowerResult(
     bool RippleTriggered,
     bool PerilTriggered,
     int CorruptionGained,
-    int InsanityGained,
+    int FractureGained,
     int FatigueGained,
     int StunRounds,
     BacklashOutcome? Backlash,
     bool Sustained,
     int FocusTarget);
 
-/// <summary>Lanternlight channeling: powers, Focus tests, Hollow Ripples, Perils of the Fall.
+/// <summary>Lanternlight channeling: powers, Focus tests, Hollow Ripples, Hollow Backlash.
 /// Ported from prototype/powers.py.</summary>
 public static class Powers
 {
     private static readonly Regex DamageExpr = new(@"^(\d+)d(\d+)([+-]\d+)?$", RegexOptions.Compiled);
-    private static readonly HashSet<string> Modes = ["fettered", "unfettered", "overdriven"];
+    private static readonly HashSet<string> Modes = ["restrained", "unrestrained", "overdriven"];
 
     public static void EnsurePowersState(MemberSnapshot character)
     {
@@ -99,30 +99,30 @@ public static class Powers
         return Math.Max(0, character.ChannelRating - penalty * character.SustainedPowers.Count);
     }
 
-    /// <summary>Effective rating for fettered / unfettered / overdriven, after the sustained penalty.</summary>
-    public static int EffectiveChannelRating(MemberSnapshot character, string mode, GameData data, int pushBonus = 0)
+    /// <summary>Effective rating for restrained / unrestrained / overdriven, after the sustained penalty.</summary>
+    public static int EffectiveChannelRating(MemberSnapshot character, string mode, GameData data, int overdriveBonus = 0)
     {
         EnsurePowersState(character);
         var cfg = ModeCfg(data, mode);
         var available = AvailableChannelRating(character, data);
         if (character.ChannelRating <= 0)
             return 0;
-        if (mode == "fettered")
+        if (mode == "restrained")
         {
             var min = JsonHelpers.IntOr(cfg, "min_effective_rating", 1);
             if (available <= 0)
                 return min;
             return Math.Max(min, (int)Math.Ceiling(available / 2.0));
         }
-        if (mode == "unfettered")
+        if (mode == "unrestrained")
             return available;
         if (mode == "overdriven")
         {
-            var lo = JsonHelpers.IntOr(cfg, "push_bonus_min", 1);
-            var hi = JsonHelpers.IntOr(cfg, "push_bonus_max", 3);
-            if (pushBonus < lo || pushBonus > hi)
-                throw new ArgumentOutOfRangeException(nameof(pushBonus), $"overdriven push_bonus must be {lo}-{hi}, got {pushBonus}");
-            return available + pushBonus;
+            var lo = JsonHelpers.IntOr(cfg, "overdrive_bonus_min", 1);
+            var hi = JsonHelpers.IntOr(cfg, "overdrive_bonus_max", 3);
+            if (overdriveBonus < lo || overdriveBonus > hi)
+                throw new ArgumentOutOfRangeException(nameof(overdriveBonus), $"overdriven overdrive_bonus must be {lo}-{hi}, got {overdriveBonus}");
+            return available + overdriveBonus;
         }
         throw new ArgumentException($"unknown casting mode: '{mode}'", nameof(mode));
     }
@@ -177,17 +177,17 @@ public static class Powers
     public static TableRoll RollHollowRipples(IRng rng, GameData data, int bonus = 0)
         => RollTable(rng, data["perils"].GetProperty("hollow_ripples"), bonus, escalate: true);
 
-    public static TableRoll RollPerilsOfTheFall(IRng rng, GameData data, int bonus = 0)
-        => RollTable(rng, data["perils"].GetProperty("perils_of_the_fall"), bonus, escalate: false);
+    public static TableRoll RollHollowBacklash(IRng rng, GameData data, int bonus = 0)
+        => RollTable(rng, data["perils"].GetProperty("hollow_backlash"), bonus, escalate: false);
 
     /// <summary>Focus a known power with a Willpower test and resolve Hollow backlash.</summary>
     public static FocusPowerResult FocusPower(IRng rng, MemberSnapshot character, string powerId, GameData data,
-        string mode = "unfettered", int pushBonus = 0, int modifier = 0, MemberSnapshot? target = null)
+        string mode = "unrestrained", int overdriveBonus = 0, int modifier = 0, MemberSnapshot? target = null)
     {
         EnsurePowersState(character);
         Corruption.EnsureAfflictionState(character);
         FocusPowerResult Fail(string reason, int rating = 0) => new(
-            false, reason, powerId, mode, pushBonus, rating, null, false, 0, 0, 0, null, false,
+            false, reason, powerId, mode, overdriveBonus, rating, null, false, 0, 0, 0, null, false,
             null, null, false, false, 0, 0, 0, 0, null, false, 0);
 
         if (character.ChannelRating <= 0)
@@ -199,7 +199,7 @@ public static class Powers
         if (!Modes.Contains(mode))
             return Fail($"unknown casting mode: {mode}");
         int rating;
-        try { rating = EffectiveChannelRating(character, mode, data, pushBonus); }
+        try { rating = EffectiveChannelRating(character, mode, data, overdriveBonus); }
         catch (Exception ex) when (ex is ArgumentException or ArgumentOutOfRangeException)
         {
             return Fail(ex.Message);
@@ -264,7 +264,7 @@ public static class Powers
         if (JsonHelpers.BoolOr(cfg, "always_triggers_ripples", false))
         {
             triggerRipples = true;
-            rippleBonus = JsonHelpers.IntOr(cfg, "ripple_bonus_per_push", 0) * pushBonus;
+            rippleBonus = JsonHelpers.IntOr(cfg, "ripple_bonus_per_overdrive", 0) * overdriveBonus;
         }
         else if (JsonHelpers.BoolOr(cfg, "triggers_ripples_on_doubles", false) && doubles)
             triggerRipples = true;
@@ -285,17 +285,17 @@ public static class Powers
                 escalate = true;
             if (escalate)
             {
-                peril = RollPerilsOfTheFall(rng, data);
+                peril = RollHollowBacklash(rng, data);
                 backlash = ApplyPerilEffects(rng, character, data, peril);
                 corruptionGained = backlash.CorruptionGained;
-                insanityGained = backlash.InsanityGained;
+                insanityGained = backlash.FractureGained;
                 fatigueGained = backlash.Fatigue;
                 stunRounds = backlash.StunRounds;
             }
         }
 
         return new FocusPowerResult(
-            true, "", powerId, mode, pushBonus, rating, snapshot, test.Success, test.DegreesOfSuccess,
+            true, "", powerId, mode, overdriveBonus, rating, snapshot, test.Success, test.DegreesOfSuccess,
             damage, healing, opposed, doubles, ripple, peril, ripple is not null, peril is not null,
             corruptionGained, insanityGained, fatigueGained, stunRounds, backlash, sustained, focusTarget);
     }
@@ -420,19 +420,19 @@ public static class Powers
         }
         InsanityResult? insanityResult = null;
         var insanityGained = 0;
-        var ins = EffectInt(effects, "insanity");
+        var ins = EffectInt(effects, "fracture");
         if (ins > 0)
         {
-            var before = character.Insanity;
+            var before = character.Fracture;
             insanityResult = Insanity.GainInsanity(rng, character, ins, data);
-            insanityGained = character.Insanity - before;
+            insanityGained = character.Fracture - before;
         }
         FearResult? fearResult = null;
         var fear = EffectInt(effects, "fear_rating");
         if (fear > 0)
         {
             fearResult = Insanity.ResolveFearTest(rng, character, fear, data);
-            insanityGained += fearResult.InsanityAwarded;
+            insanityGained += fearResult.FractureAwarded;
         }
         return new BacklashOutcome(
             damage, woundsLost, criticalGained, stun, fatigue,
