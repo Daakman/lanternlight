@@ -48,7 +48,7 @@ public static partial class TacticalLoop
     {
         var key = string.IsNullOrWhiteSpace(mode) ? "single" : mode.ToLowerInvariant();
         var fallback = DefaultFiringModes.GetValueOrDefault(key) ?? DefaultFiringModes["single"];
-        var merged = new FiringModeRules(fallback["modifier"], fallback["dos_per_extra_hit"], fallback["jam_threshold"]);
+        var merged = new FiringModeRules(fallback["modifier"], fallback["margin_per_extra_hit"], fallback["jam_threshold"]);
         try
         {
             if (CombatCatalog().FiringModes.TryGetValue(key, out var entry))

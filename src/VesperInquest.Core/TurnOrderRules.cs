@@ -430,7 +430,7 @@ public sealed class TacticalCombatCatalog
                 if (prop.Value.ValueKind != JsonValueKind.Object) continue;
                 firing[prop.Name] = new FiringModeRules(
                     JsonHelpers.IntOr(prop.Value, "modifier", 0),
-                    JsonHelpers.IntOr(prop.Value, "dos_per_extra_hit", 0),
+                    JsonHelpers.IntOr(prop.Value, "margin_per_extra_hit", 0),
                     JsonHelpers.IntOr(prop.Value, "jam_threshold", 96));
             }
         }
@@ -524,7 +524,7 @@ public sealed class TacticalCombatCatalog
 
 public sealed record HitLocationBand(int Min, int Max, string Location);
 
-public sealed record FiringModeRules(int Modifier, int DosPerExtraHit, int JamThreshold);
+public sealed record FiringModeRules(int Modifier, int MarginPerExtraHit, int JamThreshold);
 
 public sealed record WeaponQualityRules(int? JamThreshold, int? JamThresholdModifier);
 

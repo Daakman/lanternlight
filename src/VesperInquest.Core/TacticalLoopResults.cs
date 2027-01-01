@@ -125,6 +125,7 @@ public sealed class ReactionResult
 
 public sealed class HitDetail
 {
+    public string TargetId { get; init; } = "";
     public string Location { get; init; } = "";
     public int LocationAp { get; init; }
     public int DamageRoll { get; init; }
@@ -136,6 +137,7 @@ public sealed class HitDetail
 
     public Dictionary<string, object?> ToDictionary() => new()
     {
+        ["target_id"] = TargetId,
         ["location"] = Location,
         ["location_ap"] = LocationAp,
         ["damage_roll"] = DamageRoll,
@@ -277,10 +279,12 @@ public sealed class AttackResult
     public string FireMode { get; init; } = "single";
     public int Hits { get; init; }
     public List<string> HitLocations { get; init; } = [];
+    public List<string> HitTargetIds { get; init; } = [];
     public List<HitDetail> HitDetails { get; init; } = [];
     public int AmmoSpent { get; init; }
     public bool Jammed { get; init; }
     public int DegreesOfSuccess { get; init; }
+    public int Margin { get; init; }
     public int Ammo { get; init; }
     public int WeaponClip { get; init; }
     public string? Choice { get; set; }
@@ -351,10 +355,12 @@ public sealed class AttackResult
             ["fire_mode"] = FireMode,
             ["hits"] = Hits,
             ["hit_locations"] = HitLocations.ToList(),
+            ["hit_target_ids"] = HitTargetIds.ToList(),
             ["hit_details"] = HitDetails.Select(item => item.ToDictionary()).ToList(),
             ["ammo_spent"] = AmmoSpent,
             ["jammed"] = Jammed,
             ["degrees_of_success"] = DegreesOfSuccess,
+            ["margin"] = Margin,
             ["ammo"] = Ammo,
             ["weapon_clip"] = WeaponClip,
         };

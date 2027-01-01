@@ -105,8 +105,14 @@ static class TurnOrderRulesTests
             Eq(10, combat.MaxCriticalDamage);
             True(combat.HitLocations.Count >= 6);
             Eq("head", combat.HitLocations[0].Location);
-            Eq(10, combat.FiringModes["semi"].Modifier);
-            Eq(2, combat.FiringModes["semi"].DosPerExtraHit);
+            Eq(0, combat.FiringModes["single"].Modifier);
+            Eq(0, combat.FiringModes["single"].MarginPerExtraHit);
+            Eq(96, combat.FiringModes["single"].JamThreshold);
+            Eq(5, combat.FiringModes["semi"].Modifier);
+            Eq(20, combat.FiringModes["semi"].MarginPerExtraHit);
+            Eq(94, combat.FiringModes["semi"].JamThreshold);
+            Eq(0, combat.FiringModes["full"].Modifier);
+            Eq(15, combat.FiringModes["full"].MarginPerExtraHit);
             Eq(94, combat.FiringModes["full"].JamThreshold);
             Eq(100, combat.WeaponQualities["reliable"].JamThreshold);
             Eq(-5, combat.WeaponQualities["unreliable"].JamThresholdModifier);

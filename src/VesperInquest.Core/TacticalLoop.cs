@@ -27,9 +27,9 @@ public static partial class TacticalLoop
     ];
     private static readonly Dictionary<string, Dictionary<string, int>> DefaultFiringModes = new(StringComparer.Ordinal)
     {
-        ["single"] = new() { ["modifier"] = 0, ["dos_per_extra_hit"] = 0, ["jam_threshold"] = 96 },
-        ["semi"] = new() { ["modifier"] = 10, ["dos_per_extra_hit"] = 2, ["jam_threshold"] = 94 },
-        ["full"] = new() { ["modifier"] = 20, ["dos_per_extra_hit"] = 1, ["jam_threshold"] = 94 },
+        ["single"] = new() { ["modifier"] = 0, ["margin_per_extra_hit"] = 0, ["jam_threshold"] = 96 },
+        ["semi"] = new() { ["modifier"] = 5, ["margin_per_extra_hit"] = 20, ["jam_threshold"] = 94 },
+        ["full"] = new() { ["modifier"] = 0, ["margin_per_extra_hit"] = 15, ["jam_threshold"] = 94 },
     };
     private static readonly Dictionary<string, string[]> DefaultBurstProgression = new(StringComparer.Ordinal)
     {

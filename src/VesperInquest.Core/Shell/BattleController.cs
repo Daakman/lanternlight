@@ -234,7 +234,7 @@ public sealed partial class GameShell
             else
                 view.TurnPrompt = $"Enemy turn: {view.CurrentCallsign} ({view.CurrentName})";
             view.ActionBudget = encounter.Status != "active" || current is null ? "" : ActionBudgetText(current);
-            view.CombatHelp = "Half actions spend one pip; a Full action spends two. Single / semi / full are firing modes: one shot, a short burst, or a long burst. Reaction: Ready means you can Dodge or Parry. Stance braces. Disengage leaves melee. Aim improves the next shot.";
+            view.CombatHelp = "Half actions spend one pip; a Full action spends two. Single, Volley, and Sweep are firing modes: one shot, a short burst, or a long burst. Reaction: Ready means you can Dodge or Parry. Stance braces. Disengage leaves melee. Aim improves the next shot.";
             view.ReactionPrompt = view.PendingReaction ? ReactionPromptText(encounter) : "";
             view.Actions = BattleActions(view, current);
             view.EnemyTurnLabel = current is null
@@ -1483,8 +1483,8 @@ public sealed partial class GameShell
                         }
                     }
                     var actionLabel = action is "standard_attack" ? "Attack"
-                        : action is "semi_burst" ? "Semi-Auto Burst"
-                        : action is "full_burst" ? "Full-Auto Burst"
+                        : action is "semi_burst" ? "Volley"
+                        : action is "full_burst" ? "Sweep"
                         : action is "clear_jam" ? "Clear Jam"
                         : Pretty(action);
                     return $"{Tag(unitId)} uses {actionLabel}.";
@@ -1787,8 +1787,8 @@ public sealed partial class GameShell
             return
             [
                 Make("attack", attackLabel, "Half", 1, attackBlock),
-                Make("semi_burst", "Semi-Auto Burst", "Half", 1, attackBlock),
-                Make("full_burst", "Full-Auto Burst", "Full", 2, current is { Jammed: true, WeaponRange: > 1 } ? "weapon jammed — Clear Jam first" : current is { WeaponSpent: true, WeaponRange: > 1 } ? "clip empty — Reload first" : "needs 1 Full Action"),
+                Make("semi_burst", "Volley", "Half", 1, attackBlock),
+                Make("full_burst", "Sweep", "Full", 2, current is { Jammed: true, WeaponRange: > 1 } ? "weapon jammed — Clear Jam first" : current is { WeaponSpent: true, WeaponRange: > 1 } ? "clip empty — Reload first" : "needs 1 Full Action"),
                 Make("clear_jam", "Clear Jam", "Half", 1, "needs 1 Half Action"),
                 Make("aim", "Aim", "Half", 1, "needs 1 Half Action"),
                 Make("half_move", "Half Move", "Half", 1, "needs 1 Half Action"),
@@ -1898,13 +1898,20 @@ public sealed partial class GameShell
         {
             if (entry.GetValueOrDefault("hit_details") is not System.Collections.IEnumerable details)
                 return "";
+            var primaryId = Convert.ToString(entry.GetValueOrDefault("defender_id")) ?? "";
             var bits = new List<string>();
             foreach (var item in details)
             {
                 if (item is Dictionary<string, object?> row)
                 {
                     var location = Pretty(Convert.ToString(row.GetValueOrDefault("location")) ?? "");
-                    bits.Add($"{location} {LogInt(row, "damage_dealt")}");
+                    // A Sweep can spill extra hits onto adjacent foes; name
+                    // the struck unit so the log shows every target hit.
+                    // Primary-target hits stay unprefixed, as before.
+                    var targetId = Convert.ToString(row.GetValueOrDefault("target_id")) ?? "";
+                    bits.Add(string.IsNullOrEmpty(targetId) || targetId == primaryId
+                        ? $"{location} {LogInt(row, "damage_dealt")}"
+                        : $"{targetId}: {location} {LogInt(row, "damage_dealt")}");
                 }
             }
             return bits.Count > 1 ? " Hits: " + string.Join("; ", bits) + "." : "";

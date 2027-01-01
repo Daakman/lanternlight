@@ -92,9 +92,10 @@ public static partial class TacticalLoop
         }
         else if (hit && attackKind == "ranged" && mode != "single")
         {
-            var per = FiringModeConfig(mode).DosPerExtraHit;
+            var per = FiringModeConfig(mode).MarginPerExtraHit;
             var rof = WeaponRof(attacker, mode);
-            hits = per <= 0 ? 1 : Math.Min(rof, Math.Min(ammoSpent, 1 + degrees / per));
+            var margin = Math.Max(0, target - roll);
+            hits = per <= 0 ? 1 : Math.Min(rof, Math.Min(ammoSpent, 1 + margin / per));
         }
         var aimUsed = attacker.AimBonus;
         if (catalog.Rules.Action("standard_attack").ConsumesAim)
@@ -163,6 +164,30 @@ public static partial class TacticalLoop
             coverAp, rangeBand, totalMarksmanship, gangBonus, distance, reaction, aimUsed, mode, hit ? hits : 0, ammoSpent, jammedNow, degrees, aimedLocation);
     }
 
+    /// <summary>Targets for a Sweep extra hit, in deterministic order:
+    /// living hostiles (same faction as the primary target) on tiles at
+    /// Chebyshev distance exactly 1 from the primary target, ordered by
+    /// unit id, followed by the primary target itself while it is still
+    /// alive. An empty list means no further Sweep hit can land.</summary>
+    static List<LoopCombatant> SweepCandidates(TacticalEncounterState state, LoopCombatant primary)
+    {
+        var candidates = new List<LoopCombatant>();
+        if (state.Board.Units.TryGetValue(primary.Id, out var primaryUnit))
+        {
+            foreach (var other in state.Combatants.Values
+                         .Where(c => c.Id != primary.Id && c.Faction == primary.Faction && c.Alive && !c.Dead)
+                         .OrderBy(c => c.Id, StringComparer.Ordinal))
+            {
+                if (state.Board.Units.TryGetValue(other.Id, out var unit)
+                    && TacticalGrid.ChebyshevDistance(primaryUnit.X, primaryUnit.Y, unit.X, unit.Y) == 1)
+                    candidates.Add(other);
+            }
+        }
+        if (primary.Alive && !primary.Dead)
+            candidates.Add(primary);
+        return candidates;
+    }
+
     static AttackResult FinishAttack(
         TacticalEncounterState state, LoopCombatant attacker, LoopCombatant defender, TurnOrderRng rng,
         TurnOrderCatalog catalog, string attackKind, bool opportunity, bool hit, int roll, int target,
@@ -181,10 +206,12 @@ public static partial class TacticalLoop
         var hitLocation = "";
         var locationAp = 0;
         var hitLocations = new List<string>();
+        var hitTargetIds = new List<string>();
         var hitDetails = new List<HitDetail>();
         var resolvedHits = 0;
         var injuries = new List<CriticalInjuryResult>();
         var criticalGained = 0;
+        var margin = hit ? Math.Max(0, target - roll) : 0;
         if (hit)
         {
             // Separate d10 location die, rolled from the encounter RNG stream
@@ -203,38 +230,79 @@ public static partial class TacticalLoop
                 hitLocation = ShiftHitLocation(hitLocation, chosen, 1);
             }
             var count = Math.Max(1, hits);
-            var planned = attackKind == "ranged" ? BurstHitLocations(hitLocation, count) : Enumerable.Repeat(hitLocation, count).ToList();
-            foreach (var location in planned)
+            void ApplyOneHit(LoopCombatant struck, string location, bool isPrimary)
             {
-                locationAp = ArmourFor(defender, location);
+                var oneLocationAp = ArmourFor(struck, location);
                 var oneRoll = attacker.WeaponBonus;
-                if (aimUsed > 0)
+                if (isPrimary && aimUsed > 0)
                     oneRoll += TalentRules.CombatEffectInt(attacker.Talents, "ranged_damage_bonus");
                 var dice = Math.Max(1, attacker.WeaponDamageCount);
                 for (var d = 0; d < dice; d++) oneRoll += rng.Die(attacker.WeaponDamageSides);
-                var oneSoak = CharacteristicBonus(defender.Tgh) + Math.Max(0, locationAp + coverAp - attacker.WeaponPen);
+                var oneSoak = CharacteristicBonus(struck.Tgh) + Math.Max(0, oneLocationAp + coverAp - attacker.WeaponPen);
                 var oneDamage = Math.Max(catalog.Rules.Combat.MinimumDamage, oneRoll - oneSoak);
-                var outcome = ApplyWounds(state, defender, oneDamage, catalog);
-                var injury = ResolveCriticalHit(state, attacker, defender, location, outcome, catalog);
+                var outcome = ApplyWounds(state, struck, oneDamage, catalog);
+                var injury = ResolveCriticalHit(state, attacker, struck, location, outcome, catalog);
                 damageRoll += oneRoll;
                 soak += oneSoak;
                 damageDealt += oneDamage;
                 resolvedHits++;
                 criticalGained += outcome.CriticalGained;
                 hitLocations.Add(location);
+                hitTargetIds.Add(struck.Id);
                 if (injury is not null) injuries.Add(injury);
                 hitDetails.Add(new HitDetail
                 {
+                    TargetId = struck.Id,
                     Location = location,
-                    LocationAp = locationAp,
+                    LocationAp = oneLocationAp,
                     DamageRoll = oneRoll,
                     Soak = oneSoak,
                     DamageDealt = oneDamage,
                     CriticalGained = outcome.CriticalGained,
-                    CriticalDamage = defender.CriticalDamage,
+                    CriticalDamage = struck.CriticalDamage,
                     CriticalInjury = injury,
                 });
-                if (defender.Wounds <= 0 || defender.Dead) break;
+            }
+            if (fireMode == "full" && attackKind == "ranged")
+            {
+                // Sweep: hit #1 strikes the primary target (with the aimed
+                // shift and burst_location_progression for later primary
+                // hits). Extra hits round-robin across living hostiles
+                // adjacent to the primary target (ordered by unit id), then
+                // the primary target while it is still alive. With no
+                // adjacent hostiles every extra hit lands on the primary.
+                // Secondary hits roll their own d10 location.
+                var primaryLocations = BurstHitLocations(hitLocation, count);
+                var primaryHitsDone = 0;
+                ApplyOneHit(defender, primaryLocations[0], isPrimary: true);
+                primaryHitsDone++;
+                for (var extraIndex = 0; extraIndex < count - 1; extraIndex++)
+                {
+                    var candidates = SweepCandidates(state, defender);
+                    if (candidates.Count == 0) break;
+                    var struck = candidates[extraIndex % candidates.Count];
+                    if (struck.Id == defender.Id)
+                    {
+                        ApplyOneHit(struck, primaryLocations[primaryHitsDone], isPrimary: true);
+                        primaryHitsDone++;
+                    }
+                    else
+                    {
+                        ApplyOneHit(struck, HitLocation(rng.D10()), isPrimary: false);
+                    }
+                }
+                // ApplyWounds refreshes status per hit; confirm the
+                // end-of-encounter state once the Sweep is complete.
+                RefreshStatus(state, catalog);
+            }
+            else
+            {
+                var planned = attackKind == "ranged" ? BurstHitLocations(hitLocation, count) : Enumerable.Repeat(hitLocation, count).ToList();
+                foreach (var location in planned)
+                {
+                    ApplyOneHit(defender, location, isPrimary: true);
+                    if (defender.Wounds <= 0 || defender.Dead) break;
+                }
             }
             locationAp = hitDetails[0].LocationAp;
             if (hitDetails.Count == 1)
@@ -273,10 +341,12 @@ public static partial class TacticalLoop
             FireMode = fireMode,
             Hits = resolvedHits,
             HitLocations = hitLocations,
+            HitTargetIds = hitTargetIds,
             HitDetails = hitDetails,
             AmmoSpent = ammoSpent,
             Jammed = jammed || attacker.Jammed,
             DegreesOfSuccess = degreesOfSuccess,
+            Margin = margin,
             Ammo = attacker.Ammo,
             WeaponClip = attacker.WeaponClip,
         };
@@ -304,7 +374,9 @@ public static partial class TacticalLoop
             ["fire_mode"] = fireMode,
             ["hits"] = resolvedHits,
             ["hit_locations"] = hitLocations,
+            ["hit_target_ids"] = hitTargetIds,
             ["hit_details"] = hitDetails.Select(item => item.ToDictionary()).ToList(),
+            ["margin"] = margin,
             ["ammo_spent"] = ammoSpent,
             ["jammed"] = jammed || attacker.Jammed,
             ["critical_gained"] = criticalGained,

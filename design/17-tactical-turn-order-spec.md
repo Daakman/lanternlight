@@ -51,8 +51,8 @@ Each turn grants **2 Half Actions** (or **1 Full Action**) and the unit's
 | `full_move` | Full | Move up to twice Agility Bonus MP |
 | `aim_half` / `aim_full` | Half / Full | +10 / +20 on the next attack; consumed by that attack |
 | `standard_attack` | Half | Melee if adjacent, otherwise Single Shot if in weapon range |
-| `semi_burst` | Half | Semi-Auto Burst. Requires semi RoF > 0, a ranged target, and at least 1 round in the clip |
-| `full_burst` | Full | Full-Auto Burst. Requires full RoF > 0, a ranged target, and at least 1 round in the clip |
+| `semi_burst` | Half | Volley. Requires semi RoF > 0, a ranged target, and at least 1 round in the clip |
+| `full_burst` | Full | Sweep. Requires full RoF > 0, a ranged target, and at least 1 round in the clip |
 | `charge` | Full | Full move to a tile adjacent to the target, then a melee attack at +20 MEL |
 | `defensive_stance` | Full | Incoming attacks suffer −20 until the unit's next turn |
 | `reload` | Half or Full | Refills the weapon clip. Cost follows `reload_actions` on the weapon (1 = Half, otherwise Full). Empty clips cannot fire. Reload does not clear a jam. |
@@ -170,12 +170,15 @@ each `hit_details` row, and the combat log include `critical_gained`,
 `critical_damage`, and `critical_injuries`.
 
 Ranged fire reads `data/combat.json` `firing_modes`. Single Shot adds
-+0 MRK and spends 1 round. Semi-Auto Burst adds +10 MRK, spends the semi
-RoF (or remaining rounds), and scores 1 hit plus 1 extra hit per 2
-degrees of success. Full-Auto Burst adds +20 MRK, spends the full RoF
-(or remaining rounds), and scores 1 hit plus 1 extra hit per degree of
-success. Hits are capped at min(mode RoF, rounds spent). A mode with
-RoF 0 is rejected. An empty clip is rejected and consumes no dice.
++0 MRK and spends 1 round. Volley (`semi_burst`) adds +5 MRK, spends
+the semi RoF (or remaining rounds), and scores 1 hit plus 1 extra hit
+per full 20 points of margin (target minus roll, on a hit). Sweep
+(`full_burst`) adds +0 MRK, spends the full RoF (or remaining rounds),
+and scores 1 hit plus 1 extra hit per full 15 points of margin. Hits
+are capped at min(mode RoF, rounds spent). A mode with RoF 0 is
+rejected. An empty clip is rejected and consumes no dice. Player-facing
+labels are Volley and Sweep; the internal ids and `semi` / `full` RoF
+keys are unchanged.
 
 A natural attack roll at or above the mode jam threshold (single 96,
 semi/full 94) jams the weapon: ammo is spent, no hits land, and later
@@ -184,15 +187,23 @@ threshold to 100. `unreliable` lowers it by 5. Qualities and thresholds
 live in `data/combat.json`. Jam is checked before hit/miss and before
 dodge. Melee ignores jam.
 
-On a burst that is not dodged, the first hit uses the d10 location
-die (shifted one step toward the aimed location when aiming) and later
-hits follow `burst_location_progression`. Each hit
-rolls damage and soaks with that location's AP. The defender reacts
-once against the whole burst. Remaining burst hits stop once a hit
-downs or kills the defender. The attack result lists `hits`,
-`hit_locations`, `ammo_spent`, `fire_mode`, `jammed`, and per-hit
-`hit_details` (`location`, `location_ap`, `damage_roll`, `soak`,
-`damage_dealt`, `critical_gained`, `critical_damage`,
+On a Volley or Sweep that is not dodged, the first hit uses the d10
+location die (shifted one step toward the aimed location when aiming)
+and later hits on the primary target follow
+`burst_location_progression`. Each hit rolls damage and soaks with
+that location's AP. The defender reacts once against the whole burst.
+Volley hits all strike the primary target and stop once a hit downs or
+kills it. Sweep hit #1 strikes the primary target; each extra hit is
+spent round-robin across living hostiles adjacent to the primary
+target (Chebyshev distance 1 on the board, same faction, ordered by
+unit id), then the primary target while it is still alive — with no
+adjacent hostiles every extra hit lands on the primary target.
+Secondary hits each roll their own d10 location and use the same
+armour/damage/wounds/critical pipeline. Encounter status is refreshed
+after the Sweep. The attack result lists `hits`, `hit_locations`,
+`hit_target_ids`, `ammo_spent`, `fire_mode`, `jammed`, and per-hit
+`hit_details` (`target_id`, `location`, `location_ap`, `damage_roll`,
+`soak`, `damage_dealt`, `critical_gained`, `critical_damage`,
 `critical_injury`).
 
 ## 5. Turn-start ticks

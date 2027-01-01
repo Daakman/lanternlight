@@ -149,12 +149,19 @@ Hollow Backlash are d100 tables in `data/perils.json`; full rules are in
   failure.
 - **Firing modes** (all values in `data/combat.json` under
   `firing_modes`; weapon RoF/clip/reload in `data/weapons.json`):
-  *Single Shot* — +0, 1 hit, 1 round. *Semi-Auto Burst* — +10 MRK, 1 hit
-  plus 1 extra hit per 2 degrees of success, capped at min(semi RoF,
-  rounds actually fired), costing the semi RoF in rounds (or whatever
-  remains). *Full-Auto Burst* — +20 MRK, 1 hit plus 1 extra hit per
-  degree of success, capped at min(full RoF, rounds actually fired),
-  costing the full RoF in rounds. A mode whose RoF is 0 is unavailable.
+  *Single Shot* — +0, 1 hit, 1 round. *Volley* (internal id
+  `semi_burst`) — +5 MRK, 1 hit plus 1 extra hit per full 20 points of
+  margin (target minus roll, on a hit), capped at min(semi RoF, rounds
+  actually fired), costing the semi RoF in rounds (or whatever remains).
+  Every Volley hit strikes the primary target. *Sweep* (internal id
+  `full_burst`) — +0 MRK, 1 hit plus 1 extra hit per full 15 points of
+  margin, capped at min(full RoF, rounds actually fired), costing the
+  full RoF in rounds. Hit #1 strikes the primary target; each extra hit
+  is spent round-robin across living hostiles adjacent to the primary
+  target (ordered by unit id), then the primary target while it is
+  still alive, so a Sweep spreads across adjacent foes when present
+  and lands all extra hits on the primary target when none are
+  adjacent. A mode whose RoF is 0 is unavailable.
   Clip 0 means unlimited ammunition: the weapon never runs dry. A
   natural attack roll at or above the mode's jam threshold jams the
   weapon: no hits, ammo is still spent, and the weapon cannot fire
@@ -164,9 +171,8 @@ Hollow Backlash are d100 tables in `data/perils.json`; full rules are in
   the defender dodges once against the whole burst using the same 01/100
   crit rules as every other test; if the dodge succeeds no hit lands,
   otherwise every hit lands (extra hits are not individually dodged).
-  On the tactical loop, Single Shot and Semi-Auto Burst cost 1 Half
-  Action, Full-Auto Burst costs 1 Full Action, and Clear Jam costs 1
-  Half Action. Weapon qualities `reliable` and `unreliable` in
+  On the tactical loop, Single Shot and Volley cost 1 Half Action,
+  Sweep costs 1 Full Action, and Clear Jam costs 1 Half Action. Weapon qualities `reliable` and `unreliable` in
   `data/combat.json` `weapon_qualities` adjust the jam threshold:
   Reliable raises it to 100; Unreliable lowers the mode threshold by 5.
 - **Tactical actions** (bonuses in `data/combat.json` under
@@ -202,13 +208,17 @@ Hollow Backlash are d100 tables in `data/perils.json`; full rules are in
   that location when one is set (`armour_by_location`), otherwise the
   defender's scalar armour rating. Penetration and Toughness work as in
   §5, per hit.
-- **Bursts**: the first hit takes the location from the d10 location die;
-  later hits follow the `burst_location_progression` list for the
-  starting location in `data/combat.json`. Tokens `arm` and `leg` resolve
-  to the starting side (right side when the burst does not start on that
-  limb). Past the end of the list the burst stays on the last listed
-  location. An empty progression list is treated as missing data and
-  falls back to the default progression for that starting location.
+- **Volley and Sweep hit locations**: the first hit takes the location
+  from the d10 location die; later hits on the primary target follow the
+  `burst_location_progression` list for the starting location in
+  `data/combat.json`. Tokens `arm` and `leg` resolve to the starting
+  side (right side when the burst does not start on that limb). Past
+  the end of the list the burst stays on the last listed location. An
+  empty progression list is treated as missing data and falls back to
+  the default progression for that starting location. Extra Sweep hits
+  on an adjacent (secondary) target each roll their own d10 location.
+  A Volley stops once a hit downs or kills the primary target; a Sweep
+  continues onto adjacent hostiles while any candidate remains.
 - **Critical injuries**: when a hit adds critical damage, the engines
   look up an entry in `data/criticals.json` by the weapon's damage type
   (`impact`, `rending`, `energy` or `explosive` — set per weapon in
@@ -224,8 +234,10 @@ Hollow Backlash are d100 tables in `data/perils.json`; full rules are in
   kills the target immediately: wounds drop to 0 and the
   critical-damage pool is filled. The tables cover all four damage
   types, six locations and severities 1–10 (240 entries). Death still
-  also occurs when the critical-damage pool fills (§5). A burst stops
-  resolving further hits once a hit downs or kills the defender.
+  also occurs when the critical-damage pool fills (§5). A Volley stops
+  resolving further hits once a hit downs or kills the primary target;
+  a Sweep instead spends remaining extra hits on adjacent hostiles
+  while any candidate remains.
 
 ## 10. Data-first rule
 

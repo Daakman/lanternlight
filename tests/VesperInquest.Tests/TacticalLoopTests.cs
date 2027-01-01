@@ -558,7 +558,7 @@ static class TacticalLoopTests
             return TacticalLoop.ResolveAttack(state, "acolyte_a", "mark_a", rng, catalog, maps, melee: false, reaction: "", fireMode: fireMode);
         }
 
-        Test("semi-auto burst adds MRK, spends RoF, and records per-hit details", () =>
+        Test("volley adds MRK, spends RoF, and records per-hit details", () =>
         {
             var catalog = Catalog();
             var maps = TacticalGrid.LoadTacticalMaps();
@@ -576,18 +576,19 @@ static class TacticalLoopTests
                     break;
                 }
             }
-            True(found is not null, "expected a successful semi burst");
+            True(found is not null, "expected a successful volley");
             Eq("semi", found!.FireMode);
             Eq(3, found.AmmoSpent);
             Eq(27, foundState!.Combatants["acolyte_a"].Ammo);
-            True(found.Target >= 109);
+            True(found.Target >= 104);
+            True(found.HitTargetIds.All(id => id == "mark_a"), "volley hits only the primary target");
             True(found.Hits is >= 1 and <= 3);
             var locations = found.HitLocations;
             Eq(found.Hits, locations.Count);
             Eq(found.HitLocation, locations[0]);
         });
 
-        Test("full-auto burst follows location progression and per-location armour", () =>
+        Test("sweep follows location progression and per-location armour when alone", () =>
         {
             var catalog = Catalog();
             var maps = TacticalGrid.LoadTacticalMaps();
@@ -601,9 +602,10 @@ static class TacticalLoopTests
                     break;
                 }
             }
-            True(found is not null, "expected a multi-hit full burst");
+            True(found is not null, "expected a multi-hit sweep");
             Eq("full", found!.FireMode);
             Eq(10, found.AmmoSpent);
+            True(found.HitTargetIds.All(id => id == "mark_a"), "sweep with no adjacent hostiles hits only the primary target");
             var locations = found.HitLocations;
             True(locations.SequenceEqual(TacticalLoop.BurstHitLocations(found.HitLocation, found.Hits)));
             var details = found.HitDetails;
@@ -617,6 +619,139 @@ static class TacticalLoopTests
                 Eq(armour[detail.Location], detail.LocationAp);
                 Eq(Math.Max(catalog.Rules.Combat.MinimumDamage, detail.DamageRoll - detail.Soak), detail.DamageDealt);
             }
+        });
+
+        AttackResult? FindByMargin(string fireMode, int margin, Func<List<LoopCombatant>> makeRoster, TurnOrderCatalog catalog, JsonElement maps)
+        {
+            for (var seed = 0; seed < 5000; seed++)
+            {
+                var shot = BurstShot(seed, makeRoster(), catalog, maps, fireMode);
+                if (shot.Hit && !shot.Jammed && shot.Margin == margin)
+                    return shot;
+            }
+            return null;
+        }
+
+        Test("volley grants +5 and one extra hit per full 20 margin, capped at RoF and ammo", () =>
+        {
+            var catalog = Catalog();
+            var maps = TacticalGrid.LoadTacticalMaps();
+            var margin19 = FindByMargin("semi", 19, () => BurstRoster(), catalog, maps);
+            True(margin19 is not null, "expected a volley at margin 19");
+            Eq(104, margin19!.Target);
+            Eq(1, margin19.Hits);
+            Eq(3, margin19.AmmoSpent);
+            var margin20 = FindByMargin("semi", 20, () => BurstRoster(), catalog, maps);
+            True(margin20 is not null, "expected a volley at margin 20");
+            Eq(2, margin20!.Hits);
+            var margin40 = FindByMargin("semi", 40, () => BurstRoster(), catalog, maps);
+            True(margin40 is not null, "expected a volley at margin 40");
+            Eq(3, margin40!.Hits);
+            var margin60 = FindByMargin("semi", 60, () => BurstRoster(), catalog, maps);
+            True(margin60 is not null, "expected a volley at margin 60");
+            Eq(3, margin60!.Hits, "volley hits capped at semi RoF 3");
+            var partial = FindByMargin("semi", 60, () => BurstRoster(ammo: 1), catalog, maps);
+            True(partial is not null, "expected a partial-clip volley at margin 60");
+            Eq(1, partial!.Hits, "volley hits capped at ammo spent");
+            Eq(1, partial.AmmoSpent);
+        });
+
+        Test("sweep grants no bonus and one extra hit per full 15 margin, capped at RoF and ammo", () =>
+        {
+            var catalog = Catalog();
+            var maps = TacticalGrid.LoadTacticalMaps();
+            var margin14 = FindByMargin("full", 14, () => BurstRoster(), catalog, maps);
+            True(margin14 is not null, "expected a sweep at margin 14");
+            Eq(99, margin14!.Target);
+            Eq(1, margin14.Hits);
+            Eq(10, margin14.AmmoSpent);
+            var margin15 = FindByMargin("full", 15, () => BurstRoster(), catalog, maps);
+            True(margin15 is not null, "expected a sweep at margin 15");
+            Eq(2, margin15!.Hits);
+            var margin30 = FindByMargin("full", 30, () => BurstRoster(), catalog, maps);
+            True(margin30 is not null, "expected a sweep at margin 30");
+            Eq(3, margin30!.Hits);
+            AttackResult? capped = null;
+            for (var seed = 0; seed < 5000 && capped is null; seed++)
+            {
+                var shot = BurstShot(seed, BurstRoster(full: 3), catalog, maps, "full");
+                if (shot.Hit && !shot.Jammed && shot.Margin >= 45) capped = shot;
+            }
+            True(capped is not null, "expected a sweep at margin 45+ with full RoF 3");
+            Eq(3, capped!.Hits, "sweep hits capped at full RoF 3");
+            Eq(3, capped.AmmoSpent);
+            var partial = FindByMargin("full", 30, () => BurstRoster(ammo: 2), catalog, maps);
+            True(partial is not null, "expected a partial-clip sweep at margin 30");
+            Eq(2, partial!.Hits, "sweep hits capped at ammo spent");
+            Eq(2, partial.AmmoSpent);
+        });
+
+        List<LoopCombatant> SweepSpillRoster(int primaryWounds = 80)
+        {
+            var roster = BurstRoster();
+            roster[1].Wounds = primaryWounds;
+            roster.Add(new LoopCombatant
+            {
+                Id = "mark_b", Faction = "opposition", Agility = 20, Melee = 20, Marksmanship = 20, Tgh = 11,
+                Wounds = 80, WoundsMax = 80, Armour = 0, WeaponDamageSides = 10, WeaponBonus = 0,
+                WeaponPen = 0, WeaponRange = 1, X = 4, Y = 2, Facing = "s",
+            });
+            return roster;
+        }
+
+        Test("sweep spills extra hits onto adjacent hostiles round-robin, primary first", () =>
+        {
+            var catalog = Catalog();
+            var maps = TacticalGrid.LoadTacticalMaps();
+            AttackResult? found = null;
+            TacticalEncounterState? foundState = null;
+            for (var seed = 0; seed < 2000 && found is null; seed++)
+            {
+                var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", SweepSpillRoster(), seed, catalog, maps);
+                var rng = new TurnOrderRng(state.RngState, catalog);
+                var shot = TacticalLoop.ResolveAttack(state, "acolyte_a", "mark_a", rng, catalog, maps, melee: false, reaction: "", fireMode: "full");
+                if (shot.Hit && !shot.Jammed && shot.Hits >= 3)
+                {
+                    found = shot;
+                    foundState = state;
+                }
+            }
+            True(found is not null, "expected a multi-hit sweep with an adjacent hostile");
+            Eq("mark_a", found!.HitTargetIds[0], "sweep hit #1 strikes the primary target");
+            Eq("mark_b", found.HitTargetIds[1], "first extra hit spills to the adjacent hostile");
+            True(found.HitTargetIds.Contains("mark_a") && found.HitTargetIds.Contains("mark_b"), "sweep did not spread across targets");
+            Eq(found.Hits, found.HitDetails.Count);
+            True(found.HitDetails.All(d => d.TargetId is "mark_a" or "mark_b"), "hit detail target not recorded");
+            True(foundState!.Combatants["mark_a"].Wounds < 80, "primary target took no damage");
+            True(foundState.Combatants["mark_b"].Wounds < 80, "adjacent hostile took no damage");
+            var logEntry = foundState.CombatLog.Last(e => Convert.ToString(e.GetValueOrDefault("type")) == "attack");
+            True(logEntry.GetValueOrDefault("hit_target_ids") is List<string> logged && logged.Contains("mark_a") && logged.Contains("mark_b"),
+                "combat log does not record sweep targets");
+        });
+
+        Test("sweep keeps extra hits on adjacent hostiles once the primary is downed", () =>
+        {
+            var catalog = Catalog();
+            var maps = TacticalGrid.LoadTacticalMaps();
+            AttackResult? found = null;
+            TacticalEncounterState? foundState = null;
+            for (var seed = 0; seed < 5000 && found is null; seed++)
+            {
+                var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", SweepSpillRoster(primaryWounds: 1), seed, catalog, maps);
+                var rng = new TurnOrderRng(state.RngState, catalog);
+                var shot = TacticalLoop.ResolveAttack(state, "acolyte_a", "mark_a", rng, catalog, maps, melee: false, reaction: "", fireMode: "full");
+                if (shot.Hit && !shot.Jammed && shot.Hits >= 2
+                    && state.Combatants["mark_a"].Wounds <= 0
+                    && state.Combatants["mark_b"].Wounds < 80)
+                {
+                    found = shot;
+                    foundState = state;
+                }
+            }
+            True(found is not null, "expected a sweep downing the primary and spilling to the adjacent hostile");
+            Eq("mark_a", found!.HitTargetIds[0]);
+            True(found.HitTargetIds.Skip(1).All(id => id == "mark_b"), "extra hits should stay on the adjacent hostile once the primary is down");
+            True(foundState!.Combatants["mark_b"].Wounds < 80, "adjacent hostile took no damage after primary downed");
         });
 
         Test("burst is rejected on single-shot weapons and empty clips", () =>

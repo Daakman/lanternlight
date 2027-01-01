@@ -1250,7 +1250,7 @@
         "expected": {
           "hit": true,
           "roll": 64,
-          "target": 109,
+          "target": 104,
           "hits": 3,
           "ammo_spent": 3,
           "jammed": false,
@@ -1327,19 +1327,17 @@
         "expected": {
           "hit": true,
           "roll": 93,
-          "target": 119,
-          "hits": 3,
+          "target": 99,
+          "hits": 1,
           "ammo_spent": 10,
           "jammed": false,
           "fire_mode": "full",
           "hit_location": "right_arm",
           "hit_locations": [
-            "right_arm",
-            "body",
-            "head"
+            "right_arm"
           ],
-          "damage_dealt": 25,
-          "defender_wounds": 55
+          "damage_dealt": 8,
+          "defender_wounds": 72
         }
       },
       {

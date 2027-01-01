@@ -2,6 +2,34 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2027-01-01 — Volley and Sweep replace semi/full bursts (combat-tables Pass 2)
+- **Extra hits now scale with margin, not degrees of success.**
+  `data/combat.json` `firing_modes` uses `margin_per_extra_hit`
+  (target minus roll on a hit) instead of `dos_per_extra_hit`, which is
+  removed from the data and from `FiringModeRules` /
+  `TacticalLoopAttack`. Single Shot: +0, no extra hits. **Volley**
+  (`semi_burst`): +5, one extra hit per full 20 margin. **Sweep**
+  (`full_burst`): +0, one extra hit per full 15 margin. Both cap at
+  min(mode RoF, rounds spent); ammo costs (`rof.semi` / `rof.full`,
+  `SpendAmmo`) are unchanged, as are jam thresholds (96 / 94).
+- **Volley hits only the primary target** (burst location progression
+  as before). **Sweep hit #1 hits the primary target**; extra hits
+  round-robin across living hostiles adjacent to the primary target
+  (Chebyshev distance 1, same faction, ordered by unit id), then the
+  primary target while still alive — all extra hits land on the
+  primary when no hostiles are adjacent, and spill continues onto
+  adjacents once the primary is downed. Secondary hits roll their own
+  d10 location and run the same armour/damage/wounds/critical
+  pipeline; every hit is recorded in `HitTargetIds`, per-hit
+  `HitDetail.TargetId`, and the combat log, and encounter status is
+  refreshed after the Sweep.
+- **Player-facing labels are Volley and Sweep** (BattleController
+  actions and log, Game2D suites) with no numeric odds or margins in
+  player text. Internal ids `semi_burst` / `full_burst` and RoF keys
+  `semi` / `full` are unchanged. Critical-damage tables (Pass 3) are
+  unchanged, and the golden transcript is deliberately not regenerated
+  yet.
+
 ## 2027-01-01 — Hit locations use a separate d10 die (combat-tables Pass 1)
 - **Hit location no longer reverses the attack roll's digits.** On a hit
   that is not evaded by a reaction, `TacticalLoopAttack` rolls a separate

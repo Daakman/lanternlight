@@ -598,14 +598,14 @@ public partial class Game2DRealInputSuite : Node
         if (h.Screen == ShellScreen.Battle && h.Shell.Battle().PendingReaction)
             await React(h);
 
-        if (h.ButtonLabels().Any(label => label.Contains("Semi-Auto"))
+        if (h.ButtonLabels().Any(label => label.Contains("Volley"))
             && h.Shell.Battle().Actions.Any(action => action.Id == "semi_burst" && action.Enabled)
             && h.Shell.Battle().PlayerTurn)
         {
             var attackable = h.Shell.AttackableEnemyIds();
             if (attackable.Count > 0)
             {
-                await h.ClickButton("Semi-Auto");
+                await h.ClickButton("Volley");
             }
         }
 
