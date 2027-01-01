@@ -487,16 +487,7 @@ public partial class CombatHud2D : CanvasLayer
     static Button MakeButton(string text, Action pressed, bool enabled = true)
     {
         var button = new Button { Text = text, Disabled = !enabled, AutowrapMode = TextServer.AutowrapMode.Off };
-        button.AddThemeColorOverride("font_color", Parchment);
-        button.AddThemeColorOverride("font_hover_color", Gold);
-        button.AddThemeColorOverride("font_disabled_color", Muted);
-        button.AddThemeFontSizeOverride("font_size", 12);
-        var style = new StyleBoxFlat { BgColor = Panel, BorderColor = Gold, BorderWidthBottom = 1, BorderWidthTop = 1, BorderWidthLeft = 1, BorderWidthRight = 1, ContentMarginLeft = 6, ContentMarginRight = 6, ContentMarginTop = 3, ContentMarginBottom = 3 };
-        var hover = new StyleBoxFlat { BgColor = new Color("2e261c"), BorderColor = Gold, BorderWidthBottom = 1, BorderWidthTop = 1, BorderWidthLeft = 1, BorderWidthRight = 1, ContentMarginLeft = 6, ContentMarginRight = 6, ContentMarginTop = 3, ContentMarginBottom = 3 };
-        button.AddThemeStyleboxOverride("normal", style);
-        button.AddThemeStyleboxOverride("hover", hover);
-        button.AddThemeStyleboxOverride("pressed", hover);
-        button.AddThemeStyleboxOverride("disabled", style);
+        VesperButtonStyles.Apply(button, 6, 3, fontSize: 12);
         button.Pressed += pressed;
         return button;
     }

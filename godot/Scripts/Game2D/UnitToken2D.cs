@@ -26,6 +26,7 @@ public partial class UnitToken2D : Node2D
 
     public override void _Draw()
     {
+        var font = ThemeDB.FallbackFont;
         var ally = _tile.IsAlly;
         var body = ally ? new Color("3f6b45") : new Color("7a3330");
         var trim = ally ? new Color("d4a017") : new Color("c45a3a");
@@ -53,16 +54,22 @@ public partial class UnitToken2D : Node2D
 
         if (!_tile.Melee && _tile.Clip > 0)
         {
-            var pips = Mathf.Min(_tile.Clip, 8);
-            var filled = Mathf.Clamp(_tile.Ammo, 0, pips);
-            for (var i = 0; i < pips; i++)
+            var display = AmmoDisplayLayout.Layout(_tile.Ammo, _tile.Clip);
+            if (display.UseBarAndCount)
             {
-                var px = -14 + i * 4;
-                DrawRect(new Rect2(px, 22, 3, 3), i < filled ? new Color("d4a017") : new Color("3a342c"));
+                // Large magazines (over 16 rounds) draw as one bar plus an
+                // exact count, staying inside the wound bar's 28 px width.
+                DrawRect(new Rect2(-AmmoDisplayLayout.BarHalfWidth, AmmoDisplayLayout.TopY, AmmoDisplayLayout.BarHalfWidth * 2, AmmoDisplayLayout.BarHeight), new Color("1a1612"));
+                DrawRect(new Rect2(-AmmoDisplayLayout.BarHalfWidth, AmmoDisplayLayout.TopY, AmmoDisplayLayout.BarHalfWidth * 2 * display.BarFillRatio, AmmoDisplayLayout.BarHeight), new Color("d4a017"));
+                DrawString(font, new Vector2(-16, AmmoDisplayLayout.TopY + 15), display.CountText, HorizontalAlignment.Center, 32, 10, new Color("e8dcc8"));
+            }
+            else
+            {
+                foreach (var pip in display.Pips)
+                    DrawRect(new Rect2(pip.X, pip.Y, AmmoDisplayLayout.PipWidth, AmmoDisplayLayout.PipHeight), pip.Filled ? new Color("d4a017") : new Color("3a342c"));
             }
         }
 
-        var font = ThemeDB.FallbackFont;
         var callsign = string.IsNullOrEmpty(_tile.Callsign) ? "?" : _tile.Callsign;
         DrawString(font, new Vector2(-16, -20), callsign, HorizontalAlignment.Center, 32, 11, new Color("e8dcc8"));
         if (_tile.Downed)

@@ -15,6 +15,7 @@ public partial class ExplorationHud2D : CanvasLayer
     PanelContainer _topBar = null!;
     Label _location = null!;
     Label _status = null!;
+    PanelContainer _noticePanel = null!;
     Label _notice = null!;
     Button _journalToggle = null!;
     Button _rerollRecover = null!;
@@ -81,17 +82,21 @@ public partial class ExplorationHud2D : CanvasLayer
         titles.AddChild(_location);
         _status = MakeLabel("", 12, Muted);
         _status.AutowrapMode = TextServer.AutowrapMode.Off;
+        // The notice is a full-width banner band directly below the top bar
+        // (not a centred label). LayoutChrome gives it a height for the
+        // wrapped text and pushes the journal / conversation / station
+        // panels below it, so it can never overlap them at any viewport
+        // size. The panel is click-through like the label it replaces.
+        _noticePanel = MakePanel();
+        _noticePanel.Name = "ExploreNotice";
+        _noticePanel.Visible = false;
+        _noticePanel.MouseFilter = Control.MouseFilterEnum.Ignore;
+        _noticePanel.SetAnchorsPreset(Control.LayoutPreset.TopWide);
         _notice = MakeLabel("", 14, Gold);
-        _notice.Name = "ExploreNotice";
-        _notice.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _notice.HorizontalAlignment = HorizontalAlignment.Center;
-        _notice.SetAnchorsPreset(Control.LayoutPreset.CenterTop);
-        _notice.OffsetLeft = -280;
-        _notice.OffsetRight = 280;
-        _notice.OffsetTop = 64;
-        _notice.OffsetBottom = 112;
-        _notice.Visible = false;
-        _root.AddChild(_notice);
+        _notice.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        _noticePanel.AddChild(_notice);
+        _root.AddChild(_noticePanel);
         titles.AddChild(_status);
         _rerollRecover = MakeButton("Lantern-Spark Reroll", () => RerollRecoverPressed?.Invoke());
         _rerollRecover.Visible = false;
@@ -231,15 +236,21 @@ public partial class ExplorationHud2D : CanvasLayer
         _rerollRecover.MouseFilter = visible ? Control.MouseFilterEnum.Stop : Control.MouseFilterEnum.Ignore;
     }
 
-    public string NoticeText => _notice.Visible ? _notice.Text : "";
+    public string NoticeText => _noticePanel.Visible ? _notice.Text : "";
 
     public void ShowNotice(string text)
     {
         _notice.Text = text;
-        _notice.Visible = true;
+        _noticePanel.Visible = true;
+        _noticePanel.MouseFilter = Control.MouseFilterEnum.Ignore;
+        LayoutChrome();
     }
 
-    public void HideNotice() => _notice.Visible = false;
+    public void HideNotice()
+    {
+        _noticePanel.Visible = false;
+        LayoutChrome();
+    }
 
     public void HidePopup()
     {
@@ -264,7 +275,9 @@ public partial class ExplorationHud2D : CanvasLayer
         var width = 260f;
         var height = Math.Max(88f, 36f + _popupBody.GetChildCount() * 34f);
         var x = Mathf.Clamp(viewportPoint.X + 12f, 8f, Math.Max(8f, viewportSize.X - width - 8f));
-        var y = Mathf.Clamp(viewportPoint.Y - height - 8f, 56f, Math.Max(56f, viewportSize.Y - height - 52f));
+        // Keep popups below the notice banner when it is showing.
+        var minY = _noticePanel.Visible ? _noticePanel.OffsetBottom + 4f : 56f;
+        var y = Mathf.Clamp(viewportPoint.Y - height - 8f, minY, Math.Max(minY, viewportSize.Y - height - 52f));
         _popup.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
         _popup.OffsetLeft = x;
         _popup.OffsetTop = y;
@@ -284,17 +297,42 @@ public partial class ExplorationHud2D : CanvasLayer
 
     void LayoutChrome()
     {
-        if (_conversation is null) return;
+        if (_conversation is null || _noticePanel is null) return;
         var view = GetViewport().GetVisibleRect().Size;
         var panel = Mathf.Clamp(view.X * 0.32f, 300f, 420f);
+        // The notice banner occupies a band below the top bar. When it is
+        // visible, every panel that used to start at y=56 starts below the
+        // band instead, so the banner never covers conversation, journal,
+        // or station text at any viewport size. The band grows with the
+        // wrapped text (roughly 7 px per 14 px character) so long notices
+        // stay fully readable on narrow screens.
+        var contentTop = 56f;
+        if (_noticePanel.Visible)
+        {
+            var innerWidth = Math.Max(40f, view.X - 16f - 16f);
+            var charsPerLine = Math.Max(10f, innerWidth / 7f);
+            var lines = Math.Max(1, (int)Math.Ceiling(_notice.Text.Length / charsPerLine));
+            var bandHeight = Math.Max(40f, 12f + lines * 18f);
+            _noticePanel.AnchorLeft = 0;
+            _noticePanel.AnchorTop = 0;
+            _noticePanel.AnchorRight = 1;
+            _noticePanel.AnchorBottom = 0;
+            _noticePanel.OffsetLeft = 8;
+            _noticePanel.OffsetTop = 60;
+            _noticePanel.OffsetRight = -8;
+            _noticePanel.OffsetBottom = 60 + bandHeight;
+            contentTop = 60 + bandHeight + 4;
+        }
         _conversation.OffsetLeft = -panel;
-        _conversation.OffsetTop = 56;
+        _conversation.OffsetTop = contentTop;
         _conversation.OffsetRight = -8;
         _conversation.OffsetBottom = -52;
         _station.OffsetLeft = -panel;
-        _station.OffsetTop = 56;
+        _station.OffsetTop = contentTop;
         _station.OffsetRight = -8;
         _station.OffsetBottom = -16;
+        _journal.OffsetTop = contentTop;
+        _journal.OffsetBottom = contentTop + 164;
         _journal.OffsetRight = _conversation.Visible || _station.Visible ? -(panel + 16) : -8;
         _outcome.OffsetLeft = -Mathf.Min(420f, view.X * 0.42f);
         _outcome.OffsetRight = Mathf.Min(420f, view.X * 0.42f);
@@ -367,13 +405,10 @@ public partial class ExplorationHud2D : CanvasLayer
         return label;
     }
 
-    static Button MakeButton(string text, Action pressed)
+    static Button MakeButton(string text, Action pressed, bool enabled = true)
     {
-        var button = new Button { Text = text };
-        button.AddThemeColorOverride("font_color", Parchment);
-        button.AddThemeColorOverride("font_hover_color", Gold);
-        var style = new StyleBoxFlat { BgColor = Panel, BorderColor = Gold, BorderWidthBottom = 1, BorderWidthTop = 1, BorderWidthLeft = 1, BorderWidthRight = 1, ContentMarginLeft = 8, ContentMarginRight = 8, ContentMarginTop = 4, ContentMarginBottom = 4 };
-        button.AddThemeStyleboxOverride("normal", style);
+        var button = new Button { Text = text, Disabled = !enabled };
+        VesperButtonStyles.Apply(button, 8, 4);
         button.Pressed += pressed;
         return button;
     }

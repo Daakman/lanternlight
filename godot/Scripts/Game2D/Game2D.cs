@@ -13,7 +13,6 @@ using System.Text.Json;
 public partial class Game2D : Node2D
 {
     static readonly Color Iron = new("1a1612");
-    static readonly Color PanelIron = new("241e18");
     static readonly Color Gold = new("d4a017");
     static readonly Color Parchment = new("e8dcc8");
     static readonly Color Muted = new("a89880");
