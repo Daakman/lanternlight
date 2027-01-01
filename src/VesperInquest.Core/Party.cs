@@ -196,6 +196,9 @@ public sealed class MemberSnapshot
             Sway = payload.ContainsKey("sway") ? SaveLoad.Int(payload, "sway", 25)
                 : payload.ContainsKey("influence") ? SaveLoad.Int(payload, "influence", 25) : 25,
         };
+        // Legacy saves may carry overflow past the pool cap; clamp it so the
+        // snapshot loads as at most dead, matching the tactical loader.
+        snap.CriticalDamage = Math.Clamp(snap.CriticalDamage, 0, Math.Max(snap.MaxCriticalDamage, 0));
         snap.CharacteristicAdvances = NormalizeCharacteristicIds(SaveLoad.IntMap(payload, "characteristic_advances"));
         snap.SkillAdvances = SaveLoad.IntMap(payload, "skill_advances");
         snap.SkillTiers = SaveLoad.IntMap(payload, "skill_tiers");

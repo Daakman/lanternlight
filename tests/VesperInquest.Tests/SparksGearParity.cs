@@ -58,7 +58,7 @@ static class SparksGearParity
         {
             Eq(2, data["sparks"].GetProperty("starting_sparks_max").GetInt32());
             Eq(5, data["sparks"].GetProperty("uses").GetArrayLength());
-            Eq(8, data["conditions"].GetProperty("conditions").GetArrayLength());
+            Eq(9, data["conditions"].GetProperty("conditions").GetArrayLength());
             Eq(12, data["armour"].GetProperty("armour").GetArrayLength());
             Eq(14, data["gear"].GetProperty("gear").GetArrayLength());
         });

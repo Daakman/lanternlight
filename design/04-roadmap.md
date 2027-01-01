@@ -116,11 +116,11 @@
 - [x] Tactical grid, LoS, cover, and movement (`design/16-tactical-grid-and-cover-spec.md`)
 - [x] Tactical turn order and encounter loop (`design/17-tactical-turn-order-spec.md`)
 - [x] Godot C# UI shell over `GameShell` (`design/18-godot-ui-shell-spec.md`)
-- [x] Hit locations, burst progression, and critical-injury tables
+- [x] Hit locations, burst progression, and the Wound Severity track
+      (bands, location-only effects, damage-type riders)
 - The C# suite runs in CI. Run the suites rather than relying on
   a hardcoded count; the numbers change as tests are added.
 
 ## Phase 4 — Depth
-- Remaining polish: apply non-fatal critical-injury effect flags in
-  combat, deepen hot-seat party play, and keep expanding careers,
-  homeworlds, and linked investigations.
+- Remaining polish: deepen hot-seat party play and keep expanding
+  careers, homeworlds, and linked investigations.

@@ -121,40 +121,118 @@ public sealed class GameData
             throw new InvalidDataException("combat.json: needs 'starting_wounds' and 'critical_damage' objects");
         if (!critical.TryGetProperty("max", out var critMax) || critMax.ValueKind != JsonValueKind.Number || !critMax.TryGetInt32(out _))
             throw new InvalidDataException("combat.json: critical_damage.max must be an integer");
+        ValidateHitLocations(combat);
+    }
+
+    /// <summary>hit_locations is a separate d10 chart: contiguous bands
+    /// covering 1..10 exactly, each naming one of the six hit locations.</summary>
+    void ValidateHitLocations(JsonElement combat)
+    {
+        if (!combat.TryGetProperty("hit_locations", out var bands) || bands.ValueKind != JsonValueKind.Array || bands.GetArrayLength() == 0)
+            throw new InvalidDataException("combat.json: hit_locations must be a non-empty list");
+        var expectedMin = 1;
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var band in bands.EnumerateArray())
+        {
+            if (band.ValueKind != JsonValueKind.Object
+                || !band.TryGetProperty("min", out var minEl) || minEl.ValueKind != JsonValueKind.Number || !minEl.TryGetInt32(out var min)
+                || !band.TryGetProperty("max", out var maxEl) || maxEl.ValueKind != JsonValueKind.Number || !maxEl.TryGetInt32(out var max)
+                || !band.TryGetProperty("location", out var locEl) || locEl.ValueKind != JsonValueKind.String)
+                throw new InvalidDataException("combat.json: hit_locations entry needs integer min/max and a string location");
+            var location = locEl.GetString();
+            if (location is null || !HitLocations.Contains(location))
+                throw new InvalidDataException($"combat.json: hit_locations has unknown location '{location}'");
+            if (min != expectedMin || max < min || max > 10)
+                throw new InvalidDataException("combat.json: hit_locations must cover 1..10 contiguously without gaps or overlaps");
+            seen.Add(location);
+            expectedMin = max + 1;
+        }
+        if (expectedMin != 11 || !seen.SetEquals(HitLocations))
+            throw new InvalidDataException("combat.json: hit_locations must cover 1..10 with all six locations");
     }
 
     void ValidateCriticals()
     {
         var criticals = _files["criticals"];
-        if (criticals.ValueKind != JsonValueKind.Object
-            || !criticals.TryGetProperty("critical_injuries", out var entries)
-            || entries.ValueKind != JsonValueKind.Array)
-            throw new InvalidDataException("criticals.json: expected a top-level list under key 'critical_injuries'");
-        var seen = new HashSet<(string DamageType, string Location, int Severity)>();
-        foreach (var entry in entries.EnumerateArray())
+        if (criticals.ValueKind != JsonValueKind.Object)
+            throw new InvalidDataException("criticals.json: root must be an object");
+        if (!criticals.TryGetProperty("wound_severity_bands", out var bandsEl) || bandsEl.ValueKind != JsonValueKind.Array || bandsEl.GetArrayLength() == 0)
+            throw new InvalidDataException("criticals.json: wound_severity_bands must be a non-empty list");
+        var bandIds = new List<string>();
+        var expectedMin = 1;
+        foreach (var band in bandsEl.EnumerateArray())
         {
-            if (entry.ValueKind != JsonValueKind.Object)
-                throw new InvalidDataException("criticals.json: entry is not an object");
-            var damageType = entry.TryGetProperty("damage_type", out var dt) && dt.ValueKind == JsonValueKind.String ? dt.GetString() : null;
-            var location = entry.TryGetProperty("location", out var loc) && loc.ValueKind == JsonValueKind.String ? loc.GetString() : null;
-            var severityOk = entry.TryGetProperty("severity", out var sev) && sev.ValueKind == JsonValueKind.Number && sev.TryGetInt32(out var severity)
-                && severity is >= 1 and <= 10;
-            var descriptionOk = entry.TryGetProperty("description", out var desc) && desc.ValueKind == JsonValueKind.String && !string.IsNullOrEmpty(desc.GetString());
-            var effectsOk = entry.TryGetProperty("effects", out var effects) && effects.ValueKind == JsonValueKind.Object;
-            var deathOk = entry.TryGetProperty("instant_death", out var death) && death.ValueKind is JsonValueKind.True or JsonValueKind.False;
-            if (damageType is null || !DamageTypes.Contains(damageType)
-                || location is null || !HitLocations.Contains(location)
-                || !severityOk || !descriptionOk || !effectsOk || !deathOk)
-                throw new InvalidDataException("criticals.json: malformed entry");
-            var key = (damageType, location, sev.GetInt32());
-            if (!seen.Add(key))
-                throw new InvalidDataException($"criticals.json: duplicate entry {key}");
+            if (band.ValueKind != JsonValueKind.Object
+                || !band.TryGetProperty("id", out var idEl) || idEl.ValueKind != JsonValueKind.String || string.IsNullOrEmpty(idEl.GetString())
+                || !band.TryGetProperty("label", out var labelEl) || labelEl.ValueKind != JsonValueKind.String || string.IsNullOrEmpty(labelEl.GetString())
+                || !band.TryGetProperty("min", out var minEl) || minEl.ValueKind != JsonValueKind.Number || !minEl.TryGetInt32(out var min)
+                || !band.TryGetProperty("instant_death", out var deathEl) || deathEl.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+                throw new InvalidDataException("criticals.json: malformed wound_severity_bands entry");
+            int? max = null;
+            if (band.TryGetProperty("max", out var maxEl))
+            {
+                if (maxEl.ValueKind == JsonValueKind.Null) max = null;
+                else if (maxEl.ValueKind == JsonValueKind.Number && maxEl.TryGetInt32(out var parsedMax)) max = parsedMax;
+                else throw new InvalidDataException("criticals.json: wound_severity_bands max must be an integer or null");
+            }
+            if (min != expectedMin || (max is not null && max < min))
+                throw new InvalidDataException("criticals.json: wound_severity_bands must be contiguous starting at 1");
+            if (bandIds.Contains(idEl.GetString()!))
+                throw new InvalidDataException($"criticals.json: duplicate wound severity band '{idEl.GetString()}'");
+            bandIds.Add(idEl.GetString()!);
+            expectedMin = max is null ? int.MaxValue : max.Value + 1;
         }
-        foreach (var damageType in DamageTypes)
-            foreach (var location in HitLocations)
-                for (var severity = 1; severity <= 10; severity++)
-                    if (!seen.Contains((damageType, location, severity)))
-                        throw new InvalidDataException($"criticals.json: missing injury table entry ({damageType}, {location}, {severity})");
+        if (bandIds.Count < 2 || bandsEl.GetArrayLength() == 0)
+            throw new InvalidDataException("criticals.json: wound_severity_bands needs at least two bands");
+        var lastBand = bandsEl.EnumerateArray().Last();
+        if (lastBand.GetProperty("instant_death").ValueKind != JsonValueKind.True)
+            throw new InvalidDataException("criticals.json: the top wound severity band must be instant_death");
+        foreach (var band in bandsEl.EnumerateArray().SkipLast(1))
+            if (band.GetProperty("instant_death").ValueKind != JsonValueKind.False)
+                throw new InvalidDataException("criticals.json: only the top wound severity band may be instant_death");
+        if (!criticals.TryGetProperty("location_effects", out var locationsEl) || locationsEl.ValueKind != JsonValueKind.Array)
+            throw new InvalidDataException("criticals.json: location_effects must be a list");
+        var seenLocations = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var entry in locationsEl.EnumerateArray())
+        {
+            if (entry.ValueKind != JsonValueKind.Object
+                || !entry.TryGetProperty("location", out var locEl) || locEl.ValueKind != JsonValueKind.String || !HitLocations.Contains(locEl.GetString() ?? "")
+                || !entry.TryGetProperty("bands", out var bandMap) || bandMap.ValueKind != JsonValueKind.Object)
+                throw new InvalidDataException("criticals.json: malformed location_effects entry");
+            if (!seenLocations.Add(locEl.GetString()!))
+                throw new InvalidDataException($"criticals.json: duplicate location_effects entry '{locEl.GetString()}'");
+            foreach (var bandId in bandIds)
+            {
+                if (!bandMap.TryGetProperty(bandId, out var effectObj) || effectObj.ValueKind != JsonValueKind.Object)
+                    throw new InvalidDataException($"criticals.json: location_effects '{locEl.GetString()}' is missing band '{bandId}'");
+                foreach (var prop in effectObj.EnumerateObject())
+                {
+                    if (prop.Value.ValueKind is not (JsonValueKind.True or JsonValueKind.False or JsonValueKind.Number))
+                        throw new InvalidDataException($"criticals.json: location_effects '{locEl.GetString()}' band '{bandId}' effect '{prop.Name}' must be a bool or integer");
+                }
+            }
+        }
+        if (!seenLocations.SetEquals(HitLocations))
+            throw new InvalidDataException("criticals.json: location_effects must cover all six hit locations");
+        if (!criticals.TryGetProperty("damage_type_riders", out var ridersEl) || ridersEl.ValueKind != JsonValueKind.Object)
+            throw new InvalidDataException("criticals.json: damage_type_riders must be an object");
+        var riderKeys = ridersEl.EnumerateObject().Select(p => p.Name).ToHashSet(StringComparer.Ordinal);
+        if (!riderKeys.SetEquals(DamageTypes))
+            throw new InvalidDataException("criticals.json: damage_type_riders must name every damage type exactly once");
+        var conditionIds = new HashSet<string>(StringComparer.Ordinal);
+        if (_files.TryGetValue("conditions", out var conditionsFile)
+            && conditionsFile.TryGetProperty("conditions", out var conditionsEl) && conditionsEl.ValueKind == JsonValueKind.Array)
+            foreach (var condition in conditionsEl.EnumerateArray())
+                if (condition.TryGetProperty("id", out var cid) && cid.ValueKind == JsonValueKind.String)
+                    conditionIds.Add(cid.GetString()!);
+        foreach (var prop in ridersEl.EnumerateObject())
+        {
+            if (prop.Value.ValueKind == JsonValueKind.Null) continue;
+            if (prop.Value.ValueKind != JsonValueKind.String || string.IsNullOrEmpty(prop.Value.GetString()))
+                throw new InvalidDataException($"criticals.json: damage_type_riders '{prop.Name}' must be a condition id or null");
+            if (conditionIds.Count > 0 && !conditionIds.Contains(prop.Value.GetString()!))
+                throw new InvalidDataException($"criticals.json: damage_type_riders '{prop.Name}' names unknown condition '{prop.Value.GetString()}'");
+        }
     }
 
     /// <summary>Strict checks for GameShell maps, dialogue, skirmishes, and companions.</summary>

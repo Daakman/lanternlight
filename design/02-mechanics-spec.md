@@ -81,9 +81,9 @@ Order: **homeworld → career → characteristics → skills → talents/traits/
 - **Critical damage** [Phase 1.1]: damage *beyond* remaining
   wounds spills into a separate pool capped at 10. Filling it = death.
   Phase 1.1 uses simple conditions only: `wounded` / `severely wounded`
-  (crit >= 5) / `down` (0 wounds) / `dead` (crit = 10). The
-  critical-injury tables in `data/criticals.json` (§10b) apply on each
-  hit that adds critical damage. An entry with `instant_death` kills the
+  (crit >= 5) / `down` (0 wounds) / `dead` (crit = 10). The Wound
+  Severity track in `data/criticals.json` (§10b) applies on each hit
+  that adds critical damage. The top band, Slain (10+), kills the
   target immediately.
 - **Damage resolution**: damage inflicted = weapon damage roll + attacker
   characteristic bonus (STR for melee, as applicable) **minus** defender's
@@ -149,12 +149,19 @@ Hollow Backlash are d100 tables in `data/perils.json`; full rules are in
   failure.
 - **Firing modes** (all values in `data/combat.json` under
   `firing_modes`; weapon RoF/clip/reload in `data/weapons.json`):
-  *Single Shot* — +0, 1 hit, 1 round. *Semi-Auto Burst* — +10 MRK, 1 hit
-  plus 1 extra hit per 2 degrees of success, capped at min(semi RoF,
-  rounds actually fired), costing the semi RoF in rounds (or whatever
-  remains). *Full-Auto Burst* — +20 MRK, 1 hit plus 1 extra hit per
-  degree of success, capped at min(full RoF, rounds actually fired),
-  costing the full RoF in rounds. A mode whose RoF is 0 is unavailable.
+  *Single Shot* — +0, 1 hit, 1 round. *Volley* (internal id
+  `semi_burst`) — +5 MRK, 1 hit plus 1 extra hit per full 20 points of
+  margin (target minus roll, on a hit), capped at min(semi RoF, rounds
+  actually fired), costing the semi RoF in rounds (or whatever remains).
+  Every Volley hit strikes the primary target. *Sweep* (internal id
+  `full_burst`) — +0 MRK, 1 hit plus 1 extra hit per full 15 points of
+  margin, capped at min(full RoF, rounds actually fired), costing the
+  full RoF in rounds. Hit #1 strikes the primary target; each extra hit
+  is spent round-robin across living hostiles adjacent to the primary
+  target (ordered by unit id), then the primary target while it is
+  still alive, so a Sweep spreads across adjacent foes when present
+  and lands all extra hits on the primary target when none are
+  adjacent. A mode whose RoF is 0 is unavailable.
   Clip 0 means unlimited ammunition: the weapon never runs dry. A
   natural attack roll at or above the mode's jam threshold jams the
   weapon: no hits, ammo is still spent, and the weapon cannot fire
@@ -164,9 +171,8 @@ Hollow Backlash are d100 tables in `data/perils.json`; full rules are in
   the defender dodges once against the whole burst using the same 01/100
   crit rules as every other test; if the dodge succeeds no hit lands,
   otherwise every hit lands (extra hits are not individually dodged).
-  On the tactical loop, Single Shot and Semi-Auto Burst cost 1 Half
-  Action, Full-Auto Burst costs 1 Full Action, and Clear Jam costs 1
-  Half Action. Weapon qualities `reliable` and `unreliable` in
+  On the tactical loop, Single Shot and Volley cost 1 Half Action,
+  Sweep costs 1 Full Action, and Clear Jam costs 1 Half Action. Weapon qualities `reliable` and `unreliable` in
   `data/combat.json` `weapon_qualities` adjust the jam threshold:
   Reliable raises it to 100; Unreliable lowers the mode threshold by 5.
 - **Tactical actions** (bonuses in `data/combat.json` under
@@ -188,43 +194,60 @@ Hollow Backlash are d100 tables in `data/perils.json`; full rules are in
   `data/combat.json` (5). If the rule is disabled or its data section is
   missing, damage rolls behave exactly as before.
 
-## 10b. Hit locations and critical injuries
+## 10b. Hit locations and Wound Severity
 
-- **Hit location** [HOUSE RULE]: on a successful attack, reverse the two
-  digits of the attack roll (roll 1 reads as "01" → 10, roll 27 → 72,
-  roll 100 counts as "00" → 100) and look the reversed value up in the
-  `hit_locations` bands in `data/combat.json`: 1–6 head, 7–18 right
-  arm, 19–30 left arm, 31–64 body, 65–82 right leg, 83–100 left leg.
-  Determining the location consumes no dice. Misses, jams and dodges
-  report no location.
+- **Hit location** [HOUSE RULE]: on a successful attack that is not
+  evaded by a reaction, roll a separate d10 location die from the
+  encounter RNG stream and look it up in the `hit_locations` chart in
+  `data/combat.json`: 1 head, 2 right arm, 3 left arm, 4–6 body,
+  7–8 right leg, 9–10 left leg. Aimed attacks shift the rolled location
+  one step along the ordered chart (head, right arm, left arm, body,
+  right leg, left leg) toward the chosen location, defaulting to the
+  head. Misses, jams and dodges report no location.
 - **Per-location armour**: each hit uses the defender's armour rating for
   that location when one is set (`armour_by_location`), otherwise the
   defender's scalar armour rating. Penetration and Toughness work as in
   §5, per hit.
-- **Bursts**: the first hit takes the location from the attack roll;
-  later hits follow the `burst_location_progression` list for the
-  starting location in `data/combat.json`. Tokens `arm` and `leg` resolve
-  to the starting side (right side when the burst does not start on that
-  limb). Past the end of the list the burst stays on the last listed
-  location. An empty progression list is treated as missing data and
-  falls back to the default progression for that starting location.
-- **Critical injuries**: when a hit adds critical damage, the engines
-  look up an entry in `data/criticals.json` by the weapon's damage type
-  (`impact`, `rending`, `energy` or `explosive` — set per weapon in
-  `data/weapons.json` and `data/bestiary.json`; missing values default
-  to `impact`), the hit location, and the defender's cumulative
-  critical total clamped to 1–10. The entry is reported on the attack
-  result (`critical_injuries`) with its severity, location, damage type,
-  description and effect flags (`stunned_rounds`, `bleeding`,
-  `limb_disabled`, `fatigue`). The tactical loop then applies those
-  flags: Stunned for `stunned_rounds`, Blood Loss (`bleeding`), Fatigue
-  from `data/conditions.json`, and Prone when a leg is disabled. An
-  entry whose `instant_death` flag is set is reported as `fatal` and
+- **Volley and Sweep hit locations**: the first hit takes the location
+  from the d10 location die; later hits on the primary target follow the
+  `burst_location_progression` list for the starting location in
+  `data/combat.json`. Tokens `arm` and `leg` resolve to the starting
+  side (right side when the burst does not start on that limb). Past
+  the end of the list the burst stays on the last listed location. An
+  empty progression list is treated as missing data and falls back to
+  the default progression for that starting location. Extra Sweep hits
+  on an adjacent (secondary) target each roll their own d10 location.
+  A Volley stops once a hit downs or kills the primary target; a Sweep
+  continues onto adjacent hostiles while any candidate remains.
+- **Wound Severity**: when a hit adds critical damage, the engines
+  resolve the Wound Severity track in `data/criticals.json`. The
+  defender's cumulative critical total (clamped to 1–10) selects a
+  band: 1–3 Staggered, 4–6 Maimed, 7–9 Critical, 10+ Slain. The
+  struck location alone selects the effect for that band: head stuns
+  (heavier stun and fatigue at higher bands); arms suffer fatigue, then
+  a disabled limb; body bleeds (heavier fatigue at higher bands);
+  legs suffer fatigue, then prone, then a disabled limb. The weapon's
+  damage type (`impact`, `rending`, `energy` or `explosive` — set per
+  weapon in `data/weapons.json` and `data/bestiary.json`; missing
+  values default to `impact`) adds at most one rider condition from
+  `damage_type_riders`: energy → `burning`, rending → `bleeding`,
+  explosive → `concussed`, impact → none. The result is reported on
+  the attack result (`critical_injuries`) with its severity, band,
+  band label, location, damage type, rider, description and effect
+  flags (`stunned_rounds`, `bleeding`, `limb_disabled`, `fatigue`,
+  `prone`). The tactical loop applies those flags through the
+  condition system (`data/conditions.json` / `data/turn_order.json`),
+  recording disabled limbs. The Slain band is reported as `fatal` and
   kills the target immediately: wounds drop to 0 and the
-  critical-damage pool is filled. The tables cover all four damage
-  types, six locations and severities 1–10 (240 entries). Death still
-  also occurs when the critical-damage pool fills (§5). A burst stops
-  resolving further hits once a hit downs or kills the defender.
+  critical-damage pool is filled. Death also occurs when the
+  critical-damage pool fills (§5). The `critical_survive` talent can
+  still save a combatant at the cap. A Volley stops resolving further
+  hits once a hit downs or kills the primary target; a Sweep instead
+  spends remaining extra hits on adjacent hostiles while any
+  candidate remains. Wipe recovery is unchanged: a retinue member
+  downed in a wipe gets back up at 1 wound, capped at
+  `max_critical_damage − 1`; members already Dead before the battle
+  who sat it out stay Dead.
 
 ## 10. Data-first rule
 

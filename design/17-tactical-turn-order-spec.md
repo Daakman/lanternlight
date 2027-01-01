@@ -10,9 +10,10 @@ the only rules engine. It must match
 The loader is self-contained. It does not go through `data_loader.py` or
 `GameData.cs`. Positioning questions go through `TacticalBoard`. Bestiary
 intent uses `choose_tactical_intent` when a combatant names a template.
-Hit-location bands are read from `data/combat.json`. Critical-injury
-tables are read from `data/criticals.json`. Fatigue thresholds are read
-from `data/conditions.json`.
+Hit-location bands are read from `data/combat.json`. The Wound
+Severity track (bands, location-only effects, damage-type riders) is
+read from `data/criticals.json`. Fatigue thresholds are read from
+`data/conditions.json`.
 
 ## 1. Initiative
 
@@ -51,8 +52,8 @@ Each turn grants **2 Half Actions** (or **1 Full Action**) and the unit's
 | `full_move` | Full | Move up to twice Agility Bonus MP |
 | `aim_half` / `aim_full` | Half / Full | +10 / +20 on the next attack; consumed by that attack |
 | `standard_attack` | Half | Melee if adjacent, otherwise Single Shot if in weapon range |
-| `semi_burst` | Half | Semi-Auto Burst. Requires semi RoF > 0, a ranged target, and at least 1 round in the clip |
-| `full_burst` | Full | Full-Auto Burst. Requires full RoF > 0, a ranged target, and at least 1 round in the clip |
+| `semi_burst` | Half | Volley. Requires semi RoF > 0, a ranged target, and at least 1 round in the clip |
+| `full_burst` | Full | Sweep. Requires full RoF > 0, a ranged target, and at least 1 round in the clip |
 | `charge` | Full | Full move to a tile adjacent to the target, then a melee attack at +20 MEL |
 | `defensive_stance` | Full | Incoming attacks suffer −20 until the unit's next turn |
 | `reload` | Half or Full | Refills the weapon clip. Cost follows `reload_actions` on the weapon (1 = Half, otherwise Full). Empty clips cannot fire. Reload does not clear a jam. |
@@ -123,21 +124,25 @@ Attack resolution is self-contained. Ranged shots read
 `evaluate_ranged_shot` for LoS, range-band MRK, and cover. Melee reads
 `evaluate_melee_engagement` for adjacency and ganging-up.
 
-On a hit that is not dodged or parried, reverse the two digits of the
-attack roll (01 → 10, 27 → 72, 100 counts as 00 → 100) and look the
-reversed value up in `data/combat.json` `hit_locations`:
+On a hit that is not dodged or parried, roll a separate d10 location
+die from the encounter RNG stream, immediately before hit-location
+resolution and damage, and look the roll up in `data/combat.json`
+`hit_locations`:
 
-| Reversed roll | Location |
+| d10 roll | Location |
 |---|---|
-| 1–6 | Head |
-| 7–18 | Right Arm |
-| 19–30 | Left Arm |
-| 31–64 | Body |
-| 65–82 | Right Leg |
-| 83–100 | Left Leg |
+| 1 | Head |
+| 2 | Right Arm |
+| 3 | Left Arm |
+| 4–6 | Body |
+| 7–8 | Right Leg |
+| 9–10 | Left Leg |
 
 Those bands are the original Vesper Inquest table in `data/combat.json`.
-Location lookup consumes no dice. Misses, dodges, and parries report no
+The location die is independent of the d100 attack roll. Aimed attacks
+shift the rolled location one step along the ordered chart (head,
+right arm, left arm, body, right leg, left leg) toward the chosen
+location, defaulting to the head. Misses, dodges, and parries report no
 location.
 
 The struck location's AP is `location_ap`. Effective armour is
@@ -155,23 +160,36 @@ critical pool is full is dead. Downed combatants stay on the board so a
 later hit can add critical damage. Victory and AI targeting still
 require wounds above 0.
 
-When a hit adds critical damage, look up `data/criticals.json` by the
-attacker's `weapon_damage_type`, the struck location, and the
-defender's cumulative critical total clamped to 1..10. Apply the
-entry's effects: Stunned for `stunned_rounds`, Blood Loss when
-`bleeding` is true, Fatigue from `data/conditions.json`, and Prone
-when a leg is disabled. Record disabled limbs. An `instant_death`
-entry sets wounds to 0 and fills the critical pool. The attack result,
-each `hit_details` row, and the combat log include `critical_gained`,
-`critical_damage`, and `critical_injuries`.
+When a hit adds critical damage, resolve the Wound Severity track in
+`data/criticals.json`: the defender's cumulative critical total,
+clamped to 1..10, selects a band (1–3 Staggered, 4–6 Maimed, 7–9
+Critical, 10+ Slain). The struck location alone selects the effect for
+that band: head stuns with heavier fatigue at higher bands; arms
+suffer fatigue, then a disabled limb; body bleeds with heavier
+fatigue at higher bands; legs suffer fatigue, then prone, then a
+disabled limb. The attacker's `weapon_damage_type` adds at most one
+rider condition (`damage_type_riders`: energy → `burning`, rending →
+`bleeding`, explosive → `concussed`, impact → none). Apply the
+effects through the condition system: Stunned for `stunned_rounds`,
+Blood Loss when `bleeding` is true, Fatigue from
+`data/conditions.json`, Prone from the location effect, and the rider
+condition. Record disabled limbs. The Slain band (`instant_death`)
+sets wounds to 0 and fills the critical pool. The attack result, each
+`hit_details` row, and the combat log include `critical_gained`,
+`critical_damage`, and `critical_injuries` (with `band`, `band_label`,
+and `rider`). Legacy `critical_injuries` entries without band/rider
+fields are migrated onto the track when an encounter payload loads.
 
 Ranged fire reads `data/combat.json` `firing_modes`. Single Shot adds
-+0 MRK and spends 1 round. Semi-Auto Burst adds +10 MRK, spends the semi
-RoF (or remaining rounds), and scores 1 hit plus 1 extra hit per 2
-degrees of success. Full-Auto Burst adds +20 MRK, spends the full RoF
-(or remaining rounds), and scores 1 hit plus 1 extra hit per degree of
-success. Hits are capped at min(mode RoF, rounds spent). A mode with
-RoF 0 is rejected. An empty clip is rejected and consumes no dice.
++0 MRK and spends 1 round. Volley (`semi_burst`) adds +5 MRK, spends
+the semi RoF (or remaining rounds), and scores 1 hit plus 1 extra hit
+per full 20 points of margin (target minus roll, on a hit). Sweep
+(`full_burst`) adds +0 MRK, spends the full RoF (or remaining rounds),
+and scores 1 hit plus 1 extra hit per full 15 points of margin. Hits
+are capped at min(mode RoF, rounds spent). A mode with RoF 0 is
+rejected. An empty clip is rejected and consumes no dice. Player-facing
+labels are Volley and Sweep; the internal ids and `semi` / `full` RoF
+keys are unchanged.
 
 A natural attack roll at or above the mode jam threshold (single 96,
 semi/full 94) jams the weapon: ammo is spent, no hits land, and later
@@ -180,14 +198,23 @@ threshold to 100. `unreliable` lowers it by 5. Qualities and thresholds
 live in `data/combat.json`. Jam is checked before hit/miss and before
 dodge. Melee ignores jam.
 
-On a burst that is not dodged, the first hit uses the reversed-digit
-location and later hits follow `burst_location_progression`. Each hit
-rolls damage and soaks with that location's AP. The defender reacts
-once against the whole burst. Remaining burst hits stop once a hit
-downs or kills the defender. The attack result lists `hits`,
-`hit_locations`, `ammo_spent`, `fire_mode`, `jammed`, and per-hit
-`hit_details` (`location`, `location_ap`, `damage_roll`, `soak`,
-`damage_dealt`, `critical_gained`, `critical_damage`,
+On a Volley or Sweep that is not dodged, the first hit uses the d10
+location die (shifted one step toward the aimed location when aiming)
+and later hits on the primary target follow
+`burst_location_progression`. Each hit rolls damage and soaks with
+that location's AP. The defender reacts once against the whole burst.
+Volley hits all strike the primary target and stop once a hit downs or
+kills it. Sweep hit #1 strikes the primary target; each extra hit is
+spent round-robin across living hostiles adjacent to the primary
+target (Chebyshev distance 1 on the board, same faction, ordered by
+unit id), then the primary target while it is still alive — with no
+adjacent hostiles every extra hit lands on the primary target.
+Secondary hits each roll their own d10 location and use the same
+armour/damage/wounds/critical pipeline. Encounter status is refreshed
+after the Sweep. The attack result lists `hits`, `hit_locations`,
+`hit_target_ids`, `ammo_spent`, `fire_mode`, `jammed`, and per-hit
+`hit_details` (`target_id`, `location`, `location_ap`, `damage_roll`,
+`soak`, `damage_dealt`, `critical_gained`, `critical_damage`,
 `critical_injury`).
 
 ## 5. Turn-start ticks
@@ -199,6 +226,8 @@ condition. Then each condition ticks:
 - `burning`: `1d10` wounds
 - `bleeding`: 1 wound
 - `stunned`: decrement remaining rounds; skip the turn while it remains
+- `concussed`: decrement remaining rounds; tests suffer the
+  `attack_modifier` from `data/turn_order.json` while it remains
 - `pinned`: cannot move
 - `prone`: cannot move
 - `fatigued`: attacks suffer the Fatigue test modifier from

@@ -97,7 +97,8 @@ public static partial class TacticalLoop
             pending.Hits > 0 ? pending.Hits : 1,
             pending.AmmoSpent,
             false,
-            pending.DegreesOfSuccess);
+            pending.DegreesOfSuccess,
+            pending.AimedLocation);
         state.RngState = rng.State;
         state.PendingReaction = null;
         result.Choice = choice;

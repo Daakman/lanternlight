@@ -307,7 +307,7 @@ static class HardeningTests
 
         Test("differential dump is stable json", () =>
         {
-            const string expected = """{"fate_heal":{"sparks_current":1,"heal_roll":3,"healed":3,"ok":true,"rng_used":1,"wounds":7},"incapacitation":{"incapacitated":true,"wounds":0},"save_load":{"checksum":"500447fcce1073ba75225ddb46605a104f802b18e2e7070e6b12ba203113a319","leader_id":"lead","ok":true,"wounds":9,"xp_total":40},"tactical_hit_location":{"cover_ap":2,"damage_dealt":0,"defender_wounds":40,"hit":true,"hit_location":"body","location_ap":8,"mapping":{"1":"right_arm","10":"head","100":"left_leg","11":"right_arm","20":"head","21":"right_arm","30":"head","31":"right_arm","70":"right_arm","71":"right_arm","85":"body","86":"right_leg"},"roll":93,"soak":8},"xp":{"career_rank":1,"xp":40,"xp_total":40}}""";
+            const string expected = """{"fate_heal":{"sparks_current":1,"heal_roll":3,"healed":3,"ok":true,"rng_used":1,"wounds":7},"incapacitation":{"incapacitated":true,"wounds":0},"save_load":{"checksum":"500447fcce1073ba75225ddb46605a104f802b18e2e7070e6b12ba203113a319","leader_id":"lead","ok":true,"wounds":9,"xp_total":40},"tactical_hit_location":{"cover_ap":2,"damage_dealt":11,"defender_wounds":29,"hit":true,"hit_location":"right_arm","location_ap":1,"mapping":{"1":"head","10":"left_leg","2":"right_arm","3":"left_arm","4":"body","5":"body","6":"body","7":"right_leg","8":"right_leg","9":"left_leg"},"roll":93,"soak":1},"xp":{"career_rank":1,"xp":40,"xp_total":40}}""";
             var actual = DifferentialDump.Run();
             using var expectedDoc = JsonDocument.Parse(expected);
             using var actualDoc = JsonDocument.Parse(actual);

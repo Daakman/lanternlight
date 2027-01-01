@@ -152,6 +152,18 @@ static class UiActionGuardTests
                 True(battle.Actions.First(a => a.Id == id).Enabled, $"{id} disabled with a hostile in range");
         });
 
+        Test("battle actions show Volley and Sweep labels with no numeric odds", () =>
+        {
+            var shell = SkirmishShell();
+            var battle = shell.Battle();
+            Eq("Volley [Half]", battle.Actions.First(a => a.Id == "semi_burst").Label);
+            Eq("Sweep [Full]", battle.Actions.First(a => a.Id == "full_burst").Label);
+            True(battle.Actions.All(a => !a.Label.Contains("Semi-Auto") && !a.Label.Contains("Full-Auto")), "old burst label leaked");
+            True(battle.CombatHelp.Contains("Volley") && battle.CombatHelp.Contains("Sweep"), "combat help missing Volley/Sweep");
+            foreach (var action in battle.Actions)
+                True(!action.Label.Contains('+') && !action.Label.Contains('%'), $"numeric odds in player label: {action.Label}");
+        });
+
         Test("battle actions disable bursts when the only hostile is adjacent", () =>
         {
             var shell = SkirmishShell();

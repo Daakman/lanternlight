@@ -20,6 +20,18 @@
       "description": "Reeling from a blow. Cannot act or defend until the stun expires."
     },
     {
+      "id": "concussed",
+      "name": "Concussed",
+      "test_modifier": -10,
+      "default_rounds": 1,
+      "persistent": false,
+      "tick": "decrement",
+      "can_act": true,
+      "can_move": true,
+      "can_defend": true,
+      "description": "Shaken by a blast. Tests suffer a penalty until the concussion clears."
+    },
+    {
       "id": "bleeding",
       "name": "Bleeding",
       "test_modifier": 0,

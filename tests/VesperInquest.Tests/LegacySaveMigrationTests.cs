@@ -499,6 +499,83 @@ static class LegacySaveMigrationTests
             Eq(4, current.TotalMarksmanshipModifier);
         });
 
+        Test("legacy tactical critical_injuries without band or rider migrate to the Wound Severity track", () =>
+        {
+            var combatant = LoopCombatant.FromJson(JsonSerializer.SerializeToElement(new Dictionary<string, object?>
+            {
+                ["id"] = "legacy", ["faction"] = "opposition", ["agility"] = 20,
+                ["mel"] = 20, ["mrk"] = 20, ["tgh"] = 20,
+                ["wounds"] = 0, ["wounds_max"] = 8, ["armour"] = 0,
+                ["weapon_damage_sides"] = 10, ["weapon_bonus"] = 0, ["weapon_pen"] = 0, ["weapon_range"] = 1,
+                ["critical_damage"] = 5, ["max_critical_damage"] = 10,
+                ["hit_location"] = "head",
+                ["critical_injuries"] = new List<object?>
+                {
+                    new Dictionary<string, object?>
+                    {
+                        ["severity"] = 5, ["location"] = "head", ["damage_type"] = "energy",
+                        ["description"] = "A legacy head entry.", ["instant_death"] = false,
+                        ["effects"] = new Dictionary<string, object?> { ["stunned_rounds"] = 2, ["bleeding"] = false, ["limb_disabled"] = false, ["fatigue"] = 1 },
+                    },
+                    new Dictionary<string, object?>
+                    {
+                        ["severity"] = 2, ["location"] = "body", ["damage_type"] = "impact",
+                        ["description"] = "A legacy body entry.", ["instant_death"] = false,
+                    },
+                },
+            }));
+            Eq(5, combatant.CriticalDamage);
+            Eq(2, combatant.CriticalInjuries.Count);
+            Eq("maimed", SaveLoad.Str(combatant.CriticalInjuries[0], "band"));
+            Eq("Maimed", SaveLoad.Str(combatant.CriticalInjuries[0], "band_label"));
+            Eq("burning", SaveLoad.Str(combatant.CriticalInjuries[0], "rider"));
+            Eq("staggered", SaveLoad.Str(combatant.CriticalInjuries[1], "band"));
+            True(combatant.CriticalInjuries[1].ContainsKey("rider"), "impact rider migrated as a present null");
+            True(combatant.CriticalInjuries[1]["rider"] is null, "impact has no rider");
+        });
+
+        Test("legacy party snapshots with overflow critical_damage and legacy crit fields load clamped", () =>
+        {
+            var snap = MemberSnapshot.FromDict(new Dictionary<string, object?>
+            {
+                ["name"] = "Old Scarred", ["max_wounds"] = 12, ["wounds"] = 0,
+                ["critical_damage"] = 14, ["max_critical_damage"] = 10,
+                ["hit_location"] = "head",
+                ["critical_injuries"] = new List<object?>
+                {
+                    new Dictionary<string, object?> { ["severity"] = 10, ["location"] = "head", ["damage_type"] = "impact", ["instant_death"] = true },
+                },
+            });
+            Eq(10, snap.CriticalDamage);
+            True(snap.Dead, "overflow past the cap loads as dead, not as an error");
+
+            var party = LegacyParty();
+            var valeMember = (Dictionary<string, object?>)((List<object?>)party["members"]!)[0]!;
+            var valeSnapshot = (Dictionary<string, object?>)valeMember["snapshot"]!;
+            valeSnapshot["critical_damage"] = 12;
+            var payload = new Dictionary<string, object?>
+            {
+                ["party"] = party,
+                ["investigation_state"] = LegacyInvestigation(),
+                ["world_flags"] = new List<object?>(),
+                ["encounter_log"] = new List<object?>(),
+                ["campaign"] = new Dictionary<string, object?>(),
+                ["shell"] = new Dictionary<string, object?>(),
+            };
+            var envelope = new Dictionary<string, object?>
+            {
+                ["schema_version"] = 2,
+                ["campaign_id"] = "emberreach_arc",
+                ["slot_name"] = "legacy_crit",
+                ["saved_at_utc"] = "2026-12-20T00:00:00Z",
+                ["checksum"] = SaveLoad.PayloadChecksum(payload),
+                ["payload"] = payload,
+            };
+            var loaded = SaveLoad.DeserializeSave(envelope);
+            var vale = ((RetinueParty)loaded["party"]!).MemberById("vale")!;
+            Eq(10, vale.Snapshot.CriticalDamage);
+        });
+
         return tests;
     }
 

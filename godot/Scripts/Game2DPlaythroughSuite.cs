@@ -245,7 +245,7 @@ public partial class Game2DPlaythroughSuite : Control
         h.Assert(h.Ui.Hud.HotbarLabels().Any(label => label.Contains("Attack")), "Attack hotbar missing");
         h.Assert(h.Ui.Hud.HotbarLabels().Any(label => label.Contains("Aim")), "Aim hotbar missing");
         h.Assert(h.Ui.Hud.HotbarLabels().Any(label => label.Contains("Reload")), "Reload hotbar missing");
-        h.Assert(h.Ui.Hud.HotbarLabels().Any(label => label.Contains("Semi-Auto")), "Semi-Auto Burst missing for the enforcer rifle");
+        h.Assert(h.Ui.Hud.HotbarLabels().Any(label => label.Contains("Volley")), "Volley missing for the enforcer rifle");
         h.Assert(h.Ui.Hud.HotbarLabels().Any(label => label.Contains("Overwatch")), "Overwatch hotbar missing");
         h.Assert(h.Ui.Hud.HotbarLabels().Any(label => label.Contains("Disengage")), "Disengage hotbar missing");
         h.Assert(h.Ui.Hud.HotbarLabels().Any(label => label.Contains("End Turn")), "End Turn hotbar missing");
