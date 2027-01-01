@@ -71,6 +71,9 @@ public partial class Game2D : Node2D
     IsoRoomPick? _pendingInteract;
     IsoRoomPick? _queuedPick;
     double _noticeUntilMs;
+    string _arrivalKey = "";
+    bool _arrivalPending;
+    bool _arrivalShown;
     public string ExploreNotice => _exploreHud.NoticeText;
 
     public int SeedOverride { get; set; }
@@ -152,6 +155,7 @@ public partial class Game2D : Node2D
         _exploreHud.MenuPressed += () => { _menuOpen = !_menuOpen; Render(); };
         _exploreHud.RerollRecoverPressed += () => { _outcomeDismissed = false; Render(); };
         _exploreHud.StationClosePressed += CloseStationPanel;
+        _exploreHud.NoticeDismissed += DismissArrivalNotice;
 
         BuildOverlay();
         GetViewport().SizeChanged += OnViewportResized;
@@ -489,6 +493,17 @@ public partial class Game2D : Node2D
                 _outcomeDismissed = true;
                 Render();
             }
+            else if (_arrivalShown)
+            {
+                DismissArrivalNotice();
+            }
         }
+    }
+
+    void DismissArrivalNotice()
+    {
+        _arrivalPending = false;
+        _arrivalShown = false;
+        _exploreHud.HideNotice();
     }
 }

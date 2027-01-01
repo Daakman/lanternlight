@@ -857,10 +857,10 @@ Acolyte Vale  Case-Scribe
 Acolyte Bren  Ash-Warden
 
 Characteristic advances
-- Int: Costs 100 XP. Next step: simple.
-- Wp: Costs 100 XP. Next step: simple.
-- Per: Costs 100 XP. Next step: simple.
-- Prs: Costs 250 XP. Next step: simple.
+- Intelligence (INT): Costs 100 XP. Next step: simple.
+- Willpower (WP): Costs 100 XP. Next step: simple.
+- Perception (PER): Costs 100 XP. Next step: simple.
+- Presence (PRS): Costs 250 XP. Next step: simple.
 Skill training
 - Lore Fall: Costs 300 XP. Next training: +20.
 - Lore Hollow: lore_hollow is already at +20
@@ -877,13 +877,13 @@ Talents
 Actions
 1. Review Acolyte Vale
 2. Review Acolyte Bren
-3. Advance Int
+3. Advance Intelligence (INT)
    Costs 100 XP. Next step: simple.
-4. Advance Wp
+4. Advance Willpower (WP)
    Costs 100 XP. Next step: simple.
-5. Advance Per
+5. Advance Perception (PER)
    Costs 100 XP. Next step: simple.
-6. Advance Prs
+6. Advance Presence (PRS)
    Costs 250 XP. Next step: simple.
 7. Train Lore Fall
    Costs 300 XP. Next training: +20.
@@ -913,10 +913,10 @@ Acolyte Vale  Case-Scribe
 Acolyte Bren  Ash-Warden
 
 Characteristic advances
-- Int: Costs 100 XP. Next step: simple.
-- Wp: Costs 100 XP. Next step: simple.
-- Per: Costs 100 XP. Next step: simple.
-- Prs: Costs 250 XP. Next step: simple.
+- Intelligence (INT): Costs 100 XP. Next step: simple.
+- Willpower (WP): Costs 100 XP. Next step: simple.
+- Perception (PER): Costs 100 XP. Next step: simple.
+- Presence (PRS): Costs 250 XP. Next step: simple.
 Skill training
 - Lore Fall: Costs 300 XP. Next training: +20.
 - Lore Hollow: lore_hollow is already at +20
@@ -933,13 +933,13 @@ Talents
 Actions
 1. Review Acolyte Vale
 2. Review Acolyte Bren
-3. Advance Int
+3. Advance Intelligence (INT)
    Costs 100 XP. Next step: simple.
-4. Advance Wp
+4. Advance Willpower (WP)
    Costs 100 XP. Next step: simple.
-5. Advance Per
+5. Advance Perception (PER)
    Costs 100 XP. Next step: simple.
-6. Advance Prs
+6. Advance Presence (PRS)
    Costs 250 XP. Next step: simple.
 7. Train Lore Fall
    Costs 300 XP. Next training: +20.

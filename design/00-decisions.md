@@ -20,6 +20,24 @@ Record every locked decision here, newest first. Format: date — decision — w
   choice (if any) is the only way back, and with none available the
   retinue still cannot take the grid.
 
+## 2027-01-01 — Pass 2 look-and-feel: exit plates, arrival text, progression names
+- **Exit plates never overlap or clip.** `IsoLabelLayout.PlaceExitPlate`
+  sweeps a clamped offset grid after the usual candidates fail instead
+  of returning an obstructed plate, and `ExplorationBoard2D` now passes
+  previously placed plates (and token labels for the hover plate) as
+  avoid rects. The exploration camera focuses instantly on render so
+  label rects do not drift between capture and the pixel check.
+- **Arrival text shows once per scene/room.** On arrival the case
+  scene's prose (or the Safe House place description) appears in the
+  click-through notice banner, dismissable with its Dismiss button or
+  Escape; the panel stays mouse-ignoring so board input passes
+  through. No new lore is written — the text comes from existing
+  case/room data.
+- **Progression uses chargen display names.** One shared
+  `GameShell.CharacteristicDisplayName` (e.g. "Presence (PRS)") serves
+  chargen and the Spend Experience screen; the golden transcript was
+  regenerated for those 16 characteristic-name lines only.
+
 ## 2027-01-01 — Wound Severity track replaces the critical-injury tables (combat-tables Pass 3)
 - **One cumulative track, no 240-entry table.** `data/criticals.json`
   now holds `wound_severity_bands` (1–3 Staggered, 4–6 Maimed, 7–9

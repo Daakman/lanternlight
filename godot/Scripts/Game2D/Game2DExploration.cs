@@ -55,7 +55,10 @@ public partial class Game2D : Node2D
         _camera.SetBoard(view.Width, view.Height);
         var focus = view.Actors.FirstOrDefault(actor => actor.Kind == "retinue") ?? view.Actors.FirstOrDefault();
         if (focus is not null)
-            _camera.FocusTile(focus.X, focus.Y);
+            // Instant, not a lerp: exploration renders are discrete, and a
+            // drifting camera moves label plates between the rect capture
+            // and the pixel check that verifies them.
+            _camera.FocusTile(focus.X, focus.Y, instant: true);
         FillExplorationHud(view, caseView);
         _explore.SetDrawerAvoid(_exploreHud.OutcomeVisible ? _exploreHud.OutcomeRect : null);
         if (caseView is { PendingEncounter: true })
@@ -67,10 +70,11 @@ public partial class Game2D : Node2D
     void FillExplorationHud(IsoRoomView view, CaseView? caseView)
     {
         var inDialogue = caseView is { InDialogue: true };
+        var hubView = _shell.Screen == ShellScreen.Hub ? _shell.Hub() : null;
         var status = "";
-        if (_shell.Screen == ShellScreen.Hub)
+        if (hubView is not null)
         {
-            var hub = _shell.Hub();
+            var hub = hubView;
             status = hub.ResourceLine;
             if (!string.IsNullOrEmpty(_shell.LastError))
                 status = string.IsNullOrEmpty(status) ? _shell.LastError : status + "  ·  " + _shell.LastError;
@@ -134,18 +138,51 @@ public partial class Game2D : Node2D
                 || outcome.Contains(_shell.LastMessage, StringComparison.Ordinal)
                 || _shell.LastMessage.Contains(outcome, StringComparison.Ordinal));
         var hideDialogueRerollNotice = inDialogue && caseView is { PendingReroll: true };
-        if (!confrontationUp
+        var arrival = ArrivalText(hubView, caseView);
+        if (arrival is { } arrived && arrived.Key != _arrivalKey)
+        {
+            _arrivalKey = arrived.Key;
+            _arrivalPending = true;
+        }
+        if (_arrivalPending && arrival is { } current && current.Key == _arrivalKey
+            && !string.IsNullOrEmpty(current.Text) && !inDialogue && !confrontationUp)
+        {
+            // Arrival text from the case scene / Safe House data, shown
+            // once per arrival in the click-through notice banner. The
+            // Dismiss button or Escape clears it; it never reappears for
+            // the same arrival, so later LastMessage notices take over.
+            _arrivalPending = false;
+            _arrivalShown = true;
+            _exploreHud.ShowNotice(current.Text);
+            _noticeUntilMs = 0;
+        }
+        else if (!confrontationUp
             && !hideDialogueRerollNotice
             && !dismissedOutcome
             && !string.IsNullOrEmpty(_shell.LastMessage)
             && !string.Equals(_shell.LastMessage, drawerText, StringComparison.Ordinal)
             && (string.IsNullOrEmpty(drawerText) || !drawerText.Contains(_shell.LastMessage, StringComparison.Ordinal)))
         {
+            _arrivalShown = false;
             _exploreHud.ShowNotice(_shell.LastMessage);
             _noticeUntilMs = 0;
         }
         else if (_noticeUntilMs == 0)
+        {
+            _arrivalShown = false;
             _exploreHud.HideNotice();
+        }
+    }
+
+    /// <summary>Existing scene/room arrival text for the notice banner:
+    /// the case scene's prose, or the Safe House place description.</summary>
+    static (string Key, string Text)? ArrivalText(HubView? hubView, CaseView? caseView)
+    {
+        if (caseView is not null && !string.IsNullOrEmpty(caseView.Prose))
+            return ($"case:{caseView.SceneId}:{caseView.Prose}", caseView.Prose);
+        if (hubView is not null && !string.IsNullOrEmpty(hubView.Description))
+            return ($"hub:{hubView.SafehouseName}:{hubView.Description}", hubView.Description);
+        return null;
     }
 
     void FillJournal(CaseView? caseView)

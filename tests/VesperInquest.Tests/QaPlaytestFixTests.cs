@@ -89,6 +89,91 @@ static class QaPlaytestFixTests
             True(plate.Width > 40f && plate.Height >= 14f, "leave plate collapsed");
         });
 
+        Test("exit plate sweep finds a clear spot when the usual candidates are blocked", () =>
+        {
+            // Block the four primary candidates for a 120x22 plate on the
+            // (6,9) door tile of a 12x10 room: lifted, below, left, right.
+            var centre = IsoMath.TileToScreen(6, 9);
+            IsoScreenRect Blocked(float top, float left) => new(left, top, 120f, 22f);
+            var avoid = new List<IsoScreenRect>
+            {
+                Blocked(centre.Y - IsoLabelLayout.ExitPlateLift - 22f, centre.X - 60f),
+                Blocked(centre.Y + 18f, centre.X - 60f),
+                Blocked(centre.Y - 11f, centre.X - 128f),
+                Blocked(centre.Y - 11f, centre.X + 8f),
+            };
+            var plate = IsoLabelLayout.PlaceExitPlate(6, 9, 120f, 22f, 12, 10, avoid);
+            foreach (var blocker in avoid)
+                True(!plate.Intersects(blocker), $"exit plate {plate} still intersects blocker {blocker}");
+            var bounds = IsoMath.BoardBounds(12, 10);
+            True(plate.X >= bounds.MinX + 2f - 0.01f && plate.Y >= bounds.MinY + 2f - 0.01f
+                && plate.Right <= bounds.MaxX - 2f + 0.01f && plate.Bottom <= bounds.MaxY - 2f + 0.01f,
+                $"exit plate {plate} escaped board bounds {bounds}");
+        });
+
+        Test("Magister's Study and Harbour Tally Office exit plates avoid token labels and each other", () =>
+        {
+            void CheckRoom(string caseId, string sceneId, string travelLabel, string destination)
+            {
+                var room = IsoRoomCatalog.Resolve(catalog, caseId, sceneId, sceneId, safehouse: false);
+                var view = IsoRoomCatalog.BuildCaseView(room,
+                    [("lead", "Acolyte Vale", "acolyte"), ("companion_bren", "Acolyte Bren", "companion")],
+                    [new IsoRoomChoice { Id = "travel", Label = travelLabel, Travels = true, Destination = destination }],
+                    null);
+                var exitTiles = view.Tiles
+                    .Where(tile => tile.InteractableKind == "exit" && !string.IsNullOrEmpty(tile.InteractableLabel))
+                    .ToList();
+                True(exitTiles.Count > 0, $"{sceneId} has no exit tile");
+                var tokenAvoid = view.Actors.SelectMany(actor => IsoLabelLayout.TokenAvoidRects(actor)).ToList();
+                var placed = new List<IsoScreenRect>();
+                var bounds = IsoMath.BoardBounds(view.Width, view.Height);
+                foreach (var tile in exitTiles)
+                {
+                    var avoid = new List<IsoScreenRect>(tokenAvoid);
+                    avoid.AddRange(placed);
+                    var plate = IsoLabelLayout.PlaceExitPlate(
+                        tile.X, tile.Y, 140f, IsoLabelLayout.LabelLineHeight + 8f, view.Width, view.Height, avoid);
+                    foreach (var blocker in tokenAvoid)
+                        True(!plate.Intersects(blocker), $"{sceneId} exit plate {plate} intersects token label {blocker}");
+                    foreach (var other in placed)
+                        True(!plate.Intersects(other), $"{sceneId} exit plate {plate} intersects earlier plate {other}");
+                    True(plate.X >= bounds.MinX + 2f - 0.01f && plate.Y >= bounds.MinY + 2f - 0.01f
+                        && plate.Right <= bounds.MaxX - 2f + 0.01f && plate.Bottom <= bounds.MaxY - 2f + 0.01f,
+                        $"{sceneId} exit plate {plate} escaped board bounds {bounds}");
+                    placed.Add(plate);
+                }
+            }
+            CheckRoom("ash_ledger", "magister_briefing", "Leave the study", "Pier Nine");
+            CheckRoom("ash_ledger", "tally_office", "Return to Pier Nine", "Pier Nine");
+        });
+
+        Test("progression characteristic advances use chargen display names", () =>
+        {
+            var shell = Fresh();
+            FinishWizard(shell);
+            shell.OpenHub();
+            shell.OpenSpendXp();
+            var view = shell.SpendXp();
+            True(view.Characteristics.Count > 0, "SpendXp listed no characteristic advances");
+            foreach (var advance in view.Characteristics)
+            {
+                var expected = advance.Id switch
+                {
+                    "mel" => "Melee (MEL)",
+                    "mrk" => "Marksmanship (MRK)",
+                    "str" => "Strength (STR)",
+                    "tgh" => "Toughness (TGH)",
+                    "agil" => "Agility (AGIL)",
+                    "int" => "Intelligence (INT)",
+                    "per" => "Perception (PER)",
+                    "wp" => "Willpower (WP)",
+                    "prs" => "Presence (PRS)",
+                    _ => advance.Id.ToUpperInvariant(),
+                };
+                Eq(expected, advance.Label, $"characteristic advance '{advance.Id}' label");
+            }
+        });
+
         Test("wipe leaves no fieldable acolyte and retry tells the player to use the Safe House", () =>
         {
             var shell = Fresh();

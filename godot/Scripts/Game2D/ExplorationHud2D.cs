@@ -17,6 +17,7 @@ public partial class ExplorationHud2D : CanvasLayer
     Label _status = null!;
     PanelContainer _noticePanel = null!;
     Label _notice = null!;
+    Button _noticeDismiss = null!;
     Button _journalToggle = null!;
     Button _rerollRecover = null!;
     PanelContainer _journal = null!;
@@ -57,6 +58,7 @@ public partial class ExplorationHud2D : CanvasLayer
     public event Action? PopupDismissed;
     public event Action? RerollRecoverPressed;
     public event Action? StationClosePressed;
+    public event Action? NoticeDismissed;
 
     public override void _Ready()
     {
@@ -92,10 +94,17 @@ public partial class ExplorationHud2D : CanvasLayer
         _noticePanel.Visible = false;
         _noticePanel.MouseFilter = Control.MouseFilterEnum.Ignore;
         _noticePanel.SetAnchorsPreset(Control.LayoutPreset.TopWide);
+        // Row inside the panel: the notice text (click-through label) and
+        // a small Dismiss button. The panel itself stays MouseFilter.Ignore
+        // so board clicks pass through everywhere except the button.
+        var noticeRow = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         _notice = MakeLabel("", 14, Gold);
         _notice.HorizontalAlignment = HorizontalAlignment.Center;
         _notice.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        _noticePanel.AddChild(_notice);
+        noticeRow.AddChild(_notice);
+        _noticeDismiss = MakeButton("Dismiss", () => NoticeDismissed?.Invoke());
+        noticeRow.AddChild(_noticeDismiss);
+        _noticePanel.AddChild(noticeRow);
         _root.AddChild(_noticePanel);
         titles.AddChild(_status);
         _rerollRecover = MakeButton("Lantern-Spark Reroll", () => RerollRecoverPressed?.Invoke());

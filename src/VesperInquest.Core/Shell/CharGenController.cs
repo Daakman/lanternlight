@@ -322,7 +322,7 @@ public sealed partial class GameShell
         {
             if (_recruits.Count == 0 && _draft.Characteristics.Count == 0) return "";
             var chars = _draft.Characteristics.Count > 0
-                ? string.Join("  ", CharIds.Select(id => $"{CharLabel(id)} {_draft.Characteristics.GetValueOrDefault(id)}"))
+                ? string.Join("  ", CharIds.Select(id => $"{CharacteristicDisplayName(id)} {_draft.Characteristics.GetValueOrDefault(id)}"))
                 : "";
             if (_draft.OmenRoll is int omen)
             {
@@ -450,20 +450,6 @@ public sealed partial class GameShell
             "wp" => "Willpower",
             "prs" => "Presence",
             _ => id,
-        };
-
-        static string CharLabel(string id) => id switch
-        {
-            "mel" => "Melee (MEL)",
-            "mrk" => "Marksmanship (MRK)",
-            "str" => "Strength (STR)",
-            "tgh" => "Toughness (TGH)",
-            "agil" => "Agility (AGIL)",
-            "int" => "Intelligence (INT)",
-            "per" => "Perception (PER)",
-            "wp" => "Willpower (WP)",
-            "prs" => "Presence (PRS)",
-            _ => id.ToUpperInvariant(),
         };
 
         string TalentLabel(string id)

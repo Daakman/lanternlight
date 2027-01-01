@@ -1173,6 +1173,23 @@ public sealed partial class GameShell
     static string Pretty(string id) => string.Join(" ", id.Split('_', StringSplitOptions.RemoveEmptyEntries)
         .Select(part => char.ToUpperInvariant(part[0]) + part[1..]));
 
+    /// <summary>Full player-facing characteristic name, e.g.
+    /// "Presence (PRS)". Single source for chargen and progression so
+    /// the two screens never drift apart.</summary>
+    internal static string CharacteristicDisplayName(string id) => id switch
+    {
+        "mel" => "Melee (MEL)",
+        "mrk" => "Marksmanship (MRK)",
+        "str" => "Strength (STR)",
+        "tgh" => "Toughness (TGH)",
+        "agil" => "Agility (AGIL)",
+        "int" => "Intelligence (INT)",
+        "per" => "Perception (PER)",
+        "wp" => "Willpower (WP)",
+        "prs" => "Presence (PRS)",
+        _ => id.ToUpperInvariant(),
+    };
+
     void SyncPartySeals()
     {
         if (Party is null) return;
