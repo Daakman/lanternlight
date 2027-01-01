@@ -1562,6 +1562,9 @@
           ],
           "injury_damage_types": [
             "impact"
+          ],
+          "injury_bands": [
+            "slain"
           ]
         }
       },
@@ -1633,6 +1636,9 @@
           ],
           "injury_damage_types": [
             "rending"
+          ],
+          "injury_bands": [
+            "slain"
           ]
         }
       },
@@ -1703,6 +1709,9 @@
           ],
           "injury_damage_types": [
             "energy"
+          ],
+          "injury_bands": [
+            "slain"
           ]
         }
       },
@@ -1774,6 +1783,9 @@
           ],
           "injury_damage_types": [
             "explosive"
+          ],
+          "injury_bands": [
+            "slain"
           ]
         }
       },
@@ -1845,6 +1857,9 @@
           ],
           "injury_damage_types": [
             "impact"
+          ],
+          "injury_bands": [
+            "slain"
           ]
         }
       },
@@ -1915,6 +1930,9 @@
           ],
           "injury_damage_types": [
             "impact"
+          ],
+          "injury_bands": [
+            "slain"
           ]
         }
       }

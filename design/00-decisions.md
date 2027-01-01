@@ -2,6 +2,40 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2027-01-01 — Wound Severity track replaces the critical-injury tables (combat-tables Pass 3)
+- **One cumulative track, no 240-entry table.** `data/criticals.json`
+  now holds `wound_severity_bands` (1–3 Staggered, 4–6 Maimed, 7–9
+  Critical, 10+ Slain), `location_effects` keyed by location only, and
+  `damage_type_riders`. Overflow past 0 wounds still accumulates in
+  `CriticalDamage` / `critical_damage` capped at
+  `data/combat.json` `critical_damage.max` (10), so combatant,
+  downtime, and save wiring is unchanged. Only Slain has
+  `instant_death`; filling the pool still kills, and
+  `critical_survive` still saves at the cap minus 1.
+- **Location-only effects.** Head: stun scaling 1/2/3 rounds with
+  fatigue 0/1/2. Arms: fatigue, then a disabled limb. Body: bleeding,
+  with heavier fatigue at higher bands. Legs: fatigue, then prone,
+  then a disabled limb. Effects apply through the condition system
+  (`stunned`, `bleeding`, `prone`, `fatigued`), recording disabled
+  limbs as before.
+- **At most one rider per damage type.** `damage_type_riders`:
+  energy → `burning`, rending → `bleeding`, explosive → `concussed`,
+  impact → none. `concussed` is a new condition in
+  `data/conditions.json` (1 round, decrement, −10, can act/move/
+  defend) and in `data/turn_order.json` (`attack_modifier` −10).
+- **Player text shows the band.** Battle log lines name the band label
+  (Staggered / Maimed / Critical / Slain), the location effect, and
+  the rider, with no odds or numbers. Results carry `band`,
+  `band_label`, and `rider` alongside `severity`.
+- **Legacy saves migrate.** Encounter payloads with old
+  `critical_injuries` entries (severity only, no band/rider) are
+  re-derived onto the track on load; party snapshots with
+  `critical_damage` past the cap clamp to the cap. Wipe recovery is
+  unchanged: a retinue member downed in a wipe gets back up at 1
+  wound (critical damage capped at max − 1); members already Dead
+  before the battle who sat it out stay Dead. The golden transcript
+  is deliberately not regenerated yet.
+
 ## 2027-01-01 — Volley and Sweep replace semi/full bursts (combat-tables Pass 2)
 - **Extra hits now scale with margin, not degrees of success.**
   `data/combat.json` `firing_modes` uses `margin_per_extra_hit`

@@ -1926,14 +1926,26 @@ public sealed partial class GameShell
             {
                 if (item is Dictionary<string, object?> row)
                 {
+                    var bandLabel = Convert.ToString(row.GetValueOrDefault("band_label")) ?? "";
+                    var location = Pretty(Convert.ToString(row.GetValueOrDefault("location")) ?? "");
                     var description = Convert.ToString(row.GetValueOrDefault("description")) ?? "";
+                    var rider = Convert.ToString(row.GetValueOrDefault("rider")) ?? "";
+                    var parts = new List<string>();
+                    if (!string.IsNullOrWhiteSpace(bandLabel))
+                        parts.Add(string.IsNullOrWhiteSpace(location) ? bandLabel : $"{bandLabel} ({location})");
+                    else if (!string.IsNullOrWhiteSpace(location))
+                        parts.Add(location);
                     if (!string.IsNullOrWhiteSpace(description))
-                        bits.Add(description);
+                        parts.Add(description);
+                    if (!string.IsNullOrWhiteSpace(rider))
+                        parts.Add("Also: " + Pretty(rider) + ".");
                     if (row.GetValueOrDefault("fatal") is true || row.GetValueOrDefault("instant_death") is true)
-                        bits.Add("The injury is fatal.");
+                        parts.Add("The injury is fatal.");
+                    if (parts.Count > 0)
+                        bits.Add(string.Join(" ", parts));
                 }
             }
-            return bits.Count == 0 ? "" : " Critical: " + string.Join(" ", bits);
+            return bits.Count == 0 ? "" : " Wound Severity — " + string.Join(" ", bits);
         }
 
         internal static int CombatReloadActions(JsonElement weapon) => weapon.TryGetProperty("reload_actions", out var reload) && reload.ValueKind == JsonValueKind.Number

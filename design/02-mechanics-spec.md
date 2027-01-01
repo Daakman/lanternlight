@@ -81,9 +81,9 @@ Order: **homeworld → career → characteristics → skills → talents/traits/
 - **Critical damage** [Phase 1.1]: damage *beyond* remaining
   wounds spills into a separate pool capped at 10. Filling it = death.
   Phase 1.1 uses simple conditions only: `wounded` / `severely wounded`
-  (crit >= 5) / `down` (0 wounds) / `dead` (crit = 10). The
-  critical-injury tables in `data/criticals.json` (§10b) apply on each
-  hit that adds critical damage. An entry with `instant_death` kills the
+  (crit >= 5) / `down` (0 wounds) / `dead` (crit = 10). The Wound
+  Severity track in `data/criticals.json` (§10b) applies on each hit
+  that adds critical damage. The top band, Slain (10+), kills the
   target immediately.
 - **Damage resolution**: damage inflicted = weapon damage roll + attacker
   characteristic bonus (STR for melee, as applicable) **minus** defender's
@@ -194,7 +194,7 @@ Hollow Backlash are d100 tables in `data/perils.json`; full rules are in
   `data/combat.json` (5). If the rule is disabled or its data section is
   missing, damage rolls behave exactly as before.
 
-## 10b. Hit locations and critical injuries
+## 10b. Hit locations and Wound Severity
 
 - **Hit location** [HOUSE RULE]: on a successful attack that is not
   evaded by a reaction, roll a separate d10 location die from the
@@ -219,25 +219,35 @@ Hollow Backlash are d100 tables in `data/perils.json`; full rules are in
   on an adjacent (secondary) target each roll their own d10 location.
   A Volley stops once a hit downs or kills the primary target; a Sweep
   continues onto adjacent hostiles while any candidate remains.
-- **Critical injuries**: when a hit adds critical damage, the engines
-  look up an entry in `data/criticals.json` by the weapon's damage type
-  (`impact`, `rending`, `energy` or `explosive` — set per weapon in
-  `data/weapons.json` and `data/bestiary.json`; missing values default
-  to `impact`), the hit location, and the defender's cumulative
-  critical total clamped to 1–10. The entry is reported on the attack
-  result (`critical_injuries`) with its severity, location, damage type,
-  description and effect flags (`stunned_rounds`, `bleeding`,
-  `limb_disabled`, `fatigue`). The tactical loop then applies those
-  flags: Stunned for `stunned_rounds`, Blood Loss (`bleeding`), Fatigue
-  from `data/conditions.json`, and Prone when a leg is disabled. An
-  entry whose `instant_death` flag is set is reported as `fatal` and
+- **Wound Severity**: when a hit adds critical damage, the engines
+  resolve the Wound Severity track in `data/criticals.json`. The
+  defender's cumulative critical total (clamped to 1–10) selects a
+  band: 1–3 Staggered, 4–6 Maimed, 7–9 Critical, 10+ Slain. The
+  struck location alone selects the effect for that band: head stuns
+  (heavier stun and fatigue at higher bands); arms suffer fatigue, then
+  a disabled limb; body bleeds (heavier fatigue at higher bands);
+  legs suffer fatigue, then prone, then a disabled limb. The weapon's
+  damage type (`impact`, `rending`, `energy` or `explosive` — set per
+  weapon in `data/weapons.json` and `data/bestiary.json`; missing
+  values default to `impact`) adds at most one rider condition from
+  `damage_type_riders`: energy → `burning`, rending → `bleeding`,
+  explosive → `concussed`, impact → none. The result is reported on
+  the attack result (`critical_injuries`) with its severity, band,
+  band label, location, damage type, rider, description and effect
+  flags (`stunned_rounds`, `bleeding`, `limb_disabled`, `fatigue`,
+  `prone`). The tactical loop applies those flags through the
+  condition system (`data/conditions.json` / `data/turn_order.json`),
+  recording disabled limbs. The Slain band is reported as `fatal` and
   kills the target immediately: wounds drop to 0 and the
-  critical-damage pool is filled. The tables cover all four damage
-  types, six locations and severities 1–10 (240 entries). Death still
-  also occurs when the critical-damage pool fills (§5). A Volley stops
-  resolving further hits once a hit downs or kills the primary target;
-  a Sweep instead spends remaining extra hits on adjacent hostiles
-  while any candidate remains.
+  critical-damage pool is filled. Death also occurs when the
+  critical-damage pool fills (§5). The `critical_survive` talent can
+  still save a combatant at the cap. A Volley stops resolving further
+  hits once a hit downs or kills the primary target; a Sweep instead
+  spends remaining extra hits on adjacent hostiles while any
+  candidate remains. Wipe recovery is unchanged: a retinue member
+  downed in a wipe gets back up at 1 wound, capped at
+  `max_critical_damage − 1`; members already Dead before the battle
+  who sat it out stay Dead.
 
 ## 10. Data-first rule
 

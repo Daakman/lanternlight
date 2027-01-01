@@ -176,6 +176,10 @@ public static partial class TacticalLoop
 
     public static int ClampCriticalSeverity(int severity) => Math.Clamp(severity, 1, MaxCriticalDamage());
 
+    /// <summary>Wound Severity lookup: the cumulative critical total selects a
+    /// band from `data/criticals.json` wound_severity_bands; the struck
+    /// location alone selects the effect for that band; the damage type may
+    /// add at most one rider condition. Severity is clamped to 1..max.</summary>
     public static CriticalInjuryResult? LookupCriticalInjury(string damageType, string location, int severity)
     {
         damageType = NormalizeDamageType(damageType);
@@ -184,23 +188,30 @@ public static partial class TacticalLoop
         TacticalCombatCatalog catalog;
         try { catalog = CombatCatalog(); }
         catch (IOException) { return null; }
-        foreach (var entry in catalog.CriticalInjuries)
+        var band = catalog.WoundSeverityBands.FirstOrDefault(b =>
+            severity >= b.Min && (b.Max is null || severity <= b.Max));
+        if (band is null) return null;
+        IReadOnlyDictionary<string, object?> effects = new Dictionary<string, object?>(StringComparer.Ordinal);
+        if (catalog.LocationEffects.TryGetValue(location, out var byBand)
+            && byBand.TryGetValue(band.Id, out var locationEffects))
+            effects = locationEffects;
+        var description = catalog.LocationDescriptions.TryGetValue(location, out var locDesc) && locDesc.Length > 0
+            ? locDesc
+            : band.Description;
+        string? rider = catalog.DamageTypeRiders.TryGetValue(damageType, out var mapped) ? mapped : null;
+        return new CriticalInjuryResult
         {
-            if (entry.DamageType == damageType && entry.Location == location && entry.Severity == severity)
-            {
-                return new CriticalInjuryResult
-                {
-                    Severity = severity,
-                    Location = location,
-                    DamageType = damageType,
-                    Description = entry.Description,
-                    Effects = CriticalInjuryEffects.FromDictionary(entry.Effects.ToDictionary(kv => kv.Key, kv => kv.Value)),
-                    InstantDeath = entry.InstantDeath,
-                    Fatal = entry.InstantDeath,
-                };
-            }
-        }
-        return null;
+            Severity = severity,
+            Band = band.Id,
+            BandLabel = band.Label,
+            Location = location,
+            DamageType = damageType,
+            Rider = rider,
+            Description = description,
+            Effects = CriticalInjuryEffects.FromDictionary(effects.ToDictionary(kv => kv.Key, kv => kv.Value)),
+            InstantDeath = band.InstantDeath,
+            Fatal = band.InstantDeath,
+        };
     }
 
     public static uint LcgMask(TurnOrderCatalog catalog) =>

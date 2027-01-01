@@ -265,6 +265,26 @@ public sealed class LoopCombatant
                 if (entry.ValueKind != JsonValueKind.Object) continue;
                 var injury = SaveLoad.FromJsonElement(entry) as Dictionary<string, object?> ?? [];
                 TacticalLoop.ValidateInt32Tree(injury, "critical_injuries");
+                // Migrate legacy crit-table entries (severity only, no band or
+                // rider) onto the Wound Severity track by re-deriving the band,
+                // label, and rider from the current data. Entries that already
+                // carry band fields are kept as-is.
+                if (!injury.ContainsKey("band") || !injury.ContainsKey("band_label") || !injury.ContainsKey("rider"))
+                {
+                    try
+                    {
+                        var severity = injury.TryGetValue("severity", out var sevVal) && sevVal is int sev ? sev : 0;
+                        var location = injury.TryGetValue("location", out var locVal) ? Convert.ToString(locVal) ?? "" : "";
+                        var damageType = injury.TryGetValue("damage_type", out var dtVal) ? Convert.ToString(dtVal) ?? "" : "";
+                        if (severity > 0 && TacticalLoop.LookupCriticalInjury(damageType, location, severity) is { } migrated)
+                        {
+                            injury["band"] = migrated.Band;
+                            injury["band_label"] = migrated.BandLabel;
+                            injury["rider"] = migrated.Rider;
+                        }
+                    }
+                    catch (IOException) { }
+                }
                 combatant.CriticalInjuries.Add(injury);
             }
         }

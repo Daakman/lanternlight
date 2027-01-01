@@ -22,6 +22,7 @@ public sealed class CriticalInjuryEffects
     public bool Bleeding => Get("bleeding") is true;
     public int Fatigue => Convert.ToInt32(Get("fatigue") ?? 0);
     public bool LimbDisabled => Get("limb_disabled") is true;
+    public bool Prone => Get("prone") is true;
 
     public object? Get(string key) => Values.TryGetValue(key, out var value) ? value : null;
 
@@ -60,8 +61,11 @@ public sealed class CriticalInjuryEffects
 public sealed class CriticalInjuryResult
 {
     public int Severity { get; init; }
+    public string Band { get; init; } = "";
+    public string BandLabel { get; init; } = "";
     public string Location { get; init; } = "";
     public string DamageType { get; init; } = "";
+    public string? Rider { get; init; }
     public string Description { get; init; } = "";
     public CriticalInjuryEffects Effects { get; init; } = CriticalInjuryEffects.FromDictionary(null);
     public bool InstantDeath { get; init; }
@@ -70,8 +74,11 @@ public sealed class CriticalInjuryResult
     public Dictionary<string, object?> ToDictionary() => new()
     {
         ["severity"] = Severity,
+        ["band"] = Band,
+        ["band_label"] = BandLabel,
         ["location"] = Location,
         ["damage_type"] = DamageType,
+        ["rider"] = Rider,
         ["description"] = Description,
         ["effects"] = Effects.ToDictionary(),
         ["instant_death"] = InstantDeath,
@@ -81,8 +88,11 @@ public sealed class CriticalInjuryResult
     public CriticalInjuryResult Clone() => new()
     {
         Severity = Severity,
+        Band = Band,
+        BandLabel = BandLabel,
         Location = Location,
         DamageType = DamageType,
+        Rider = Rider,
         Description = Description,
         Effects = CriticalInjuryEffects.FromDictionary(Effects.ToDictionary()),
         InstantDeath = InstantDeath,
@@ -95,8 +105,11 @@ public sealed class CriticalInjuryResult
         return new CriticalInjuryResult
         {
             Severity = LoopResultConvert.Int(payload, "severity"),
+            Band = LoopResultConvert.String(payload, "band"),
+            BandLabel = LoopResultConvert.String(payload, "band_label"),
             Location = LoopResultConvert.String(payload, "location"),
             DamageType = LoopResultConvert.String(payload, "damage_type"),
+            Rider = LoopResultConvert.StringOrNull(payload, "rider"),
             Description = LoopResultConvert.String(payload, "description"),
             Effects = CriticalInjuryEffects.FromObject(payload.GetValueOrDefault("effects")),
             InstantDeath = LoopResultConvert.Bool(payload, "instant_death"),

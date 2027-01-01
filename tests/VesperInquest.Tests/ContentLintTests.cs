@@ -102,7 +102,7 @@ static class ContentLintTests
                 .ToHashSet().SetEquals(new[] { "reroll_failed_test", "add_bonus_dos", "heal_d5_wounds", "shrug_stun_and_fatigue", "auto_win_initiative" }));
             Eq("burn_spark", data["sparks"].GetProperty("burn").GetProperty("id").GetString());
             True(data["conditions"].GetProperty("conditions").EnumerateArray().Select(c => c.GetProperty("id").GetString()!)
-                .ToHashSet().SetEquals(new[] { "stunned", "bleeding", "blinded", "prone", "deafened", "burning", "fatigued", "unconscious" }));
+                .ToHashSet().SetEquals(new[] { "stunned", "concussed", "bleeding", "blinded", "prone", "deafened", "burning", "fatigued", "unconscious" }));
         });
 
         Test("content lint perils mode balance", () =>

@@ -295,6 +295,8 @@ public static partial class TacticalLoop
             combatant.Fatigue += effects.Fatigue;
             SyncFatigue(combatant, catalog);
         }
+        if (effects.Prone)
+            AddCondition(combatant, "prone", catalog);
         if (effects.LimbDisabled)
         {
             var location = recorded.Location;
@@ -306,6 +308,8 @@ public static partial class TacticalLoop
             if (location.EndsWith("_leg", StringComparison.Ordinal))
                 AddCondition(combatant, "prone", catalog);
         }
+        if (!string.IsNullOrEmpty(recorded.Rider))
+            AddCondition(combatant, recorded.Rider, catalog);
         if (recorded.InstantDeath || recorded.Fatal)
         {
             combatant.Wounds = 0;

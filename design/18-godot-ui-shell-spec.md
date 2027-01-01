@@ -65,4 +65,4 @@ Interactive mode accepts a choice index or `q` to quit. Auto-transcript writes M
 
 ## 6. Out of scope
 
-Hit locations, critical injury tables, UI duplication, and edits to locked combat / data files.
+Hit locations, the Wound Severity track, UI duplication, and edits to locked combat / data files.

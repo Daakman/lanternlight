@@ -368,7 +368,10 @@ public sealed class TacticalCombatCatalog
     public IReadOnlyDictionary<string, FiringModeRules> FiringModes { get; }
     public IReadOnlyDictionary<string, WeaponQualityRules> WeaponQualities { get; }
     public IReadOnlyDictionary<string, IReadOnlyList<string>> BurstLocationProgression { get; }
-    public IReadOnlyList<CriticalInjuryDefinition> CriticalInjuries { get; }
+    public IReadOnlyList<WoundSeverityBand> WoundSeverityBands { get; }
+    public IReadOnlyDictionary<string, IReadOnlyDictionary<string, IReadOnlyDictionary<string, object?>>> LocationEffects { get; }
+    public IReadOnlyDictionary<string, string> LocationDescriptions { get; }
+    public IReadOnlyDictionary<string, string?> DamageTypeRiders { get; }
     public FatigueRules Fatigue { get; }
 
     public TacticalCombatCatalog(
@@ -377,7 +380,10 @@ public sealed class TacticalCombatCatalog
         IReadOnlyDictionary<string, FiringModeRules> firingModes,
         IReadOnlyDictionary<string, WeaponQualityRules> weaponQualities,
         IReadOnlyDictionary<string, IReadOnlyList<string>> burstLocationProgression,
-        IReadOnlyList<CriticalInjuryDefinition> criticalInjuries,
+        IReadOnlyList<WoundSeverityBand> woundSeverityBands,
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, IReadOnlyDictionary<string, object?>>> locationEffects,
+        IReadOnlyDictionary<string, string> locationDescriptions,
+        IReadOnlyDictionary<string, string?> damageTypeRiders,
         FatigueRules fatigue)
     {
         MaxCriticalDamage = maxCriticalDamage;
@@ -385,7 +391,10 @@ public sealed class TacticalCombatCatalog
         FiringModes = firingModes;
         WeaponQualities = weaponQualities;
         BurstLocationProgression = burstLocationProgression;
-        CriticalInjuries = criticalInjuries;
+        WoundSeverityBands = woundSeverityBands;
+        LocationEffects = locationEffects;
+        LocationDescriptions = locationDescriptions;
+        DamageTypeRiders = damageTypeRiders;
         Fatigue = fatigue;
     }
 
@@ -461,34 +470,69 @@ public sealed class TacticalCombatCatalog
             }
         }
 
-        var injuries = new List<CriticalInjuryDefinition>();
-        if (criticals.ValueKind == JsonValueKind.Object
-            && criticals.TryGetProperty("critical_injuries", out var injuryEl) && injuryEl.ValueKind == JsonValueKind.Array)
+        static Dictionary<string, object?> ParseEffects(JsonElement effectObj)
         {
-            foreach (var entry in injuryEl.EnumerateArray())
+            var effects = new Dictionary<string, object?>(StringComparer.Ordinal);
+            if (effectObj.ValueKind != JsonValueKind.Object) return effects;
+            foreach (var prop in effectObj.EnumerateObject())
             {
-                var effects = new Dictionary<string, object?>(StringComparer.Ordinal);
-                if (entry.TryGetProperty("effects", out var effectObj) && effectObj.ValueKind == JsonValueKind.Object)
+                effects[prop.Name] = prop.Value.ValueKind switch
                 {
-                    foreach (var prop in effectObj.EnumerateObject())
-                    {
-                        effects[prop.Name] = prop.Value.ValueKind switch
-                        {
-                            JsonValueKind.True => true,
-                            JsonValueKind.False => false,
-                            JsonValueKind.Number => prop.Value.GetInt32(),
-                            _ => prop.Value.GetString() ?? "",
-                        };
-                    }
-                }
-                injuries.Add(new CriticalInjuryDefinition(
-                    entry.TryGetProperty("damage_type", out var dt) ? dt.GetString() ?? "" : "",
-                    entry.TryGetProperty("location", out var loc) ? loc.GetString() ?? "" : "",
-                    JsonHelpers.IntOr(entry, "severity", -1),
+                    JsonValueKind.True => true,
+                    JsonValueKind.False => false,
+                    JsonValueKind.Number => prop.Value.GetInt32(),
+                    _ => prop.Value.GetString() ?? "",
+                };
+            }
+            return effects;
+        }
+
+        var woundSeverityBands = new List<WoundSeverityBand>();
+        if (criticals.ValueKind == JsonValueKind.Object
+            && criticals.TryGetProperty("wound_severity_bands", out var bandEl) && bandEl.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var entry in bandEl.EnumerateArray())
+            {
+                if (entry.ValueKind != JsonValueKind.Object) continue;
+                int? bandMax = null;
+                if (entry.TryGetProperty("max", out var bandMaxEl))
+                    bandMax = bandMaxEl.ValueKind == JsonValueKind.Number ? bandMaxEl.GetInt32() : null;
+                woundSeverityBands.Add(new WoundSeverityBand(
+                    entry.TryGetProperty("id", out var id) ? id.GetString() ?? "" : "",
+                    entry.TryGetProperty("label", out var label) ? label.GetString() ?? "" : "",
+                    JsonHelpers.IntOr(entry, "min", 1),
+                    bandMax,
                     entry.TryGetProperty("description", out var desc) ? desc.GetString() ?? "" : "",
-                    effects,
                     JsonHelpers.BoolOr(entry, "instant_death", false)));
             }
+        }
+
+        var locationEffects = new Dictionary<string, IReadOnlyDictionary<string, IReadOnlyDictionary<string, object?>>>(StringComparer.Ordinal);
+        var locationDescriptions = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (criticals.ValueKind == JsonValueKind.Object
+            && criticals.TryGetProperty("location_effects", out var locationEl) && locationEl.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var entry in locationEl.EnumerateArray())
+            {
+                if (entry.ValueKind != JsonValueKind.Object) continue;
+                var location = entry.TryGetProperty("location", out var loc) ? loc.GetString() ?? "" : "";
+                if (string.IsNullOrEmpty(location)) continue;
+                if (entry.TryGetProperty("description", out var desc) && desc.ValueKind == JsonValueKind.String)
+                    locationDescriptions[location] = desc.GetString() ?? "";
+                var byBand = new Dictionary<string, IReadOnlyDictionary<string, object?>>(StringComparer.Ordinal);
+                if (entry.TryGetProperty("bands", out var bandMap) && bandMap.ValueKind == JsonValueKind.Object)
+                    foreach (var prop in bandMap.EnumerateObject())
+                        byBand[prop.Name] = ParseEffects(prop.Value);
+                locationEffects[location] = byBand;
+            }
+        }
+
+        var riders = new Dictionary<string, string?>(StringComparer.Ordinal);
+        if (criticals.ValueKind == JsonValueKind.Object
+            && criticals.TryGetProperty("damage_type_riders", out var riderEl) && riderEl.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var prop in riderEl.EnumerateObject())
+                riders[prop.Name] = prop.Value.ValueKind == JsonValueKind.String ? prop.Value.GetString() : null;
         }
 
         var fatigue = FatigueRules.Default;
@@ -502,7 +546,7 @@ public sealed class TacticalCombatCatalog
                 fatigueEl.TryGetProperty("unconscious_condition", out var u) ? u.GetString() ?? "unconscious" : "unconscious");
         }
 
-        return new TacticalCombatCatalog(maxCritical, bands, firing, qualities, burst, injuries, fatigue);
+        return new TacticalCombatCatalog(maxCritical, bands, firing, qualities, burst, woundSeverityBands, locationEffects, locationDescriptions, riders, fatigue);
     }
 
     static bool TryLoad(string path, out JsonElement root)
@@ -528,12 +572,14 @@ public sealed record FiringModeRules(int Modifier, int MarginPerExtraHit, int Ja
 
 public sealed record WeaponQualityRules(int? JamThreshold, int? JamThresholdModifier);
 
-public sealed record CriticalInjuryDefinition(
-    string DamageType,
-    string Location,
-    int Severity,
+/// <summary>One cumulative-critical band of the Wound Severity track.
+/// A null Max is open-ended (the Slain band, 10+).</summary>
+public sealed record WoundSeverityBand(
+    string Id,
+    string Label,
+    int Min,
+    int? Max,
     string Description,
-    IReadOnlyDictionary<string, object?> Effects,
     bool InstantDeath);
 
 public sealed record FatigueRules(int TestModifier, int ThresholdMinimum, string FatiguedCondition, string UnconsciousCondition)

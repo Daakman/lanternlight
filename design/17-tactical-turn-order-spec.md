@@ -10,9 +10,10 @@ the only rules engine. It must match
 The loader is self-contained. It does not go through `data_loader.py` or
 `GameData.cs`. Positioning questions go through `TacticalBoard`. Bestiary
 intent uses `choose_tactical_intent` when a combatant names a template.
-Hit-location bands are read from `data/combat.json`. Critical-injury
-tables are read from `data/criticals.json`. Fatigue thresholds are read
-from `data/conditions.json`.
+Hit-location bands are read from `data/combat.json`. The Wound
+Severity track (bands, location-only effects, damage-type riders) is
+read from `data/criticals.json`. Fatigue thresholds are read from
+`data/conditions.json`.
 
 ## 1. Initiative
 
@@ -159,15 +160,25 @@ critical pool is full is dead. Downed combatants stay on the board so a
 later hit can add critical damage. Victory and AI targeting still
 require wounds above 0.
 
-When a hit adds critical damage, look up `data/criticals.json` by the
-attacker's `weapon_damage_type`, the struck location, and the
-defender's cumulative critical total clamped to 1..10. Apply the
-entry's effects: Stunned for `stunned_rounds`, Blood Loss when
-`bleeding` is true, Fatigue from `data/conditions.json`, and Prone
-when a leg is disabled. Record disabled limbs. An `instant_death`
-entry sets wounds to 0 and fills the critical pool. The attack result,
-each `hit_details` row, and the combat log include `critical_gained`,
-`critical_damage`, and `critical_injuries`.
+When a hit adds critical damage, resolve the Wound Severity track in
+`data/criticals.json`: the defender's cumulative critical total,
+clamped to 1..10, selects a band (1–3 Staggered, 4–6 Maimed, 7–9
+Critical, 10+ Slain). The struck location alone selects the effect for
+that band: head stuns with heavier fatigue at higher bands; arms
+suffer fatigue, then a disabled limb; body bleeds with heavier
+fatigue at higher bands; legs suffer fatigue, then prone, then a
+disabled limb. The attacker's `weapon_damage_type` adds at most one
+rider condition (`damage_type_riders`: energy → `burning`, rending →
+`bleeding`, explosive → `concussed`, impact → none). Apply the
+effects through the condition system: Stunned for `stunned_rounds`,
+Blood Loss when `bleeding` is true, Fatigue from
+`data/conditions.json`, Prone from the location effect, and the rider
+condition. Record disabled limbs. The Slain band (`instant_death`)
+sets wounds to 0 and fills the critical pool. The attack result, each
+`hit_details` row, and the combat log include `critical_gained`,
+`critical_damage`, and `critical_injuries` (with `band`, `band_label`,
+and `rider`). Legacy `critical_injuries` entries without band/rider
+fields are migrated onto the track when an encounter payload loads.
 
 Ranged fire reads `data/combat.json` `firing_modes`. Single Shot adds
 +0 MRK and spends 1 round. Volley (`semi_burst`) adds +5 MRK, spends
@@ -215,6 +226,8 @@ condition. Then each condition ticks:
 - `burning`: `1d10` wounds
 - `bleeding`: 1 wound
 - `stunned`: decrement remaining rounds; skip the turn while it remains
+- `concussed`: decrement remaining rounds; tests suffer the
+  `attack_modifier` from `data/turn_order.json` while it remains
 - `pinned`: cannot move
 - `prone`: cannot move
 - `fatigued`: attacks suffer the Fatigue test modifier from

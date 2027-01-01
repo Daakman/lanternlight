@@ -853,23 +853,65 @@ static class TacticalLoopTests
             ];
         }
 
-        Test("critical table covers every damage type, location, and severity", () =>
+        Test("wound severity bands cover every location and severity with location-only effects and one rider", () =>
         {
-            foreach (var damageType in TacticalLoop.DamageTypes)
+            string[] expectedBands = ["staggered", "maimed", "critical", "slain"];
+            string[] expectedLabels = ["Staggered", "Maimed", "Critical", "Slain"];
             foreach (var location in TacticalLoop.HitLocations)
             for (var severity = 1; severity <= 10; severity++)
             {
-                var entry = TacticalLoop.LookupCriticalInjury(damageType, location, severity);
-                True(entry is not null, $"{damageType} {location} {severity}");
-                Eq(damageType, entry!.DamageType);
-                Eq(location, entry.Location);
-                Eq(severity, entry.Severity);
+                var bandIndex = severity <= 3 ? 0 : severity <= 6 ? 1 : severity <= 9 ? 2 : 3;
+                var impact = TacticalLoop.LookupCriticalInjury("impact", location, severity);
+                True(impact is not null, $"{location} {severity}");
+                Eq("impact", impact!.DamageType);
+                Eq(location, impact.Location);
+                Eq(severity, impact.Severity);
+                Eq(expectedBands[bandIndex], impact.Band);
+                Eq(expectedLabels[bandIndex], impact.BandLabel);
+                True(impact.Rider is null, "impact has no rider");
+                True(impact.InstantDeath == (bandIndex == 3));
+                // Effects are keyed by location only: every damage type at the
+                // same location and severity yields the same effects.
+                foreach (var damageType in TacticalLoop.DamageTypes)
+                {
+                    var other = TacticalLoop.LookupCriticalInjury(damageType, location, severity)!;
+                    True(impact.Effects.ToDictionary().Count == other.Effects.ToDictionary().Count
+                        && impact.Effects.ToDictionary().All(kv => other.Effects.Get(kv.Key) is var v && Equals(v, kv.Value)),
+                        $"{damageType} {location} {severity} effects differ from impact");
+                }
             }
+            // Riders: at most one per damage type.
+            Eq("burning", TacticalLoop.LookupCriticalInjury("energy", "body", 1)!.Rider);
+            Eq("bleeding", TacticalLoop.LookupCriticalInjury("rending", "body", 1)!.Rider);
+            Eq("concussed", TacticalLoop.LookupCriticalInjury("explosive", "body", 1)!.Rider);
+            True(TacticalLoop.LookupCriticalInjury("impact", "body", 1)!.Rider is null);
             var high = TacticalLoop.LookupCriticalInjury("rending", "head", 18);
             var ten = TacticalLoop.LookupCriticalInjury("rending", "head", 10);
             Eq(10, high!.Severity);
+            Eq("slain", high.Band);
             Eq(ten!.Description, high.Description);
             True(high.InstantDeath);
+        });
+
+        Test("wound severity location effects scale by band", () =>
+        {
+            var headLight = TacticalLoop.LookupCriticalInjury("impact", "head", 1)!;
+            Eq(1, headLight.Effects.StunnedRounds);
+            Eq(0, headLight.Effects.Fatigue);
+            var headHeavy = TacticalLoop.LookupCriticalInjury("impact", "head", 8)!;
+            Eq(3, headHeavy.Effects.StunnedRounds);
+            Eq(2, headHeavy.Effects.Fatigue);
+            var armLight = TacticalLoop.LookupCriticalInjury("impact", "right_arm", 2)!;
+            True(!armLight.Effects.LimbDisabled);
+            Eq(1, armLight.Effects.Fatigue);
+            var armHeavy = TacticalLoop.LookupCriticalInjury("impact", "left_arm", 5)!;
+            True(armHeavy.Effects.LimbDisabled);
+            var body = TacticalLoop.LookupCriticalInjury("impact", "body", 1)!;
+            True(body.Effects.Bleeding);
+            var legLight = TacticalLoop.LookupCriticalInjury("impact", "right_leg", 1)!;
+            True(!legLight.Effects.Prone && !legLight.Effects.LimbDisabled);
+            var legHeavy = TacticalLoop.LookupCriticalInjury("impact", "left_leg", 8)!;
+            True(legHeavy.Effects.Prone && legHeavy.Effects.LimbDisabled);
         });
 
         Test("overflow past zero wounds adds critical damage and records the injury", () =>
@@ -984,6 +1026,112 @@ static class TacticalLoopTests
             Eq(TacticalLoop.MaxCriticalDamage(), killed.Combatants["mark_a"].CriticalDamage);
         });
 
+        Test("wound severity overflow applies location-only effects in combat", () =>
+        {
+            var catalog = Catalog();
+            var maps = TacticalGrid.LoadTacticalMaps();
+            TacticalEncounterState? foundState = null;
+            AttackResult? found = null;
+            for (var seed = 0; seed < 600; seed++)
+            {
+                var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", CriticalRoster("impact", wounds: 0, critical: 0, bonus: 0), seed, catalog, maps);
+                var rng = new TurnOrderRng(state.RngState, catalog);
+                var shot = TacticalLoop.ResolveAttack(state, "acolyte_a", "mark_a", rng, catalog, maps, melee: false, reaction: "");
+                if (shot.Hit && !shot.Jammed && shot.CriticalInjuries.Count > 0 && !state.Combatants["mark_a"].Dead)
+                {
+                    found = shot;
+                    foundState = state;
+                    break;
+                }
+            }
+            True(found is not null, "expected a non-fatal overflow hit");
+            var injury = found!.CriticalInjuries[0];
+            var defender = foundState!.Combatants["mark_a"];
+            True(injury.Band is "staggered" or "maimed" or "critical");
+            Eq(found.CriticalDamage, defender.CriticalDamage);
+            Eq(found.CriticalDamage, injury.Severity);
+            switch (injury.Location)
+            {
+                case "head":
+                    if (injury.Effects.StunnedRounds > 0) True(defender.Conditions.Contains("stunned"));
+                    break;
+                case "right_arm":
+                case "left_arm":
+                    if (injury.Effects.LimbDisabled) True(defender.DisabledLimbs.Contains(injury.Location));
+                    if (injury.Effects.Fatigue > 0) True(defender.Fatigue >= injury.Effects.Fatigue);
+                    break;
+                case "body":
+                    True(defender.Conditions.Contains("bleeding"));
+                    break;
+                case "right_leg":
+                case "left_leg":
+                    if (injury.Effects.Prone) True(defender.Conditions.Contains("prone"));
+                    if (injury.Effects.LimbDisabled) True(defender.DisabledLimbs.Contains(injury.Location));
+                    break;
+            }
+        });
+
+        Test("damage type riders apply exactly one rider condition on overflow", () =>
+        {
+            var catalog = Catalog();
+            var maps = TacticalGrid.LoadTacticalMaps();
+            (string DamageType, string? Rider)[] cases =
+                [("energy", "burning"), ("rending", "bleeding"), ("explosive", "concussed"), ("impact", null)];
+            foreach (var (damageType, rider) in cases)
+            {
+                TacticalEncounterState? foundState = null;
+                AttackResult? found = null;
+                for (var seed = 0; seed < 600; seed++)
+                {
+                    var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", CriticalRoster(damageType, wounds: 0, critical: 0, bonus: 0), seed, catalog, maps);
+                    var rng = new TurnOrderRng(state.RngState, catalog);
+                    var shot = TacticalLoop.ResolveAttack(state, "acolyte_a", "mark_a", rng, catalog, maps, melee: false, reaction: "");
+                    if (shot.Hit && !shot.Jammed && shot.CriticalInjuries.Count > 0 && !state.Combatants["mark_a"].Dead)
+                    {
+                        found = shot;
+                        foundState = state;
+                        break;
+                    }
+                }
+                True(found is not null, $"expected an overflow hit for {damageType}");
+                Eq(rider, found!.CriticalInjuries[0].Rider);
+                var defender = foundState!.Combatants["mark_a"];
+                if (rider is not null)
+                    True(defender.Conditions.Contains(rider), $"{damageType} should apply {rider}");
+                else
+                    True(!defender.Conditions.Contains("burning") && !defender.Conditions.Contains("concussed"),
+                        "impact should apply no rider");
+                if (rider == "concussed")
+                    Eq(1, defender.ConditionRounds.GetValueOrDefault("concussed"));
+            }
+        });
+
+        Test("critical_survive keeps a combatant alive at the cap minus one", () =>
+        {
+            var catalog = Catalog();
+            var maps = TacticalGrid.LoadTacticalMaps();
+            TacticalEncounterState? foundState = null;
+            for (var seed = 0; seed < 400; seed++)
+            {
+                var roster = CriticalRoster("impact", wounds: 0, critical: 9);
+                roster[1].Tgh = 99;
+                roster[1].Talents = ["refuse_the_warrant"];
+                var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", roster, seed, catalog, maps);
+                var rng = new TurnOrderRng(state.RngState, catalog);
+                var shot = TacticalLoop.ResolveAttack(state, "acolyte_a", "mark_a", rng, catalog, maps, melee: false, reaction: "");
+                if (shot.Hit && !shot.Jammed && !state.Combatants["mark_a"].Dead)
+                {
+                    foundState = state;
+                    break;
+                }
+            }
+            True(foundState is not null, "expected critical_survive to save a combatant");
+            var defender = foundState!.Combatants["mark_a"];
+            Eq(TacticalLoop.MaxCriticalDamage() - 1, defender.CriticalDamage);
+            True(defender.WarrantRefused);
+            True(!defender.Dead);
+        });
+
         Test("critical combatant state round-trips and legacy payloads keep defaults", () =>
         {
             var catalog = Catalog();
@@ -998,6 +1146,7 @@ static class TacticalLoopTests
                 {
                     ["severity"] = 4, ["location"] = "body", ["damage_type"] = "impact",
                     ["description"] = "recorded", ["fatal"] = false,
+                    ["band"] = "maimed", ["band_label"] = "Maimed", ["rider"] = null,
                 },
             ];
             var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", roster, 4, catalog, maps);
@@ -1047,6 +1196,9 @@ static class TacticalLoopTests
                     .SequenceEqual(expected.GetProperty("injury_severities").EnumerateArray().Select(v => v.GetInt32())), id);
                 True(injuries.Select(item => item.DamageType)
                     .SequenceEqual(expected.GetProperty("injury_damage_types").EnumerateArray().Select(v => v.GetString())), id);
+                if (expected.TryGetProperty("injury_bands", out var bandsEl))
+                    True(injuries.Select(item => item.Band)
+                        .SequenceEqual(bandsEl.EnumerateArray().Select(v => v.GetString())), id);
             }
         });
 
