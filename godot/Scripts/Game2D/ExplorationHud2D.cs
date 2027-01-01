@@ -101,9 +101,11 @@ public partial class ExplorationHud2D : CanvasLayer
         _notice = MakeLabel("", 14, Gold);
         _notice.HorizontalAlignment = HorizontalAlignment.Center;
         _notice.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        noticeRow.AddChild(_notice);
+        // Dismiss sits on the left so the right-side conversation and
+        // station panels, which draw above this band, cannot cover it.
         _noticeDismiss = MakeButton("Dismiss", () => NoticeDismissed?.Invoke());
         noticeRow.AddChild(_noticeDismiss);
+        noticeRow.AddChild(_notice);
         _noticePanel.AddChild(noticeRow);
         _root.AddChild(_noticePanel);
         titles.AddChild(_status);
@@ -315,7 +317,11 @@ public partial class ExplorationHud2D : CanvasLayer
         // or station text at any viewport size. The band grows with the
         // wrapped text (roughly 7 px per 14 px character) so long notices
         // stay fully readable on narrow screens.
-        var contentTop = 56f;
+        // Side panels keep their full height. The notice band draws
+        // behind the conversation and station panels, so those panels
+        // stay readable and their actions stay inside the scroll area.
+        // Only the journal, which sits on the left under the band, moves down.
+        var journalTop = 56f;
         if (_noticePanel.Visible)
         {
             var innerWidth = Math.Max(40f, view.X - 16f - 16f);
@@ -330,18 +336,23 @@ public partial class ExplorationHud2D : CanvasLayer
             _noticePanel.OffsetTop = 60;
             _noticePanel.OffsetRight = -8;
             _noticePanel.OffsetBottom = 60 + bandHeight;
-            contentTop = 60 + bandHeight + 4;
+            journalTop = 60 + bandHeight + 4;
+            // Keep the band out from under an open right-side panel when
+            // there is room beside it, so the arrival text stays visible.
+            var rightOpen = _conversation.Visible || _station.Visible;
+            var beside = view.X - panel - 24f;
+            _noticePanel.OffsetRight = (rightOpen && beside >= 280f) ? -(panel + 16f) : -8f;
         }
         _conversation.OffsetLeft = -panel;
-        _conversation.OffsetTop = contentTop;
+        _conversation.OffsetTop = 56;
         _conversation.OffsetRight = -8;
         _conversation.OffsetBottom = -52;
         _station.OffsetLeft = -panel;
-        _station.OffsetTop = contentTop;
+        _station.OffsetTop = 56;
         _station.OffsetRight = -8;
         _station.OffsetBottom = -16;
-        _journal.OffsetTop = contentTop;
-        _journal.OffsetBottom = contentTop + 164;
+        _journal.OffsetTop = journalTop;
+        _journal.OffsetBottom = journalTop + 164;
         _journal.OffsetRight = _conversation.Visible || _station.Visible ? -(panel + 16) : -8;
         _outcome.OffsetLeft = -Mathf.Min(420f, view.X * 0.42f);
         _outcome.OffsetRight = Mathf.Min(420f, view.X * 0.42f);

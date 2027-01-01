@@ -1464,6 +1464,14 @@ public partial class Game2DRealInputSuite : Node
     static (bool Ok, string Detail) CheckExitLabelPixels(string label, DrawnExitLabel entry, Image image, Transform2D toImage)
     {
         var r = toImage * entry.ViewportRect;
+        // With stretch aspect keep, a window that is not 16:9 letterboxes.
+        // The viewport texture is the content only, while canvas rects are
+        // in window pixels, so drop the letterbox offset before sampling.
+        var window = DisplayServer.WindowGetSize();
+        var letterbox = new Vector2(
+            Math.Max(0f, (window.X - image.GetWidth()) / 2f),
+            Math.Max(0f, (window.Y - image.GetHeight()) / 2f));
+        r = new Rect2(r.Position - letterbox, r.Size);
         var pixelScale = Math.Max(1f, toImage.X.Length());
         var band = (int)MathF.Ceiling(pixelScale);
         var x0 = Math.Max(0, (int)MathF.Floor(r.Position.X));

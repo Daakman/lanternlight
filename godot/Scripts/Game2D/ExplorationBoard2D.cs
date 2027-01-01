@@ -577,7 +577,11 @@ public partial class ExplorationLabelLayer : Node2D
         {
             var rect = spec.WorldRect;
             DrawRect(rect, new Color("1a1612ee"));
-            DrawRect(rect, new Color("d4a017"), false, 1f);
+            // Keep the plate border at least one screen pixel wide when the
+            // window scale shrinks the board, so left and bottom edges do not drop out.
+            var screenScale = GetViewport().GetFinalTransform().X.Length() * GetGlobalTransformWithCanvas().X.Length();
+            var borderWidth = screenScale > 0.01f ? Math.Max(1f, 1f / screenScale) : 1f;
+            DrawRect(rect, new Color("d4a017"), false, borderWidth);
             for (var i = 0; i < spec.Lines.Count; i++)
             {
                 var lineX = rect.Position.X + (rect.Size.X - spec.LineWidths[i]) * 0.5f;

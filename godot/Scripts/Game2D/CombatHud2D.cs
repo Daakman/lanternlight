@@ -64,7 +64,7 @@ public partial class CombatHud2D : CanvasLayer
         _rightPanel = MakePanel();
         _rightPanel.SetAnchorsPreset(Control.LayoutPreset.RightWide);
         root.AddChild(_rightPanel);
-        var rightCol = new VBoxContainer();
+        var rightCol = new VBoxContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         _rightPanel.AddChild(rightCol);
         _objective = MakeLabel("Objective", 14, Gold);
         rightCol.AddChild(_objective);
@@ -73,8 +73,17 @@ public partial class CombatHud2D : CanvasLayer
         _intro = MakeLabel("", 11, Muted);
         rightCol.AddChild(_intro);
         rightCol.AddChild(MakeLabel("Combat Log", 14, Gold));
-        _log = new VBoxContainer();
-        rightCol.AddChild(_log);
+        // The log scrolls inside the space above the legend, so a long
+        // log cannot run under the terrain legend on short or narrow screens.
+        var logScroll = new ScrollContainer
+        {
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+        };
+        _log = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        logScroll.AddChild(_log);
+        rightCol.AddChild(logScroll);
         _legend = MakeLabel("Half cover · Full cover · Wall · Reachable · Attackable", 11, Muted);
         rightCol.AddChild(_legend);
 
