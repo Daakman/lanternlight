@@ -1,4 +1,5 @@
 using VesperInquest.Core;
+using VesperInquest.Playtester;
 
 static class WipeRecoveryTests
 {
@@ -212,6 +213,9 @@ static class WipeRecoveryTests
             Eq(1, bren.Snapshot.Wounds, "Bren wounds after hub recovery");
             Eq(4, bren.Snapshot.CriticalDamage, "Bren critical damage after hub recovery");
             Eq(vale.Id, shell.PendingSparksMemberId, "an un-offered death should still get its Lantern-Spark choice");
+            PlayerScreen.Render(shell, out var actions);
+            True(ActionGuard.ApplyRequested(shell, actions, "Accept the death", new VesperInquest.TestSupport.FuzzReportData(), 1, 42), "playtester should be able to accept the death");
+            True(vale.Snapshot.Dead, "accepting the death should leave Vale Dead");
         });
 
         Test("wipe recovery: a downed fighter recovers at one wound, critical capped at max-1, and damage-over-time cleared", () =>
