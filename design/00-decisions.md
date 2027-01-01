@@ -2,6 +2,26 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2027-01-01 — Hit locations use a separate d10 die (combat-tables Pass 1)
+- **Hit location no longer reverses the attack roll's digits.** On a hit
+  that is not evaded by a reaction, `TacticalLoopAttack` rolls a separate
+  d10 location die from the encounter's seeded `TurnOrderRng` stream,
+  immediately before hit-location resolution and damage, and looks it up
+  in the `data/combat.json` `hit_locations` chart: 1 head, 2 right arm,
+  3 left arm, 4–6 body, 7–8 right leg, 9–10 left leg. `ReverseD100Digits`
+  is deleted. `GameData` validates the chart covers 1..10 contiguously
+  with all six locations, and the `TacticalLoop` fallback bands use the
+  same d10 ranges.
+- **Aimed attacks shift one step.** When `aimUsed > 0`, the rolled
+  location moves one step along the ordered chart
+  (head, right arm, left arm, body, right leg, left leg) toward the
+  chosen location, defaulting to the head when no explicit location is
+  given — including aimed-shot talents such as `lantern_gap`
+  (`ranged_called_shot_bonus`). No overshoot past the chosen location.
+  Burst/full-auto (Pass 2) and critical-damage tables (Pass 3) are
+  unchanged. The golden transcript is deliberately not regenerated yet;
+  it will be refreshed after all combat-table passes.
+
 ## 2026-12-31 — Internal rename pass 3: characteristic ids and old C# identifiers
 - **Characteristic ids `ws` / `bs` / `fel` become `mel` / `mrk` / `prs`** in
   all data files, core, Godot UI, playtester, and tests. Player-facing names

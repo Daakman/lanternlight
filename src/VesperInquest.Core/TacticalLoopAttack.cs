@@ -11,7 +11,7 @@ public static partial class TacticalLoop
     public static AttackResult ResolveAttack(
         TacticalEncounterState state, string attackerId, string defenderId, TurnOrderRng rng,
         TurnOrderCatalog catalog, JsonElement grid, bool? melee = null, int meleeBonus = 0,
-        string? reaction = null, bool opportunity = false, string fireMode = "single")
+        string? reaction = null, bool opportunity = false, string fireMode = "single", string? aimedLocation = null)
     {
         var attacker = state.Combatants[attackerId];
         var defender = state.Combatants[defenderId];
@@ -121,6 +121,7 @@ public static partial class TacticalLoop
                 AmmoSpent = ammoSpent,
                 DegreesOfSuccess = degrees,
                 AimBonus = aimUsed,
+                AimedLocation = aimedLocation,
             };
             Log(state, new Dictionary<string, object?>
             {
@@ -159,14 +160,14 @@ public static partial class TacticalLoop
             };
         }
         return FinishAttack(state, attacker, defender, rng, catalog, attackKind, opportunity, hit, roll, target,
-            coverAp, rangeBand, totalMarksmanship, gangBonus, distance, reaction, aimUsed, mode, hit ? hits : 0, ammoSpent, jammedNow, degrees);
+            coverAp, rangeBand, totalMarksmanship, gangBonus, distance, reaction, aimUsed, mode, hit ? hits : 0, ammoSpent, jammedNow, degrees, aimedLocation);
     }
 
     static AttackResult FinishAttack(
         TacticalEncounterState state, LoopCombatant attacker, LoopCombatant defender, TurnOrderRng rng,
         TurnOrderCatalog catalog, string attackKind, bool opportunity, bool hit, int roll, int target,
         int coverAp, string? rangeBand, int totalMarksmanship, int gangBonus, int distance, string? reaction, int aimUsed = 0,
-        string fireMode = "single", int hits = 1, int ammoSpent = 0, bool jammed = false, int degreesOfSuccess = 0)
+        string fireMode = "single", int hits = 1, int ammoSpent = 0, bool jammed = false, int degreesOfSuccess = 0, string? aimedLocation = null)
     {
         ReactionResult? reactionResult = null;
         if (hit)
@@ -186,7 +187,21 @@ public static partial class TacticalLoop
         var criticalGained = 0;
         if (hit)
         {
-            hitLocation = HitLocation(roll);
+            // Separate d10 location die, rolled from the encounter RNG stream
+            // immediately before hit-location resolution and damage (after any
+            // reaction has failed to evade). Independent of the d100 attack roll.
+            hitLocation = HitLocation(rng.D10());
+            if (aimUsed > 0)
+            {
+                // Aimed actions shift one step toward the chosen location.
+                // An explicit location wins; otherwise aimed ranged attacks
+                // default to the head, including aimed-shot talents such as
+                // lantern_gap (ranged_called_shot_bonus).
+                var chosen = aimedLocation is not null && HitLocations.Contains(aimedLocation)
+                    ? aimedLocation
+                    : "head";
+                hitLocation = ShiftHitLocation(hitLocation, chosen, 1);
+            }
             var count = Math.Max(1, hits);
             var planned = attackKind == "ranged" ? BurstHitLocations(hitLocation, count) : Enumerable.Repeat(hitLocation, count).ToList();
             foreach (var location in planned)

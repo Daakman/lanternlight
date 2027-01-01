@@ -40,6 +40,8 @@ public sealed class TurnOrderRng
 
     public int D100() => RandInt(0, 9) * 10 + RandInt(1, 10);
 
+    public int D10() => Die(10);
+
     public int Die(int sides)
     {
         TacticalLoop.Require(sides >= 2, "invalid_rng", "die must have at least 2 sides");

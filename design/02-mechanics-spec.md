@@ -190,18 +190,19 @@ Hollow Backlash are d100 tables in `data/perils.json`; full rules are in
 
 ## 10b. Hit locations and critical injuries
 
-- **Hit location** [HOUSE RULE]: on a successful attack, reverse the two
-  digits of the attack roll (roll 1 reads as "01" → 10, roll 27 → 72,
-  roll 100 counts as "00" → 100) and look the reversed value up in the
-  `hit_locations` bands in `data/combat.json`: 1–6 head, 7–18 right
-  arm, 19–30 left arm, 31–64 body, 65–82 right leg, 83–100 left leg.
-  Determining the location consumes no dice. Misses, jams and dodges
-  report no location.
+- **Hit location** [HOUSE RULE]: on a successful attack that is not
+  evaded by a reaction, roll a separate d10 location die from the
+  encounter RNG stream and look it up in the `hit_locations` chart in
+  `data/combat.json`: 1 head, 2 right arm, 3 left arm, 4–6 body,
+  7–8 right leg, 9–10 left leg. Aimed attacks shift the rolled location
+  one step along the ordered chart (head, right arm, left arm, body,
+  right leg, left leg) toward the chosen location, defaulting to the
+  head. Misses, jams and dodges report no location.
 - **Per-location armour**: each hit uses the defender's armour rating for
   that location when one is set (`armour_by_location`), otherwise the
   defender's scalar armour rating. Penetration and Toughness work as in
   §5, per hit.
-- **Bursts**: the first hit takes the location from the attack roll;
+- **Bursts**: the first hit takes the location from the d10 location die;
   later hits follow the `burst_location_progression` list for the
   starting location in `data/combat.json`. Tokens `arm` and `leg` resolve
   to the starting side (right side when the burst does not start on that

@@ -279,35 +279,109 @@ static class TacticalLoopTests
             }
         });
 
-        Test("hit location digit reversal covers listed edge rolls and all six bands", () =>
+        Test("d10 hit location chart covers 1..10 with all six locations", () =>
         {
-            Eq(10, TacticalLoop.ReverseD100Digits(1));
-            Eq(1, TacticalLoop.ReverseD100Digits(10));
-            Eq(72, TacticalLoop.ReverseD100Digits(27));
-            Eq(100, TacticalLoop.ReverseD100Digits(100));
-            var listed = new Dictionary<int, string>
+            var expected = new Dictionary<int, string>
             {
-                [1] = "right_arm", [10] = "head", [11] = "right_arm", [20] = "head",
-                [21] = "right_arm", [30] = "head", [31] = "right_arm", [70] = "right_arm",
-                [71] = "right_arm", [85] = "body", [86] = "right_leg", [100] = "left_leg",
-            };
-            foreach (var pair in listed)
-                Eq(pair.Value, TacticalLoop.HitLocation(pair.Key), $"roll {pair.Key}");
-            var edges = new Dictionary<int, string>
-            {
-                [10] = "head", [60] = "head", [70] = "right_arm", [81] = "right_arm",
-                [91] = "left_arm", [3] = "left_arm", [13] = "body", [46] = "body",
-                [56] = "right_leg", [28] = "right_leg", [38] = "left_leg", [100] = "left_leg",
+                [1] = "head", [2] = "right_arm", [3] = "left_arm",
+                [4] = "body", [5] = "body", [6] = "body",
+                [7] = "right_leg", [8] = "right_leg",
+                [9] = "left_leg", [10] = "left_leg",
             };
             var seen = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var pair in edges)
+            foreach (var pair in expected)
             {
-                Eq(pair.Value, TacticalLoop.HitLocation(pair.Key), $"edge roll {pair.Key}");
+                Eq(pair.Value, TacticalLoop.HitLocation(pair.Key), $"d10 roll {pair.Key}");
                 seen.Add(pair.Value);
             }
-            True(seen.SetEquals(TacticalLoop.HitLocations), "band edges must cover all six locations");
+            True(seen.SetEquals(TacticalLoop.HitLocations), "chart must cover all six locations");
             ThrowsCode(() => TacticalLoop.HitLocation(0), "invalid_roll");
-            ThrowsCode(() => TacticalLoop.HitLocation(101), "invalid_roll");
+            ThrowsCode(() => TacticalLoop.HitLocation(11), "invalid_roll");
+            ThrowsCode(() => TacticalLoop.HitLocation(100), "invalid_roll");
+            var combat = TacticalCombatCatalog.Load(TestPaths.FindDataDir());
+            True(combat.HitLocations.SelectMany(b => Enumerable.Range(b.Min, b.Max - b.Min + 1)).SequenceEqual(Enumerable.Range(1, 10)),
+                "data chart bands must cover 1..10 contiguously");
+            True(combat.HitLocations.Select(b => b.Location).SequenceEqual(TacticalLoop.HitLocations),
+                "data chart must list the six locations in chart order");
+        });
+
+        Test("hit location comes from a separate d10 roll on the seeded RNG stream", () =>
+        {
+            var catalog = Catalog();
+            var maps = TacticalGrid.LoadTacticalMaps();
+            AttackResult? found = null;
+            int foundSeed = -1;
+            for (var seed = 0; seed < 400 && found is null; seed++)
+            {
+                var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", SoakRoster(null, 0, 0), seed, catalog, maps);
+                var rng = new TurnOrderRng(state.RngState, catalog);
+                var shot = TacticalLoop.ResolveAttack(state, "acolyte_a", "mark_a", rng, catalog, maps, melee: false, reaction: "");
+                if (shot.Hit) { found = shot; foundSeed = seed; }
+            }
+            True(found is not null, "expected a hit in seeds 0..399");
+            // Replay the same stream: the attack d100 is consumed first, then the
+            // separate d10 location die, independently of the attack roll's digits.
+            var replay = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", SoakRoster(null, 0, 0), foundSeed, catalog, maps);
+            var replayRng = new TurnOrderRng(replay.RngState, catalog);
+            Eq(found!.Roll, replayRng.D100(), "attack roll must be the first draw");
+            Eq(found.HitLocation, TacticalLoop.HitLocation(replayRng.D10()), "hit location must follow the separate d10 draw");
+            // Deterministic for a given seed, and not a function of the attack roll alone:
+            var again = Shoot(foundSeed, SoakRoster(null, 0, 0), catalog, maps);
+            Eq(found.Roll, again.Roll);
+            Eq(found.HitLocation, again.HitLocation);
+            Eq(found.DamageDealt, again.DamageDealt);
+        });
+
+        Test("aimed attack shifts the rolled location one step toward the chosen location", () =>
+        {
+            var catalog = Catalog();
+            var maps = TacticalGrid.LoadTacticalMaps();
+            // Aimed at the head with no explicit location: one step toward head.
+            AttackResult? found = null;
+            int foundSeed = -1;
+            for (var seed = 0; seed < 400 && found is null; seed++)
+            {
+                var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", SoakRoster(null, 0, 0), seed, catalog, maps);
+                state.Combatants["acolyte_a"].AimBonus = 10;
+                var rng = new TurnOrderRng(state.RngState, catalog);
+                var shot = TacticalLoop.ResolveAttack(state, "acolyte_a", "mark_a", rng, catalog, maps, melee: false, reaction: "");
+                if (shot.Hit) { found = shot; foundSeed = seed; }
+            }
+            True(found is not null, "expected an aimed hit in seeds 0..399");
+            var replay = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", SoakRoster(null, 0, 0), foundSeed, catalog, maps);
+            var replayRng = new TurnOrderRng(replay.RngState, catalog);
+            Eq(found!.Roll, replayRng.D100(), "attack roll must be the first draw");
+            var rolled = TacticalLoop.HitLocation(replayRng.D10());
+            Eq(TacticalLoop.ShiftHitLocation(rolled, "head", 1), found.HitLocation, "aimed hit must shift one step toward head");
+            // Explicit aimed location is honoured, one step only.
+            var explicitState = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", SoakRoster(null, 0, 0), foundSeed, catalog, maps);
+            explicitState.Combatants["acolyte_a"].AimBonus = 10;
+            var explicitRng = new TurnOrderRng(explicitState.RngState, catalog);
+            var explicitShot = TacticalLoop.ResolveAttack(explicitState, "acolyte_a", "mark_a", explicitRng, catalog, maps,
+                melee: false, reaction: "", aimedLocation: "left_leg");
+            Eq(TacticalLoop.ShiftHitLocation(rolled, "left_leg", 1), explicitShot.HitLocation, "explicit aimed location must shift one step");
+            // Aimed-shot talent (lantern_gap / ranged_called_shot_bonus) defaults to the head.
+            var talentState = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", SoakRoster(null, 0, 0), foundSeed, catalog, maps);
+            talentState.Combatants["acolyte_a"].AimBonus = 10;
+            talentState.Combatants["acolyte_a"].Talents = ["lantern_gap"];
+            var talentRng = new TurnOrderRng(talentState.RngState, catalog);
+            var talentShot = TacticalLoop.ResolveAttack(talentState, "acolyte_a", "mark_a", talentRng, catalog, maps, melee: false, reaction: "");
+            Eq(TacticalLoop.ShiftHitLocation(rolled, "head", 1), talentShot.HitLocation, "aimed-shot talent must shift one step toward head");
+        });
+
+        Test("ShiftHitLocation steps along the chart and never overshoots", () =>
+        {
+            Eq("left_arm", TacticalLoop.ShiftHitLocation("body", "head"));
+            Eq("right_arm", TacticalLoop.ShiftHitLocation("left_arm", "head"));
+            Eq("right_leg", TacticalLoop.ShiftHitLocation("body", "left_leg"));
+            Eq("head", TacticalLoop.ShiftHitLocation("head", "head"));
+            Eq("left_leg", TacticalLoop.ShiftHitLocation("left_leg", "left_leg"));
+            Eq("body", TacticalLoop.ShiftHitLocation("left_leg", "body", 2));
+            Eq("right_arm", TacticalLoop.ShiftHitLocation("left_leg", "head", 4));
+            Eq("head", TacticalLoop.ShiftHitLocation("left_leg", "head", 5));
+            Eq("body", TacticalLoop.ShiftHitLocation("body", "head", 0));
+            Eq("body", TacticalLoop.ShiftHitLocation("body", "arm"));
+            Eq("unknown", TacticalLoop.ShiftHitLocation("unknown", "head"));
         });
 
         AttackResult Shoot(int seed, List<LoopCombatant> roster, TurnOrderCatalog catalog, JsonElement maps)
@@ -674,7 +748,7 @@ static class TacticalLoopTests
                 var state = TacticalLoop.StartTacticalEncounter("pier_nine_warehouse", CriticalRoster(wounds: 2), seed, catalog, maps);
                 var rng = new TurnOrderRng(state.RngState, catalog);
                 var shot = TacticalLoop.ResolveAttack(state, "acolyte_a", "mark_a", rng, catalog, maps, melee: false, reaction: "");
-                if (shot.Hit && !shot.Jammed)
+                if (shot.Hit && !shot.Jammed && !state.Combatants["mark_a"].Dead)
                 {
                     found = shot;
                     foundState = state;
@@ -684,7 +758,8 @@ static class TacticalLoopTests
             True(found is not null, "expected a successful overflow hit");
             Eq(0, found!.DefenderWounds);
             True(found.DamageDealt > 2);
-            Eq(found.DamageDealt - 2, found.CriticalGained);
+            // Critical damage is capped at the combatant's maximum.
+            Eq(Math.Min(found.DamageDealt - 2, foundState!.Combatants["mark_a"].MaxCriticalDamage), found.CriticalGained);
             Eq(found.CriticalGained, foundState!.Combatants["mark_a"].CriticalDamage);
             var injuries = found.CriticalInjuries;
             True(injuries.Count > 0);
@@ -713,8 +788,10 @@ static class TacticalLoopTests
                 }
             }
             True(found is not null);
-            Eq(found!.DamageDealt, found.CriticalGained);
-            Eq(2 + found.DamageDealt, foundState!.Combatants["mark_a"].CriticalDamage);
+            // Critical damage is capped at the combatant's maximum.
+            var capped = Math.Min(10, 2 + found!.DamageDealt);
+            Eq(capped - 2, found.CriticalGained);
+            Eq(capped, foundState!.Combatants["mark_a"].CriticalDamage);
             var injuries = found.CriticalInjuries;
             Eq(Math.Min(10, foundState.Combatants["mark_a"].CriticalDamage), injuries[0].Severity);
         });

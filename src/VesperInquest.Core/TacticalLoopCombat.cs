@@ -5,23 +5,16 @@ namespace VesperInquest.Core;
 
 public static partial class TacticalLoop
 {
-    public static int ReverseD100Digits(int roll)
-    {
-        Require(roll is >= 1 and <= 100, "invalid_roll", "roll must be 1..100");
-        var twoDigits = roll == 100 ? "00" : roll.ToString("D2");
-        var reversed = $"{twoDigits[1]}{twoDigits[0]}";
-        return reversed == "00" ? 100 : int.Parse(reversed);
-    }
-
-    /// <summary>Hit location for a d100 attack roll, from data/combat.json bands.</summary>
+    /// <summary>Hit location for a separate d10 location roll, from the
+    /// data/combat.json hit_locations chart (1..10, covering all six locations).</summary>
     public static string HitLocation(int roll)
     {
-        var value = ReverseD100Digits(roll);
+        Require(roll is >= 1 and <= 10, "invalid_roll", "hit location roll must be 1..10");
         try
         {
             foreach (var band in CombatCatalog().HitLocations)
             {
-                if (band.Min <= value && value <= band.Max)
+                if (band.Min <= roll && roll <= band.Max)
                     return string.IsNullOrEmpty(band.Location) ? "body" : band.Location;
             }
         }
@@ -29,9 +22,23 @@ public static partial class TacticalLoop
         {
         }
         foreach (var (min, max, location) in DefaultHitLocations)
-            if (min <= value && value <= max)
+            if (min <= roll && roll <= max)
                 return location;
         return "body";
+    }
+
+    /// <summary>Steps a rolled hit location along the ordered chart
+    /// (head, right_arm, left_arm, body, right_leg, left_leg) toward
+    /// <paramref name="chosenLocation"/> by up to <paramref name="steps"/> steps.
+    /// Never overshoots: a location already at the chosen one stays there.
+    /// Unknown locations and non-positive step counts leave the roll unchanged.</summary>
+    public static string ShiftHitLocation(string rolledLocation, string chosenLocation, int steps = 1)
+    {
+        var rolledIndex = Array.IndexOf(HitLocations, rolledLocation);
+        var chosenIndex = Array.IndexOf(HitLocations, chosenLocation);
+        if (rolledIndex < 0 || chosenIndex < 0 || steps <= 0) return rolledLocation;
+        var move = Math.Sign(chosenIndex - rolledIndex) * Math.Min(steps, Math.Abs(chosenIndex - rolledIndex));
+        return HitLocations[rolledIndex + move];
     }
 
     public static Dictionary<string, int> UniformLocationArmour(int rating) =>

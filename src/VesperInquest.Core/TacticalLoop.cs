@@ -22,8 +22,8 @@ public static partial class TacticalLoop
     public const string DefaultDamageType = "impact";
     private static readonly (int Min, int Max, string Location)[] DefaultHitLocations =
     [
-        (1, 6, "head"), (7, 18, "right_arm"), (19, 30, "left_arm"),
-        (31, 64, "body"), (65, 82, "right_leg"), (83, 100, "left_leg"),
+        (1, 1, "head"), (2, 2, "right_arm"), (3, 3, "left_arm"),
+        (4, 6, "body"), (7, 8, "right_leg"), (9, 10, "left_leg"),
     ];
     private static readonly Dictionary<string, Dictionary<string, int>> DefaultFiringModes = new(StringComparer.Ordinal)
     {
@@ -202,9 +202,6 @@ public static partial class TacticalLoop
         }
         return null;
     }
-
-    /// <summary>Reverse the two digits of a d100 attack roll. 01 → 10, 27 → 72,
-    /// 100 counts as 00 → 100. Consumes no dice.</summary>
 
     public static uint LcgMask(TurnOrderCatalog catalog) =>
         (uint)catalog.Rules.Lcg.ModulusMask;

@@ -167,28 +167,34 @@ public sealed class PendingReactionState
     public int AmmoSpent { get; init; }
     public int DegreesOfSuccess { get; init; }
     public int AimBonus { get; init; }
+    public string? AimedLocation { get; init; }
 
-    public Dictionary<string, object?> ToDictionary() => new()
+    public Dictionary<string, object?> ToDictionary()
     {
-        ["attacker_id"] = AttackerId,
-        ["defender_id"] = DefenderId,
-        ["kind"] = Kind,
-        ["melee"] = Melee,
-        ["mel_bonus"] = MeleeBonus,
-        ["opportunity"] = Opportunity,
-        ["roll"] = Roll,
-        ["target"] = Target,
-        ["cover_ap"] = CoverAp,
-        ["range_band"] = RangeBand,
-        ["total_mrk_modifier"] = TotalMarksmanshipModifier,
-        ["gang_bonus"] = GangBonus,
-        ["distance"] = Distance,
-        ["fire_mode"] = FireMode,
-        ["hits"] = Hits,
-        ["ammo_spent"] = AmmoSpent,
-        ["degrees_of_success"] = DegreesOfSuccess,
-        ["aim_bonus"] = AimBonus,
-    };
+        var payload = new Dictionary<string, object?>
+        {
+            ["attacker_id"] = AttackerId,
+            ["defender_id"] = DefenderId,
+            ["kind"] = Kind,
+            ["melee"] = Melee,
+            ["mel_bonus"] = MeleeBonus,
+            ["opportunity"] = Opportunity,
+            ["roll"] = Roll,
+            ["target"] = Target,
+            ["cover_ap"] = CoverAp,
+            ["range_band"] = RangeBand,
+            ["total_mrk_modifier"] = TotalMarksmanshipModifier,
+            ["gang_bonus"] = GangBonus,
+            ["distance"] = Distance,
+            ["fire_mode"] = FireMode,
+            ["hits"] = Hits,
+            ["ammo_spent"] = AmmoSpent,
+            ["degrees_of_success"] = DegreesOfSuccess,
+            ["aim_bonus"] = AimBonus,
+        };
+        if (AimedLocation is not null) payload["aimed_location"] = AimedLocation;
+        return payload;
+    }
 
     public static PendingReactionState FromJson(JsonElement payload) => new()
     {
@@ -210,6 +216,7 @@ public sealed class PendingReactionState
         AmmoSpent = payload.TryGetProperty("ammo_spent", out var ammo) && ammo.ValueKind == JsonValueKind.Number ? ammo.GetInt32() : 0,
         DegreesOfSuccess = payload.TryGetProperty("degrees_of_success", out var dos) && dos.ValueKind == JsonValueKind.Number ? dos.GetInt32() : 0,
         AimBonus = payload.TryGetProperty("aim_bonus", out var aim) && aim.ValueKind == JsonValueKind.Number ? aim.GetInt32() : 0,
+        AimedLocation = payload.TryGetProperty("aimed_location", out var aimed) && aimed.ValueKind == JsonValueKind.String ? aimed.GetString() : null,
     };
 
     public static PendingReactionState FromDictionary(Dictionary<string, object?> payload) => new()
@@ -232,6 +239,7 @@ public sealed class PendingReactionState
         AmmoSpent = LoopResultConvert.Int(payload, "ammo_spent"),
         DegreesOfSuccess = LoopResultConvert.Int(payload, "degrees_of_success"),
         AimBonus = LoopResultConvert.Int(payload, "aim_bonus"),
+        AimedLocation = LoopResultConvert.StringOrNull(payload, "aimed_location"),
     };
 }
 

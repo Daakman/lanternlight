@@ -121,6 +121,34 @@ public sealed class GameData
             throw new InvalidDataException("combat.json: needs 'starting_wounds' and 'critical_damage' objects");
         if (!critical.TryGetProperty("max", out var critMax) || critMax.ValueKind != JsonValueKind.Number || !critMax.TryGetInt32(out _))
             throw new InvalidDataException("combat.json: critical_damage.max must be an integer");
+        ValidateHitLocations(combat);
+    }
+
+    /// <summary>hit_locations is a separate d10 chart: contiguous bands
+    /// covering 1..10 exactly, each naming one of the six hit locations.</summary>
+    void ValidateHitLocations(JsonElement combat)
+    {
+        if (!combat.TryGetProperty("hit_locations", out var bands) || bands.ValueKind != JsonValueKind.Array || bands.GetArrayLength() == 0)
+            throw new InvalidDataException("combat.json: hit_locations must be a non-empty list");
+        var expectedMin = 1;
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var band in bands.EnumerateArray())
+        {
+            if (band.ValueKind != JsonValueKind.Object
+                || !band.TryGetProperty("min", out var minEl) || minEl.ValueKind != JsonValueKind.Number || !minEl.TryGetInt32(out var min)
+                || !band.TryGetProperty("max", out var maxEl) || maxEl.ValueKind != JsonValueKind.Number || !maxEl.TryGetInt32(out var max)
+                || !band.TryGetProperty("location", out var locEl) || locEl.ValueKind != JsonValueKind.String)
+                throw new InvalidDataException("combat.json: hit_locations entry needs integer min/max and a string location");
+            var location = locEl.GetString();
+            if (location is null || !HitLocations.Contains(location))
+                throw new InvalidDataException($"combat.json: hit_locations has unknown location '{location}'");
+            if (min != expectedMin || max < min || max > 10)
+                throw new InvalidDataException("combat.json: hit_locations must cover 1..10 contiguously without gaps or overlaps");
+            seen.Add(location);
+            expectedMin = max + 1;
+        }
+        if (expectedMin != 11 || !seen.SetEquals(HitLocations))
+            throw new InvalidDataException("combat.json: hit_locations must cover 1..10 with all six locations");
     }
 
     void ValidateCriticals()

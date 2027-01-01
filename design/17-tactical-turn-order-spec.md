@@ -123,21 +123,25 @@ Attack resolution is self-contained. Ranged shots read
 `evaluate_ranged_shot` for LoS, range-band MRK, and cover. Melee reads
 `evaluate_melee_engagement` for adjacency and ganging-up.
 
-On a hit that is not dodged or parried, reverse the two digits of the
-attack roll (01 → 10, 27 → 72, 100 counts as 00 → 100) and look the
-reversed value up in `data/combat.json` `hit_locations`:
+On a hit that is not dodged or parried, roll a separate d10 location
+die from the encounter RNG stream, immediately before hit-location
+resolution and damage, and look the roll up in `data/combat.json`
+`hit_locations`:
 
-| Reversed roll | Location |
+| d10 roll | Location |
 |---|---|
-| 1–6 | Head |
-| 7–18 | Right Arm |
-| 19–30 | Left Arm |
-| 31–64 | Body |
-| 65–82 | Right Leg |
-| 83–100 | Left Leg |
+| 1 | Head |
+| 2 | Right Arm |
+| 3 | Left Arm |
+| 4–6 | Body |
+| 7–8 | Right Leg |
+| 9–10 | Left Leg |
 
 Those bands are the original Vesper Inquest table in `data/combat.json`.
-Location lookup consumes no dice. Misses, dodges, and parries report no
+The location die is independent of the d100 attack roll. Aimed attacks
+shift the rolled location one step along the ordered chart (head,
+right arm, left arm, body, right leg, left leg) toward the chosen
+location, defaulting to the head. Misses, dodges, and parries report no
 location.
 
 The struck location's AP is `location_ap`. Effective armour is
@@ -180,8 +184,9 @@ threshold to 100. `unreliable` lowers it by 5. Qualities and thresholds
 live in `data/combat.json`. Jam is checked before hit/miss and before
 dodge. Melee ignores jam.
 
-On a burst that is not dodged, the first hit uses the reversed-digit
-location and later hits follow `burst_location_progression`. Each hit
+On a burst that is not dodged, the first hit uses the d10 location
+die (shifted one step toward the aimed location when aiming) and later
+hits follow `burst_location_progression`. Each hit
 rolls damage and soaks with that location's AP. The defender reacts
 once against the whole burst. Remaining burst hits stop once a hit
 downs or kills the defender. The attack result lists `hits`,

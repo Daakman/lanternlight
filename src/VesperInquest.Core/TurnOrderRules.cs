@@ -416,7 +416,7 @@ public sealed class TacticalCombatCatalog
             {
                 bands.Add(new HitLocationBand(
                     JsonHelpers.IntOr(band, "min", 1),
-                    JsonHelpers.IntOr(band, "max", 100),
+                    JsonHelpers.IntOr(band, "max", 10),
                     band.TryGetProperty("location", out var location) ? location.GetString() ?? "body" : "body"));
             }
         }

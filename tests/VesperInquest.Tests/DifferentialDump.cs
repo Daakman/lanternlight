@@ -131,7 +131,7 @@ static class DifferentialDump
         var loopRng = new TurnOrderRng(encounter.RngState, catalog);
         var shot = TacticalLoop.ResolveAttack(encounter, "acolyte_a", "mark_a", loopRng, catalog, maps, melee: false, reaction: "");
         var mapping = new Dictionary<string, object?>();
-        foreach (var roll in new[] { 1, 10, 11, 20, 21, 30, 31, 70, 71, 85, 86, 100 })
+        foreach (var roll in new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 })
             mapping[roll.ToString()] = TacticalLoop.HitLocation(roll);
         output["tactical_hit_location"] = new Dictionary<string, object?>
         {
