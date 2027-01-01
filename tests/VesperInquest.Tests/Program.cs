@@ -805,6 +805,7 @@ tests.AddRange(WalkFixTests.RunAll());
 tests.AddRange(ClickCleanupTests.RunAll());
 tests.AddRange(ExplorePickDecisionTests.RunAll());
 tests.AddRange(NpcDialogueMenuTests.RunAll());
+tests.AddRange(NpcTokenColorTests.RunAll());
 tests.AddRange(WipeRecoveryTests.RunAll());
 tests.AddRange(TransitionGuardTests.RunAll());
 tests.AddRange(QaPlaytestFixTests.RunAll());

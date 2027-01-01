@@ -1005,10 +1005,17 @@ public partial class Game2DRealInputSuite : Node
         await h.DismissOutcome();
         await ClickExploreChoice(h, "plain clothes");
         await h.DismissOutcome();
+        // ForceRoll is single-use and cleared by every choice, including travel,
+        // so re-arm it immediately before each skill check. Without this the
+        // search roll depends on the fuzz seed and Follow the ash-stain never
+        // unlocks when the real dice fail.
+        h.ForceRoll(1);
         await ClickExploreChoice(h, "Search the pilings");
         await h.DismissOutcome();
+        h.ForceRoll(1);
         await ClickExploreChoice(h, "Follow the ash-stain");
         await h.DismissOutcome();
+        h.ForceRoll(1);
         await ClickExploreChoice(h, "missing tally");
         await h.DismissOutcome();
         await ClickExploreChoice(h, "Leave for the cinder warehouse");
