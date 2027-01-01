@@ -581,7 +581,7 @@ static class CombatAuditFixTests
             Eq("cannot heal the dead", shell.LastError);
         });
 
-        Test("an all-dead wipe and a mixed wipe recover at the Safe House, a survivor keeps the dead dead", () =>
+        Test("an all-dead wipe stays Dead at the Safe House until a Lantern-Spark is burned, a mixed wipe recovers only the downed, a survivor keeps the dead dead", () =>
         {
             void WalkToWarehouse(GameShell shell)
             {
@@ -617,13 +617,27 @@ static class CombatAuditFixTests
             True(!allDead.EnterPendingEncounter(), "wiped retinue should not enter the grid");
             True(allDead.LastError.Contains("Safe House", StringComparison.OrdinalIgnoreCase), allDead.LastError);
             Eq("No acolyte can take the grid. Return to the Safe House, where the fallen get back up at 1 wound, before the next fight.", allDead.LastError);
+            var allDeadSparks = allDead.Party!.Members.Where(m => m.Active)
+                .ToDictionary(m => m.Id, m => m.Snapshot.SparksMax);
             allDead.OpenHub();
             foreach (var member in allDead.Party!.Members.Where(m => m.Active))
             {
-                True(!member.Snapshot.Dead, $"{member.Name} should recover from an all-dead wipe");
-                Eq(1, member.Snapshot.Wounds);
-                Eq(member.Snapshot.MaxCriticalDamage - 1, member.Snapshot.CriticalDamage);
+                True(member.Snapshot.Dead, $"{member.Name} should stay Dead after an all-dead wipe");
+                Eq(0, member.Snapshot.Wounds);
+                Eq(member.Snapshot.MaxCriticalDamage, member.Snapshot.CriticalDamage);
+                Eq(allDeadSparks[member.Id], member.Snapshot.SparksMax, "wipe recovery must not burn a Lantern-Spark");
             }
+            Eq(allDead.Party!.Members.First(m => m.Active).Id, allDead.PendingSparksMemberId,
+                "an un-offered death should still get its Lantern-Spark choice");
+            var burned = allDead.Party!.Members.First(m => m.Active);
+            var burnedSparksBefore = burned.Snapshot.SparksMax;
+            True(allDead.ResolveSparksChoice(true), allDead.LastError);
+            Eq(burnedSparksBefore - 1, burned.Snapshot.SparksMax);
+            True(!burned.Snapshot.Dead, "burning a Lantern-Spark should revive the chosen fighter");
+            Eq(1, burned.Snapshot.Wounds);
+            Eq(burned.Snapshot.MaxCriticalDamage - 1, burned.Snapshot.CriticalDamage);
+            foreach (var member in allDead.Party!.Members.Where(m => m.Active && m.Id != burned.Id))
+                True(member.Snapshot.Dead, $"{member.Name} should stay Dead after one Lantern-Spark is burned");
             True(allDead.EnterPendingEncounter(), allDead.LastError);
 
             var mixed = Fresh();
@@ -642,13 +656,16 @@ static class CombatAuditFixTests
             Eq("defeat", TacticalLoop.RefreshStatus(mixed.Encounter));
             mixed.LeaveBattle();
             mixed.OpenHub();
-            foreach (var member in mixed.Party!.Members.Where(m => m.Active))
+            var mixedFallen = mixed.Party!.Members.First(m => m.Active);
+            True(mixedFallen.Snapshot.Dead, "the fighter who died in the mixed wipe should stay Dead");
+            Eq(0, mixedFallen.Snapshot.Wounds);
+            Eq(mixedFallen.Snapshot.MaxCriticalDamage, mixedFallen.Snapshot.CriticalDamage);
+            Eq(mixedFallen.Id, mixed.PendingSparksMemberId, "an un-offered death should still get its Lantern-Spark choice");
+            foreach (var member in mixed.Party!.Members.Where(m => m.Active && m.Id != mixedFallen.Id))
             {
                 True(!member.Snapshot.Dead, $"{member.Name} should recover from a mixed wipe");
                 Eq(1, member.Snapshot.Wounds);
             }
-            var mixedDead = mixed.Party.Members.First(m => m.Active && m.Snapshot.CriticalDamage == m.Snapshot.MaxCriticalDamage - 1);
-            True(mixedDead is not null);
 
             var partial = Fresh();
             FinishWizard(partial);
@@ -757,7 +774,7 @@ static class CombatAuditFixTests
             AssertEarlierDead(saved, savedFallen);
         });
 
-        Test("repeated wipes keep critical damage and cap a death at max minus one", () =>
+        Test("repeated wipes keep critical damage and a death stays Dead", () =>
         {
             var shell = Fresh();
             FinishWizard(shell);
@@ -784,9 +801,14 @@ static class CombatAuditFixTests
             Eq(7, member.Snapshot.CriticalDamage);
             WipeWithCrit(7);
             Eq(7, shell.Party.MemberById(member.Id)!.Snapshot.CriticalDamage);
+            var sparksBeforeDeath = shell.Party.MemberById(member.Id)!.Snapshot.SparksMax;
             WipeWithCrit(member.Snapshot.MaxCriticalDamage);
-            Eq(member.Snapshot.MaxCriticalDamage - 1, shell.Party.MemberById(member.Id)!.Snapshot.CriticalDamage);
-            True(!shell.Party.MemberById(member.Id)!.Snapshot.Dead);
+            var fallen = shell.Party.MemberById(member.Id)!;
+            True(fallen.Snapshot.Dead, "a fighter at the critical cap should stay Dead after a wipe");
+            Eq(0, fallen.Snapshot.Wounds);
+            Eq(member.Snapshot.MaxCriticalDamage, fallen.Snapshot.CriticalDamage);
+            Eq(sparksBeforeDeath, fallen.Snapshot.SparksMax, "wipe recovery must not burn a Lantern-Spark");
+            Eq(member.Id, shell.PendingSparksMemberId, "an un-offered death should still get its Lantern-Spark choice");
         });
 
         Test("a hub skirmish wipe recovers on return to the Safe House", () =>

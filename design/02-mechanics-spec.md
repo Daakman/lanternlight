@@ -244,10 +244,12 @@ Hollow Backlash are d100 tables in `data/perils.json`; full rules are in
   still save a combatant at the cap. A Volley stops resolving further
   hits once a hit downs or kills the primary target; a Sweep instead
   spends remaining extra hits on adjacent hostiles while any
-  candidate remains. Wipe recovery is unchanged: a retinue member
+  candidate remains. Wipe recovery: a retinue member
   downed in a wipe gets back up at 1 wound, capped at
-  `max_critical_damage − 1`; members already Dead before the battle
-  who sat it out stay Dead.
+  `max_critical_damage − 1`; anyone Dead, whether they died in the
+  wipe battle or in an earlier battle, stays Dead. Recovery never
+  burns a Lantern-Spark; an un-offered death still gets its explicit
+  Lantern-Spark choice.
 
 ## 10. Data-first rule
 

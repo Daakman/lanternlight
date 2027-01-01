@@ -2,6 +2,24 @@
 
 Record every locked decision here, newest first. Format: date — decision — why.
 
+## 2027-01-01 — Wipe recovery no longer revives the Dead
+- **Only downed fighters get back up.** `RecoverWipedRetinue` skips any
+  member whose snapshot is Dead (`CriticalDamage >= MaxCriticalDamage`):
+  no wound floor, no critical-damage cap, no damage-over-time clearing.
+  Downed fighters still recover at 1 wound, keep critical damage capped
+  at `MaxCriticalDamage - 1`, and lose damage-over-time conditions.
+  This covers deaths in the wipe battle and deaths from earlier
+  battles alike.
+- **Recovery never burns a Lantern-Spark.** A Dead fighter who has
+  not yet been offered or declined a choice is left for the existing
+  `OfferSparksSurvival` / `ResolveSparksChoice` flow, the same as a
+  death in a battle the retinue survives. A declined death, and a
+  fighter with no Lantern-Sparks, gets no second chance.
+- **Total loss is unchanged apart from the above.** If every fighter
+  is Dead, recovery patches no one up; the pending Lantern-Spark
+  choice (if any) is the only way back, and with none available the
+  retinue still cannot take the grid.
+
 ## 2027-01-01 — Wound Severity track replaces the critical-injury tables (combat-tables Pass 3)
 - **One cumulative track, no 240-entry table.** `data/criticals.json`
   now holds `wound_severity_bands` (1–3 Staggered, 4–6 Maimed, 7–9
