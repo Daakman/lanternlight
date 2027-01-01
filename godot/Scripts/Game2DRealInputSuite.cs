@@ -1054,6 +1054,18 @@ public partial class Game2DRealInputSuite : Node
 
     static async Task FuzzExploreStep(Game2DRealInputHarness h, Random rng)
     {
+        if (!string.IsNullOrEmpty(h.Shell.PendingSparksMemberId))
+        {
+            var choices = h.VisibleButtons()
+                .Where(button => !button.Disabled && button.Text is "Burn a Lantern-Spark" or "Accept the death")
+                .ToList();
+            if (choices.Count > 0)
+            {
+                var choice = choices[rng.Next(choices.Count)];
+                await h.TryClickControl(choice, choice.Text);
+            }
+            return;
+        }
         if (h.Ui.OutcomeDrawerVisible)
         {
             if (h.Shell.Case().PendingReroll && rng.Next(2) == 0 && h.ButtonLabels().Any(label => label.Contains("Lantern-Spark")))
