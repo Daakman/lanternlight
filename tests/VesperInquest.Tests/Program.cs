@@ -819,6 +819,7 @@ tests.AddRange(WiredSystemsTests.RunAll());
 tests.AddRange(ForbiddenTermsTests.RunAll());
 tests.AddRange(EnvVarRenameTests.RunAll());
 tests.AddRange(ArrivalPersistenceTests.RunAll());
+tests.AddRange(VesperInquest.Tests.Refactor.Entities.EntitiesRefactorSuite.RunAll());
 
 if (listOnly)
 {
