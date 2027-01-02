@@ -830,6 +830,7 @@ tests.AddRange(PersistenceRefactorTests.RunAll());
 tests.AddRange(SessionSuite.RunAll());
 tests.AddRange(HudStage4Suite.RunAll());
 tests.AddRange(RefactorInputTests.RunAll());
+tests.AddRange(RendererRefactorTests.RunAll());
 
 if (listOnly)
 {
