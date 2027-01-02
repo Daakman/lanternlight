@@ -35,8 +35,13 @@ static class GridTacticalBoardTests
             GridTestSupport.Eq(-1, vectors.GetProperty("n")[1].GetInt32());
             GridTestSupport.Eq(1, vectors.GetProperty("se")[0].GetInt32());
             GridTestSupport.Eq(1, vectors.GetProperty("se")[1].GetInt32());
-            var raw = File.ReadAllText(Path.Combine(TestPaths.FindDataDir(), "tactical_maps.json"));
-            using var bad = JsonDocument.Parse(raw.Replace("\"n\",\n    \"ne\"", "\"ne\",\n    \"n\""));
+            var node = System.Text.Json.Nodes.JsonNode.Parse(
+                File.ReadAllText(Path.Combine(TestPaths.FindDataDir(), "tactical_maps.json")))!;
+            var facings = node["facings"]!.AsArray();
+            var first = facings[0]!.GetValue<string>();
+            facings[0] = facings[1]!.GetValue<string>();
+            facings[1] = first;
+            using var bad = JsonDocument.Parse(node.ToJsonString());
             GridTestSupport.ThrowsCode(() => TacticalGrid.ValidateTacticalMaps(bad.RootElement.Clone()),
                 "invalid_facings", "facings must be n through nw in neighbour order");
         });
