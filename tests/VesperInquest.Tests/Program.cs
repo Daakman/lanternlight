@@ -819,6 +819,19 @@ tests.AddRange(WiredSystemsTests.RunAll());
 tests.AddRange(ForbiddenTermsTests.RunAll());
 tests.AddRange(EnvVarRenameTests.RunAll());
 tests.AddRange(ArrivalPersistenceTests.RunAll());
+tests.AddRange(CatalogRefactorTests.RunAll());
+tests.AddRange(RngRefactorTests.RunAll());
+tests.AddRange(RulesRefactorTests.Collect());
+tests.AddRange(GridStage4Tests.RunAll());
+tests.AddRange(VesperInquest.Tests.Refactor.Entities.EntitiesRefactorSuite.RunAll());
+tests.AddRange(CombatRefactorTests.RunAll());
+tests.AddRange(CampaignRefactorSuite.RunAll());
+tests.AddRange(PersistenceRefactorTests.RunAll());
+tests.AddRange(SessionSuite.RunAll());
+tests.AddRange(HudStage4Suite.RunAll());
+tests.AddRange(RefactorInputTests.RunAll());
+tests.AddRange(RendererRefactorTests.RunAll());
+tests.AddRange(HarnessRefactorTests.RunAll());
 
 if (listOnly)
 {
