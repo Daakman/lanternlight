@@ -73,7 +73,14 @@ static class RendererShellTests
         RendererAssert.True(buttons.Any(b => b.Contains("slot_1", StringComparison.Ordinal)), "Renderer-INV-49 slot_1");
         RendererAssert.True(buttons.Any(b => b.Contains("slot_2", StringComparison.Ordinal)), "Renderer-INV-49 slot_2");
         RendererAssert.True(buttons.Any(b => b.Contains("slot_3", StringComparison.Ordinal)), "Renderer-INV-49 slot_3");
-        RendererAssert.True(buttons.Any(b => b.StartsWith("Save to slot_", StringComparison.Ordinal)), "empty slot overwrite false");
+        var occupied = h.Shell.ListSaveSlots().ToHashSet();
+        foreach (var slot in GameShell.NamedSaveSlots)
+        {
+            if (occupied.Contains(slot))
+                RendererAssert.True(buttons.Any(b => b == "Overwrite " + slot), "Renderer-INV-49 occupied " + slot);
+            else
+                RendererAssert.True(buttons.Any(b => b == "Save to " + slot), "Renderer-INV-49 empty " + slot);
+        }
         RendererAssert.Eq("Save Game", h.OverlayStatus().Text, "save title");
     }
 }

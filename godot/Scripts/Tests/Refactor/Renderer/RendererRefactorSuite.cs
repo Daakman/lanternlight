@@ -19,6 +19,10 @@ public partial class RendererRefactorSuite : Control
             ("explore walk dialogue hub", ExploreFlow),
             ("shell differences B29 B31 titles", ShellDiff),
             ("chargen save slots overlay", Overlay),
+            ("INV-33 INV-34 outcome drawer and reroll", OutcomeDrawer),
+            ("INV-35 continue injection", ContinueInjection),
+            ("INV-59 INV-60 Bren popup grouping", BrenPopup),
+            ("INV-45 button catch and LastError", ErrorCatch),
         };
         var failures = 0;
         foreach (var (name, run) in cases)
@@ -94,5 +98,36 @@ public partial class RendererRefactorSuite : Control
         await RendererShellTests.SaveSlots(h);
         await RendererOverlayTests.SparksLayer(h);
         await RendererOverlayTests.ConfrontationPresentation(h);
+    }
+
+    async Task OutcomeDrawer()
+    {
+        using var h = await RendererHarness.BootGame2D(this);
+        await RendererCaseInvariantTests.OutcomeAndDrawer(h);
+        h.Dispose();
+        using var reroll = await RendererHarness.BootGame2D(this);
+        await RendererCaseInvariantTests.RerollAndEncounter(reroll);
+    }
+
+    async Task ContinueInjection()
+    {
+        using var h = await RendererHarness.BootGame2D(this);
+        await RendererCaseInvariantTests.ContinueInjection(h);
+    }
+
+    async Task BrenPopup()
+    {
+        using var h = await RendererHarness.BootGame2D(this);
+        await RendererCaseInvariantTests.BrenPopupAndGrouping(h);
+    }
+
+    async Task ErrorCatch()
+    {
+        using var h = await RendererHarness.BootGame2D(this);
+        await RendererErrorCatchTests.Game2DButtonCatch(h);
+        h.Dispose();
+        using var battle = await RendererHarness.BootGame2D(this);
+        await RendererErrorCatchTests.Game2DHotbarUsesLastError(battle);
+        await RendererErrorCatchTests.ShellButtonCatch(this);
     }
 }

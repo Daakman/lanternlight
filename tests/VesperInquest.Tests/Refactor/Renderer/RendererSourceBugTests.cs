@@ -111,6 +111,42 @@ static class RendererSourceBugTests
             RendererTestSupport.True(shell.Contains("Path.Combine(userDataDir, \"saves\")", StringComparison.Ordinal), "Shell saves");
         });
 
+        Test("Renderer-INV-33 outcome key is SceneId|outcome|PendingReroll and key change clears dismissal", () =>
+        {
+            RendererTestSupport.True(game2d.Contains("caseView.SceneId + \"|\" + outcome + \"|\" + caseView.PendingReroll", StringComparison.Ordinal), "outcome key");
+            RendererTestSupport.True(game2d.Contains("_outcomeDismissed = false;", StringComparison.Ordinal), "key change clears dismissal");
+        });
+
+        Test("Renderer-INV-34 outcome drawer hidden during dialogue or pending encounter; recover chip gated", () =>
+        {
+            RendererTestSupport.True(game2d.Contains("var showOutcome = !inDialogue && !confrontationUp && !string.IsNullOrEmpty(outcome) && !_outcomeDismissed;", StringComparison.Ordinal), "drawer gate");
+            RendererTestSupport.True(game2d.Contains("_outcomeDismissed", StringComparison.Ordinal) && game2d.Contains("PendingReroll", StringComparison.Ordinal) && game2d.Contains("IsReroll", StringComparison.Ordinal), "recover chip gate");
+        });
+
+        Test("Renderer-INV-35 empty case choices inject continue_from_case Continue", () =>
+        {
+            RendererTestSupport.True(game2d.Contains("Id = \"continue_from_case\"", StringComparison.Ordinal), "continue id");
+            RendererTestSupport.True(game2d.Contains("Label = \"Continue\"", StringComparison.Ordinal), "continue label");
+            RendererTestSupport.True(game2d.Contains("if (id == \"continue_from_case\") _shell.ContinueFromCase();", StringComparison.Ordinal), "ContinueFromCase");
+        });
+
+        Test("Renderer-INV-45 Game2D and Shell buttons catch Exception into the error label", () =>
+        {
+            RendererTestSupport.True(game2d.Contains("catch (Exception ex) { _error.Text = ex.Message; }", StringComparison.Ordinal), "Game2D button catch");
+            RendererTestSupport.True(shell.Contains("catch (Exception ex) { _error.Text = ex.Message; }", StringComparison.Ordinal), "Shell button catch");
+        });
+
+        Test("Renderer-INV-59 ActionsForPick groups by label with ordinal comparer", () =>
+        {
+            RendererTestSupport.True(game2d.Contains(".GroupBy(row => row.Label, StringComparer.Ordinal)", StringComparison.Ordinal), "ordinal group");
+            RendererTestSupport.True(game2d.Contains(".Select(group => group.First())", StringComparison.Ordinal), "keeps first");
+        });
+
+        Test("Renderer-INV-60 Bren popup offers take_bren_along leave_bren_at_safehouse dialogue:open:Acolyte Bren", () =>
+        {
+            RendererTestSupport.True(game2d.Contains("choice.Id is \"take_bren_along\" or \"leave_bren_at_safehouse\" or \"dialogue:open:Acolyte Bren\"", StringComparison.Ordinal), "Bren duty ids");
+        });
+
         Test("Renderer-INV-38 lantern wash and tactical Y-sort literals stay", () =>
         {
             var board = RendererTestSupport.ReadTypeSource("TacticalBoard2D");

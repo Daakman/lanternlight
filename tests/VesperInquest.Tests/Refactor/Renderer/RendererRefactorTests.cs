@@ -9,6 +9,7 @@ static class RendererRefactorTests
         tests.AddRange(RendererArchitectureTests.RunAll());
         tests.AddRange(RendererGeometryContractTests.RunAll());
         tests.AddRange(RendererSourceBugTests.RunAll());
+        tests.AddRange(RendererCaseContractTests.RunAll());
         return tests;
     }
 }

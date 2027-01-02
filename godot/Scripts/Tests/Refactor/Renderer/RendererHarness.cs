@@ -108,6 +108,31 @@ sealed class RendererHarness : IDisposable
         if (!shell.ChooseCase("take_bren_along")) throw new InvalidOperationException(shell.LastError);
     }
 
+    public static void FinishWizardWithoutBrenDuty(GameShell shell)
+    {
+        shell.StartNewCampaign();
+        shell.SetCharGenName("Acolyte Vale");
+        if (!shell.AdvanceCharGen()) throw new InvalidOperationException(shell.LastError);
+        shell.SelectHomeworld("lantern_archive");
+        if (!shell.AdvanceCharGen()) throw new InvalidOperationException(shell.LastError);
+        shell.SelectBackground("archive_copyist");
+        if (!shell.AdvanceCharGen()) throw new InvalidOperationException(shell.LastError);
+        shell.SelectCareer("case_scribe");
+        if (!shell.AdvanceCharGen()) throw new InvalidOperationException(shell.LastError);
+        shell.SetStatMode("rolled");
+        shell.RollCharacteristics();
+        if (!shell.AdvanceCharGen()) throw new InvalidOperationException(shell.LastError);
+        var gen = shell.CharGenScreen();
+        shell.SelectSkill(gen.Skills[0].Id);
+        shell.SelectTalent(gen.Talents[0].Id);
+        if (!shell.AdvanceCharGen()) throw new InvalidOperationException(shell.LastError);
+        shell.RollOmenPackage();
+        if (!shell.AdvanceCharGen()) throw new InvalidOperationException(shell.LastError);
+        shell.SelectLoadout("enforcer_kit");
+        if (!shell.AdvanceCharGen()) throw new InvalidOperationException(shell.LastError);
+        if (!shell.FinishCharGen()) throw new InvalidOperationException(shell.LastError);
+    }
+
     public async Task EnterCase()
     {
         FinishWizard(Shell);
