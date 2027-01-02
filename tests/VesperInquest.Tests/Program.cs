@@ -828,6 +828,7 @@ tests.AddRange(VesperInquest.Tests.Refactor.Entities.EntitiesRefactorSuite.RunAl
 tests.AddRange(CombatRefactorTests.RunAll());
 tests.AddRange(PersistenceRefactorTests.RunAll());
 tests.AddRange(SessionSuite.RunAll());
+tests.AddRange(HudStage4Suite.RunAll());
 
 if (listOnly)
 {
