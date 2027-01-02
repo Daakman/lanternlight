@@ -452,13 +452,13 @@ static class WiredSystemsTests
             True(shell.LastMessage.Contains("brings back"), shell.LastMessage);
         });
 
-        Test("a wipe leaves Lantern-Sparks unchanged", () =>
+        Test("a wipe leaves Lantern-Sparks unchanged and the Dead Dead", () =>
         {
             var shell = Fresh();
             FinishWizard(shell);
             shell.StartHubSkirmish();
             True(shell.Encounter is not null, shell.LastError);
-            var fate = shell.Party!.Members.Select(member => member.Snapshot.SparksMax).ToList();
+            var fate = shell.Party!.Members.ToDictionary(member => member.Id, member => member.Snapshot.SparksMax);
             foreach (var combatant in shell.Encounter!.Combatants.Values.Where(unit => TacticalLoop.IsPlayerFaction(unit.Faction)))
             {
                 combatant.Wounds = 0;
@@ -474,9 +474,14 @@ static class WiredSystemsTests
             shell.Encounter!.Status = "defeat";
             shell.LeaveBattle();
             shell.OpenHub();
-            Eq(fate[0], shell.Party!.Members[0].Snapshot.SparksMax);
-            True(shell.Party.Members.All(member => member.Snapshot.Wounds >= 1 && !member.Snapshot.Dead));
-            True(string.IsNullOrEmpty(shell.PendingSparksMemberId));
+            foreach (var member in shell.Party!.Members)
+            {
+                Eq(fate[member.Id], member.Snapshot.SparksMax, "wipe recovery must not burn a Lantern-Spark");
+                True(member.Snapshot.Dead, $"{member.Name} should stay Dead after a wipe");
+                Eq(0, member.Snapshot.Wounds);
+            }
+            Eq(shell.Party!.Members[0].Id, shell.PendingSparksMemberId,
+                "an un-offered death should still get its Lantern-Spark choice");
         });
 
         Test("a death with a Spark offers burn or accept", () =>

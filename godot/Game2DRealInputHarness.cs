@@ -843,6 +843,14 @@ public sealed class Game2DRealInputHarness : IDisposable
     bool CoveredByModal(Button button, Control hovered, Vector2 centre)
     {
         if (HitsControl(hovered, button)) return false;
+        // A pending Lantern-Spark choice is a full-screen modal overlay.
+        if (!string.IsNullOrEmpty(_shell.PendingSparksMemberId))
+        {
+            var overlay = _ui.GetNodeOrNull<Control>("NarrativeOverlay/OverlayRoot");
+            if (overlay is not null && overlay.IsVisibleInTree()
+                && IsDescendant(overlay, hovered) && !IsDescendant(overlay, button))
+                return true;
+        }
         foreach (var panel in FindControls(_ui).OfType<PanelContainer>())
         {
             if (!panel.IsVisibleInTree()) continue;

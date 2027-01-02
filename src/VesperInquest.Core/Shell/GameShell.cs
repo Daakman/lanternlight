@@ -866,27 +866,34 @@ public sealed partial class GameShell
         OfferSparksSurvival();
     }
 
-    /// <summary>When every member who fought a battle ends it downed or dead,
-    /// those fighters get back up to at least 1 wound and keep their critical damage,
-    /// capped at MaxCriticalDamage - 1 so they are alive. Members who sat the
-    /// fight out, including anyone already Dead from an earlier battle, stay
-    /// as they are. Deaths in a battle the retinue survives stay permanent.
+    /// <summary>When every member who fought a battle ends it downed, those
+    /// fighters get back up to at least 1 wound and keep their critical damage,
+    /// capped at MaxCriticalDamage - 1 so they are alive. Anyone Dead — whether
+    /// they died in this battle or in an earlier one — stays Dead: recovery
+    /// never heals wounds, caps critical damage, or clears damage-over-time
+    /// conditions for the Dead, and it never burns a Lantern-Spark. A Dead
+    /// fighter with a Spark who has not yet been offered or declined a choice
+    /// is left for OfferSparksSurvival, exactly as after a battle the retinue
+    /// survives. Deaths in a battle the retinue survives stay permanent.
     /// Campaign encounters and hub skirmishes use the same rule.</summary>
     internal void RecoverWipedRetinue()
     {
         if (!_battle.PendingWipeRecovery || Party is null) return;
         LastError = "";
+        var recoveredAny = false;
         foreach (var memberId in _battle.WipeFighterIds)
         {
             var member = Party.MemberById(memberId);
-            if (member is null) continue;
+            if (member is null || member.Snapshot.Dead) continue;
             member.Snapshot.Wounds = Math.Max(member.Snapshot.Wounds, 1);
             member.Snapshot.CriticalDamage = Math.Min(member.Snapshot.CriticalDamage, Math.Max(0, member.Snapshot.MaxCriticalDamage - 1));
             ClearRoundDamageConditions(member.Snapshot);
+            recoveredAny = true;
         }
         _battle.PendingWipeRecovery = false;
         _battle.WipeFighterIds.Clear();
-        LastMessage = "The fallen are patched up enough to stand.";
+        if (recoveredAny)
+            LastMessage = "The fallen are patched up enough to stand.";
         PendingSparksMemberId = null;
     }
 

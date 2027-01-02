@@ -410,10 +410,14 @@ public partial class Game2D : Node2D
 
     void RenderSparksPrompt()
     {
+        _overlayLayer.Layer = 10;
         var memberId = _shell.PendingSparksMemberId;
         if (string.IsNullOrEmpty(memberId) || _shell.Party?.MemberById(memberId) is not { } member)
             return;
+        // Keep this required choice above the exploration HUD and its open panels.
+        _overlayLayer.Layer = 12;
         _overlayLayer.Visible = true;
+        _overlayFill.Visible = true;
         _overlay.MouseFilter = Control.MouseFilterEnum.Stop;
         _root.Visible = true;
         _root.MouseFilter = Control.MouseFilterEnum.Stop;

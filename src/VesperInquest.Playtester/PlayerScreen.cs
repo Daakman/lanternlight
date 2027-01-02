@@ -29,6 +29,11 @@ static class PlayerScreen
             text.AppendLine("A Lantern-Spark can pull them back. Burning one spends it.");
             Add(actions, "Burn a Lantern-Spark", "", () => shell.ResolveSparksChoice(true));
             Add(actions, "Accept the death", "", () => shell.ResolveSparksChoice(false));
+            foreach (var action in actions)
+            {
+                action.ScreenAtRender = shell.Screen;
+                action.ContextAtRender = ActionGuard.Context(shell);
+            }
             WriteActions(text, actions);
             return text.ToString().TrimEnd() + Environment.NewLine;
         }
