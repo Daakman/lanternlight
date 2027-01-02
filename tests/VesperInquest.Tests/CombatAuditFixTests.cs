@@ -616,7 +616,7 @@ static class CombatAuditFixTests
             True(allDead.Party!.Members.Where(m => m.Active).All(m => m.Snapshot.Dead), "all-dead wipe should leave every active member dead");
             True(!allDead.EnterPendingEncounter(), "wiped retinue should not enter the grid");
             True(allDead.LastError.Contains("Safe House", StringComparison.OrdinalIgnoreCase), allDead.LastError);
-            Eq("No acolyte can take the grid. Return to the Safe House, where the fallen get back up at 1 wound, before the next fight.", allDead.LastError);
+            Eq("No acolyte can take the grid. Return to the Safe House before the next fight. Downed fighters recover at 1 wound. The Dead stay dead unless a Lantern-Spark is burned.", allDead.LastError);
             var allDeadSparks = allDead.Party!.Members.Where(m => m.Active)
                 .ToDictionary(m => m.Id, m => m.Snapshot.SparksMax);
             allDead.OpenHub();
@@ -855,6 +855,37 @@ static class CombatAuditFixTests
             Eq(1, lead.Snapshot.ConsumableUses.GetValueOrDefault("field_dressing"));
         });
 
+        Test("blocked battle message distinguishes an all-Dead retinue from downed fighters", () =>
+        {
+            foreach (var noSparks in new[] { false, true })
+            {
+                var shell = Fresh();
+                FinishWizard(shell);
+                foreach (var member in shell.Party!.Members.Where(m => m.Active))
+                {
+                    member.Snapshot.Wounds = 0;
+                    member.Snapshot.CriticalDamage = member.Snapshot.MaxCriticalDamage;
+                    if (noSparks) member.Snapshot.SparksMax = 0;
+                }
+                shell.OpenHub();
+                var guard = 0;
+                while (!string.IsNullOrEmpty(shell.PendingSparksMemberId) && guard++ < 20)
+                    True(shell.ResolveSparksChoice(false), shell.LastError);
+                True(string.IsNullOrEmpty(shell.PendingSparksMemberId), "all Lantern-Spark choices should be resolved");
+                True(shell.Party.Members.Where(m => m.Active).All(m => m.Snapshot.Dead), "every active member should be Dead");
+                shell.StartHubSkirmish();
+                Eq("No acolyte can take the grid. Return to the Safe House before the next fight. Downed fighters recover at 1 wound. The Dead stay dead unless a Lantern-Spark is burned.", shell.LastError);
+                True(!shell.LastError.Contains("fallen get back up", StringComparison.Ordinal), shell.LastError);
+            }
+
+            var downed = Fresh();
+            FinishWizard(downed);
+            foreach (var member in downed.Party!.Members.Where(m => m.Active))
+                member.Snapshot.Wounds = 0;
+            downed.StartHubSkirmish();
+            Eq("No acolyte can take the grid. Return to the Safe House, where the fallen get back up at 1 wound, before the next fight.", downed.LastError);
+        });
+
         Test("Safe House entry clears a stale retry error", () =>
         {
             var shell = Fresh();
@@ -872,7 +903,7 @@ static class CombatAuditFixTests
             Eq("defeat", TacticalLoop.RefreshStatus(shell.Encounter));
             shell.LeaveBattle();
             True(!shell.EnterPendingEncounter());
-            True(shell.LastError.Contains("No acolyte can take the grid"), shell.LastError);
+            Eq("No acolyte can take the grid. Return to the Safe House, where the fallen get back up at 1 wound, before the next fight.", shell.LastError);
             shell.OpenHub();
             Eq("", shell.LastError);
             True(shell.LastMessage.Contains("patched up", StringComparison.OrdinalIgnoreCase), shell.LastMessage);
