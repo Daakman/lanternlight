@@ -821,6 +821,7 @@ tests.AddRange(EnvVarRenameTests.RunAll());
 tests.AddRange(ArrivalPersistenceTests.RunAll());
 tests.AddRange(CatalogRefactorTests.RunAll());
 tests.AddRange(RngRefactorTests.RunAll());
+tests.AddRange(RulesRefactorTests.Collect());
 
 if (listOnly)
 {
