@@ -822,6 +822,7 @@ tests.AddRange(ArrivalPersistenceTests.RunAll());
 tests.AddRange(CatalogRefactorTests.RunAll());
 tests.AddRange(RngRefactorTests.RunAll());
 tests.AddRange(RulesRefactorTests.Collect());
+tests.AddRange(GridStage4Tests.RunAll());
 
 if (listOnly)
 {
