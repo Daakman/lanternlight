@@ -820,6 +820,7 @@ tests.AddRange(ForbiddenTermsTests.RunAll());
 tests.AddRange(EnvVarRenameTests.RunAll());
 tests.AddRange(ArrivalPersistenceTests.RunAll());
 tests.AddRange(CatalogRefactorTests.RunAll());
+tests.AddRange(RngRefactorTests.RunAll());
 
 if (listOnly)
 {
