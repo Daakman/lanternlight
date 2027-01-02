@@ -1,0 +1,609 @@
+bonus tens digit
+d100 range and composition
+roll under and crits
+critical rolls ignore extreme targets
+invalid roll
+invalid die and bonus
+damage expressions
+advance costs xp and adds 10
+advance requires xp
+second advance costs more
+skill advance
+skill advance validates skill id
+advance beyond threshold table fails
+sparks points
+corruption thresholds and cap
+negative xp and meter gains rejected
+parity fixtures agree with the Python engine
+parity: degrees of success/failure
+progression fixtures: rank thresholds
+progression fixtures: award xp and rank-ups
+progression fixtures: characteristic advances
+progression fixtures: skill advances
+progression fixtures: talents
+progression fixtures: list available advances
+progression data files load
+affliction fixtures: corruption stages
+affliction fixtures: fracture stages
+affliction fixtures: gain corruption
+affliction fixtures: gain fracture
+affliction fixtures: fear and shock
+affliction data files load
+legacy saves hydrate empty affliction fields
+powers data files load
+generated characters have channeling defaults
+powers save roundtrip and legacy load
+powers fixtures: learn
+powers fixtures: effective rating
+powers fixtures: focus
+powers fixtures: tables
+sparks/gear data files load
+generated character has survival defaults
+legacy saves hydrate empty survival fields
+legacy sparks_points hydrates sparks_current and sparks_max
+sparks/gear fixtures: spend fate
+sparks/gear fixtures: burn and refresh
+sparks/gear fixtures: fatigue
+sparks/gear fixtures: conditions
+sparks/gear fixtures: armour
+sparks/gear fixtures: encumbrance and consumables
+investigation data file loads
+legacy saves hydrate default sway
+discretion band parity fixtures
+adjust discretion parity fixtures
+discretion event parity fixtures
+requisition parity fixtures
+investigation lead parity fixtures
+case completion parity fixture
+add clue is idempotent
+party roster add, leader reassignment, and capacity
+party formation, swap, seals, and stash transfer
+member snapshot round-trips serialized fields
+party max size bounds
+assisted test parity fixtures
+group test parity fixtures
+rest parity fixtures
+invalid rest and group tests throw
+canonical json samples and save checksum fixture
+save text round trip keeps checksum
+save validation errors
+legacy v0 migration parity fixture
+legacy v1 migration lifts campaign and shell
+v2 save round trip is byte identical
+slot name validation
+disk slot round trip
+default investigation state has discretion and sway
+legacy v1 save migrates fate, insanity, subtlety, influence, and homeworlds
+legacy v2 save with old keys is migrated after checksum verification
+MemberSnapshot.FromDict reads legacy fate, insanity, influence, and homeworld ids
+Sparks.ReadSparks prefers new keys and falls back to legacy pools
+legacy cell ids migrate to retinue ids on load
+legacy v1 save migrates ws, bs, and fel characteristic keys to mel, mrk, and prs
+MemberSnapshot.FromDict normalizes legacy characteristic ids and new keys win
+legacy shell fate keys migrate to sparks keys on load
+legacy tactical ws, bs, ws_bonus, and total_bs_modifier keys still load
+legacy tactical critical_injuries without band or rider migrate to the Wound Severity track
+legacy party snapshots with overflow critical_damage and legacy crit fields load clamped
+legacy save directory migration copies previous saves
+legacy save directory migration preserves originals
+legacy save directory migration does not overwrite existing current saves
+legacy save directory migration runs only once
+legacy save directory migration handles missing previous directory
+legacy save directory migration handles legacy directory without saves
+legacy save directory migration does not mark complete when copying fails
+legacy save directory migration derives previous directory from current parent
+legacy save directory migration marker is not a save slot
+legacy save directory migration ignores non-json files
+bestiary loads twenty adversaries, five per faction
+get and filter adversaries
+validation rejects duplicate ids and unknown factions
+encounter budget fixtures
+evaluate encounter fixtures
+build encounter fixtures are deterministic
+spawn copies template state
+swarm damage fixtures
+tactical intent fixtures
+ash ledger loads nine scenes and three endings
+case encounters reference bestiary adversaries
+apply choice returns outcome narrative
+validation rejects unknown start and next scenes
+validation rejects duplicate choices and missing endings
+bestiary validation rejects unknown adversaries
+unavailable and completed choices raise
+skill checks require roll and target
+discretion and seals clamp
+export import round trip
+succeeded choice disappears and cannot be repeated
+failed test with sparks offers one reroll that spends a spark
+failed test with zero sparks disappears without soft-locking navigation
+resolved choices survive save and load
+assist and resolve fixtures
+gating fixtures
+skill check fixtures
+playthrough fixtures
+chargen loads six homeworlds, backgrounds, careers, and ten omens
+chargen validation rejects duplicate ids and broken omen ranges
+rolled characteristics include an even 2d10 total across seeds 0..999
+chargen rolled fixtures
+chargen reroll-lowest fixtures
+chargen point-buy fixtures
+chargen point-buy errors
+chargen omen fixtures
+chargen build_character fixtures
+chargen generate_random_acolyte fixtures
+chargen build rejects bad choices
+downtime loads four tiers, six upgrades, eight actions, five factions
+validation rejects missing lcg and duplicate factions
+lcg and faction tier fixtures
+create hub from party fixture
+hub member accessors list, lookup, and write the roster
+upgrade and install fixture
+standing adjust fixtures
+assign contacts requires a faction
+downtime cycle fixtures
+missing assignment is rejected
+json round trip and party/save adapters
+new cases load and validate against the bestiary
+new cases use required gates and encounters
+case playthrough fixtures
+campaign loads and validates referenced cases
+campaign validation rejects bad chapter order and missing case
+campaign start and entry modifiers
+campaign playthrough fixtures
+wrong phase actions raise
+campaign export import round trip
+epilogue requires three completed cases
+tactical maps load three Emberreach boards and terrain
+validation rejects bad terrain and ragged rows
+spawn boards place living units
+parity: bresenham fixtures
+parity: line of sight fixtures
+parity: path fixtures
+parity: reachable fixtures
+parity: ranged shot fixtures
+parity: melee engagement fixtures
+parity: opportunity attack fixtures
+parity: blast and cone fixtures
+parity: move and range band fixtures
+parity: board serialization round trip
+engaged helper ignores dead units
+turn order catalog has locked economy and actions
+validation rejects bad schema and missing lcg
+parity: lcg fixtures
+tactical d100 covers every face across seeds 0..199
+parity: initiative fixtures
+parity: action economy fixtures
+parity: opportunity fixtures
+parity: ranged fixtures
+parity: ai fixtures
+parity: outcome fixtures
+parity: serialization fixtures
+parity: stunned skip fixtures
+d10 hit location chart covers 1..10 with all six locations
+hit location comes from a separate d10 roll on the seeded RNG stream
+aimed attack shifts the rolled location one step toward the chosen location
+ShiftHitLocation steps along the chart and never overshoots
+per-location armour soak differs for armoured body and unarmoured head
+weapon penetration reduces location AP and clamps at 0
+scalar armour fallback soaks every location
+per-location armour serializes and round-trips
+parity: hit location mapping and attack fixtures
+volley adds MRK, spends RoF, and records per-hit details
+sweep follows location progression and per-location armour when alone
+volley grants +5 and one extra hit per full 20 margin, capped at RoF and ammo
+sweep grants no bonus and one extra hit per full 15 margin, capped at RoF and ammo
+sweep spills extra hits onto adjacent hostiles round-robin, primary first
+sweep keeps extra hits on adjacent hostiles once the primary is downed
+burst is rejected on single-shot weapons and empty clips
+partial clip caps burst hits at ammo spent
+weapon jam blocks fire until clear_jam and round-trips jammed
+reliable and unreliable traits shift jam thresholds
+wound severity bands cover every location and severity with location-only effects and one rider
+wound severity location effects scale by band
+overflow past zero wounds adds critical damage and records the injury
+a later hit on a downed combatant raises cumulative critical severity
+critical effects apply stun, fatigue, blood loss, and fatal death
+wound severity overflow applies location-only effects in combat
+damage type riders apply exactly one rider condition on overflow
+critical_survive keeps a combatant alive at the cap minus one
+critical combatant state round-trips and legacy payloads keep defaults
+parity: critical injury fixtures
+parity: burst and jam fixtures
+TurnOrderRules parses every turn_order.json section
+TurnOrderRules rejects malformed and missing fields
+typed combat catalog loads hit locations, firing modes, and criticals
+attack, jam, and critical result ToDictionary keeps the parity boundary
+action and pending-reaction ToDictionary round-trips save keys
+shell title offers campaign, load, and skirmish
+character creation builds a party, hub, and campaign
+chargen back from a later recruit returns to the retinue step
+point-buy chargen spends sixty points
+end-to-end campaign through case, downtime, skirmish, save, and epilogue
+quick skirmish reaches a terminal battle status
+succeeded case choice disappears from the case view
+failed case test with sparks offers a lantern-spark reroll
+tactical grid names the intro, objective, units, cover, and exit
+hub upgrade and install spend sway when affordable
+case choices show skill names without targets or odds
+case outcomes show narrative instead of raw roll math
+safe house shows sway, downtime tradeoffs, and a leave button
+loadout shows field-issue weapon, armour, and med-pack
+tactical grid shows action budget and pauses for a player reaction
+case 1 warehouse fight is winnable for a fresh field kit
+safe house return restores the Magister study
+safe house roster hides unintroduced companions
+chargen starting equipment is chosen and equipped
+case choices describe actions and mark travel
+rifle spends clip ammo and reload refills it
+rifle hit-rate stays in a fair d100 band across grid ranges
+cleared warehouse and singing fights cannot retrigger
+chargen step 9 uses in-world retinue wording
+starting kits stay distinct and none strictly wins
+dialogue submenu opens, answers, and returns
+combat log keeps newest action blocks first and attack lines in order
+combat log shows the current turn newest first
+safe house bottom actions describe their effects
+player-facing shell text uses retinue
+missing or blank saveDirectory fails loudly
+prior v1 GameShell save loads through v2 migration and continues identically
+v2 GameShell save round trips byte for byte
+ShellRuleException is a typed InvalidOperationException
+missing campaign still becomes a shell notice
+battle actions without an encounter still become a shell notice
+incomplete chargen still becomes a shell notice
+unknown loadout member still becomes a shell notice
+downtime rule errors still become a shell notice
+tactical rule errors still become a shell notice
+corrupt load still fails closed with a notice
+unknown catalog ids in a save still fail closed with a notice
+unknown armour id is no longer swallowed as a notice
+unknown consumable id is no longer swallowed as a notice
+view builders throw ShellRuleException for missing state
+Shell sources contain zero broad catch Exception blocks
+shell content loads maps, dialogue, skirmishes, and companions
+shell content map, enemy, and item ids resolve in shipped catalogs
+quick skirmish still opens the Pier Nine warehouse fight
+missing shell_content.json fails loudly
+malformed shell_content.json fails loudly
+unknown shell content map id fails loudly
+unknown shell content enemy id fails loudly
+unknown shell content item id fails loudly
+missing shell content skirmish fails loudly
+duplicate companion id fails loudly
+content lint investigation balance defaults
+content lint affliction thresholds and table windows
+content lint catalog count windows
+content lint progression and fate defaults
+content lint perils mode balance
+content lint loader accepts balance changes outside old pins
+content lint loader still rejects missing required field
+content lint loader still rejects duplicate id
+content lint loader still rejects broken cross-reference
+iso origin tile sits at the origin
+iso east and south steps match diamond axes
+iso screen-to-tile round-trips every warehouse tile centre
+iso picking rejects points outside the board
+iso depth sorts back-to-front for y-sort
+iso camera clamp keeps the view on the board
+iso board view-model marks cover, reach, and attackable foes
+shell click-to-move spends half or full movement
+label wrap hard-breaks a long word without repeating the previous chunk
+ammo pips up to 8 stay on one centred row
+ammo pips over 8 wrap into a second row
+ammo pips for 16 rounds fill two rows and stay inside the token
+ammo over 16 rounds uses a bar and exact count
+ammo display clamps loaded rounds into the magazine
+ammo display for an empty magazine draws nothing
+iso rooms catalog loads the Emberreach Safe House
+iso rooms bind every non-ending Emberreach scene
+iso fallback rooms are deterministic and project with IsoMath
+iso case view places travel exits and retinue
+iso explore pick hits an NPC nameplate above the floor diamond
+iso case view binds every unused choice to a map interactable
+iso safe house view keeps downtime loadout xp save and leave on the map
+iso explore pick keeps a hotspot diamond ahead of a neighbouring retinue silhouette
+iso room exits sit on drawable tiles reachable by a walk path
+iso Pier Nine side doors are drawable exits reachable by a walk path
+iso dynamically anchored travel exits sit on drawable reachable tiles
+iso fallback exits sit on drawable tiles reachable by a walk path
+iso room perimeters are open only at exit tiles
+iso fallback room perimeters are open only at exit tiles
+iso dynamic travel exits on a perimeter sit on authored exit tiles
+iso rooms loader rejects an out-of-bounds hotspot
+playthrough: all five starting kits walk chargen and equip into case 1
+playthrough: chargen step 9 uses in-world retinue wording
+playthrough: magister dialogue submenu answers stay visible and step back
+playthrough: safe house panel, roster, descriptions, and study return
+playthrough: loadout opens from safe house, case, and grid and swaps gear
+playthrough: case choices hide odds, mark travel, and drop resolved picks
+playthrough: lantern-spark reroll is offered once on a failed investigation
+playthrough: ash ledger quiet and warehouse branches complete without retrigger
+playthrough: cinder choir quiet and chapel fight branches complete without retrigger
+playthrough: lantern vault quiet and well fight branches complete without retrigger
+playthrough: tactical grid budget, ammo, reactions, log order, and clean exit
+playthrough: seeded campaign walks all three cases to the epilogue
+playthrough: player-facing screens never say cell as a party word
+drift detector: chargen reports zero drift
+drift detector: a mutated overlapping field is reported
+drift detector: every MemberSnapshot property is compared
+drift: scripted battle, loadout, downtime, and save/load across seeds 1-50
+resolve downtime is rejected while a case is still open
+reduce corruption keeps blights
+reduce fracture keeps disorders
+apply case meters crosses fracture threshold
+apply case meters crosses corruption threshold
+apply case meters is deterministic
+downtime purge and steady use reduce helpers
+safe house lists and spends xp
+safe house rejects unaffordable and duplicate advances
+gameshell spend xp persists across save/load v2
+gameshell spend xp keeps zero party/hub drift
+golden transcript exists and is LF-only UTF-8
+golden transcript records seed 42 and three cases
+golden transcript has no timestamps or machine paths
+H1 pending encounter blocks case progression until victory
+H1 GameShell defeat keeps the pending encounter unresolved
+H2 save and load restore a pending encounter and a mid-battle grid
+H3 riveted plate cuirass gives body AP 6
+H4 tactical loop 01 always succeeds and 100 always fails
+H5 battle wounds write back to the party and hub
+M1 player combatants use equipped weapon stats or unarmed fallback
+M2 spent ranged weapon cannot fire until Reload
+M3 battle move preview does not mutate live movement points
+M4 spending a seal updates Party.Seals and survives save/load
+M5 OpenHub during a case is restored on load
+M6 StartCampaign uses the caller data directory
+M7 Godot shell wires load, cultivate contacts, attack target, and reload
+M8 party snapshot armour_by_location reaches combat
+L1 AddCompanion with zero recruits returns cleanly
+failed LoadGame leaves live party and campaign unchanged
+mid-battle save keeps wound mapping regardless of initiative order
+0-wound members stay off the next grid
+ChooseIntent uses the configured bestiary path
+save loader rejects negative crowns and huge parties
+case ending stays on a debrief screen with resource deltas
+clip ammo carries between fights
+case debrief XP matches the Safe House retinue total
+three save slots do not clobber each other
+mid-battle load restores introduced companions
+chargen finishes from a working directory outside the repo
+dead current unit advances on player and AI turns
+safe house pause does not restore a previous case scene
+loading a debrief or downtime save does not require an active case
+lead named Acolyte Bren does not steal the companion slot
+seeded random play of 250 games raises no unhandled exceptions
+combat log puts the turn header above the newest action block
+rolled omen text includes mechanical stat shifts
+content validator accepts shipped cases
+malformed and oversized saves are rejected
+differential dump is stable json
+StrList reads List of string as well as object lists
+SyncPartySeals copies campaign seals and leaves skirmish seals alone
+SaveSlot accepts a directory path with a trailing separator
+point-buy budget comes from chargen.json
+unknown adversary id errors instead of falling back
+shell weapons come from the single GameData catalog
+mid-battle combat log reload normalizes JsonElement values and renders reactions
+malformed mid-campaign saves fail cleanly and leave live state untouched
+explicit data directory is honored without default lookup
+save format rejects checksum, range, and slot-name defects
+QA hardening rejects migrated_from bypass, oversized combat ints, and coerced fields
+unknown current_case_id fails load and leaves live state untouched
+stored v1 save without a checksum is rejected
+omen package rolls once and locks until a new chargen session
+characteristic rolls can still be repeated
+magister study keeps a single Acolyte Bren and Ivelle explains the leave-behind
+leaving the safe house or study requires a Bren come-or-stay decision
+playtester Hub offers the Bren duty decision so Leave is not a dead end
+exploration pathfinding walks around blocked tiles and stops adjacent to interact
+exploration interactions bind to NPCs props or exits rather than empty gold tiles
+hovering a person reports the actor so the background tile can stay unhighlighted
+combat fallbacks use the bound data directory, not the default lookup
+FindPath does not cut across a blocked corner
+CanInteract rejects a diagonal across a blocked corner
+NearestApproach stays consistent with the corner rule
+bren_duty_decided is parsed before replacement and kept on failed load
+FromJson without a data directory uses the bound data directory's maps
+retinue never spawns on an NPC tile in the three overlap rooms
+every case room keeps each character on its own free tile
+a blocked retinue slot falls back to the nearest free tile
+a click inside the floor diamond behind a character walks there
+clicking a character's own tile or upper body still picks the character
+a character's upper body wins over another character standing on the tile behind
+a neighbouring retinue silhouette cannot steal an NPC tile click
+an exit stays reachable when a character stands just inside the doorway
+a character on a diagonal side tile does not block walking or interacting in the open
+walls and cover still block diagonal corners
+clicking the floor tile behind Bren in the Fracture Ward picks that tile
+clicking the floor tile behind the Broker Vell picks that tile
+hotspot props do not steal clicks on the floor tiles around them
+clicking a prop or hotspot on its own tile still picks it
+clicking a retinue companion shows the retinue note
+clicking a companion by tile without an actor id still shows the retinue note
+clicking the current walker does nothing
+an action on a companion tile takes priority over the retinue note
+an interactable on a companion tile takes priority over the retinue note
+a far action on a companion tile walks to an approach instead of noting
+an adjacent NPC click opens the popup
+a far NPC click walks to an approach with a pending interact
+clicking a prop tile opens the popup when adjacent
+an unreachable interactable shows the unreachable feedback
+clicking a wall tile shows the unreachable feedback
+a walkable tile with no route shows the unreachable feedback
+clicking open floor walks there
+a click while walking is queued for retarget
+a mid-walk click queues even without a walker
+no walker and not walking does nothing
+retinue note and unreachable message helpers match the front end
+every named NPC in iso_rooms.json opens a menu at scene start
+the four formerly stranded NPCs open a Question dialogue menu
+the four NPC dialogues open, answer, and close with their greeting
+Broker Sallow's runner question stays gated until the stacks are infiltrated
+every dialogue_npc names a bound NPC and has a greeting
+every NPC in iso_rooms.json has a unique name
+every NPC gets a distinct body colour, none is retinue green
+NPC body colours are stable and readable against dark floors
+unknown NPCs fall back deterministically and stay off retinue green
+wipe recovery: hub patches a wiped retinue to exactly one wound and retry succeeds
+wipe recovery: hub leaves a standing retinue untouched while a fight is pending
+wipe recovery: a mixed dead and downed wipe recovers only the downed
+wipe recovery: a fighter who died in the wipe stays Dead while a downed fighter recovers
+wipe recovery: a downed fighter recovers at one wound, critical capped at max-1, and damage-over-time cleared
+wipe recovery: a fighter already Dead before the battle stays Dead
+wipe recovery: save and load after the wipe keeps the Dead Dead
+wipe recovery: a declined Lantern-Spark death gets no second chance in a wipe
+wipe recovery: a Dead fighter with no Lantern-Sparks stays Dead and gets no offer
+wipe recovery: hub does not heal when no encounter is pending
+Bren duty toggle between cases keeps the hub screen
+transition guard: valid screens are allowed
+transition guard: invalid screens are rejected with a clear reason
+transition guard: campaign walk uses only legal screens
+transition guard: Bren duty between cases stays on the Safe House
+transition guard: downtime cannot resolve mid-case and wipe retry stays possible
+companion exploration tag uses a short name instead of a lone number
+safe house view draws a stay-behind Bren token
+safe house leave plate does not intersect token name or callsign labels
+exit plate sweep finds a clear spot when the usual candidates are blocked
+Magister's Study and Harbour Tally Office exit plates avoid token labels and each other
+progression characteristic advances use chargen display names
+wipe leaves no fieldable acolyte and retry tells the player to use the Safe House
+fuzz classifier separates tester mistakes from game exceptions
+fuzz validated actions skip unknown, stale, and wrong-screen targets
+fuzz playtester skips stale actions but lets game exceptions fail
+fuzz stuck detector counts battles across hub visits and resets on a new scene
+fuzz stuck detector reports after sixty steps in one scene
+fuzz stuck detector flags a defeat recover retry loop as stuck
+fuzz stuck detector flags hub and case screen cycling with no other state change
+fuzz state snapshot detects dictionary and random number changes
+fuzz invalid-action probes reject input or report known game bugs
+fuzz live probes leave a campaign unchanged
+fuzz bug: null case choice is rejected without throwing
+fuzz bug: unknown NPC dialogue is rejected on the case screen
+fuzz bug: unknown NPC dialogue is rejected on the hub and in battle
+fuzz bug: closing dialogue is rejected in battle
+fuzz bug: case choices are rejected on the hub
+fuzz bug: case choices are rejected on the loadout screen
+fuzz bug: unknown and dead attack targets are rejected
+fuzz bug: unknown consumable is rejected without throwing
+fuzz bug: unknown armour is rejected without throwing
+fuzz bug: reload is disabled for a weapon with no magazine
+fuzz bug: jammed roster click selects the target and does not attack
+fuzz bug: unknown and dead burst targets are rejected without state change
+exit plate avoids a token body and name labels
+exit plate lifts above an overlapping drawer rect
+clone encounter keeps the authored map id
+epilogue fracture tier uses the fracture collapse entry
+save-load Long and Bool reject invalid values as SaveLoadException
+listing advances does not rewrite hub member snapshots
+chargen back from step 0 with recruits returns to the retinue step
+finish chargen commits an in-progress recruit edit
+finish chargen rejects a second call
+pending reaction keeps the aim bonus for the resumed attack log
+choir of cinders keeps two damage dice
+two-dice weapon damage can exceed a single d10
+locked hub upgrades stay distinct from installed upgrades
+bestiary street preacher uses Seal-Bearer spelling
+C1 rejected actions spend nothing and leave log, ammo, RNG, and reactions unchanged
+C1b a failed move does not trigger opportunity attacks
+H1 pending tile attacks cannot hit an ally and ResolveAttack rejects friendly fire
+M5 Attack reports when no hostile is in range
+M8 downed units do not engage or grant gang-up
+M9 reachable move tiles exclude the mover's own tile
+melee controllers close on the nearest reachable foe and attack when adjacent
+healing a downed combatant restores Alive and Fighting
+a wounded living unit gains exactly the kit heal mid-fight
+an explicitly dead unit is not revived by RefreshLife or a kit
+a kit or dressing is refused at full wounds in and out of battle
+critical damage and Dead persist after a persistent battle ends
+nonlethal crit carries into the next battle and a mid-fight save
+in-battle Field Dressing treats combatant bleeding at full wounds
+Field Dressing can treat bleeding at full wounds
+a dead unit can still use a non-heal consumable
+an all-dead wipe stays Dead at the Safe House until a Lantern-Spark is burned, a mixed wipe recovers only the downed, a survivor keeps the dead dead
+an earlier death stays dead after a later wipe, including retreat and save/load
+repeated wipes keep critical damage and a death stays Dead
+a hub skirmish wipe recovers on return to the Safe House
+a refused in-battle treatment leaves a snapshot-only condition unchanged
+blocked battle message distinguishes an all-Dead retinue from downed fighters
+Safe House entry clears a stale retry error
+Safe House recovery never lowers a heal given after a defeat
+a dead unit cannot be healed out of battle
+a jammed AI rifle clears the jam and does not keep picking a rejected attack
+jammed Clear Jam with no actions left reports the action budget
+charge is allowed against a downed foe
+Clear Jam stays available while a rifle is jammed
+ranged hold-and-suppress AI still aims instead of closing like a melee controller
+loadout disables a healing kit at full wounds and enables it when injured
+loadout keeps a healing kit enabled at full wounds when it clears a held condition
+loadout disables a healing kit for a dead member but keeps a non-healing consumable enabled
+battle actions disable attack and bursts when no hostile is in range
+battle actions enable attack and bursts when a hostile is in range
+battle actions show Volley and Sweep labels with no numeric odds
+battle actions disable bursts when the only hostile is adjacent
+a prone unit offers no reachable move tiles and its move actions are disabled
+aiming leaves a half action and the unit can still move
+dialogue offers a Lantern-Spark reroll and declining it starts the encounter before the next choice
+a rejected case choice leaves ForcedRoll and the RNG unchanged
+new campaign and load clear leftover dialogue and battle session state
+chargen preview stats match the committed recruit
+a spent consumable leaves Gear and the loadout list
+fatigue and conditions carry into and out of battle
+weapon and armour swaps are refused during battle
+unowned armour cannot be equipped
+AssignAllDowntime keeps existing assignments and reports failure
+a bleeding wipe retry stays playable and stun duration carries
+stun rounds survive leaving and re-entering battle
+a crafted save unequips unowned armour and names the character and item
+a pending reroll does not report Discretion as already settled
+a carried bleeding condition skips only the first turn
+bleeding applied mid-battle ticks on the next turn
+an older mid-battle save without carried marks does not skip bleeding again
+menu wandering after a defeat is stuck when the case does not progress
+a failed forward action is reported by the action guard
+untrained skills take the data penalty and trained skills gain the trained bonus
+gear skill bonuses change the matching test target
+starting Sharp Watch raises Awareness tests
+wick reflex initiative bonus matches talent data
+perils apply stun and fatigue to the channeler
+wick-listener can learn and focus a power
+requisition success adds the item to gear
+prepared downtime bonus applies to the next matching test
+cases read heat and high heat changes a quiet test
+burning a Lantern-Spark survives death and spends the Spark
+loading a mid-battle save strips unowned armour from the combatant
+a second load does not grant starter gear after an unowned item is removed
+combat focus lists each known power and needs a chosen target
+requisition picker lists unowned stores and rolls the chosen item
+every selectable talent changes an outcome versus the same seed without it
+rewritten and situational talents change the matching rolls
+whisper network helps a followed rumour
+a wipe leaves Lantern-Sparks unchanged and the Dead Dead
+a death with a Spark offers burn or accept
+Last Wick stays standing at 0 wounds until the round ends
+Read the Room's second die varies across seeds
+requisition allows one attempt per item each case
+requisition downtime key holds within a downtime and resets in the next one
+sustained armour survives save load and the next battle until dropped or downed
+an enemy hit that downs a caster strips sustained powers immediately during the battle
+an accepted death stays final after save and load
+hostile powers can target foes and sustained armour applies
+mid-battle load clamps ammo to the fallback weapon
+hub leads can be followed and consumed
+repo-wide forbidden terms absent from data, src, godot, CLAUDE, design, and README
+player-facing cell wording absent from data, design, README, and CLAUDE
+forbidden-term matcher flags renamed forms and spares neighbours
+Lanternlight is current lore and old stat names stay forbidden outside the migration maps
+40k matcher catches joined forms and spares unrelated numbers
+cell matcher catches the party sense and spares neighbours
+scan roots include CLAUDE.md, godot/project.godot, and godot harness files outside Scripts
+renamed env vars appear only on the fallback-prefix declaration in scanned files
+env rename: new VESPER_ name wins over legacy name
+env rename: legacy name is used when new name is absent
+env rename: legacy name is used when new name is empty
+env rename: neither name set gives the default
+env rename: unparsable int falls back to the default
+env rename: real environment reads VESPER_ first, then legacy, then default
+arrival dismissed and visible states roundtrip through the shell save section
+old save without arrival fields loads and suppresses the loaded scene
+failed load rolls back arrival state
+new campaign resets arrival state
