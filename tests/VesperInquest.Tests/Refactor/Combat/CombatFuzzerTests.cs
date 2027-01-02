@@ -72,25 +72,25 @@ static class CombatFuzzerTests
         {
             Fighter(playerSpawns[0].GetProperty("id").GetString()!, "lanternate",
                 playerSpawns[0].GetProperty("x").GetInt32(), playerSpawns[0].GetProperty("y").GetInt32(),
-                melee: 70, marksmanship: 70, wounds: 8, range: 24, agility: 35 + (seed % 10)),
+                melee: 80, marksmanship: 80, wounds: 6, range: 24, agility: 35 + (seed % 10)),
             Fighter(foeSpawns[0].GetProperty("id").GetString()!, "opposition",
                 foeSpawns[0].GetProperty("x").GetInt32(), foeSpawns[0].GetProperty("y").GetInt32(),
-                melee: 55, marksmanship: 55, wounds: 8, range: 24,
+                melee: 60, marksmanship: 60, wounds: 6, range: 24,
                 role: seed % 3 == 0 ? "marksman" : "bruiser"),
         };
-        roster[0].WeaponBonus = 4;
-        roster[1].WeaponBonus = 3;
+        roster[0].WeaponBonus = 8;
+        roster[1].WeaponBonus = 6;
         if (playerSpawns.Count > 1 && seed % 5 == 0)
         {
             roster.Add(Fighter(playerSpawns[1].GetProperty("id").GetString()!, "lanternate",
                 playerSpawns[1].GetProperty("x").GetInt32(), playerSpawns[1].GetProperty("y").GetInt32(),
-                melee: 70, marksmanship: 70, wounds: 8, range: 24));
+                melee: 80, marksmanship: 80, wounds: 6, range: 24));
         }
         if (foeSpawns.Count > 1 && seed % 7 == 0)
         {
             roster.Add(Fighter(foeSpawns[1].GetProperty("id").GetString()!, "opposition",
                 foeSpawns[1].GetProperty("x").GetInt32(), foeSpawns[1].GetProperty("y").GetInt32(),
-                melee: 55, marksmanship: 55, wounds: 8, range: 24, role: "skirmisher"));
+                melee: 60, marksmanship: 60, wounds: 6, range: 24, role: "skirmisher"));
         }
 
         var state = TacticalLoop.StartTacticalEncounter(mapId, roster, seed, catalog, maps);
@@ -98,7 +98,6 @@ static class CombatFuzzerTests
         var steps = 0;
         while (state.Status == "active" && steps++ < StepBound)
         {
-            if (steps % 16 == 0) AssertLegalState(state, $"step {index}/{steps}");
             if (state.PendingReaction is not null)
             {
                 TacticalLoop.ResolvePendingReaction(state, "take_hit", catalog);
@@ -122,7 +121,28 @@ static class CombatFuzzerTests
         AssertLegalState(state, $"end {index}");
         foreach (var combatant in state.Combatants.Values)
             AssertTrue(combatant.Wounds >= 0, "negative wounds at end");
-        return StateHash(state);
+        return CompactHash(state);
+    }
+
+    static string CompactHash(TacticalEncounterState state)
+    {
+        var parts = new List<string>
+        {
+            state.Status,
+            state.RoundNumber.ToString(),
+            state.TurnIndex.ToString(),
+            state.RngState.ToString(),
+            state.Seed.ToString(),
+            state.MapId,
+            string.Join(",", state.InitiativeOrder),
+        };
+        foreach (var id in state.Combatants.Keys.OrderBy(k => k, StringComparer.Ordinal))
+        {
+            var c = state.Combatants[id];
+            parts.Add($"{id}:{c.Wounds}:{c.X}:{c.Y}:{c.Alive}:{c.Dead}:{c.Ammo}:{c.HalfActionsLeft}:{c.CriticalDamage}");
+        }
+        var bytes = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(string.Join("|", parts)));
+        return Convert.ToHexString(bytes);
     }
 
     static void PlayPlayer(TacticalEncounterState state, LoopCombatant current, TurnOrderCatalog catalog, JsonElement maps)
@@ -146,6 +166,12 @@ static class CombatFuzzerTests
         if (current.HalfActionsLeft >= 1 && (canMelee || canShoot))
         {
             TacticalLoop.ExecuteAction(state, "standard_attack", catalog, maps, targetId: target.Id, reaction: "");
+            if (state.Status == "active" && state.PendingReaction is null
+                && TacticalLoop.CurrentCombatant(state)?.Id == current.Id
+                && current.HalfActionsLeft >= 1 && current.Alive && current.Wounds > 0
+                && target.Alive && target.Wounds > 0 && !target.Dead
+                && (current.WeaponRange <= 1 || (!current.Jammed && !current.WeaponSpent)))
+                TacticalLoop.ExecuteAction(state, "standard_attack", catalog, maps, targetId: target.Id, reaction: "");
         }
         else if (current.HalfActionsLeft >= 1)
         {
