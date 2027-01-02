@@ -823,6 +823,7 @@ tests.AddRange(CatalogRefactorTests.RunAll());
 tests.AddRange(RngRefactorTests.RunAll());
 tests.AddRange(RulesRefactorTests.Collect());
 tests.AddRange(GridStage4Tests.RunAll());
+tests.AddRange(VesperInquest.Tests.Refactor.Entities.EntitiesRefactorSuite.RunAll());
 
 if (listOnly)
 {
