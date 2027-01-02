@@ -341,7 +341,7 @@
             "text": "The broker smiles and keeps both hands where they are. A drawer slams. The exchange decides you are not a customer."
           },
           "description": "Press the broker until the Curia clerk is named.",
-          "dialogue_npc": "Ash broker"
+          "dialogue_npc": "Broker Vell"
         },
         {
           "id": "ask_broker_tins",
@@ -349,7 +349,7 @@
           "next_scene": "broker_exchange",
           "outcome_text": "The broker counts the tins with his eyes, his hand never leaving the second book. \"Grey ash. Sealed. The Curia pays in silence.\" The shuttered lantern ticks above the door, and the desk between you feels longer than it is.",
           "description": "Ask the broker what the ranked tins hold and who buys them.",
-          "dialogue_npc": "Ash broker"
+          "dialogue_npc": "Broker Vell"
         },
         {
           "id": "lift_second_book",

@@ -108,7 +108,7 @@ static class NpcDialogueMenuTests
                          ("ash_ledger", "pier_nine", "Harbour watch"),
                          ("ash_ledger", "tally_office", "Clerk Holm"),
                          ("ash_ledger", "cinder_warehouse", "Broker Sallow"),
-                         ("lantern_vault", "broker_exchange", "Ash broker"),
+                         ("lantern_vault", "broker_exchange", "Broker Vell"),
                      })
             {
                 JumpTo(shell, caseId, sceneId);
@@ -143,7 +143,7 @@ static class NpcDialogueMenuTests
                          ("ash_ledger", "pier_nine", "Harbour watch", "bribe_watch", "ask_watch_lamp"),
                          ("ash_ledger", "tally_office", "Clerk Holm", "intimidate_clerk", "ask_clerk_second_book"),
                          ("ash_ledger", "cinder_warehouse", "Broker Sallow", null, "ask_runner_stacks"),
-                         ("lantern_vault", "broker_exchange", "Ash broker", "press_broker", "ask_broker_tins"),
+                         ("lantern_vault", "broker_exchange", "Broker Vell", "press_broker", "ask_broker_tins"),
                      })
             {
                 JumpTo(shell, caseId, sceneId);

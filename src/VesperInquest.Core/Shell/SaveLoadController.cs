@@ -74,6 +74,8 @@ public sealed partial class GameShell
                     ["wipe_fighter_ids"] = _host._battle.WipeFighterIds.ToList(),
                     ["pending_wipe_recovery"] = _host._battle.PendingWipeRecovery,
                     ["bren_duty_decided"] = _host.BrenDutyDecided,
+                    ["arrival_dismissed"] = _host.ArrivalDismissed,
+                    ["arrival_scene_id"] = _host.ArrivalSceneId,
                     ["sparks_declined"] = _host.SparksDeclinedIds.ToList(),
                     ["pending_sparks_member"] = _host.PendingSparksMemberIdValue,
                     ["requisition_tried"] = _host.RequisitionTriedIds.ToList(),
@@ -122,6 +124,9 @@ public sealed partial class GameShell
             var previousSkirmish = _host._battle.SkirmishOnly;
             var previousReturn = _host._battle.BattleReturn;
             var previousBrenDutyDecided = _host.BrenDutyDecided;
+            var previousArrivalScene = _host.ArrivalSceneId;
+            var previousArrivalDismissed = _host.ArrivalDismissed;
+            var previousArrivalRevision = _host.ArrivalRevision;
             _loadNotices.Clear();
             try
             {
@@ -160,6 +165,13 @@ public sealed partial class GameShell
                 ParseRng(shellBlob, ref nextSeed, ref nextRng, ref nextSerial);
                 ParseClipAmmo(shellBlob);
                 var nextBrenDutyDecided = shellBlob is null || SaveLoad.Bool(shellBlob, "bren_duty_decided", true);
+                // Optional arrival fields: old saves lack them entirely, so
+                // presence distinguishes "saved while visible/dismissed"
+                // from "no record". Parse before mutating anything so a
+                // malformed value fails before state is applied.
+                var hasArrivalField = shellBlob is not null && shellBlob.ContainsKey("arrival_dismissed");
+                var savedArrivalDismissed = hasArrivalField && SaveLoad.Bool(shellBlob!, "arrival_dismissed", false);
+                var savedArrivalScene = hasArrivalField ? SaveLoad.Str(shellBlob!, "arrival_scene_id", "") : "";
                 var encounterJson = shellBlob is null ? "" : SaveLoad.Str(shellBlob, "encounter_json");
                 TacticalEncounterState? nextEncounter = null;
                 if (!string.IsNullOrEmpty(encounterJson))
@@ -175,6 +187,7 @@ public sealed partial class GameShell
                 _host._rng = nextRng;
                 _host._battle.BattleSerial = nextSerial;
                 _host.RestoreBrenDutyDecided(nextBrenDutyDecided);
+                RestoreArrivalState(hasArrivalField, savedArrivalDismissed, savedArrivalScene);
                 _host._battle.RestoreClipAmmo(shellBlob);
                 if (nextEncounter is not null)
                     _host._battle.Encounter = nextEncounter;
@@ -231,9 +244,40 @@ public sealed partial class GameShell
                 _host._battle.SkirmishOnly = previousSkirmish;
                 _host._battle.BattleReturn = previousReturn;
                 _host.RestoreBrenDutyDecided(previousBrenDutyDecided);
+                _host.RollbackArrivalState(previousArrivalScene, previousArrivalDismissed, previousArrivalRevision);
                 _host.Fail(ex.Message);
                 return false;
             }
+        }
+
+        /// <summary>Restores the persisted arrival state. With the optional
+        /// fields present, keep the saved dismissed/visible decision for the
+        /// saved scene. Without them (old saves), suppress the arrival for
+        /// the scene being loaded only, so a different scene still shows
+        /// its own arrival.</summary>
+        void RestoreArrivalState(bool hasArrivalField, bool savedDismissed, string savedScene)
+        {
+            if (hasArrivalField)
+            {
+                _host.RestoreArrivalState(savedScene, savedDismissed);
+                return;
+            }
+            var loadedScene = LoadedSceneId();
+            _host.RestoreArrivalState(loadedScene, !string.IsNullOrEmpty(loadedScene));
+        }
+
+        string LoadedSceneId()
+        {
+            if (_host.CampaignState?.CaseState is not null
+                && !string.IsNullOrEmpty(_host.CampaignState.CaseState.CurrentSceneId))
+                return _host.CampaignState.CaseState.CurrentSceneId;
+            if (_host.CampaignState is not null)
+            {
+                try { return "hub:" + _host.Hub().SafehouseName; }
+                catch (InvalidOperationException) { return ""; }
+                catch (ArgumentException) { return ""; }
+            }
+            return "";
         }
 
         public List<string> ListSaveSlots()

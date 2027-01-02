@@ -13,7 +13,6 @@ using System.Text.Json;
 public partial class Game2D : Node2D
 {
     static readonly Color Iron = new("1a1612");
-    static readonly Color PanelIron = new("241e18");
     static readonly Color Gold = new("d4a017");
     static readonly Color Parchment = new("e8dcc8");
     static readonly Color Muted = new("a89880");
@@ -72,6 +71,13 @@ public partial class Game2D : Node2D
     IsoRoomPick? _pendingInteract;
     IsoRoomPick? _queuedPick;
     double _noticeUntilMs;
+    string _arrivalKey = "";
+    string _arrivalSceneId = "";
+    string _arrivalBaselineMessage = "";
+    bool _arrivalPending;
+    bool _arrivalShown;
+    bool _arrivalDismissed;
+    int _arrivalRevision = -1;
     public string ExploreNotice => _exploreHud.NoticeText;
 
     public int SeedOverride { get; set; }
@@ -153,6 +159,7 @@ public partial class Game2D : Node2D
         _exploreHud.MenuPressed += () => { _menuOpen = !_menuOpen; Render(); };
         _exploreHud.RerollRecoverPressed += () => { _outcomeDismissed = false; Render(); };
         _exploreHud.StationClosePressed += CloseStationPanel;
+        _exploreHud.NoticeDismissed += DismissArrivalNotice;
 
         BuildOverlay();
         GetViewport().SizeChanged += OnViewportResized;
@@ -490,6 +497,27 @@ public partial class Game2D : Node2D
                 _outcomeDismissed = true;
                 Render();
             }
+            else if (_arrivalShown)
+            {
+                DismissArrivalNotice();
+            }
         }
+    }
+
+    void DismissArrivalNotice()
+    {
+        _arrivalPending = false;
+        _arrivalShown = false;
+        _arrivalDismissed = true;
+        _noticeUntilMs = 0;
+        SyncArrivalState(true);
+        _exploreHud.HideNotice();
+    }
+
+    void SyncArrivalState(bool dismissed)
+    {
+        if (string.IsNullOrEmpty(_arrivalSceneId)) return;
+        _shell.SetArrivalState(_arrivalSceneId, dismissed);
+        _arrivalRevision = _shell.ArrivalRevision;
     }
 }

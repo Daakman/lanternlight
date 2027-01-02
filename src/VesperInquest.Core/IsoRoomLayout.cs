@@ -623,6 +623,66 @@ public static class IsoRoomCatalog
         }
     }
 
+    /// <summary>Body colour for retinue tokens on the exploration board.</summary>
+    public const string RetinueBodyColorHex = "3f6b45";
+
+    // Distinct, floor-readable body colours keyed by "npc id:name" so the
+    // duplicated ids (watch, clerk, broker) still get different colours per
+    // person. Every NPC in data/iso_rooms.json must have an entry here;
+    // NpcTokenColorTests enforces that.
+    static readonly Dictionary<string, string> NpcBodyColors = new(StringComparer.Ordinal)
+    {
+        ["ivelle:Magister Ivelle"] = "5b7fa6",
+        ["bren:Acolyte Bren"] = "9b5c8a",
+        ["haulers:Night haulers"] = "8f6fb8",
+        ["watch:Harbour watch"] = "d9a03d",
+        ["clerk:Clerk Holm"] = "3f9aa8",
+        ["broker:Broker Sallow"] = "c2543a",
+        ["watch:Cordon watch"] = "d1666b",
+        ["patients:Ward patients"] = "7aa6c2",
+        ["sister:Parish sister"] = "c86f9e",
+        ["master:Choir-Master"] = "b08d4f",
+        ["clerk:Annex clerk"] = "e07a4f",
+        ["broker:Broker Vell"] = "d98f4f",
+        ["witness:Parish witness"] = "a87f9e",
+    };
+
+    // Fallback palette for NPCs added to the data without a curated colour.
+    // Deliberately avoids the retinue green.
+    static readonly string[] NpcFallbackPalette =
+    [
+        "c2543a", "5b7fa6", "d9a03d", "9b5c8a", "3f9aa8", "d1666b", "8f6fb8",
+        "b08d4f", "c86f9e", "7aa6c2", "e07a4f", "d98f4f", "8a6fb8", "a87f9e",
+        "e0c26a", "b87f5a",
+    ];
+
+    /// <summary>Stable body colour (HTML hex) for an NPC, keyed by id and
+    /// name so two NPCs sharing an id still differ. Unknown NPCs fall back
+    /// to a deterministic hash into a palette that avoids retinue green.</summary>
+    public static string NpcBodyColor(string npcId, string npcName)
+    {
+        var key = npcId + ":" + npcName;
+        if (NpcBodyColors.TryGetValue(key, out var curated)) return curated;
+        var hash = 2166136261u;
+        foreach (var ch in key)
+        {
+            hash ^= ch;
+            hash *= 16777619u;
+        }
+        return NpcFallbackPalette[(int)(hash % (uint)NpcFallbackPalette.Length)];
+    }
+
+    /// <summary>NPC outline colour: the body colour lightened toward white
+    /// so the silhouette reads against the dark floors.</summary>
+    public static string NpcTrimColor(string bodyHex)
+    {
+        var r = Convert.ToInt32(bodyHex.Substring(0, 2), 16);
+        var g = Convert.ToInt32(bodyHex.Substring(2, 2), 16);
+        var b = Convert.ToInt32(bodyHex.Substring(4, 2), 16);
+        static int Light(int channel) => (int)Math.Round(channel + (255 - channel) * 0.45);
+        return $"{Light(r):x2}{Light(g):x2}{Light(b):x2}";
+    }
+
     /// <summary>Lead acolyte is tagged YOU. Companions use a short name
     /// such as Bren, never a lone roster index.</summary>
     public static string ExplorationCallsign(int index, string name)

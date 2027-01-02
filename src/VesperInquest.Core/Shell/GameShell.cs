@@ -53,7 +53,56 @@ public sealed partial class GameShell
     string _openDialogueNpc = "";
     string _dialogueSceneId = "";
     bool _brenDutyDecided;
+    string _arrivalSceneId = "";
+    bool _arrivalDismissed;
+    int _arrivalRevision;
     public static readonly string[] NamedSaveSlots = ["slot_1", "slot_2", "slot_3"];
+
+    /// <summary>Scene identifier of the arrival banner the UI last tracked,
+    /// or "" when no arrival has been recorded. Persisted in the shell
+    /// section of saves so a dismissed banner does not return on load.</summary>
+    public string ArrivalSceneId => _arrivalSceneId;
+
+    /// <summary>Whether the arrival banner for <see cref="ArrivalSceneId"/>
+    /// was dismissed or replaced. A new scene identifier clears it.</summary>
+    public bool ArrivalDismissed => _arrivalDismissed;
+
+    /// <summary>Bumped whenever the arrival state changes, so a UI instance
+    /// can tell a load (or a new campaign) reset it and re-evaluate.</summary>
+    public int ArrivalRevision => _arrivalRevision;
+
+    /// <summary>Records the UI arrival state for <paramref name="sceneId"/>.
+    /// Called by the UI when a banner is shown, dismissed, or replaced.</summary>
+    public void SetArrivalState(string sceneId, bool dismissed)
+    {
+        var id = sceneId ?? "";
+        if (string.Equals(_arrivalSceneId, id, StringComparison.Ordinal) && _arrivalDismissed == dismissed)
+            return;
+        _arrivalSceneId = id;
+        _arrivalDismissed = dismissed;
+        _arrivalRevision++;
+    }
+
+    internal void RestoreArrivalState(string sceneId, bool dismissed)
+    {
+        _arrivalSceneId = sceneId ?? "";
+        _arrivalDismissed = dismissed;
+        _arrivalRevision++;
+    }
+
+    internal void RollbackArrivalState(string sceneId, bool dismissed, int revision)
+    {
+        _arrivalSceneId = sceneId ?? "";
+        _arrivalDismissed = dismissed;
+        _arrivalRevision = revision;
+    }
+
+    internal void ResetArrivalState()
+    {
+        _arrivalSceneId = "";
+        _arrivalDismissed = false;
+        _arrivalRevision++;
+    }
 
     public GameShell(string? dataDir = null, int seed = 42, string? saveDirectory = null)
     {
@@ -468,6 +517,7 @@ public sealed partial class GameShell
         CampaignState = null;
         _battle.ResetForNewCampaign();
         ResetSessionState();
+        ResetArrivalState();
         _brenDutyDecided = false;
         Screen = ShellScreen.CharGen;
         LastError = "";
@@ -1172,6 +1222,23 @@ public sealed partial class GameShell
 
     static string Pretty(string id) => string.Join(" ", id.Split('_', StringSplitOptions.RemoveEmptyEntries)
         .Select(part => char.ToUpperInvariant(part[0]) + part[1..]));
+
+    /// <summary>Full player-facing characteristic name, e.g.
+    /// "Presence (PRS)". Single source for chargen and progression so
+    /// the two screens never drift apart.</summary>
+    internal static string CharacteristicDisplayName(string id) => id switch
+    {
+        "mel" => "Melee (MEL)",
+        "mrk" => "Marksmanship (MRK)",
+        "str" => "Strength (STR)",
+        "tgh" => "Toughness (TGH)",
+        "agil" => "Agility (AGIL)",
+        "int" => "Intelligence (INT)",
+        "per" => "Perception (PER)",
+        "wp" => "Willpower (WP)",
+        "prs" => "Presence (PRS)",
+        _ => id.ToUpperInvariant(),
+    };
 
     void SyncPartySeals()
     {

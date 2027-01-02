@@ -1111,7 +1111,10 @@ public sealed partial class GameShell
             var partyMembers = (_host.Party?.Members ?? []).Where(member => member.Active && member.Snapshot.Wounds > 0 && !member.Snapshot.Incapacitated).ToList();
             if (partyMembers.Count == 0)
             {
-                _host.Fail("No acolyte can take the grid. Return to the Safe House, where the fallen get back up at 1 wound, before the next fight.");
+                var anyDead = (_host.Party?.Members ?? []).Any(member => member.Active && member.Snapshot.Dead);
+                _host.Fail(anyDead
+                    ? "No acolyte can take the grid. Return to the Safe House before the next fight. Downed fighters recover at 1 wound. The Dead stay dead unless a Lantern-Spark is burned."
+                    : "No acolyte can take the grid. Return to the Safe House, where the fallen get back up at 1 wound, before the next fight.");
                 return;
             }
             _battleMemberIds.Clear();

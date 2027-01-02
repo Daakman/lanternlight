@@ -1005,10 +1005,17 @@ public partial class Game2DRealInputSuite : Node
         await h.DismissOutcome();
         await ClickExploreChoice(h, "plain clothes");
         await h.DismissOutcome();
+        // ForceRoll is single-use and cleared by every choice, including travel,
+        // so re-arm it immediately before each skill check. Without this the
+        // search roll depends on the fuzz seed and Follow the ash-stain never
+        // unlocks when the real dice fail.
+        h.ForceRoll(1);
         await ClickExploreChoice(h, "Search the pilings");
         await h.DismissOutcome();
+        h.ForceRoll(1);
         await ClickExploreChoice(h, "Follow the ash-stain");
         await h.DismissOutcome();
+        h.ForceRoll(1);
         await ClickExploreChoice(h, "missing tally");
         await h.DismissOutcome();
         await ClickExploreChoice(h, "Leave for the cinder warehouse");
@@ -1457,6 +1464,14 @@ public partial class Game2DRealInputSuite : Node
     static (bool Ok, string Detail) CheckExitLabelPixels(string label, DrawnExitLabel entry, Image image, Transform2D toImage)
     {
         var r = toImage * entry.ViewportRect;
+        // With stretch aspect keep, a window that is not 16:9 letterboxes.
+        // The viewport texture is the content only, while canvas rects are
+        // in window pixels, so drop the letterbox offset before sampling.
+        var window = DisplayServer.WindowGetSize();
+        var letterbox = new Vector2(
+            Math.Max(0f, (window.X - image.GetWidth()) / 2f),
+            Math.Max(0f, (window.Y - image.GetHeight()) / 2f));
+        r = new Rect2(r.Position - letterbox, r.Size);
         var pixelScale = Math.Max(1f, toImage.X.Length());
         var band = (int)MathF.Ceiling(pixelScale);
         var x0 = Math.Max(0, (int)MathF.Floor(r.Position.X));

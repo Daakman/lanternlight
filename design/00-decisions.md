@@ -20,6 +20,24 @@ Record every locked decision here, newest first. Format: date — decision — w
   choice (if any) is the only way back, and with none available the
   retinue still cannot take the grid.
 
+## 2027-01-01 — Pass 2 look-and-feel: exit plates, arrival text, progression names
+- **Exit plates never overlap or clip.** `IsoLabelLayout.PlaceExitPlate`
+  sweeps a clamped offset grid after the usual candidates fail instead
+  of returning an obstructed plate, and `ExplorationBoard2D` now passes
+  previously placed plates (and token labels for the hover plate) as
+  avoid rects. The exploration camera focuses instantly on render so
+  label rects do not drift between capture and the pixel check.
+- **Arrival text shows once per scene/room.** On arrival the case
+  scene's prose (or the Safe House place description) appears in the
+  click-through notice banner, dismissable with its Dismiss button or
+  Escape; the panel stays mouse-ignoring so board input passes
+  through. No new lore is written — the text comes from existing
+  case/room data.
+- **Progression uses chargen display names.** One shared
+  `GameShell.CharacteristicDisplayName` (e.g. "Presence (PRS)") serves
+  chargen and the Spend Experience screen; the golden transcript was
+  regenerated for those 16 characteristic-name lines only.
+
 ## 2027-01-01 — Wound Severity track replaces the critical-injury tables (combat-tables Pass 3)
 - **One cumulative track, no 240-entry table.** `data/criticals.json`
   now holds `wound_severity_bands` (1–3 Staggered, 4–6 Maimed, 7–9
@@ -269,8 +287,13 @@ Record every locked decision here, newest first. Format: date — decision — w
 - **Outcome drawer:** clicks on the text area of the "What unfolded" drawer reach the board beneath it, so covered exits remain usable. The drawer's buttons and scrolling keep working, and opening a choice popup closes the drawer.
 - **Why:** Pier Nine's exits were on wall tiles away from the bottom-centre doorway, so their labels were not drawn, and at 1280x720 the drawer covered the Cinder Warehouse exit and blocked clicks on it.
 
+## 2026-12-30 — NPC token colours and the duplicate ash-broker name
+- **Every NPC gets a distinct, stable body colour** from `IsoRoomCatalog.NpcBodyColor(id, name)`, keyed by id *and* name so the duplicated ids (`watch`, `clerk`, `broker`) still differ per person; unknown NPCs fall back to a deterministic hash into a palette that avoids the retinue green (`RetinueBodyColorHex`). `ExplorationToken2D` draws the NPC trim as the body colour lightened toward white. `NpcTokenColorTests` pins the palette against `data/iso_rooms.json`: unique names, pairwise-distinct colours, none equal to retinue green, luminance above the dark-floor threshold.
+- **The vault's unnamed "Ash broker" is now "Broker Vell"**, resolving the duplicate ash-broker with Broker Sallow (the same trade and the same second book). Renamed in `data/cases/lantern_vault.json` (`dialogue_npc`), `data/shell_content.json` (greeting key), `data/iso_rooms.json` (NPC name), and the C# tests; the golden transcript was regenerated for this deliberate player-facing change (name-only diff).
+- **Why:** all NPCs shared one brown token colour, and two NPCs presented as the same ash-broker role.
+
 ## 2026-12-28 — Every named NPC opens a dialogue menu; four menus added
-- **All named NPCs in `data/iso_rooms.json` open a `Question <npc>` dialogue menu when clicked.** The existing related investigation choices move into that NPC's dialogue via `"dialogue_npc"` (Harbour watch: `bribe_watch`; Clerk Holm: `intimidate_clerk`; Broker Sallow: `question_broker`; Ash broker: `press_broker`), each with a per-NPC greeting in `data/shell_content.json` and one no-effect flavor question that resolves and disappears. No clue, flag, or outcome changed; `question_broker` keeps its `infiltrated` gate inside Broker Sallow's menu, so at scene start his menu is flavor only.
+- **All named NPCs in `data/iso_rooms.json` open a `Question <npc>` dialogue menu when clicked.** The existing related investigation choices move into that NPC's dialogue via `"dialogue_npc"` (Harbour watch: `bribe_watch`; Clerk Holm: `intimidate_clerk`; Broker Sallow: `question_broker`; Broker Vell: `press_broker`), each with a per-NPC greeting in `data/shell_content.json` and one no-effect flavor question that resolves and disappears. No clue, flag, or outcome changed; `question_broker` keeps its `infiltrated` gate inside Broker Sallow's menu, so at scene start his menu is flavor only.
 - **Why:** probing the board showed those four NPCs (none marked ambient) opened no menu, and the tally-office hotspot was already labelled "Question Clerk Holm". `NpcDialogueMenuTests` now mirrors `Game2D.ActionsForPick` over every bound room so a data change that strands an NPC fails the suite instead of the board.
 
 ## 2026-12-26 — Live playtest: omen lock, Bren duty, exploration walk, object interactions

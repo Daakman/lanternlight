@@ -40,8 +40,10 @@ public partial class ExplorationToken2D : Node2D
     public override void _Draw()
     {
         var npc = _actor.Kind == "npc";
-        var body = npc ? new Color("6a5430") : new Color("3f6b45");
-        var trim = _hovered || _selected ? new Color("f0d878") : npc ? new Color("d4a017") : new Color("e8dcc8");
+        var bodyHex = npc ? IsoRoomCatalog.NpcBodyColor(_actor.Id, _actor.Name) : IsoRoomCatalog.RetinueBodyColorHex;
+        var body = new Color(bodyHex);
+        var trim = _hovered || _selected ? new Color("f0d878")
+            : npc ? new Color(IsoRoomCatalog.NpcTrimColor(bodyHex)) : new Color("e8dcc8");
         var footing = new[]
         {
             new Vector2(0, -10),

@@ -246,6 +246,9 @@ public partial class ExplorationBoard2D : Node2D
         if (_labels is not null && _view.Width > 0)
         {
             var font = ThemeDB.FallbackFont;
+            var tokenAvoid = _view.Actors.SelectMany(actor => IsoLabelLayout.TokenAvoidRects(actor, (label, size) =>
+                font.GetStringSize(label, HorizontalAlignment.Left, -1, size).X)).ToList();
+            var placedPlates = new List<IsoScreenRect>();
             foreach (var tile in _view.Tiles)
             {
                 if (tile.Impassable || tile.InteractableKind is not "exit"
@@ -254,14 +257,17 @@ public partial class ExplorationBoard2D : Node2D
                 if (text.Length == 0) continue;
                 var centre = IsoMath.TileToScreen(tile.X, tile.Y);
                 var hovered = _hoverX == tile.X && _hoverY == tile.Y && HoverHighlightsBackgroundTile;
-                var avoid = _view.Actors.SelectMany(actor => IsoLabelLayout.TokenAvoidRects(actor, (label, size) =>
-                    font.GetStringSize(label, HorizontalAlignment.Left, -1, size).X)).ToList();
+                // Plates already placed for earlier exit tiles are avoid
+                // rects too, so two exit plates can never share a spot.
+                var avoid = new List<IsoScreenRect>(tokenAvoid);
+                avoid.AddRange(placedPlates);
                 if (_drawerAvoid is { } drawer)
                     avoid.Add(drawer);
                 var spec = ComputeExitPlate(font, centre, text, tile.X, tile.Y,
                     hovered ? new Color("f0d878") : new Color("e8dcc8"), avoid);
                 spec = LiftPlateAboveDrawer(spec, avoid);
                 specs.Add(spec);
+                placedPlates.Add(new IsoScreenRect(spec.WorldRect.Position.X, spec.WorldRect.Position.Y, spec.WorldRect.Size.X, spec.WorldRect.Size.Y));
                 _drawnExitLabels.Add(new DrawnExitLabel
                 {
                     Text = string.Join(" ", spec.Lines),
@@ -284,8 +290,9 @@ public partial class ExplorationBoard2D : Node2D
                 if (!string.IsNullOrWhiteSpace(text))
                 {
                     var centre = IsoMath.TileToScreen(hover.X, hover.Y);
-                    specs.Add(ComputePlate(font, centre, text, HoverLabelMaxWidth,
-                        new Color("e8dcc8"), plateHeight => centre.Y - 34f - plateHeight));
+                    var hoverAvoid = new List<IsoScreenRect>(tokenAvoid);
+                    hoverAvoid.AddRange(placedPlates);
+                    specs.Add(ComputeHoverPlate(font, centre, text, hoverAvoid));
                 }
             }
         }
@@ -379,6 +386,27 @@ public partial class ExplorationBoard2D : Node2D
         Font font, IsoMath.Point centre, string text, float maxWidth, Color color,
         Func<float, float> topFor) =>
         ComputePlate(font, centre, text, maxWidth, color, topFor, _view.Width, _view.Height);
+
+    /// <summary>Hover plate above its tile, shifted up (then down) until
+    /// it clears every exit plate and token label, so a hover plate can
+    /// never paint over another label.</summary>
+    LabelPlateSpec ComputeHoverPlate(Font font, IsoMath.Point centre, string text, IReadOnlyList<IsoScreenRect> avoid)
+    {
+        var lines = WrapLabel(font, text, HoverLabelMaxWidth);
+        var plateHeight = lines.Count * LabelLineHeight + 8f;
+        var shifts = new[] { 0f, -(plateHeight + 8f), -(plateHeight + 8f) * 2f, -(plateHeight + 8f) * 3f, plateHeight + 8f, (plateHeight + 8f) * 2f };
+        var fallback = ComputePlate(font, centre, text, HoverLabelMaxWidth, new Color("e8dcc8"),
+            height => centre.Y - 34f - height);
+        foreach (var shift in shifts)
+        {
+            var candidate = ComputePlate(font, centre, text, HoverLabelMaxWidth, new Color("e8dcc8"),
+                height => centre.Y - 34f - height + shift);
+            var world = new IsoScreenRect(candidate.WorldRect.Position.X, candidate.WorldRect.Position.Y, candidate.WorldRect.Size.X, candidate.WorldRect.Size.Y);
+            if (avoid.All(item => !world.Intersects(item)))
+                return candidate;
+        }
+        return fallback;
+    }
 
     /// <summary>Greedy word wrap against the measured width of each line,
     /// hard-breaking a single word that is wider than the cap.</summary>
@@ -549,7 +577,11 @@ public partial class ExplorationLabelLayer : Node2D
         {
             var rect = spec.WorldRect;
             DrawRect(rect, new Color("1a1612ee"));
-            DrawRect(rect, new Color("d4a017"), false, 1f);
+            // Keep the plate border at least one screen pixel wide when the
+            // window scale shrinks the board, so left and bottom edges do not drop out.
+            var screenScale = GetViewport().GetFinalTransform().X.Length() * GetGlobalTransformWithCanvas().X.Length();
+            var borderWidth = screenScale > 0.01f ? Math.Max(1f, 1f / screenScale) : 1f;
+            DrawRect(rect, new Color("d4a017"), false, borderWidth);
             for (var i = 0; i < spec.Lines.Count; i++)
             {
                 var lineX = rect.Position.X + (rect.Size.X - spec.LineWidths[i]) * 0.5f;

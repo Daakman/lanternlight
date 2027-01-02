@@ -72,7 +72,7 @@ public sealed partial class GameShell
                 view.Characteristics.Add(new ShellOption
                 {
                     Id = id,
-                    Label = Pretty(id),
+                    Label = CharacteristicDisplayName(id),
                     Detail = AdvanceDetail(row, cost, "characteristic"),
                     Enabled = Eligible(row),
                 });
@@ -111,7 +111,8 @@ public sealed partial class GameShell
             {
                 var result = Downtime.SpendMemberXp(_host.RequireHub(), memberId, kind, advanceId, _host._gameData);
                 var cost = Convert.ToInt32(result.GetValueOrDefault("cost") ?? 0);
-                _host.LastMessage = $"{Pretty(advanceId)} purchased for {cost} XP. {Convert.ToInt32(result.GetValueOrDefault("xp_available") ?? 0)} XP remains.";
+                var displayName = kind == "characteristic" ? CharacteristicDisplayName(advanceId) : Pretty(advanceId);
+                _host.LastMessage = $"{displayName} purchased for {cost} XP. {Convert.ToInt32(result.GetValueOrDefault("xp_available") ?? 0)} XP remains.";
                 _host.LastError = "";
                 _memberId = memberId;
                 return true;

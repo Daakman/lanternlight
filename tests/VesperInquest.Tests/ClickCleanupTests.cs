@@ -57,7 +57,7 @@ static class ClickCleanupTests
             ExpectFloor(view, 4, 4, "behind Bren");
         });
 
-        Test("clicking the floor tile behind the Ash broker picks that tile", () =>
+        Test("clicking the floor tile behind the Broker Vell picks that tile", () =>
         {
             var view = Build("lantern_vault", "broker_exchange", "Ash-Broker Exchange", BrokerChoices());
             var broker = view.Actors.First(actor => actor.Kind == "npc");
@@ -67,7 +67,7 @@ static class ClickCleanupTests
             var bren = view.Actors.First(actor => actor.Id == "bren");
             bren.X = 8;
             bren.Y = 6;
-            ExpectFloor(view, 5, 4, "behind Ash broker");
+            ExpectFloor(view, 5, 4, "behind Broker Vell");
         });
 
         Test("hotspot props do not steal clicks on the floor tiles around them", () =>

@@ -84,6 +84,24 @@ public static class IsoLabelLayout
             if (avoid.All(label => !right.Intersects(label)))
                 return right;
         }
+        // Last resort before giving up on a clear plate: sweep a grid of
+        // offsets around the tile centre, preferring upward (into the
+        // room interior, away from the front-wall band) and then
+        // downward. PlateAt clamps every candidate inside the board, so
+        // a hit here is both unobstructed and unclipped. Only when the
+        // whole sweep is blocked do we fall back to the lifted plate.
+        var baseTop = centre.Y - plateHeight * 0.5f;
+        var step = plateHeight + 8f;
+        for (var ring = 1; ring <= 8; ring++)
+        {
+            foreach (var dy in new[] { -step * ring, step * ring })
+            foreach (var dx in new[] { 0f, -plateWidth - 8f, plateWidth + 8f, -plateWidth * 0.5f, plateWidth * 0.5f })
+            {
+                var scanned = PlateAt(centre.X + dx, baseTop + dy, plateWidth, plateHeight, bounds);
+                if (avoid.All(label => !scanned.Intersects(label)))
+                    return scanned;
+            }
+        }
         return candidates[0];
     }
 

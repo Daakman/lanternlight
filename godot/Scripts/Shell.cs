@@ -14,7 +14,6 @@ public partial class Shell : Control
 {
     public static int? ForcedSeed;
     static readonly Color Iron = new("1a1612");
-    static readonly Color PanelIron = new("241e18");
     static readonly Color Gold = new("d4a017");
     static readonly Color Parchment = new("e8dcc8");
     static readonly Color Muted = new("a89880");
@@ -795,11 +794,7 @@ public partial class Shell : Control
     Button MakeButton(string text, Action pressed, bool enabled = true)
     {
         var button = new Button { Text = text, Disabled = !enabled };
-        button.AddThemeColorOverride("font_color", Parchment);
-        button.AddThemeColorOverride("font_hover_color", Gold);
-        button.AddThemeColorOverride("font_disabled_color", Muted);
-        var style = new StyleBoxFlat { BgColor = PanelIron, BorderColor = Gold, BorderWidthBottom = 1, BorderWidthTop = 1, BorderWidthLeft = 1, BorderWidthRight = 1, ContentMarginLeft = 10, ContentMarginRight = 10, ContentMarginTop = 6, ContentMarginBottom = 6 };
-        button.AddThemeStyleboxOverride("normal", style);
+        VesperButtonStyles.Apply(button, 10, 6);
         button.Pressed += () =>
         {
             try { pressed(); }
@@ -811,9 +806,7 @@ public partial class Shell : Control
     Button MakeCompactButton(string text, Action pressed, bool enabled = true)
     {
         var button = MakeButton(text, pressed, enabled);
-        button.AddThemeFontSizeOverride("font_size", 12);
-        var style = new StyleBoxFlat { BgColor = PanelIron, BorderColor = Gold, BorderWidthBottom = 1, BorderWidthTop = 1, BorderWidthLeft = 1, BorderWidthRight = 1, ContentMarginLeft = 6, ContentMarginRight = 6, ContentMarginTop = 3, ContentMarginBottom = 3 };
-        button.AddThemeStyleboxOverride("normal", style);
+        VesperButtonStyles.Apply(button, 6, 3, fontSize: 12);
         return button;
     }
 

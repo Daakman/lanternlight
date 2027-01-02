@@ -16,6 +16,7 @@ public sealed class Game2DUiHarness : IDisposable
     readonly Game2D _ui;
     readonly SceneTree _tree;
     readonly GameShell _shell;
+    readonly Node _parent;
     bool _disposed;
 
     public GameShell Shell => _shell;
@@ -34,9 +35,18 @@ public sealed class Game2DUiHarness : IDisposable
 
     Game2DUiHarness(Node parent, Game2D ui)
     {
+        _parent = parent;
         _tree = parent.GetTree();
         _ui = ui;
         _shell = ui.Shell;
+    }
+
+    /// <summary>Disposes this UI instance and boots a fresh one under the
+    /// same parent, sharing the on-disk save directory.</summary>
+    public async Task<Game2DUiHarness> RebootFresh()
+    {
+        Dispose();
+        return await Boot(_parent);
     }
 
     public void Dispose()
@@ -159,6 +169,14 @@ public sealed class Game2DUiHarness : IDisposable
 
     public async Task FinishCharGen(string kitLabel = "Enforcer kit")
     {
+        await FinishCharGenWithoutBrenDecision(kitLabel);
+        _shell.ChooseCase("take_bren_along");
+    }
+
+    /// <summary>Chargen up to "Begin the Emberreach Arc", leaving the
+    /// Acolyte Bren duty undecided and the arrival banner undisturbed.</summary>
+    public async Task FinishCharGenWithoutBrenDecision(string kitLabel = "Enforcer kit")
+    {
         await Press("Start New Emberreach Campaign");
         Assert(Screen == ShellScreen.CharGen, "chargen did not start");
         await Press("Continue");
@@ -187,7 +205,6 @@ public sealed class Game2DUiHarness : IDisposable
         await Press("Begin the Emberreach Arc");
         Assert(Screen == ShellScreen.Case, "campaign did not open");
         Assert(VisibleText().Contains("Magister"), "did not open in the Magister's Study");
-        _shell.ChooseCase("take_bren_along");
     }
 
     public void ForceRoll(int roll) => _shell.ForcedRoll = roll;

@@ -64,7 +64,7 @@ public partial class CombatHud2D : CanvasLayer
         _rightPanel = MakePanel();
         _rightPanel.SetAnchorsPreset(Control.LayoutPreset.RightWide);
         root.AddChild(_rightPanel);
-        var rightCol = new VBoxContainer();
+        var rightCol = new VBoxContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         _rightPanel.AddChild(rightCol);
         _objective = MakeLabel("Objective", 14, Gold);
         rightCol.AddChild(_objective);
@@ -73,8 +73,19 @@ public partial class CombatHud2D : CanvasLayer
         _intro = MakeLabel("", 11, Muted);
         rightCol.AddChild(_intro);
         rightCol.AddChild(MakeLabel("Combat Log", 14, Gold));
-        _log = new VBoxContainer();
-        rightCol.AddChild(_log);
+        // The log scrolls inside the space above the legend, so a long
+        // log cannot run under the terrain legend on short or narrow screens.
+        var logScroll = new ScrollContainer
+        {
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+        };
+        _log = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        logScroll.AddChild(_log);
+        rightCol.AddChild(logScroll);
+        // Separate the end of the scrolling log from the terrain legend.
+        rightCol.AddChild(new Control { CustomMinimumSize = new Vector2(0, 10), MouseFilter = Control.MouseFilterEnum.Ignore });
         _legend = MakeLabel("Half cover · Full cover · Wall · Reachable · Attackable", 11, Muted);
         rightCol.AddChild(_legend);
 
@@ -487,16 +498,7 @@ public partial class CombatHud2D : CanvasLayer
     static Button MakeButton(string text, Action pressed, bool enabled = true)
     {
         var button = new Button { Text = text, Disabled = !enabled, AutowrapMode = TextServer.AutowrapMode.Off };
-        button.AddThemeColorOverride("font_color", Parchment);
-        button.AddThemeColorOverride("font_hover_color", Gold);
-        button.AddThemeColorOverride("font_disabled_color", Muted);
-        button.AddThemeFontSizeOverride("font_size", 12);
-        var style = new StyleBoxFlat { BgColor = Panel, BorderColor = Gold, BorderWidthBottom = 1, BorderWidthTop = 1, BorderWidthLeft = 1, BorderWidthRight = 1, ContentMarginLeft = 6, ContentMarginRight = 6, ContentMarginTop = 3, ContentMarginBottom = 3 };
-        var hover = new StyleBoxFlat { BgColor = new Color("2e261c"), BorderColor = Gold, BorderWidthBottom = 1, BorderWidthTop = 1, BorderWidthLeft = 1, BorderWidthRight = 1, ContentMarginLeft = 6, ContentMarginRight = 6, ContentMarginTop = 3, ContentMarginBottom = 3 };
-        button.AddThemeStyleboxOverride("normal", style);
-        button.AddThemeStyleboxOverride("hover", hover);
-        button.AddThemeStyleboxOverride("pressed", hover);
-        button.AddThemeStyleboxOverride("disabled", style);
+        VesperButtonStyles.Apply(button, 6, 3, fontSize: 12);
         button.Pressed += pressed;
         return button;
     }

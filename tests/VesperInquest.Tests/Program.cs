@@ -789,6 +789,7 @@ tests.AddRange(ShellExceptionTests.RunAll());
 tests.AddRange(ShellContentTests.RunAll());
 tests.AddRange(ContentLintTests.RunAll());
 tests.AddRange(IsoMathTests.RunAll());
+tests.AddRange(AmmoDisplayLayoutTests.RunAll());
 tests.AddRange(IsoRoomLayoutTests.RunAll());
 tests.AddRange(EmberreachPlaythroughTests.RunAll());
 tests.AddRange(PartyHubDriftTests.RunAll());
@@ -804,6 +805,7 @@ tests.AddRange(WalkFixTests.RunAll());
 tests.AddRange(ClickCleanupTests.RunAll());
 tests.AddRange(ExplorePickDecisionTests.RunAll());
 tests.AddRange(NpcDialogueMenuTests.RunAll());
+tests.AddRange(NpcTokenColorTests.RunAll());
 tests.AddRange(WipeRecoveryTests.RunAll());
 tests.AddRange(TransitionGuardTests.RunAll());
 tests.AddRange(QaPlaytestFixTests.RunAll());
@@ -816,6 +818,7 @@ tests.AddRange(DialogueCharacterStateTests.RunAll());
 tests.AddRange(WiredSystemsTests.RunAll());
 tests.AddRange(ForbiddenTermsTests.RunAll());
 tests.AddRange(EnvVarRenameTests.RunAll());
+tests.AddRange(ArrivalPersistenceTests.RunAll());
 
 if (listOnly)
 {

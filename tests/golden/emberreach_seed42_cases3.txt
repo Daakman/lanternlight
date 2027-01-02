@@ -857,10 +857,10 @@ Acolyte Vale  Case-Scribe
 Acolyte Bren  Ash-Warden
 
 Characteristic advances
-- Int: Costs 100 XP. Next step: simple.
-- Wp: Costs 100 XP. Next step: simple.
-- Per: Costs 100 XP. Next step: simple.
-- Prs: Costs 250 XP. Next step: simple.
+- Intelligence (INT): Costs 100 XP. Next step: simple.
+- Willpower (WP): Costs 100 XP. Next step: simple.
+- Perception (PER): Costs 100 XP. Next step: simple.
+- Presence (PRS): Costs 250 XP. Next step: simple.
 Skill training
 - Lore Fall: Costs 300 XP. Next training: +20.
 - Lore Hollow: lore_hollow is already at +20
@@ -877,13 +877,13 @@ Talents
 Actions
 1. Review Acolyte Vale
 2. Review Acolyte Bren
-3. Advance Int
+3. Advance Intelligence (INT)
    Costs 100 XP. Next step: simple.
-4. Advance Wp
+4. Advance Willpower (WP)
    Costs 100 XP. Next step: simple.
-5. Advance Per
+5. Advance Perception (PER)
    Costs 100 XP. Next step: simple.
-6. Advance Prs
+6. Advance Presence (PRS)
    Costs 250 XP. Next step: simple.
 7. Train Lore Fall
    Costs 300 XP. Next training: +20.
@@ -913,10 +913,10 @@ Acolyte Vale  Case-Scribe
 Acolyte Bren  Ash-Warden
 
 Characteristic advances
-- Int: Costs 100 XP. Next step: simple.
-- Wp: Costs 100 XP. Next step: simple.
-- Per: Costs 100 XP. Next step: simple.
-- Prs: Costs 250 XP. Next step: simple.
+- Intelligence (INT): Costs 100 XP. Next step: simple.
+- Willpower (WP): Costs 100 XP. Next step: simple.
+- Perception (PER): Costs 100 XP. Next step: simple.
+- Presence (PRS): Costs 250 XP. Next step: simple.
 Skill training
 - Lore Fall: Costs 300 XP. Next training: +20.
 - Lore Hollow: lore_hollow is already at +20
@@ -933,13 +933,13 @@ Talents
 Actions
 1. Review Acolyte Vale
 2. Review Acolyte Bren
-3. Advance Int
+3. Advance Intelligence (INT)
    Costs 100 XP. Next step: simple.
-4. Advance Wp
+4. Advance Willpower (WP)
    Costs 100 XP. Next step: simple.
-5. Advance Per
+5. Advance Perception (PER)
    Costs 100 XP. Next step: simple.
-6. Advance Prs
+6. Advance Presence (PRS)
    Costs 250 XP. Next step: simple.
 7. Train Lore Fall
    Costs 300 XP. Next training: +20.
@@ -4424,8 +4424,8 @@ What unfolded
 The broker's name is enough. You leave the annex for the exchange, where a shuttered lantern sign hangs over a second book.
 
 Actions
-1. Question Ash broker
-   Open a conversation with Ash broker and choose a question to ask.
+1. Question Broker Vell
+   Open a conversation with Broker Vell and choose a question to ask.
 2. Offer the brokers a quiet Curia leak for the second book  [Diplomacy]
    Offer the brokers a quiet Curia leak for the second book.
 3. Kick the exchange doors and take the floor
@@ -4438,7 +4438,7 @@ Actions
    Choose one of three save slots.
 ```
 
-Chosen: Question Ash broker
+Chosen: Question Broker Vell
 
 ## Case — Ash-Broker Exchange
 
@@ -4452,7 +4452,7 @@ Discretion 5  ·  Lanternate Seal: badge of office. Formal invocations are spent
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
 Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Oath Speaker. Currently accompanying the retinue.
 
-Conversation with Ash broker
+Conversation with Broker Vell
 The broker does not look up from the tins. "Customers buy ash. The Lanternate buys names. I sell neither at this hour."
 
 Actions
@@ -4461,7 +4461,7 @@ Actions
 2. Ask what the tins of ash are for
    Ask the broker what the ranked tins hold and who buys them.
 3. Finish speaking / Step back
-   End the conversation with Ash broker and return to the scene's main actions.
+   End the conversation with Broker Vell and return to the scene's main actions.
 4. Inspect Loadout
 5. Safe House
 6. Save Game
@@ -4480,7 +4480,7 @@ Discretion 5  ·  Lanternate Seal: badge of office. Formal invocations are spent
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
 Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Oath Speaker. Currently accompanying the retinue.
 
-Conversation with Ash broker
+Conversation with Broker Vell
 The broker does not look up from the tins. "Customers buy ash. The Lanternate buys names. I sell neither at this hour."
 
 Actions
@@ -4489,7 +4489,7 @@ Actions
 2. Ask what the tins of ash are for
    Ask the broker what the ranked tins hold and who buys them.
 3. Finish speaking / Step back
-   End the conversation with Ash broker and return to the scene's main actions.
+   End the conversation with Broker Vell and return to the scene's main actions.
 4. Inspect Loadout
 5. Safe House
 6. Save Game
@@ -4510,7 +4510,7 @@ Discretion 5  ·  Lanternate Seal: badge of office. Formal invocations are spent
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
 Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Oath Speaker. Currently accompanying the retinue.
 
-Conversation with Ash broker
+Conversation with Broker Vell
 The broker does not look up from the tins. "Customers buy ash. The Lanternate buys names. I sell neither at this hour."
 
 What unfolded
@@ -4520,7 +4520,7 @@ Actions
 1. Ask what the tins of ash are for
    Ask the broker what the ranked tins hold and who buys them.
 2. Finish speaking / Step back
-   End the conversation with Ash broker and return to the scene's main actions.
+   End the conversation with Broker Vell and return to the scene's main actions.
 3. Inspect Loadout
 4. Safe House
 5. Save Game
@@ -4539,7 +4539,7 @@ Discretion 5  ·  Lanternate Seal: badge of office. Formal invocations are spent
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
 Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Oath Speaker. Currently accompanying the retinue.
 
-Conversation with Ash broker
+Conversation with Broker Vell
 The broker does not look up from the tins. "Customers buy ash. The Lanternate buys names. I sell neither at this hour."
 
 What unfolded
@@ -4549,7 +4549,7 @@ Actions
 1. Ask what the tins of ash are for
    Ask the broker what the ranked tins hold and who buys them.
 2. Finish speaking / Step back
-   End the conversation with Ash broker and return to the scene's main actions.
+   End the conversation with Broker Vell and return to the scene's main actions.
 3. Inspect Loadout
 4. Safe House
 5. Save Game
@@ -4570,7 +4570,7 @@ Discretion 5  ·  Lanternate Seal: badge of office. Formal invocations are spent
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
 Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Oath Speaker. Currently accompanying the retinue.
 
-Conversation with Ash broker
+Conversation with Broker Vell
 The broker does not look up from the tins. "Customers buy ash. The Lanternate buys names. I sell neither at this hour."
 
 What unfolded
@@ -4578,7 +4578,7 @@ The broker counts the tins with his eyes, his hand never leaving the second book
 
 Actions
 1. Finish speaking / Step back
-   End the conversation with Ash broker and return to the scene's main actions.
+   End the conversation with Broker Vell and return to the scene's main actions.
 2. Inspect Loadout
 3. Safe House
 4. Save Game
@@ -4597,7 +4597,7 @@ Discretion 5  ·  Lanternate Seal: badge of office. Formal invocations are spent
 Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  ·  Armour: Padded Hab-Vest (Body AP 2)  ·  Field Apothecary Kit (3 uses)
 Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Oath Speaker. Currently accompanying the retinue.
 
-Conversation with Ash broker
+Conversation with Broker Vell
 The broker does not look up from the tins. "Customers buy ash. The Lanternate buys names. I sell neither at this hour."
 
 What unfolded
@@ -4605,7 +4605,7 @@ The broker counts the tins with his eyes, his hand never leaving the second book
 
 Actions
 1. Finish speaking / Step back
-   End the conversation with Ash broker and return to the scene's main actions.
+   End the conversation with Broker Vell and return to the scene's main actions.
 2. Inspect Loadout
 3. Safe House
 4. Save Game
@@ -4627,7 +4627,7 @@ Weapon: Enforcer rifle · 1d10+1 · pen 1 · range normal · semi-automatic  · 
 Acolyte Bren is the field acolyte Magister Ivelle assigned to this retinue. Specialty: Oath Speaker. Currently accompanying the retinue.
 
 What unfolded
-You finish speaking with Ash broker and step back.
+You finish speaking with Broker Vell and step back.
 
 Actions
 1. Offer the brokers a quiet Curia leak for the second book  [Diplomacy]
