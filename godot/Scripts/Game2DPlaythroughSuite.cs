@@ -3,6 +3,7 @@ using VesperInquest.Core;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
@@ -654,6 +655,114 @@ public partial class Game2DPlaythroughSuite : Control
         h.AssertEveryChoiceReachable();
     }
 
+    static async Task SaveViaUi(Game2DUiHarness h, string slot)
+    {
+        await h.Press("Save Game");
+        h.Assert(h.Screen == ShellScreen.Save, "Save Game did not open for arrival test");
+        if (h.ButtonLabels().Any(label => label.Contains("Overwrite " + slot)))
+            await h.Press("Overwrite " + slot);
+        else
+            await h.Press("Save to " + slot);
+        h.AssertSaveV2(slot);
+        h.Assert(h.Screen == ShellScreen.Case, "saving did not return to the case: " + h.Screen);
+    }
+
+    static void AssertSavedArrival(Game2DUiHarness h, string slot, bool dismissed, string scene)
+    {
+        using var doc = JsonDocument.Parse(h.ReadSaveJson(slot));
+        var shell = doc.RootElement.GetProperty("payload").GetProperty("shell");
+        h.Assert(shell.TryGetProperty("arrival_dismissed", out var flag) && flag.GetBoolean() == dismissed,
+            $"saved arrival_dismissed mismatch for {slot}");
+        h.Assert(shell.TryGetProperty("arrival_scene_id", out var id) && id.GetString() == scene,
+            $"saved arrival_scene_id mismatch for {slot}");
+    }
+
+    static async Task ArrivalBannerSurvivesDrawerTileRefreshAndSave(Game2DUiHarness h)
+    {
+        await h.FinishCharGenWithoutBrenDecision();
+        var prose = h.Shell.Case().Prose;
+        h.Assert(!string.IsNullOrEmpty(prose), "arrival prose missing");
+        h.Assert(h.Ui.ExploreHud.NoticeVisible, "arrival notice panel not visible after Begin");
+        h.Assert(h.Ui.ExploreNotice == prose, "arrival banner did not show scene prose: " + h.Ui.ExploreNotice);
+        h.Assert(h.Ui.OutcomeDrawerVisible, "arrival drawer missing after Begin");
+        await h.Press("Close");
+        h.Assert(!h.Ui.OutcomeDrawerVisible, "first drawer Close did not dismiss the drawer");
+        h.Assert(h.Ui.ExploreNotice == prose, "closing the drawer hid the arrival banner: " + h.Ui.ExploreNotice);
+        var empty = h.Ui.Explore.View.Tiles.FirstOrDefault(tile =>
+            !tile.Impassable
+            && h.Ui.Explore.View.InteractableAt(tile.X, tile.Y) is null
+            && !h.Ui.Explore.View.Actors.Any(actor => actor.X == tile.X && actor.Y == tile.Y));
+        h.Assert(empty is not null, "no empty tile to click");
+        await h.ClickExplore(empty!.X, empty.Y);
+        h.Assert(h.Ui.ExploreNotice == prose, "clicking an empty tile hid the arrival banner: " + h.Ui.ExploreNotice);
+        h.Ui.Refresh();
+        await h.Frames(2);
+        h.Assert(h.Ui.ExploreNotice == prose, "UI refresh hid the arrival banner: " + h.Ui.ExploreNotice);
+        await SaveViaUi(h, "slot_3");
+        h.Assert(h.Ui.ExploreNotice == prose, "opening/saving hid the arrival banner: " + h.Ui.ExploreNotice);
+        await h.Press("Dismiss");
+        h.Assert(h.Ui.ExploreNotice != prose, "Dismiss did not hide the arrival banner");
+        h.Ui.Refresh();
+        await h.Frames(2);
+        h.Assert(h.Ui.ExploreNotice != prose, "arrival banner came back after Dismiss");
+    }
+
+    static async Task DismissedArrivalStaysDismissedAfterFreshLoad(Game2DUiHarness h)
+    {
+        await h.FinishCharGenWithoutBrenDecision();
+        var prose = h.Shell.Case().Prose;
+        h.Assert(h.Ui.ExploreNotice == prose, "arrival banner missing before dismiss");
+        await h.Press("Dismiss");
+        h.Assert(h.Ui.ExploreNotice != prose, "Dismiss did not hide the arrival banner");
+        await SaveViaUi(h, "slot_3");
+        AssertSavedArrival(h, "slot_3", dismissed: true, scene: "magister_briefing");
+        var fresh = await h.RebootFresh();
+        try
+        {
+            await fresh.Press("Load Saved Game");
+            await fresh.Press("Load slot_3");
+            fresh.Assert(fresh.Screen == ShellScreen.Case, "fresh load did not restore the case: " + fresh.Screen);
+            fresh.Assert(fresh.Shell.ArrivalDismissed, "fresh load lost the dismissed arrival state");
+            fresh.Assert(fresh.Shell.ArrivalSceneId == "magister_briefing", "fresh load lost the arrival scene");
+            fresh.Assert(fresh.Ui.ExploreNotice != prose, "dismissed arrival banner reappeared after fresh load: " + fresh.Ui.ExploreNotice);
+            // Travel is gated on the Bren duty decision, which the
+            // no-decision chargen path deliberately leaves open.
+            fresh.Shell.ChooseCase("take_bren_along");
+            fresh.Ui.Refresh();
+            await fresh.Frames(2);
+            await fresh.Choose("[Travel → Pier Nine]");
+            fresh.Assert(fresh.Shell.Case().SceneId != "magister_briefing", "travel did not leave the study");
+            fresh.Assert(fresh.Ui.ExploreNotice == fresh.Shell.Case().Prose,
+                "a different scene did not show its own arrival banner: " + fresh.Ui.ExploreNotice);
+        }
+        finally
+        {
+            fresh.Dispose();
+        }
+    }
+
+    static async Task VisibleArrivalSurvivesFreshLoad(Game2DUiHarness h)
+    {
+        await h.FinishCharGenWithoutBrenDecision();
+        var prose = h.Shell.Case().Prose;
+        h.Assert(h.Ui.ExploreNotice == prose, "arrival banner missing before save");
+        await SaveViaUi(h, "slot_2");
+        AssertSavedArrival(h, "slot_2", dismissed: false, scene: "magister_briefing");
+        var fresh = await h.RebootFresh();
+        try
+        {
+            await fresh.Press("Load Saved Game");
+            await fresh.Press("Load slot_2");
+            fresh.Assert(fresh.Screen == ShellScreen.Case, "fresh load did not restore the case: " + fresh.Screen);
+            fresh.Assert(!fresh.Shell.ArrivalDismissed, "fresh load marked a visible arrival dismissed");
+            fresh.Assert(fresh.Ui.ExploreNotice == prose, "visible arrival banner did not survive fresh load: " + fresh.Ui.ExploreNotice);
+        }
+        finally
+        {
+            fresh.Dispose();
+        }
+    }
+
     static int CountOccurrences(string text, string needle)
     {
         if (string.IsNullOrEmpty(needle)) return 0;
@@ -680,6 +789,9 @@ public partial class Game2DPlaythroughSuite : Control
             ("lantern-spark reroll survives drawer dismiss", LanternSparkRerollSurvivesDrawerDismiss),
             ("safe house station close button", SafeHouseStationCloseButton),
             ("outcome drawer continue buttons stay unique", OutcomeDrawerContinueButtonsStayUnique),
+            ("arrival banner survives drawer, tile, refresh, and save", ArrivalBannerSurvivesDrawerTileRefreshAndSave),
+            ("dismissed arrival stays dismissed after fresh load", DismissedArrivalStaysDismissedAfterFreshLoad),
+            ("visible arrival survives fresh load", VisibleArrivalSurvivesFreshLoad),
         };
         var failures = 0;
         foreach (var (name, run) in strategies)

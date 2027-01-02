@@ -47,7 +47,16 @@ public static class VesperButtonStyles
         button.AddThemeStyleboxOverride("normal", MakeStyle(Panel, Gold, marginHorizontal, marginVertical));
         button.AddThemeStyleboxOverride("hover", MakeStyle(Hover, Gold, marginHorizontal, marginVertical));
         button.AddThemeStyleboxOverride("pressed", MakeStyle(Pressed, Gold, marginHorizontal, marginVertical));
-        button.AddThemeStyleboxOverride("focus", MakeStyle(Hover, Gold, marginHorizontal, marginVertical));
+        // Keyboard focus differs from hover: a thicker, brighter border
+        // on the panel background so focus is visible even when the
+        // pointer is also over the button.
+        var focus = MakeStyle(Panel, new Color("ffe98a"), marginHorizontal, marginVertical);
+        focus.DrawCenter = false;
+        focus.BorderWidthBottom = 2;
+        focus.BorderWidthTop = 2;
+        focus.BorderWidthLeft = 2;
+        focus.BorderWidthRight = 2;
+        button.AddThemeStyleboxOverride("focus", focus);
         button.AddThemeStyleboxOverride("disabled", MakeStyle(Disabled, DisabledBorder, marginHorizontal, marginVertical));
     }
 }

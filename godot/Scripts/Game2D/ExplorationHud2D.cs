@@ -247,6 +247,7 @@ public partial class ExplorationHud2D : CanvasLayer
         _rerollRecover.MouseFilter = visible ? Control.MouseFilterEnum.Stop : Control.MouseFilterEnum.Ignore;
     }
 
+    public bool NoticeVisible => _noticePanel.Visible;
     public string NoticeText => _noticePanel.Visible ? _notice.Text : "";
 
     public void ShowNotice(string text)

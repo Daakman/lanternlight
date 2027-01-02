@@ -84,6 +84,8 @@ public partial class CombatHud2D : CanvasLayer
         _log = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         logScroll.AddChild(_log);
         rightCol.AddChild(logScroll);
+        // Separate the end of the scrolling log from the terrain legend.
+        rightCol.AddChild(new Control { CustomMinimumSize = new Vector2(0, 10), MouseFilter = Control.MouseFilterEnum.Ignore });
         _legend = MakeLabel("Half cover · Full cover · Wall · Reachable · Attackable", 11, Muted);
         rightCol.AddChild(_legend);
 

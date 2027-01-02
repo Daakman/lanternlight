@@ -138,41 +138,125 @@ public partial class Game2D : Node2D
                 || outcome.Contains(_shell.LastMessage, StringComparison.Ordinal)
                 || _shell.LastMessage.Contains(outcome, StringComparison.Ordinal));
         var hideDialogueRerollNotice = inDialogue && caseView is { PendingReroll: true };
+        // A load or a new campaign bumps the core arrival revision; drop
+        // local tracking so the arrival is re-evaluated from the restored
+        // state instead of keeping stale UI state for the same scene.
+        if (_arrivalRevision != _shell.ArrivalRevision)
+        {
+            _arrivalRevision = _shell.ArrivalRevision;
+            _arrivalKey = "";
+            _arrivalSceneId = "";
+            _arrivalBaselineMessage = "";
+            _arrivalPending = false;
+            _arrivalShown = false;
+            _arrivalDismissed = false;
+        }
         var arrival = ArrivalText(hubView, caseView);
+        var arrivalScene = ArrivalSceneId(hubView, caseView);
         if (arrival is { } arrived && arrived.Key != _arrivalKey)
         {
             _arrivalKey = arrived.Key;
-            _arrivalPending = true;
+            _arrivalSceneId = arrivalScene;
+            _arrivalBaselineMessage = _shell.LastMessage;
+            // A restored dismissal for this exact scene suppresses the
+            // banner; any other scene (or no record) is a fresh arrival.
+            _arrivalDismissed = !string.IsNullOrEmpty(arrivalScene)
+                && string.Equals(_shell.ArrivalSceneId, arrivalScene, StringComparison.Ordinal)
+                && _shell.ArrivalDismissed;
+            _arrivalPending = !_arrivalDismissed;
+            _arrivalShown = false;
+            if (!_arrivalDismissed) SyncArrivalState(false);
         }
+        var arrivalHandled = false;
         if (_arrivalPending && arrival is { } current && current.Key == _arrivalKey
             && !string.IsNullOrEmpty(current.Text) && !inDialogue && !confrontationUp)
         {
-            // Arrival text from the case scene / Safe House data, shown
-            // once per arrival in the click-through notice banner. The
-            // Dismiss button or Escape clears it; it never reappears for
-            // the same arrival, so later LastMessage notices take over.
+            // Arrival text from the case scene / Safe House data, shown in
+            // the click-through notice banner until Dismiss or Escape. The
+            // LastMessage present now is the baseline: only a genuinely
+            // newer message replaces the banner.
             _arrivalPending = false;
             _arrivalShown = true;
+            _arrivalDismissed = false;
+            _arrivalBaselineMessage = _shell.LastMessage;
             _exploreHud.ShowNotice(current.Text);
             _noticeUntilMs = 0;
+            SyncArrivalState(false);
+            arrivalHandled = true;
         }
-        else if (!confrontationUp
-            && !hideDialogueRerollNotice
-            && !dismissedOutcome
-            && !string.IsNullOrEmpty(_shell.LastMessage)
-            && !string.Equals(_shell.LastMessage, drawerText, StringComparison.Ordinal)
-            && (string.IsNullOrEmpty(drawerText) || !drawerText.Contains(_shell.LastMessage, StringComparison.Ordinal)))
+        else if (_arrivalShown && arrival is { } sticky && sticky.Key == _arrivalKey
+            && !string.IsNullOrEmpty(sticky.Text) && !inDialogue && !confrontationUp)
         {
-            _arrivalShown = false;
-            _exploreHud.ShowNotice(_shell.LastMessage);
-            _noticeUntilMs = 0;
+            var newerMessage = !string.Equals(_shell.LastMessage, _arrivalBaselineMessage, StringComparison.Ordinal)
+                && !IsSaveConfirmation(_shell.LastMessage);
+            if (newerMessage)
+            {
+                // A newer message replaces the banner; mark the arrival
+                // dismissed so it does not come back for this scene.
+                _arrivalShown = false;
+                _arrivalDismissed = true;
+                SyncArrivalState(true);
+            }
+            else
+            {
+                // Same arrival, same baseline message (or a save
+                // confirmation): keep the banner through drawer closes,
+                // tile clicks, save round trips, and UI refreshes.
+                _exploreHud.ShowNotice(sticky.Text);
+                _noticeUntilMs = 0;
+                arrivalHandled = true;
+            }
         }
-        else if (_noticeUntilMs == 0)
+        else if (_arrivalShown && (inDialogue || confrontationUp))
         {
+            // Hide temporarily; dialogue or a confrontation without a new
+            // message should not silently dismiss the arrival banner.
             _arrivalShown = false;
-            _exploreHud.HideNotice();
+            var newerMessage = !string.Equals(_shell.LastMessage, _arrivalBaselineMessage, StringComparison.Ordinal)
+                && !IsSaveConfirmation(_shell.LastMessage);
+            if (newerMessage)
+            {
+                _arrivalDismissed = true;
+                SyncArrivalState(true);
+            }
+            else
+                _arrivalPending = true;
+        }
+        if (!arrivalHandled)
+        {
+            if (!confrontationUp
+                && !hideDialogueRerollNotice
+                && !dismissedOutcome
+                && !string.IsNullOrEmpty(_shell.LastMessage)
+                && !string.Equals(_shell.LastMessage, drawerText, StringComparison.Ordinal)
+                && (string.IsNullOrEmpty(drawerText) || !drawerText.Contains(_shell.LastMessage, StringComparison.Ordinal)))
+            {
+                _arrivalShown = false;
+                _exploreHud.ShowNotice(_shell.LastMessage);
+                _noticeUntilMs = 0;
+            }
+            else if (_noticeUntilMs == 0)
+            {
+                _arrivalShown = false;
+                _exploreHud.HideNotice();
+            }
         }
     }
+
+    static string ArrivalSceneId(HubView? hubView, CaseView? caseView)
+    {
+        if (caseView is not null && !string.IsNullOrEmpty(caseView.SceneId))
+            return caseView.SceneId;
+        if (hubView is not null && !string.IsNullOrEmpty(hubView.SafehouseName))
+            return "hub:" + hubView.SafehouseName;
+        return "";
+    }
+
+    // Saving writes "Saved slot ..." as LastMessage, but a save (like
+    // merely opening the save screen) must not discard an undismissed
+    // arrival banner on its own.
+    static bool IsSaveConfirmation(string message) =>
+        message.StartsWith("Saved slot ", StringComparison.Ordinal);
 
     /// <summary>Existing scene/room arrival text for the notice banner:
     /// the case scene's prose, or the Safe House place description.</summary>
@@ -352,6 +436,9 @@ public partial class Game2D : Node2D
 
     void ShowExploreNotice(string text)
     {
+        // A transient tile note must not clobber an undismissed arrival
+        // banner; the banner owns the notice band until it is dismissed.
+        if (_arrivalShown || _arrivalPending) return;
         _exploreHud.ShowNotice(text);
         _noticeUntilMs = Time.GetTicksMsec() + 1600;
     }

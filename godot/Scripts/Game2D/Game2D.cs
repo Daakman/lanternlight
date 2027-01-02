@@ -72,8 +72,12 @@ public partial class Game2D : Node2D
     IsoRoomPick? _queuedPick;
     double _noticeUntilMs;
     string _arrivalKey = "";
+    string _arrivalSceneId = "";
+    string _arrivalBaselineMessage = "";
     bool _arrivalPending;
     bool _arrivalShown;
+    bool _arrivalDismissed;
+    int _arrivalRevision = -1;
     public string ExploreNotice => _exploreHud.NoticeText;
 
     public int SeedOverride { get; set; }
@@ -504,6 +508,16 @@ public partial class Game2D : Node2D
     {
         _arrivalPending = false;
         _arrivalShown = false;
+        _arrivalDismissed = true;
+        _noticeUntilMs = 0;
+        SyncArrivalState(true);
         _exploreHud.HideNotice();
+    }
+
+    void SyncArrivalState(bool dismissed)
+    {
+        if (string.IsNullOrEmpty(_arrivalSceneId)) return;
+        _shell.SetArrivalState(_arrivalSceneId, dismissed);
+        _arrivalRevision = _shell.ArrivalRevision;
     }
 }
