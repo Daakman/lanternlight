@@ -781,6 +781,7 @@ tests.AddRange(CaseEngineTests.RunAll());
 tests.AddRange(CharGenTests.RunAll());
 tests.AddRange(DowntimeTests.RunAll());
 tests.AddRange(CampaignTests.RunAll());
+tests.AddRange(CampaignRefactorSuite.RunAll());
 tests.AddRange(TacticalGridTests.RunAll());
 tests.AddRange(TacticalLoopTests.RunAll());
 tests.AddRange(TurnOrderRulesTests.RunAll());
