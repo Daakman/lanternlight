@@ -75,16 +75,16 @@ static class PersistenceSlotTests
             {
                 Directory.CreateDirectory(dir);
                 var envelope = PersistenceTestSupport.ValidEnvelope();
-                PersistenceTestSupport.True(SaveLoad.SaveSlot(dir, "b_slot", envelope)["ok"] is true);
-                PersistenceTestSupport.True(SaveLoad.SaveSlot(dir, "A_slot", envelope)["ok"] is true);
-                PersistenceTestSupport.True(SaveLoad.SaveSlot(dir, "a_slot", envelope)["ok"] is true);
+                PersistenceTestSupport.True(SaveLoad.SaveSlot(dir, "slot_c", envelope)["ok"] is true);
+                PersistenceTestSupport.True(SaveLoad.SaveSlot(dir, "slot_a", envelope)["ok"] is true);
+                PersistenceTestSupport.True(SaveLoad.SaveSlot(dir, "slot_B", envelope)["ok"] is true);
                 File.WriteAllText(Path.Combine(dir, "bad name.json"), "{}");
                 File.WriteAllText(Path.Combine(dir, "notes.txt"), "nope");
                 File.WriteAllText(Path.Combine(dir, LegacySaveDirectoryMigration.MigrationMarkerFileName), "marker");
                 var listed = SaveLoad.ListSlots(dir);
                 PersistenceTestSupport.True(listed["ok"] is true);
                 var names = ((List<object?>)listed["slots"]!).Select(s => Convert.ToString(s)).ToList();
-                PersistenceTestSupport.Eq("A_slot,a_slot,b_slot", string.Join(",", names));
+                PersistenceTestSupport.Eq("slot_B,slot_a,slot_c", string.Join(",", names));
             }
             finally { PersistenceTestSupport.Cleanup(dir); }
         });
