@@ -33,14 +33,15 @@ static class HarnessArtifactTests
             {
                 var path = Path.Combine(testsDir, fixture.Name);
                 HarnessSupport.True(File.Exists(path), "missing " + fixture.Name);
-                var bytes = File.ReadAllBytes(path);
+                // Windows checkouts may rewrite JSON LF to CRLF. Pin the committed LF bytes.
+                var bytes = LfBytes(File.ReadAllBytes(path));
                 HarnessSupport.Eq(fixture.Bytes, bytes.Length, fixture.Name + " size");
                 HarnessSupport.Eq(fixture.Sha256, HarnessSupport.Sha256Hex(bytes), fixture.Name + " sha256");
             }
             var prior = File.ReadAllBytes(Path.Combine(testsDir, "prior_v1_gameshell_save.json"));
             HarnessSupport.Eq(8085, prior.Length, "prior v1 size");
             HarnessSupport.Eq("04ad5688b450767ee86711151592bd589c52a51a0cede6ce638b52a277af1668", HarnessSupport.Sha256Hex(prior));
-            HarnessSupport.True(prior[^1] != (byte)'\n', "prior v1 fixture must have no trailing newline");
+            HarnessSupport.True(prior[^1] != (byte)'\n' && prior[^1] != (byte)'\r', "prior v1 fixture must have no trailing newline");
         });
 
         Test("Harness-INV-26 Tests link FuzzSupport PlayerScreen and ActionGuard", () =>
@@ -106,5 +107,18 @@ static class HarnessArtifactTests
         });
 
         return tests;
+    }
+
+    static byte[] LfBytes(byte[] bytes)
+    {
+        if (!bytes.Contains((byte)'\r')) return bytes;
+        var lf = new List<byte>(bytes.Length);
+        for (var i = 0; i < bytes.Length; i++)
+        {
+            if (bytes[i] == (byte)'\r' && i + 1 < bytes.Length && bytes[i + 1] == (byte)'\n')
+                continue;
+            lf.Add(bytes[i]);
+        }
+        return lf.ToArray();
     }
 }
