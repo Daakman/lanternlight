@@ -1,5 +1,7 @@
 # Stage 3 — Input subsystem spec
 
+> **Stage 3R.** This spec is amended by `docs/refactor/stage3-reconciliation.md`. Where this file and that reconciliation disagree, the reconciliation wins. Invariant ids are unchanged. Amended invariants are marked `(amended)`.
+
 Doc-only design for the Input subsystem of the Vesper Inquest clean-room port.
 Zero behaviour change. Implementation agents port; they do not fix bugs, unify
 APIs, or refresh `tests/golden/emberreach_seed42_cases3.txt`.
@@ -81,8 +83,7 @@ Blueprint §8.2 says “combat HUD 0”. `CombatHud2D` never assigns `Layer`.
 Godot 4 `CanvasLayer.Layer` defaults to **1**. Background is `-1`
 (`Game2D.cs:126`), narrative overlay `10` / sparks `12`
 (`Game2DScreens.cs:413-418`), exploration HUD `11` (`ExplorationHud2D.cs:65`).
-**Assumption:** preserve the live default layer **1** for combat HUD. Do not
-“correct” it to 0.
+**Ruling (Stage 3R Input Q2):** preserve the live default layer **1** for combat HUD. Do not correct it to 0.
 
 **Q3. `ShellScreen` and view DTOs are not yet under Catalog.**
 Blueprint §3 says Hud and Input read view DTOs from Catalog, not Session.

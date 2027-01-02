@@ -1,5 +1,7 @@
 # Vesper Inquest — Stage 3 Rules subsystem spec
 
+> **Stage 3R.** This spec is amended by `docs/refactor/stage3-reconciliation.md`. Where this file and that reconciliation disagree, the reconciliation wins. Invariant ids are unchanged. Amended invariants are marked `(amended)`.
+
 Doc-only design for the Rules subsystem of the clean-room port. **Zero behaviour change.** This file is the implementation and test contract for Rules. A later agent implements from this file plus the current Rules-owned sources. A third agent writes tests from this file without seeing design notes.
 
 **Inputs.** Stage 2 blueprint `docs/refactor/stage2-blueprint.md` on `cursor/refactor-stage2-blueprint-cee8` (PR #27). Current sources assigned to Rules in blueprint §10, plus the Catalog and Rng public surfaces the blueprint defines.
@@ -75,11 +77,11 @@ The blueprint is internally tense. Each item records the conflict and the least 
 
 **Rules-OBQ-02. `ResolveAttack` calls Grid and Combat helpers.** `TacticalLoopAttack.cs` is Rules-owned, but `ResolveAttack` calls `TacticalGrid.ChebyshevDistance`, `EvaluateMeleeEngagement`, `EvaluateRangedShot`, `ReadyWeapon`, `SpendAmmo`, `AttackModifierFromConditions`, `ShouldPausePlayerReaction`, `MaybeReact`, and `Log`. Rules may not depend on Grid or Combat. Combat’s public surface still lists `TacticalLoop.ResolveAttack`. **Assumption:** Rules owns the resolution math listed in §2.3 `CombatResolution` (locations, jam, Volley/Sweep hit counts, soak, `ApplyWounds`, Wound Severity, Last Wick, `critical_survive` fork). Combat keeps `TacticalLoop.ResolveAttack` / `FinishAttack` as the encounter orchestrator that gathers Grid results, spends ammo, pauses or rolls reactions, then calls Rules. Until Combat step 6, the current `TacticalLoopAttack.cs` body stays byte-identical behind the `TacticalLoop` facade. Rules extraction must not change draw order or log strings.
 
-**Rules-OBQ-03. Encounter helpers inside `TacticalLoopCombat.cs`.** That Rules-owned file also contains `CurrentCombatant`, `Living`, `RefreshStatus`, `HalfMovePoints`, `CanAct`, `CanMove`, which match Combat’s turn-loop responsibility. **Assumption:** those helpers stay callable on `TacticalLoop` with current signatures. Rules implements the life/status predicates that `ApplyWounds` already calls (`RefreshLife`, `RefreshStatus`, `DropLastWick`). Combat may keep wrappers. Behaviour of Last Wick vs `Wounds > 0` stays as today (B11).
+**Rules-OBQ-03. Encounter helpers inside `TacticalLoopCombat.cs`.** That Rules-owned file also contains `CurrentCombatant`, `Living`, `RefreshStatus`, `HalfMovePoints`, `CanAct`, `CanMove`, which match Combat’s turn-loop responsibility. **Ruling (Stage 3R Rules-OBQ-03):** those helpers stay callable on `TacticalLoop` with current signatures. Combat implements `CurrentCombatant`, `Living`, `RefreshStatus`, `HalfMovePoints`, `CanAct`, and `CanMove`. Rules implements `RefreshLife`, `DropLastWick`, and `ApplyWounds`. Behaviour of Last Wick vs `Wounds > 0` stays as today (B11).
 
 **Rules-OBQ-04. Wound Severity lookup lives in Combat-owned `TacticalLoop.cs`.** `LookupCriticalInjury`, `CombatCatalog`, `HitLocations`, and the B40 default tables currently sit in `TacticalLoop.cs`. Blueprint §2.3 assigns Wound Severity to Rules and §11.4 creates `Rules/WoundSeverity.cs` and `Rules/HitLocations.cs`. **Assumption:** Rules owns hit-location tables, firing-mode fallbacks, burst progression fallbacks, jam thresholds, and Wound Severity lookup. `TacticalLoop.HitLocation` / `LookupCriticalInjury` remain facades. Catalog still loads `TacticalCombatCatalog`. Process-wide `_combatCatalog` bind behaviour stays (B33).
 
-**Rules-OBQ-05. Result DTOs live in Combat-owned `TacticalLoopResults.cs`.** `AttackResult`, `HitDetail`, `CriticalInjuryResult`, `ReactionResult`, `PendingReactionState` are constructed by Rules-owned attack code. **Assumption:** those types become Catalog contracts (same names, same fields, same `ToDictionary` keys and order). Rules may construct them. Combat still serializes encounters.
+**Rules-OBQ-05. Result DTOs live in Combat-owned `TacticalLoopResults.cs`.** `AttackResult`, `HitDetail`, `CriticalInjuryResult`, `ReactionResult`, `PendingReactionState` are constructed by Rules-owned attack code. **Ruling (Stage 3R Rules-OBQ-05):** those types become Catalog contracts (same names, same fields, same `ToDictionary` keys and order). Rules may construct them. Combat still serializes encounters. Combat does not own the type declarations.
 
 **Rules-OBQ-06. Calls into Entities and Persistence.** `Corruption.PurifyCorruption`, `Corruption.CleanseBlight`, `Powers.CanLearnPower`, and `Powers.LearnPower` call `Progression.EnsureProgressionState`. `Sparks.ReadSparks` calls `SaveLoad.Int`. Rules may not depend on Entities or Persistence. **Assumption:** observable snapshot mutations and integer parsing stay identical. Implementation reads Catalog contracts and inlines the same field updates / integer conversions. It does not call `Progression` or `SaveLoad` after the Rules folder exists. Callers that already ensured progression keep doing so.
 
@@ -91,7 +93,7 @@ The blueprint is internally tense. Each item records the conflict and the least 
 
 **Rules-OBQ-10. `MemberSnapshot.TakeDamage`.** Blueprint §2.5 lists `TakeDamage` on Entities’ `MemberSnapshot`. §3 places `MemberSnapshot` in Catalog contracts. **Assumption:** Rules calls the contract method `TakeDamage` for backlash and sheet condition ticks. Rules does not reimplement Entities roster logic.
 
-**Rules-OBQ-11. Grid types on encounter state.** `TacticalEncounterState.Board` is a Grid type. `ApplyWounds` / `RefreshLife` write `Board.Units[id].Alive` and `Fighting`. **Assumption:** those writes stay, using the Catalog/Grid board contract already on the encounter snapshot. Rules does not call pathing, LoS, or cover.
+**Rules-OBQ-11. Grid types on encounter state.** `TacticalEncounterState.Board` is a Grid type. `ApplyWounds` / `RefreshLife` write `Board.Units[id].Alive` and `Fighting`. **Ruling (Stage 3R Rules-OBQ-11):** those writes stay. `GridUnit` / `TacticalBoard` field bags live in Catalog contracts. Rules does not call pathing, LoS, or cover.
 
 ---
 
@@ -649,11 +651,11 @@ Each id is stable for tests.
 
 **Rules-INV-71.** `EnsureConditionState` sets `Fatigue = max(0, Fatigue)` and replaces a null Conditions map with `[]`.
 
-**Rules-INV-72.** `Living` (encounter) counts a combatant if `Alive` and (`Wounds > 0` or `last_wick_standing`) and faction-player match. `RefreshStatus` leaves `"retreated"` unchanged; else victory if no living enemies and some living players; defeat if no living players; else active.
+**Rules-INV-72.** (amended) Combat implements `Living` and `RefreshStatus`. `Living` (encounter) counts a combatant if `Alive` and (`Wounds > 0` or `last_wick_standing`) and faction-player match. `RefreshStatus` leaves `"retreated"` unchanged; else victory if no living enemies and some living players; defeat if no living players; else active. The `TacticalLoop` facade keeps the current signatures.
 
-**Rules-INV-73.** `CanAct` is false when dead, or when Wounds ≤ 0 without `last_wick_standing`, or when any catalog condition has `SkipTurn` or `!CanAct`. `CanMove` additionally requires every catalog condition to allow move.
+**Rules-INV-73.** (amended) Combat implements `CanAct` and `CanMove`. `CanAct` is false when dead, or when Wounds ≤ 0 without `last_wick_standing`, or when any catalog condition has `SkipTurn` or `!CanAct`. `CanMove` additionally requires every catalog condition to allow move. The `TacticalLoop` facade keeps the current signatures.
 
-**Rules-INV-74.** `HalfMovePoints` is `max(Movement.MinimumPoints, CharacteristicBonus(Agility))`.
+**Rules-INV-74.** (amended) Combat implements `HalfMovePoints`. The value is `max(Movement.MinimumPoints, CharacteristicBonus(Agility))`. The `TacticalLoop` facade keeps the current signature.
 
 **Rules-INV-75.** `WeaponRof`: `semi` → `WeaponRofSemi`, `full` → `WeaponRofFull`, else `WeaponRofSingle`.
 
@@ -933,7 +935,7 @@ Facades at old paths stay until a later cleanup; each facade is a thin forwarder
 | `src/VesperInquest.Core/Rules/CriticalInjuryApply.cs` | apply injury effects to `LoopCombatant` | 80 | `TacticalLoopCombat.cs` |
 | `src/VesperInquest.Core/Rules/VolleySweep.cs` | extra-hit count, burst locations, Sweep candidates | 90 | `TacticalLoopAttack.cs` |
 | `src/VesperInquest.Core/Rules/TacticalFatigue.cs` | LoopCombatant fatigue sync and condition add | 80 | `TacticalLoopCombat.cs` |
-| `src/VesperInquest.Core/Rules/EncounterLife.cs` | `RefreshStatus`, `Living`, `CanAct`, `CanMove`, `CurrentCombatant`, `HalfMovePoints` | 90 | `TacticalLoopCombat.cs` (Rules-OBQ-03) |
+| ~~`src/VesperInquest.Core/Rules/EncounterLife.cs`~~ | Withdrawn in Stage 3R: Combat owns `RefreshStatus`, `Living`, `CanAct`, `CanMove`, `CurrentCombatant`, `HalfMovePoints` | — | `TacticalLoopCombat.cs` (Rules-OBQ-03 amended) |
 | `src/VesperInquest.Core/Rules/CombatResolution.cs` | public Rules entry points Combat calls | 80 | blueprint §2.3 / §11.4 |
 | `src/VesperInquest.Core/Rules/AttackTargeting.cs` | target-number assembly once Grid/Combat supply context | 120 | `TacticalLoopAttack.cs` math |
 | `src/VesperInquest.Core/Rules/AttackFinish.cs` | hit loop, soak, wounds, result fill | 200 | `TacticalLoopAttack.cs` `FinishAttack` math |

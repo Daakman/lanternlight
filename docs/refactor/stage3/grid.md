@@ -1,5 +1,7 @@
 # Stage 3 — Grid subsystem spec
 
+> **Stage 3R.** This spec is amended by `docs/refactor/stage3-reconciliation.md`. Where this file and that reconciliation disagree, the reconciliation wins. Invariant ids are unchanged. Amended invariants are marked `(amended)`.
+
 Doc-only design for the Grid port. **Zero behaviour change.** This file is the implementer and tester contract for Grid. Citations `path:line` are against the Stage 2 game tree (`61f7c47` sources on `cursor/refactor-stage2-blueprint-cee8`).
 
 Game terms: retinue, Acolyte, Magister, Marksmanship, Chebyshev, Bresenham.
@@ -60,7 +62,7 @@ Almost every `TacticalGrid` query accepts a null catalog and resolves `catalog ?
 
 **OBQ-04 — GridUnit / TacticalBoard / IsoRoom* types.**  
 Blueprint Catalog contracts list `LoopCombatant` and view DTOs, not `GridUnit` or `IsoRoomView`. These types currently live in Grid-owned files.  
-**Assumption:** `GridUnit`, `TacticalBoard`, path/cover/melee records, and all `IsoRoom*` types stay Grid-owned. Catalog does not absorb them during the Grid step.
+**Ruling (Stage 3R Grid OBQ-04):** path/cover/melee records and all `IsoRoom*` types stay Grid-owned. `GridUnit` and `TacticalBoard` field bags move to Catalog contracts so Rules can write `Alive` / `Fighting` without a Rules → Grid edge. Grid keeps occupancy, path, LoS, cover methods, `FromJson`, and `ToDictionary`.
 
 **OBQ-05 — NPC colours and callsigns.**  
 `NpcBodyColor`, `NpcTrimColor`, `ExplorationCallsign`, and `RetinueBodyColorHex` live in `IsoRoomLayout.cs:626-694`. Hud owns label layout; Renderer owns drawing.  
@@ -731,8 +733,8 @@ If the extractor keeps original types in `VesperInquest.Core` and only moves fil
 
 | File | Single responsibility | Est. lines | Maps from |
 |---|---|---:|---|
-| `TacticalGridTypes.cs` | `TacticalGridException`, `GridUnit`, records | 180 | `TacticalGrid.cs:5-69`, `:208-220` |
-| `TacticalGridBoard.cs` | `TacticalBoard` occupancy, `FromJson`, `FromMap`, serialize | 200 | `TacticalGrid.cs:71-206` |
+| `TacticalGridTypes.cs` | Grid query records; `TacticalGridException` facade to Catalog contracts | 120 | `TacticalGrid.cs:5-69`, `:208-220` |
+| `TacticalGridBoard.cs` | `TacticalBoard` occupancy methods, `FromJson`, `FromMap`, serialize | 200 | `TacticalGrid.cs:71-206` |
 | `TacticalGridCatalogFacade.cs` | `Require`, `AsInt`, data-dir, load/validate facades, `_cached`, `GetMap`, `TerrainDef`, `DecodeMapTiles` | 160 | `TacticalGrid.cs:224-445` (validate body lives in Catalog; this file forwards) |
 | `TacticalGridPath.cs` | Dijkstra path, reachable, `MoveUnit`, passable, facing, Chebyshev | 200 | `TacticalGrid.cs:447-641` |
 | `TacticalGridLos.cs` | Bresenham, LoS, range band | 70 | `TacticalGrid.cs:450-469`, `:643-663` |

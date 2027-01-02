@@ -1,5 +1,7 @@
 # Stage 3 — Campaign subsystem spec
 
+> **Stage 3R.** This spec is amended by `docs/refactor/stage3-reconciliation.md`. Where this file and that reconciliation disagree, the reconciliation wins. Invariant ids are unchanged. Amended invariants are marked `(amended)`.
+
 Doc-only design for the Campaign slice of the Vesper Inquest clean-room port. **Zero behaviour change.** This file is the implementation and test contract for Campaign. It does not change code, tests, data, or any other subsystem.
 
 Inputs: `docs/refactor/stage2-blueprint.md` and the Campaign-owned sources `Campaign.cs`, `CaseEngine.cs`, `Downtime.cs`, `Investigation.cs`, plus the public surfaces Campaign already calls on Catalog, Rng, Rules, and Entities.
@@ -1176,7 +1178,7 @@ The blueprint boundary is kept. These are ambiguities or live DAG conflicts. Eac
 
 **Q1. Persistence helpers inside Campaign.**  
 `CaseEngine`, `Campaign`, and `Downtime` call `SaveLoad` helpers, including internal `NormalizeLegacyId` / `RenameLegacyKeys`. `Downtime.HubFromSave` calls `SaveLoad.DeserializeSave`. Blueprint §3 forbids Campaign → Persistence.  
-**Assumption:** public signatures stay. Helper **behaviour** stays. The extracting agent must not add a Campaign → Persistence project/folder edge. Until Persistence extraction, calls may still hit the current `SaveLoad` type. After both extractions, Persistence may pass already-parsed dictionaries into Campaign import, and Catalog contracts or a Campaign-local copy of the pure helpers may supply `Str` / `NormalizeLegacyId`. This spec does not move those helpers; it flags the conflict for the senior architect.
+**Ruling (Stage 3R Campaign Q1, EX-13):** public signatures stay. Helper behaviour stays. Campaign must not add a Campaign → Persistence folder edge. During the port, calls may hit the public `SaveLoad` facade. After step 8b, pure helpers live on Catalog `SaveCoerce`. Persistence may pass already-parsed dictionaries into Campaign import. `HubFromSave(object)` still accepts the current inputs and produces the same hub.
 
 **Q2. Catalog loaders vs Campaign public loaders.**  
 Blueprint §2.1 gives Catalog the load/validate halves of Campaign and Downtime. Blueprint §2.7 says keep `CaseEngine.StartCase`, `Campaign.StartCampaign`, `Downtime.CreateHub`. Current public `LoadCase` / `LoadCampaign` / `LoadDowntime` are Campaign methods.  
@@ -1192,7 +1194,7 @@ Blueprint §6.2 lists Downtime for “Rumors, meters”. Case-meter application 
 
 **Q5. Blueprint §11.8 file list vs 400-line ceiling.**  
 `Downtime.cs` is 1296 lines. Catalog validation alone is ~157 lines; hub state is ~209. The five listed downtime files can hold runtime logic, but load/validate plus hub state do not fit in `DowntimeHub.cs` under 400 lines.  
-**Assumption:** add `Campaign/DowntimeCatalog.cs` if needed to keep every file ≤ 400. If the senior architect forbids extra files, split validation across the listed downtime files without changing behaviour. This spec’s file plan records both.
+**Ruling (Stage 3R Campaign Q5):** add `Campaign/DowntimeCatalog.cs` for hub-side catalog helpers that are not load/validate. Catalog owns `Catalog/DowntimeCatalogLoad.cs`. Every Campaign `.cs` stays ≤ 400.
 
 **Q6. Two investigation models.**  
 `CaseEngine` clues/flags and `InvestigationState` boards both exist. Session uses both in different paths.  

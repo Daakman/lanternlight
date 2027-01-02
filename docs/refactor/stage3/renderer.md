@@ -1,5 +1,7 @@
 # Stage 3 — Renderer subsystem spec
 
+> **Stage 3R.** This spec is amended by `docs/refactor/stage3-reconciliation.md`. Where this file and that reconciliation disagree, the reconciliation wins. Invariant ids are unchanged. Amended invariants are marked `(amended)`.
+
 Doc-only design for the clean-room port of **Renderer**. Zero behaviour change. This document is the implementation contract: a later agent implements from it, and a third agent writes tests against it, without the Stage 1 audit or other subsystems' internals.
 
 **Base.** Branch `cursor/refactor-stage2-blueprint-cee8`, blueprint `docs/refactor/stage2-blueprint.md`. Citations `path:line` are against the game tree on that branch (same game sources as `main` at the blueprint's parent). Placeholder geometric tiles and tokens stay intentional.
@@ -1081,7 +1083,7 @@ The blueprint boundary is followed. These points are ambiguous or slightly wrong
 
 **Q1. `Renderer → Catalog` vs May-depend-on list.** §2.12 lists Session, Input, Hud, Grid. §3 also lists Catalog. Game2D loads iso rooms today. **Assumption:** Renderer may call the public iso-room load facade (`IsoRoomCatalog.Load` / later `CatalogSet.IsoRooms`) and may read Catalog contracts. It does not parse JSON itself.
 
-**Q2. Calls into Combat / Persistence / Entities types.** Game2D reads `GameShell.Encounter.Combatants` and `LoopCombatant` fields (`Game2DCombat.cs:17-28`), calls `BattleTargetClick.ShouldAttack` (`:39`), reads `PartyMember` / `MemberSnapshot` (`:52-53`), and both front ends call `LegacySaveDirectoryMigration.Migrate`. Those types are Combat, Entities, and Persistence. **Assumption:** keep the current public Core calls. Do not add new ones. Architecture tests should treat these as “Renderer may reference Core public contracts,” matching §2.12 “May reference Core,” until Session exposes equivalent facade members. Do not move `BattleTargetClick` into Renderer.
+**Q2. Calls into Combat / Persistence / Entities types.** Game2D reads `GameShell.Encounter.Combatants` and `LoopCombatant` fields (`Game2DCombat.cs:17-28`), calls `BattleTargetClick.ShouldAttack` (`:39`), reads `PartyMember` / `MemberSnapshot` (`:52-53`), and both front ends call `LegacySaveDirectoryMigration.Migrate`. Those types are Combat, Entities, and Persistence. **Ruling (Stage 3R Renderer Q2):** keep the current public Core calls. Snapshot and view types are Catalog contracts. `BattleTargetClick` stays Combat. `LegacySaveDirectoryMigration.Migrate` stays callable (EX-22). Do not add new Core calls. Do not move `BattleTargetClick` into Renderer.
 
 **Q3. `Game2DWidgets.cs` is a `Game2D` partial but Hud-owned.** FindDataDir, button factories, and chargen helpers live there. **Assumption:** Hud keeps that file. Renderer Game2D partials keep calling those methods. Renderer extraction must not edit `Game2DWidgets.cs`. Hud extraction must not change helper behaviour.
 

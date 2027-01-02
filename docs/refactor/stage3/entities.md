@@ -1,5 +1,7 @@
 # Vesper Inquest — Stage 3 Entities subsystem spec
 
+> **Stage 3R.** This spec is amended by `docs/refactor/stage3-reconciliation.md`. Where this file and that reconciliation disagree, the reconciliation wins. Invariant ids are unchanged. Amended invariants are marked `(amended)`.
+
 Doc-only design for the Entities slice of the clean-room port. **Zero behaviour change.** This file is the implementation and test contract for Entities. A later agent implements from this spec plus the current Entities-owned sources. A third agent writes tests from this spec without seeing the design notes.
 
 Source of the boundary: `docs/refactor/stage2-blueprint.md` on `cursor/refactor-stage2-blueprint-cee8`. Citations `path:line` are the current tree on that branch (game code identical to `61f7c47`).
@@ -60,7 +62,7 @@ The blueprint is followed as written. Where it is ambiguous, the least invasive 
 
 **OBQ-01. Snapshot type ownership vs Catalog contracts.**  
 §2.5 says Entities owns `Party` / `MemberSnapshot` / `RetinueParty`. §3 cycle-break says those snapshot types live in `src/VesperInquest.Core/Catalog/Contracts/` so Rules can read them without calling Entities. §11.2 lists Catalog files `Contracts/MemberSnapshot.cs` and `Contracts/RetinueParty.cs`. §11.6 lists Entities files `MemberSnapshotCore.cs` and `MemberSnapshotSerialize.cs`.  
-**Assumption:** Catalog owns the field-bag type declarations (properties and default values) in `Catalog/Contracts/`. Entities owns behaviour: `TakeDamage`, `Bonus`, computed `Dead` / `Incapacitated` / `LightlyWounded` / `XpAvailable`, `ToDict` / `FromDict`, roster mutations. Types stay `partial` in `namespace VesperInquest.Core`. Catalog contract files contain no Entities method bodies. If Catalog step 1 has not yet created the contract files, Entities extraction still leaves the field bags compilable at the current names; it does not move Rules onto Entities.
+**Ruling (Stage 3R Entities OBQ-01):** Catalog owns the field-bag type declarations (properties and default values) in `Catalog/Contracts/`. Entities owns behaviour: `TakeDamage`, `Bonus`, computed `Dead` / `Incapacitated` / `LightlyWounded` / `XpAvailable`, `ToDict` / `FromDict`, roster mutations. Types stay `partial` in `namespace VesperInquest.Core`. Catalog contract files contain no Entities method bodies. Catalog step 1 creates the contract files (EX-CONTRACT).
 
 **OBQ-02. `PartyMember` is not named in the Catalog contract list.**  
 `RetinueParty` holds `List<PartyMember>`.  

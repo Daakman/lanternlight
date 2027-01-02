@@ -1,5 +1,7 @@
 # Stage 3 — Session subsystem spec
 
+> **Stage 3R.** This spec is amended by `docs/refactor/stage3-reconciliation.md`. Where this file and that reconciliation disagree, the reconciliation wins. Invariant ids are unchanged. Amended invariants are marked `(amended)`.
+
 Doc-only design for the Session extraction of Vesper Inquest. **Zero behaviour change.** This file is the implementation and test contract for Session. It does not change code, tests, or data.
 
 Source of truth for current behaviour: the Session-owned files on `cursor/refactor-stage2-blueprint-cee8`, plus the Stage 2 blueprint `docs/refactor/stage2-blueprint.md`. Citations are `path:line` against that tree.
@@ -59,7 +61,7 @@ Today five nested controllers hold `GameShell` (`BattleController`, `CharGenCont
 These are ambiguities or conflicts in the blueprint. The assumption used by this spec is the least invasive one. The boundary is not silently changed.
 
 **Q1. View DTO ownership.** Blueprint §3 says shared view types (`ShellScreen`, `BattleView`, `CaseView`, …) live in Catalog contracts. Blueprint §10 assigns `GameShellViews.cs` to Session.  
-**Assumption:** Session keeps `GameShellViews.cs` (moved under `Session/`) and continues to construct those DTOs. Catalog may later publish contract copies; Session does not move the types during step 9. Hud and Input keep reading the same type names in namespace `VesperInquest.Core`.
+**Ruling (Stage 3R Session Q1, C02):** view DTOs and `ShellScreen` move to Catalog contracts in Catalog step 1 (EX-CONTRACT). Session continues to construct those DTOs. Hud and Input keep reading the same type names in namespace `VesperInquest.Core`. Session does not keep `Session/GameShellViews.cs`.
 
 **Q2. Core project file.** Blueprint §10 assigns `VesperInquest.Core.csproj` to Session. The project is the single Core assembly for every subsystem.  
 **Assumption:** Session owns the file as listed and leaves its current settings unchanged (`net10.0`, nullable, `TreatWarningsAsErrors`, no Godot reference). Session does not add package or project references.
@@ -68,7 +70,7 @@ These are ambiguities or conflicts in the blueprint. The assumption used by this
 **Assumption:** After Rng step 2 those types live in Rng. Session `GameShellRng.cs` only wraps draws, `MakeShellRng()`, `ForcedRoll` / `ForcedTarget` consumption, and stream restore. Session does not keep a second LCG implementation.
 
 **Q4. Files missing from blueprint §11.10.** §11.10 lists nine new Session paths and says nested controller types are removed. It does not list destinations for `GameShellSystems.cs`, `GameShellViews.cs`, `ShellTransitions.cs`, or `ShellRuleException.cs`.  
-**Assumption:** Those four files move under `src/VesperInquest.Core/Session/` with the same type names. Additional Session files in §6 of this spec exist only to keep every `.cs` file ≤ 400 physical lines.
+**Ruling (Stage 3R Session Q4):** `GameShellSystems.cs`, `ShellTransitions.cs`, and `ShellRuleException.cs` move under `src/VesperInquest.Core/Session/` with the same type names. `GameShellViews.cs` types move to Catalog contracts. Additional Session files in §6 exist only to keep every `.cs` file ≤ 400 physical lines.
 
 **Q5. Internal host surface.** Nested controllers currently read and write private `GameShell` fields. Persistence must not depend on Session.  
 **Assumption:** Session keeps the current `internal` restore / attach methods so Harness and the load path can still pin behaviour. Standalone controllers receive snapshots and return results. Session applies those results. Controllers do not call `GameShell`.
@@ -98,7 +100,7 @@ public enum ShellScreen
 }
 ```
 
-Defined today in `GameShellViews.cs:3-16`. Mutable? No. Owner: Session (see Q1).
+Defined today in `GameShellViews.cs:3-16`. Mutable? No. Owner: Catalog contracts (Stage 3R Session Q1). Session builds views that use this enum.
 
 ### 2.2 `ShellTransitionContext`
 
@@ -787,7 +789,7 @@ Hard ceiling: 400 physical lines. Estimates are post-split targets. `VesperInque
 | `src/VesperInquest.Core/Session/GameShellHelpers.cs` | `Pretty`, skill labels, snapshot read, armour map, lead snapshot, companion note | 200 | `GameShell.cs` |
 | `src/VesperInquest.Core/Session/GameShellArrival.cs` | Arrival banner state | 50 | `GameShell.cs` |
 | `src/VesperInquest.Core/Session/GameShellSystems.cs` | Skill target, powers, requisition, follow lead, choice lists | 383 | `GameShellSystems.cs` |
-| `src/VesperInquest.Core/Session/GameShellViews.cs` | View DTOs and `ShellScreen` | 312 | `GameShellViews.cs` |
+| ~~`src/VesperInquest.Core/Session/GameShellViews.cs`~~ | Withdrawn in Stage 3R: view DTOs live in `Catalog/Contracts/ShellViews.cs` | — | `GameShellViews.cs` |
 | `src/VesperInquest.Core/Session/ShellTransitions.cs` | Screen / phase gate | 74 | `ShellTransitions.cs` |
 | `src/VesperInquest.Core/Session/ShellRuleException.cs` | Guard exception | 9 | `ShellRuleException.cs` |
 | `src/VesperInquest.Core/VesperInquest.Core.csproj` | Core project settings | 10 | same path |

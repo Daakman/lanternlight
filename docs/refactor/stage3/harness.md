@@ -1,5 +1,7 @@
 # Stage 3 — Harness subsystem spec
 
+> **Stage 3R.** This spec is amended by `docs/refactor/stage3-reconciliation.md`. Where this file and that reconciliation disagree, the reconciliation wins. Invariant ids are unchanged. Amended invariants are marked `(amended)`.
+
 Doc-only design for the Harness slice of the Vesper Inquest clean-room port. **Zero behaviour change.** This file is the implementation contract for Harness. A later agent implements from this spec plus the current Harness-owned sources. A third agent writes tests against the numbered invariants.
 
 Source of truth for the boundary: `docs/refactor/stage2-blueprint.md` on `cursor/refactor-stage2-blueprint-cee8`. Citations of current behaviour are `path:line` against the game tree on that branch.
@@ -640,7 +642,7 @@ Each invariant is always true after the port. Tests cite the id.
 
 **Harness-INV-23.** Golden transcript file checks in the C# suite stay independent of `--check-golden`: LF/UTF-8, seed/cases header, no machine-specific text.
 
-**Harness-INV-24.** Architecture graph in `tools/subsystem_graph.json` stays a DAG matching blueprint §3. Forbidden references in blueprint §3 stay forbidden.
+**Harness-INV-24.** (amended) Architecture graph in `tools/subsystem_graph.json` stays a DAG matching reconciliation §3.2. Forbidden references in blueprint §3 stay forbidden after the port. During the port, architecture tests allow only the tracked exceptions in reconciliation §3.1.
 
 **Harness-INV-25.** `FuzzSupport.cs` remains Godot-free and remains compiled into Playtester, Tests, and the Godot project.
 
@@ -1117,7 +1119,7 @@ The blueprint is followed as written. These points are ambiguous. Each records t
 §11.1 assigns the new `tools/*` gate files to Harness. Assumption: `tools/` is Harness-owned from creation. No other agent writes there during the port.
 
 **Q2. Splitting `FuzzSupport.cs` needs Godot compile includes.**  
-`godot/VesperInquest.csproj` is Renderer-owned and today links only `FuzzSupport.cs`. Tests `.csproj` is Harness-owned. Assumption: `FuzzSupport.cs` stays the linked root; additional part files are compiled by adding `Compile Include` lines. Harness edits the Tests project. The Godot project edit is a one-line include change that Renderer must land in the same step, or the senior architect must grant Harness a one-file exception. Until that include exists, do not split `FuzzSupport.cs`.
+`godot/VesperInquest.csproj` is Renderer-owned and today links only `FuzzSupport.cs`. Tests `.csproj` is Harness-owned. Ruling (Stage 3R Harness Q2, EX-23): `FuzzSupport.cs` stays the linked root; additional part files are compiled by adding `Compile Include` lines. Harness edits the Tests project. The Godot project edit is a one-file include change that Harness or Renderer lands in the same step as the split. Until that include exists, do not split `FuzzSupport.cs`.
 
 **Q3. Blueprint §4 names `godot/Scripts/Harness/`, but §10 and the `.tscn` files use current paths.**  
 Assumption: keep current paths (`godot/*.cs`, `godot/Scripts/*Suite.cs`). Moving files would require Renderer or scene edits and is not required for the port. `godot/Scripts/Harness/` stays unused unless a later stage moves files with scene updates.

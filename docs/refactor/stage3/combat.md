@@ -1,5 +1,7 @@
 # Stage 3 — Combat subsystem spec
 
+> **Stage 3R.** This spec is amended by `docs/refactor/stage3-reconciliation.md`. Where this file and that reconciliation disagree, the reconciliation wins. Invariant ids are unchanged. Amended invariants are marked `(amended)`.
+
 Doc-only design for the Combat extract. **Zero behaviour change.** Implementers port; they do not fix bugs, unify power paths, or refresh `tests/golden/emberreach_seed42_cases3.txt`.
 
 **Inputs.** Stage 2 blueprint `docs/refactor/stage2-blueprint.md` on `cursor/refactor-stage2-blueprint-cee8`, plus the Combat-owned sources listed in blueprint §10. Citations are `path:line` against that tree.
@@ -71,7 +73,7 @@ The blueprint is the authority. Each item records the **least invasive assumptio
 
 **Q1. `TacticalLoopCombat.cs` mixes Rules math with Combat turn helpers.**  
 Blueprint §10 assigns the whole file to Rules. The same file currently holds `CurrentCombatant`, `RefreshStatus`, `CanMove`, `RefreshLife`, `HalfMovePoints`, `CanAct`, `DropLastWick`, `ReadyWeapon` callers, plus `ApplyWounds`. Combat partials call those helpers.  
-**Assumption.** Rules extraction (step 3) leaves those helpers callable from Combat as `internal` members of the `TacticalLoop` facade (or equivalent Rules-exported helpers with identical behaviour). Combat extraction (step 6) does not copy the math. `ApplyWounds` / `ResolveCriticalHit` / hit-location / soak stay Rules. Combat keeps `SyncPositions`, `BeginTurn`, `AdvanceTurn`, `ExecuteAction`.
+**Ruling (Stage 3R Combat Q1):** Combat owns `CurrentCombatant`, `Living`, `RefreshStatus`, `HalfMovePoints`, `CanAct`, and `CanMove`. Rules owns `ApplyWounds` / `ResolveCriticalHit` / hit-location / soak / `RefreshLife`. Combat extraction (step 6) does not copy the math. Combat keeps `SyncPositions`, `BeginTurn`, `AdvanceTurn`, `ExecuteAction`.
 
 **Q2. `TurnOrderCatalog` and `ValidateTurnOrder` live in Combat-owned files today.**  
 Catalog owns load/validate halves of `TacticalLoop` (blueprint §2.1). `TacticalLoopTypes.cs:12-21` and `TacticalLoop.cs:235-332` currently define them.  
@@ -751,7 +753,7 @@ Namespace for new files: `VesperInquest.Core.Combat`, with type-forwarding facad
 | New / kept path | Responsibility | Est. lines | Maps from |
 |---|---|---:|---|
 | `src/VesperInquest.Core/TacticalLoop.cs` | Public facade forwarding to Combat/Rules/Catalog/Rng | 80 | `TacticalLoop.cs` |
-| `src/VesperInquest.Core/Combat/TacticalLoopCatalogCache.cs` | Bind, cache, DefaultDataDir, BoundMaps, CombatCatalog, LoadTurnOrder facade | 160 | `TacticalLoop.cs:44-163` |
+| `src/VesperInquest.Core/Combat/TacticalLoopCatalogCache.cs` | Combat facades for Bind, DefaultDataDir, BoundMaps, CombatCatalog, LoadTurnOrder; Catalog owns the cache wrap | 80 | `TacticalLoop.cs:44-163` |
 | `src/VesperInquest.Core/Combat/TacticalLoopValidate.cs` | `ValidateTurnOrder` until Catalog owns the body; then thin facade | 120 | `TacticalLoop.cs:235-332` |
 | `src/VesperInquest.Core/Combat/TacticalLoopParse.cs` | Require, AsInt*, CharacteristicBonus, damage parse, LCG wrappers, NormalizeDamageType, LookupCriticalInjury facades | 180 | `TacticalLoop.cs:49-233` |
 | `src/VesperInquest.Core/Combat/TacticalLoopStart.cs` | MixSeed, initiative, StartTacticalEncounter, SyncPositions, Retreat | 220 | `TacticalLoop.cs:337-516` |
@@ -761,9 +763,9 @@ Namespace for new files: `VesperInquest.Core.Combat`, with type-forwarding facad
 | `src/VesperInquest.Core/Combat/TacticalLoopTurns.cs` | BeginTurn, ticks, AdvanceTurn, ReadyWeapon, SpendAmmo | 330 | `TacticalLoopTurns.cs` |
 | `src/VesperInquest.Core/Combat/TacticalLoopReactions.cs` | MaybeReact, pending, opportunity | 140 | `TacticalLoopReactions.cs` |
 | `src/VesperInquest.Core/Combat/TacticalLoopAi.cs` | RunAiTurn and targeting helpers | 390 | `TacticalLoopAi.cs` |
-| `src/VesperInquest.Core/Combat/EncounterResults.cs` | PathPoint, begin/advance/retreat/AI results | 220 | `TacticalLoopResults.cs` |
-| `src/VesperInquest.Core/Combat/AttackResults.cs` | Attack, hit, reaction, pending, crit types | 360 | `TacticalLoopResults.cs` |
-| `src/VesperInquest.Core/Combat/ActionResults.cs` | ActionResult, MoveActionResult, LoopResultConvert | 250 | `TacticalLoopResults.cs` |
+| `src/VesperInquest.Core/Combat/EncounterResults.cs` | Combat serialize helpers for encounter DTOs; type declarations live in Catalog contracts | 80 | `TacticalLoopResults.cs` |
+| `src/VesperInquest.Core/Combat/AttackResults.cs` | Combat helpers around attack DTOs; type declarations live in Catalog contracts | 80 | `TacticalLoopResults.cs` |
+| `src/VesperInquest.Core/Combat/ActionResults.cs` | `LoopResultConvert` and action serialize helpers | 120 | `TacticalLoopResults.cs` |
 | `src/VesperInquest.Core/Combat/TacticalLoopException.cs` | Exception type | 20 | `TacticalLoopTypes.cs:6-10` |
 | `src/VesperInquest.Core/BattleTargetClick.cs` | Facade or stay | 14 | same |
 | `src/VesperInquest.Core/Combat/BattleTargetClick.cs` | ShouldAttack | 20 | `BattleTargetClick.cs` |

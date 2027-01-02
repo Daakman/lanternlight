@@ -1,5 +1,7 @@
 # Stage 3 — Hud subsystem spec
 
+> **Stage 3R.** This spec is amended by `docs/refactor/stage3-reconciliation.md`. Where this file and that reconciliation disagree, the reconciliation wins. Invariant ids are unchanged. Amended invariants are marked `(amended)`.
+
 Doc-only design for the Hud port. **Zero behaviour change.** This file is the implementation and test contract for Hud. A later agent implements from this spec; a third agent writes tests from this spec. Neither needs the author's reasoning.
 
 **Inputs.** Stage 2 blueprint `docs/refactor/stage2-blueprint.md` on `cursor/refactor-stage2-blueprint-cee8` (PR #27). Hud-owned sources listed in blueprint §10. Catalog view DTOs and Grid projection/actor types that those sources already read.
@@ -77,7 +79,7 @@ The blueprint is followed as written. Ambiguities and the least invasive assumpt
 |---|---|---|
 | Hud-BQ-01 | Blueprint §2.10 names `IsoBoardViewModel`; current type is `IsoBoardView`. | Keep the type name `IsoBoardView`. `FromBattle` keeps its current signature. A later rename is out of scope for the port. |
 | Hud-BQ-02 | Blueprint §2.10 `FromBattle(BattleView view, /* current args */)` omits the four optional arguments. | Keep the current five-parameter signature in §5. |
-| Hud-BQ-03 | `BattleView` and sibling DTOs live today in `src/VesperInquest.Core/Shell/GameShellViews.cs` (Session). Blueprint §3 moves them to Catalog contracts. Hud must not depend on Session. | Hud keeps reading those type names in namespace `VesperInquest.Core`. Catalog owns the contract files. Hud does not edit Session or Catalog files. Until Catalog contracts land, the types remain where they are; Hud still must not call `GameShell`. |
+| Hud-BQ-03 | `BattleView` and sibling DTOs live today in `src/VesperInquest.Core/Shell/GameShellViews.cs` (Session). Blueprint §3 moves them to Catalog contracts. Hud must not depend on Session. | Stage 3R: Catalog step 1 moves the types to contracts. Hud keeps reading those type names in namespace `VesperInquest.Core`. Hud does not edit Session or Catalog files. Hud still must not call `GameShell`. |
 | Hud-BQ-04 | `IsoRoomActor` lives today in Grid file `IsoRoomLayout.cs`. Blueprint §2.4 does not list it on the Grid public interface, but `IsoLabelLayout` takes it. | Hud continues to take `IsoRoomActor` as a Grid/Catalog view DTO. Hud does not move or redesign `IsoRoomActor`. |
 | Hud-BQ-05 | `Game2DWidgets.cs` is `partial class Game2D`. Renderer owns `Game2D.cs`. Blueprint assigns the widgets file to Hud. | Hud keeps a `partial class Game2D` file that still declares the current helper methods with the same signatures, so Renderer call sites compile without Renderer edits. Hud does not edit `Game2D.cs`. |
 | Hud-BQ-06 | Blueprint §11.11 lists eight new Hud paths and omits moved homes for `ButtonStyles`, `Game2DWidgets`, `AmmoDisplayLayout`, `IsoBoardView`, `IsoLabelLayout`, and Core extracts of hotbar/chrome math. | Those current files move or split under Hud folders in §6. §11.11 paths are created as listed. Extra Hud files required to meet the 400-line ceiling are Hud-owned. |
@@ -86,7 +88,7 @@ The blueprint is followed as written. Ambiguities and the least invasive assumpt
 | Hud-BQ-09 | `CombatHud2D.BindExploration` is public and uncalled by current Game2D (Game2D uses `ExplorationHud2D`). | Keep the method and its current body. Do not delete unused public API during the port. |
 | Hud-BQ-10 | Input (step 11) will fill `FocusSnapshot` from live Hud controls. Hud must not depend on Input. | Hud exposes current visibility / `MouseFilter` / rect properties. Input reads them. Hud does not reference Input types. |
 | Hud-BQ-11 | Renderer `UnitToken2D` draws ammo using `AmmoDisplayLayout` constants. Renderer `ExplorationBoard2D` places exit plates with `IsoLabelLayout`. | Layout math stays in Hud. Drawing stays in Renderer. Hud does not take over `_Draw`. |
-| Hud-BQ-12 | Combat HUD `CanvasLayer` never sets `Layer` (engine default). Exploration HUD sets `Layer = 11` (`ExplorationHud2D.cs:65`). Blueprint §8.2 says combat HUD layer 0. | Preserve current assignment: combat HUD leaves `Layer` unset; exploration HUD sets 11. Input's router, not Hud, owns any later layer-table interpretation. |
+| Hud-BQ-12 | Combat HUD `CanvasLayer` never sets `Layer` (engine default **1**). Exploration HUD sets `Layer = 11` (`ExplorationHud2D.cs:65`). Blueprint §8.2 says combat HUD layer 0. | Stage 3R: Preserve current assignment: combat HUD leaves `Layer` unset (live default 1); exploration HUD sets 11. Do not correct combat HUD to 0. Input's router, not Hud, owns any later layer-table interpretation. |
 | Hud-BQ-13 | `IsoBoardView.FromBattle` calls Grid `IsoMath.DrawOrder` / `Depth`. That is an allowed Hud → Grid edge. | Keep those calls. Do not copy projection math into Hud. |
 | Hud-BQ-14 | `Game2DWidgets.FindDataDir` walks the filesystem and throws. That is not layout math. Blueprint still assigns the whole file to Hud. | Keep `FindDataDir` in the Hud-owned `Game2D` partial with the same candidate order and the same exception text. Do not move it to Catalog or Session during Hud extraction. |
 

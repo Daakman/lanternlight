@@ -1,5 +1,7 @@
 # Stage 3 — Rng subsystem spec
 
+> **Stage 3R.** This spec is amended by `docs/refactor/stage3-reconciliation.md`. Where this file and that reconciliation disagree, the reconciliation wins. Invariant ids are unchanged. Amended invariants are marked `(amended)`.
+
 Doc-only design for the clean-room port of the **Rng** subsystem. Zero behaviour change. This file is the implementation and test contract. Citations are `path:line` against the Stage 2 branch `cursor/refactor-stage2-blueprint-cee8` (commit `2f1b085`), whose game tree matches `61f7c47`.
 
 Game terms: Hollow Backlash, Hollow Ripples, Lantern-Sparks, Fracture, Hollow-Taint, Melee / Marksmanship / Presence, retinue, Acolyte, Magister, Lantern's Wrath, Wound Severity, Volley, Sweep.
@@ -988,7 +990,7 @@ Blueprint §10 assigns Rng only `Dice.cs` and `Lcg.cs`. Blueprint §2.2 and §11
 
 **Q4. `TurnOrderRng` throws `TacticalLoopException`; `LcgRng` throws `DowntimeException`.**
 Those exception types belong to Combat and Campaign. Rng may not depend on Combat or Campaign (blueprint §2.2, §3).
-**Assumption:** Keep the current exception types and messages so behaviour stays identical. Treat the exception types as shared public contracts, the same way snapshot types live in Catalog contracts. Do not replace them with a new Rng exception during the port.
+**Ruling (Stage 3R Rng Q4, EX-19, EX-20):** Keep the current exception types and messages. `TacticalLoopException` and `DowntimeException` live in Catalog contracts so Rng does not depend on Combat or Campaign. Do not replace them with a new Rng exception.
 
 **Q5. `TurnOrderRng` does not implement `IRng` today.**
 §2.2 says `TurnOrderRng : INamedRng`, and `INamedRng : IRng`.

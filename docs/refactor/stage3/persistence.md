@@ -1,5 +1,7 @@
 # Persistence subsystem spec (Stage 3)
 
+> **Stage 3R.** This spec is amended by `docs/refactor/stage3-reconciliation.md`. Where this file and that reconciliation disagree, the reconciliation wins. Invariant ids are unchanged. Amended invariants are marked `(amended)`.
+
 Doc-only design for the Persistence port. Zero behaviour change. A different agent implements from this file plus the current Persistence sources. A third agent writes tests from this file. Do not fix listed bugs.
 
 Base: `docs/refactor/stage2-blueprint.md` on `cursor/refactor-stage2-blueprint-cee8`. Citations `path:line` are the current tree on that branch.
@@ -955,7 +957,7 @@ Assumption: the `VesperInquest.Core.SaveLoad` facade keeps those members. Moving
 Assumption: keep `object` on the facade so string envelopes still work.
 
 **Q9. `ShellScreen` currently lives in Session views (`GameShellViews.cs`). Blueprint cycle-break puts shared view types in Catalog contracts.**  
-Assumption: Persistence remap returns `ShellScreen` from Catalog contracts (or the current enum until Catalog contracts exist). Persistence still does not reference Session.
+Ruling (Stage 3R Persistence Q9): Persistence remap returns `ShellScreen` from Catalog contracts. Persistence still does not reference Session.
 
 **Q10. Arrival fallback calls `GameShell.Hub().SafehouseName`.**  
 Assumption: Session supplies `LoadedSceneId` inputs (campaign snapshot + hub name) to restore, matching current try/catch. Persistence does not call `GameShell.Hub`.

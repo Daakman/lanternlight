@@ -1,5 +1,7 @@
 # Vesper Inquest — Stage 3 Catalog subsystem spec
 
+> **Stage 3R.** This spec is amended by `docs/refactor/stage3-reconciliation.md`. Where this file and that reconciliation disagree, the reconciliation wins. Invariant ids are unchanged. Amended invariants are marked `(amended)`.
+
 Doc-only design for the Catalog port. Zero behaviour change. Bugs, dual loaders, unread keys, and static caches stay exactly as they are.
 
 This spec is the implementation contract for Catalog. A later agent implements from this file plus the current Catalog-owned sources. A third agent writes tests from the numbered invariants, the public API header, and the behaviour-preservation list.
@@ -66,7 +68,7 @@ The blueprint is internally inconsistent for Catalog. Each item below records th
 
 **Q3. Contract types live in other-owned files today.** §3 and §11.2 assign `MemberSnapshot`, `RetinueParty`, `LoopCombatant`, shell view DTOs, and `GameData` to Catalog contracts. Those types currently live in `Party.cs` (Entities), `TacticalLoopTypes.cs` (Combat), and `GameShellViews.cs` (Session). `MemberSnapshot.Bonus` calls `Dice.CharacteristicBonus` (`Party.cs:71`). `MemberSnapshot.TakeDamage` mutates wounds (`Party.cs:75-85`). `LoopCombatant.FromJson` calls `TacticalLoop.Require` and `SaveLoad.FromJsonElement`.
 
-*Assumption:* Catalog contracts are field-bag destinations. Catalog step 1 may add the contract files only as the same types (same names, same members, same defaults). It does not edit `Party.cs`, `TacticalLoopTypes.cs`, or `GameShellViews.cs`. The current owner moves the type in that owner's step, leaving a facade or deleting the old definition. Methods already on those types stay on the types; Catalog does not add new rules methods. `TakeDamage` stays the current post-armour spill into the critical-damage pool. `Bonus` stays a call to the current characteristic-bonus helper.
+*Ruling (Stage 3R C03, EX-CONTRACT):* Catalog owns field-bag declarations (properties and defaults) in `Catalog/Contracts/`. Behaviour methods stay with the behaviour owner as `partial` members: Entities for `MemberSnapshot` / `RetinueParty`, Combat for `LoopCombatant` serialize, Grid for `GridUnit` / `TacticalBoard` methods, Session for view construction. Catalog step 1 may convert those source types to `partial` and move the field bags. `TakeDamage` stays the current post-armour spill. `Bonus` stays a call to the current characteristic-bonus helper. Attack/encounter result DTOs also live in Catalog contracts so Rules can construct them.
 
 **Q4. `CatalogSet` omits catalogs the shell actually loads.** Blueprint `CatalogSet` lists `GameData`, `CharGen`, `Downtime`, `Bestiary`, `Campaign`, `TurnOrder`, `TacticalMaps`, `ShellContent`, `IsoRooms`. `GameShell` also binds the data directory (`GameShell.cs:112`) and later uses `TacticalCombatCatalog` via `TacticalLoop.CombatCatalog`. `GameData.LoadFromDirectory` does not call `ContentValidator.ValidateDataDirectory`.
 
@@ -579,7 +581,7 @@ Each id is stable. Tests cite the id.
 
 **Catalog-INV-26.** `progression.characteristic_advance.bonus_per_advance` is required to be an integer (`GameData.cs:783`). Catalog does not apply that bonus.
 
-**Catalog-INV-27.** `TurnOrderRules.Parse` throws `TacticalLoopException` via `TacticalLoop.Require`. Unknown action throws code `unknown_action`. Unknown reaction throws `unknown_reaction` (`TurnOrderRules.cs:53-64`).
+**Catalog-INV-27.** (amended) `TurnOrderRules.Parse` throws `TacticalLoopException` with the current codes and messages. Unknown action throws code `unknown_action`. Unknown reaction throws `unknown_reaction` (`TurnOrderRules.cs:53-64`). After EX-04 removal, Catalog `Require` throws the same type from Catalog contracts; the Combat facade may forward.
 
 **Catalog-INV-28.** `TacticalLoop.ValidateTurnOrder` requires `schema_version == 1`; LCG `multiplier == 1664525`, `increment == 1013904223`, `modulus_mask == 4294967295`; statuses exactly `active, victory, defeat, retreated`; initiative `die_sides == 10`; tie-break exactly `initiative, agility, player_faction_first, unit_id` (`TacticalLoop.cs:235-258`). `fnv_offset` and `fnv_prime` must be numbers; this validator does not compare them to `Lcg.FnvOffset` / `Lcg.FnvPrime`.
 
@@ -627,7 +629,7 @@ Each id is stable. Tests cite the id.
 
 **Catalog-INV-50.** Data files under `data/` are byte-identical to the current tree after the Catalog port. Catalog extraction does not rewrite catalogs.
 
-**Catalog-INV-51.** `MemberSnapshot.LightlyWounded` still hardcodes `CriticalDamage < 5` (`Party.cs:69`).
+**Catalog-INV-51.** (amended) `MemberSnapshot.LightlyWounded` still hardcodes `CriticalDamage < 5` (`Party.cs:69`). Entities implements that computed property on the Catalog contract type.
 
 **Catalog-INV-52.** Contract types keep current default field values listed in §2.9.
 
@@ -873,7 +875,7 @@ public static class IsoRoomCatalog
 
 ### 5.8 Contract types
 
-Public members are the current members of `MemberSnapshot`, `DamageOutcome`, `PartyMember`, `RetinueParty`, `LoopCombatant`, and the shell view types. Preconditions stay those of the current methods (`TakeDamage` with `amount <= 0` returns a no-op outcome; `LoopCombatant.FromJson` requires id and faction). Catalog extraction does not change those contracts.
+Public members stay the current members of `MemberSnapshot`, `DamageOutcome`, `PartyMember`, `RetinueParty`, `LoopCombatant`, and the shell view types. Field bags live in Catalog contracts. Behaviour methods stay on `partial` types owned by Entities, Combat, or Grid. Preconditions stay those of the current methods (`TakeDamage` with `amount <= 0` returns a no-op outcome; `LoopCombatant.FromJson` requires id and faction). Catalog extraction does not change those contracts.
 
 ---
 
@@ -918,13 +920,20 @@ Data files stay at current paths, Catalog-owned, unchanged (29 files, §2.11).
 | `src/VesperInquest.Core/Catalog/CampaignCatalogLoad.cs` | campaign load + `ValidateCampaign` | 140 | `Campaign.cs:179-285` |
 | `src/VesperInquest.Core/Catalog/ContentValidator.cs` | case directory lint | 130 | `ContentValidator.cs` (125) |
 | `src/VesperInquest.Core/Catalog/ShellContent.cs` | typed shell_content reader | 120 | `ShellContent.cs` (117) |
-| `src/VesperInquest.Core/Catalog/Contracts/MemberSnapshot.cs` | `MemberSnapshot` + `DamageOutcome` | 230 | `Party.cs:9-228` (Q3) |
-| `src/VesperInquest.Core/Catalog/Contracts/RetinueParty.cs` | `PartyMember` + `RetinueParty` | 120 | `Party.cs:230-332` (Q3) |
-| `src/VesperInquest.Core/Catalog/Contracts/LoopCombatant.cs` | `LoopCombatant` field bag + serialize | 260 | `TacticalLoopTypes.cs:52-293` (Q3) |
+| `src/VesperInquest.Core/Catalog/Contracts/MemberSnapshot.cs` | `MemberSnapshot` + `DamageOutcome` field bags | 160 | `Party.cs:9-228` (Q3, Stage 3R) |
+| `src/VesperInquest.Core/Catalog/Contracts/RetinueParty.cs` | `PartyMember` + `RetinueParty` field bags | 80 | `Party.cs:230-332` (Q3, Stage 3R) |
+| `src/VesperInquest.Core/Catalog/Contracts/LoopCombatant.cs` | `LoopCombatant` field bag only | 120 | `TacticalLoopTypes.cs:52-110` (Q3, Stage 3R) |
 | `src/VesperInquest.Core/Catalog/Contracts/ShellViews.cs` | `ShellScreen` + view DTOs | 320 | `GameShellViews.cs` (312) (Q3) |
 | `src/VesperInquest.Core/Catalog/Contracts/TurnOrderCatalog.cs` | `TurnOrderCatalog` type | 20 | `TacticalLoopTypes.cs:12-21` (Q6) |
+| `src/VesperInquest.Core/Catalog/Contracts/AttackResults.cs` | Attack / hit / reaction / crit DTOs | 360 | `TacticalLoopResults.cs` (Stage 3R C05) |
+| `src/VesperInquest.Core/Catalog/Contracts/EncounterResults.cs` | Action / begin / AI / retreat DTOs | 280 | `TacticalLoopResults.cs` (Stage 3R C05) |
+| `src/VesperInquest.Core/Catalog/Contracts/TacticalEncounterState.cs` | Encounter field bag | 50 | `TacticalLoopTypes.cs:295-332` |
+| `src/VesperInquest.Core/Catalog/Contracts/GridBoard.cs` | `GridUnit` + `TacticalBoard` field bags | 80 | `TacticalGrid.cs:11-121` (Stage 3R C18) |
+| `src/VesperInquest.Core/Catalog/Contracts/SharedExceptions.cs` | `TacticalLoopException`, `DowntimeException`, `SaveLoadException`, `TacticalGridException` | 60 | current exception types |
+| `src/VesperInquest.Core/Catalog/Contracts/SaveCoerce.cs` | Pure `Str`/`Int`/`Bool`/rename helpers | 180 | `SaveLoad.cs` helpers (step 8b) |
+| `src/VesperInquest.Core/Catalog/Contracts/CaseEncounter.cs` | `CaseEncounter` field bag | 20 | `CaseEngine.cs:11-18` |
 
-Largest planned Catalog file: `Contracts/ShellViews.cs` at ~320 lines.
+Largest planned Catalog file: `Contracts/AttackResults.cs` at ~360 lines. If a contract file would exceed 400, split it without renaming types.
 
 ### 6.2 Facades at current paths (until owners delete them)
 
@@ -935,7 +944,7 @@ Largest planned Catalog file: `Contracts/ShellViews.cs` at ~320 lines.
 | `src/VesperInquest.Core/ContentValidator.cs` | Facade to `Catalog/ContentValidator.cs`. ≤ 20 lines. | Catalog |
 | `src/VesperInquest.Core/ShellContent.cs` | Facade to `Catalog/ShellContent.cs`. ≤ 20 lines. | Catalog |
 
-Catalog step 1 may rewrite only Catalog-owned current paths (`GameData.cs`, `TurnOrderRules.cs`, `ContentValidator.cs`, `ShellContent.cs`) plus new `Catalog/` files. Other owners thin their load methods in their own steps (Q1).
+Catalog step 1 may rewrite Catalog-owned current paths (`GameData.cs`, `TurnOrderRules.cs`, `ContentValidator.cs`, `ShellContent.cs`) plus new `Catalog/` files. Stage 3R EX-CONTRACT also allows Catalog step 1 to convert listed contract types in `Party.cs`, `TacticalLoopTypes.cs`, `GameShellViews.cs`, and `TacticalGrid.cs` to `partial` field bags. Other owners thin their load methods in their own steps (Q1).
 
 ### 6.3 File count after Catalog rewrite
 
