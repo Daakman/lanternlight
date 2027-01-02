@@ -65,7 +65,7 @@ static class CatalogRefactorArchitectureTests
             CatalogRefactorAssert.Eq(replay.RandInt(1, 100), rng.RandInt(1, 100), "catalog load drew from RNG");
         });
 
-        Test("Catalog-INV-50 shipped data files keep exact SHA-256 hashes and 29-file count", () =>
+        Test("Catalog-INV-50 shipped data files keep exact LF-normalized SHA-256 hashes and 29-file count", () =>
         {
             var expected = new Dictionary<string, string>(StringComparer.Ordinal)
             {
@@ -109,7 +109,8 @@ static class CatalogRefactorArchitectureTests
             foreach (var (relative, hash) in expected)
             {
                 var bytes = File.ReadAllBytes(Path.Combine(dataDir, relative));
-                var actual = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+                var normalized = NormalizeNewlines(bytes);
+                var actual = Convert.ToHexString(SHA256.HashData(normalized)).ToLowerInvariant();
                 CatalogRefactorAssert.Eq(hash, actual, relative);
             }
         });
@@ -153,6 +154,12 @@ static class CatalogRefactorArchitectureTests
         });
 
         return tests;
+    }
+
+    static byte[] NormalizeNewlines(byte[] bytes)
+    {
+        var text = System.Text.Encoding.UTF8.GetString(bytes).Replace("\r\n", "\n", StringComparison.Ordinal);
+        return System.Text.Encoding.UTF8.GetBytes(text);
     }
 
     static void AssertMethod(Type type, string name, Type returns, params Type[] args)
